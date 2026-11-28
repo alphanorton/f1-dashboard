@@ -1,6 +1,7 @@
 # F1 Dashboard 2026
 
 [![Live dashboard](https://img.shields.io/badge/Live%20dashboard-Open-DC0000?style=for-the-badge)](https://f1-dashboard-taupe.vercel.app/)
+[![Dashboard CI](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml)
 
 ![F1 Dashboard preview](public/og-image.png)
 
