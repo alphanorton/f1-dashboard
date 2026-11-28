@@ -15,6 +15,7 @@ import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
 import { TeammateBattle } from '@/components/standings/TeammateBattle';
+import { ConstructorComparison } from '@/components/standings/ConstructorComparison';
 import type { ResultsFile } from '@/lib/teammates';
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
@@ -362,7 +363,7 @@ export function Standings() {
   const { data: resultsData } = useCachedData<ResultsFile>('results', '/data/results.json');
   const { data: calendarData } = useCachedData<{ races: Array<{ round?: number; status?: string; isSprint?: boolean; notes?: string }> }>('calendar', '/data/calendar.json');
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = ['drivers', 'constructors', 'teammates', 'comparison'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
+  const tab = ['drivers', 'constructors', 'teammates', 'comparison', 'constructor-comparison'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
   const searchRef = useRef<HTMLInputElement | null>(null);
   const changeTab = useCallback((value: string) => {
     setSearchParams(value === 'drivers' ? {} : { tab: value }, { replace: true });
@@ -512,6 +513,9 @@ export function Standings() {
           </TabsTrigger>
           <TabsTrigger value="comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
             Driver Comparison
+          </TabsTrigger>
+          <TabsTrigger value="constructor-comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+            Team Comparison
           </TabsTrigger>
         </TabsList>
 
@@ -881,6 +885,9 @@ export function Standings() {
         </TabsContent>
         <TabsContent value="comparison" className="mt-6">
           {resultsData ? <DriverComparisonPanel drivers={data.drivers} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
+        </TabsContent>
+        <TabsContent value="constructor-comparison" className="mt-6">
+          {resultsData ? <ConstructorComparison constructors={data.constructors} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
         </TabsContent>
       </Tabs>
 
