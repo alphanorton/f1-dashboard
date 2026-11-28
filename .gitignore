@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vercel/
+.npm-cache/
+coverage/
+playwright-report/
+test-results/
+*.log
+.env
+.env.*
+!.env.example

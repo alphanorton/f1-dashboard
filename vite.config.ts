@@ -21,7 +21,7 @@ export default defineConfig({
   },
   server: {
     port: 3132,
-    host: true,
+    host: '127.0.0.1',
     proxy: {
       '/api/openf1': {
         target: 'https://api.openf1.org',
