@@ -8,8 +8,16 @@ export interface ResultRow {
   status: string;
   points?: number;
 }
+export interface SprintResultRow {
+  pos: number | null;
+  code: string;
+  driver: string;
+  team: string;
+  status: string;
+  points: number;
+}
 export interface ResultsFile {
-  races: Record<string, { round: number; name: string; results: ResultRow[] }>;
+  races: Record<string, { round: number; name: string; results: ResultRow[]; sprint?: SprintResultRow[] }>;
 }
 
 export interface TeammatePair {
