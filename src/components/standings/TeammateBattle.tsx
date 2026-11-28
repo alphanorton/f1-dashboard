@@ -31,21 +31,21 @@ function PairCard({ pair }: { pair: TeammatePair }) {
   );
 
   return (
-    <article className="w-full min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4" aria-label={`${pair.team} teammate battle`}>
+    <article className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4" aria-label={`${pair.team} teammate battle`}>
       <header className="mb-3 flex min-w-0 items-center gap-2">
         <TeamLogo team={pair.team} size={24} />
         <h3 className="min-w-0 flex-1 truncate text-sm font-black uppercase tracking-wide text-white" title={pair.team}>{pair.team}</h3>
         <span className="ml-auto shrink-0 text-xs text-gray-500">{pair.compared} races</span>
       </header>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
-        {side(pair.a, aLead, 'left')}
-        <p className="shrink-0 whitespace-nowrap font-f1 text-xl font-black tabular-nums text-white sm:text-2xl" aria-label={`${pair.a.name} ahead ${pair.aAhead} times, ${pair.b.name} ahead ${pair.bAhead} times`}>
+      <div className="flex min-w-0 flex-wrap items-center gap-y-2 sm:flex-nowrap sm:gap-x-2">
+        <div className="order-1 w-1/2 min-w-0 sm:order-1 sm:w-auto sm:flex-1">{side(pair.a, aLead, 'left')}</div>
+        <p className="order-3 w-full shrink-0 text-center font-f1 text-xl font-black tabular-nums text-white sm:order-2 sm:w-auto sm:text-left sm:text-2xl" aria-label={`${pair.a.name} ahead ${pair.aAhead} times, ${pair.b.name} ahead ${pair.bAhead} times`}>
           <span className={aLead ? '' : 'text-gray-400'}>{pair.aAhead}</span>
           <span className="px-1 text-gray-600">-</span>
           <span className={bLead ? '' : 'text-gray-400'}>{pair.bAhead}</span>
         </p>
-        {side(pair.b, bLead, 'right')}
+        <div className="order-2 w-1/2 min-w-0 sm:order-3 sm:w-auto sm:flex-1">{side(pair.b, bLead, 'right')}</div>
       </div>
 
       <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Share of races finished ahead of the teammate">
@@ -79,7 +79,7 @@ export function TeammateBattle({ results, teamOrder }: TeammateBattleProps) {
   }, [results, teamOrder]);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <p className="text-sm text-gray-400">
         Who finishes ahead of their teammate more often. Based on race finishing order only: races where both cars retired, or one did not start, are not counted.
       </p>
