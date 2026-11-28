@@ -40,13 +40,13 @@ function Row({ row, index }: { row: FormRow; index: number }) {
           </li>
         ))}
       </ol>
-      <span className="fg-stat">
+      <span className="fg-stat fg-stat-average">
         <span className="fg-stat-v tabular-nums">{row.avgFinish === null ? '—' : <AnimatedNumber value={Math.round(row.avgFinish * 10) / 10} />}</span>
         <span className="fg-stat-l">Average finishing position</span>
       </span>
-      <span className="fg-stat">
+      <span className="fg-stat fg-stat-points">
         <span className="fg-stat-v tabular-nums"><AnimatedNumber value={row.formPoints} /></span>
-        <span className="fg-stat-l">{row.sprintPoints > 0 ? `Points (${row.sprintPoints} from sprint races)` : 'Points'}</span>
+        <span className="fg-stat-l">Points</span>
       </span>
     </li>
   );
