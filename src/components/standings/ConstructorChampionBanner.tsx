@@ -81,22 +81,24 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
       style={{ '--champ': color, backgroundImage: `radial-gradient(620px 260px at 0% 0%, ${teamTint(color, 0.28)}, transparent 70%)` } as React.CSSProperties}
     >
       <ConfettiBurst id="constructors-2026" color={color} />
-      <div className="relative flex items-center gap-4 p-5 sm:gap-6 sm:p-7">
-        <TeamLogo team={leader.shortName} size={72} />
-        <div className="min-w-0">
-          <span className="dx-pos dx-pos-pill" data-p="1"><Crown className="h-3.5 w-3.5" aria-hidden="true" /> Constructors' Champion 2026</span>
-          <h2 className="mt-3 text-balance font-f1 text-2xl font-black uppercase leading-tight text-white sm:text-3xl">{leader.name}</h2>
-          <p className="mt-1 text-sm font-semibold" style={{ color: getTeamTextColor2026(leader.shortName) }}>
-            {full?.drivers.join(' | ')} | {leader.points} points
-          </p>
-          <p className="mt-2 text-sm text-gray-300">
-            Title decided with {remainingCount} {remainingCount === 1 ? 'race' : 'races'} to spare, {gap} points clear of {second.shortName}.
-          </p>
+      <div className="relative p-4 sm:p-7">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-6">
+          <TeamLogo team={leader.shortName} size={72} className="!h-14 !w-14 sm:!h-[72px] sm:!w-[72px]" />
+          <div className="min-w-0 flex-1">
+            <span className="dx-pos dx-pos-pill max-w-full whitespace-normal rounded-xl px-2.5 py-1 text-left leading-snug sm:whitespace-nowrap sm:rounded-full sm:px-[10px]" data-p="1"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Constructors' Champion 2026</span>
+            <h2 className="mt-2 break-words text-balance font-f1 text-xl font-black uppercase leading-tight text-white sm:mt-3 sm:text-3xl">{leader.name}</h2>
+            <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor2026(leader.shortName) }}>
+              {full?.drivers.join(' | ')} | {leader.points} points
+            </p>
+          </div>
+          <Trophy className="ml-auto hidden h-14 w-14 shrink-0 text-yellow-300/90 sm:block" aria-hidden="true" />
         </div>
-        <Trophy className="ml-auto hidden h-14 w-14 shrink-0 text-yellow-300/90 sm:block" aria-hidden="true" />
+        <p className="mt-3 text-sm leading-relaxed text-gray-300 sm:mt-2">
+          Title decided with {remainingCount} {remainingCount === 1 ? 'race' : 'races'} to spare, {gap} points clear of {second.shortName}.
+        </p>
       </div>
       {card && (
-        <div className="relative px-5 pb-5 sm:px-7 sm:pb-7">
+        <div className="relative px-4 pb-4 sm:px-7 sm:pb-7">
           <button
             type="button"
             onClick={() => setShareOpen(true)}
