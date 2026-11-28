@@ -21,26 +21,26 @@ function PairCard({ pair }: { pair: TeammatePair }) {
   const bBetterAvg = pair.aAvg != null && pair.bAvg != null && pair.bAvg < pair.aAvg;
 
   const side = (d: { code: string; name: string }, lead: boolean, align: 'left' | 'right') => (
-    <div className={cn('flex min-w-0 flex-1 items-center gap-2', align === 'right' && 'flex-row-reverse text-right')}>
+    <div className={cn('flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2', align === 'right' && 'flex-row-reverse text-right')}>
       <DriverAvatar code={d.code} name={d.name} team={pair.team} size={44} />
-      <div className="min-w-0">
-        <p className={cn('truncate text-sm font-bold', lead ? 'text-white' : 'text-gray-400')}>{d.name}</p>
+      <div className="min-w-0 flex-1">
+        <p className={cn('truncate text-xs font-bold leading-tight sm:text-sm', lead ? 'text-white' : 'text-gray-400')} title={d.name}>{d.name}</p>
         <p className="text-xs text-gray-500">{d.code}</p>
       </div>
     </div>
   );
 
   return (
-    <article className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" aria-label={`${pair.team} teammate battle`}>
-      <header className="mb-3 flex items-center gap-2">
+    <article className="w-full min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4" aria-label={`${pair.team} teammate battle`}>
+      <header className="mb-3 flex min-w-0 items-center gap-2">
         <TeamLogo team={pair.team} size={24} />
-        <h3 className="text-sm font-black uppercase tracking-wide text-white">{pair.team}</h3>
-        <span className="ml-auto text-xs text-gray-500">{pair.compared} races</span>
+        <h3 className="min-w-0 flex-1 truncate text-sm font-black uppercase tracking-wide text-white" title={pair.team}>{pair.team}</h3>
+        <span className="ml-auto shrink-0 text-xs text-gray-500">{pair.compared} races</span>
       </header>
 
-      <div className="flex items-center gap-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
         {side(pair.a, aLead, 'left')}
-        <p className="shrink-0 font-f1 text-2xl font-black tabular-nums text-white" aria-label={`${pair.a.name} ahead ${pair.aAhead} times, ${pair.b.name} ahead ${pair.bAhead} times`}>
+        <p className="shrink-0 whitespace-nowrap font-f1 text-xl font-black tabular-nums text-white sm:text-2xl" aria-label={`${pair.a.name} ahead ${pair.aAhead} times, ${pair.b.name} ahead ${pair.bAhead} times`}>
           <span className={aLead ? '' : 'text-gray-400'}>{pair.aAhead}</span>
           <span className="px-1 text-gray-600">-</span>
           <span className={bLead ? '' : 'text-gray-400'}>{pair.bAhead}</span>
@@ -54,10 +54,10 @@ function PairCard({ pair }: { pair: TeammatePair }) {
       </div>
       <p className="mt-1 text-center text-[11px] text-gray-500">Finished ahead of teammate</p>
 
-      <dl className="mt-3 grid grid-cols-3 items-center gap-2 text-center text-sm tabular-nums">
-        <dd className={cn('font-semibold', aBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.aAvg)}</dd>
-        <dt className="text-[11px] uppercase tracking-widest text-gray-500">Average finishing position</dt>
-        <dd className={cn('font-semibold', bBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.bAvg)}</dd>
+      <dl className="mt-3 grid min-w-0 grid-cols-[minmax(2.25rem,1fr)_minmax(0,1.4fr)_minmax(2.25rem,1fr)] items-center gap-1.5 text-center text-sm tabular-nums sm:gap-2">
+        <dd className={cn('min-w-0 font-semibold', aBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.aAvg)}</dd>
+        <dt className="min-w-0 break-words text-[10px] leading-tight uppercase tracking-[0.08em] text-gray-500 sm:text-[11px] sm:tracking-widest">Average finishing position</dt>
+        <dd className={cn('min-w-0 font-semibold', bBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.bAvg)}</dd>
       </dl>
     </article>
   );
