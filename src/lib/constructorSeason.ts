@@ -1,5 +1,5 @@
 /** A team's season, read from the race results: points per weekend, wins, podiums and 1-2 finishes. */
-export interface TeamResultRow { pos: number | null; code: string; driver?: string; team: string; status: string; points: number | null }
+export interface TeamResultRow { pos: number | null; code: string; driver?: string; team: string; status: string; points?: number | null }
 export interface TeamBlock {
   round: number;
   name: string;

@@ -63,6 +63,8 @@ interface StandingsData {
   constructors: Array<{
     position: number;
     name: string;
+    shortName: string;
+    drivers: string[];
     points: number;
     gap: number | null;
   }>;

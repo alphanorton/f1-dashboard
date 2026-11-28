@@ -42,6 +42,14 @@ export interface RaceResultEntry {
   laps?: number | null;
 }
 
+export interface SprintResultEntry {
+  pos: number;
+  driver: string;
+  code: string;
+  team: string;
+  points: number;
+}
+
 export interface RaceResults {
   season: number;
   asOfRound: number;
@@ -55,6 +63,7 @@ export interface RaceResults {
     date: string;
     circuit: string;
     results: RaceResultEntry[];
+    sprint?: SprintResultEntry[];
     officialRound?: number;
     provisional?: boolean;
     distanceKm?: number;
