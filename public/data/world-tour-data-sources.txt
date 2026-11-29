@@ -1,0 +1,26 @@
+F1 World Tour data sources
+
+Race names, calendar rounds, dates, status, and sprint-weekend flags come from
+the existing local 2026 calendar at /data/calendar.json. The dashboard's race
+results and other season data are not changed by this feature.
+
+Circuit coordinates:
+- The 23 circuits present in the 2026 Jolpica schedule use that API's exact
+  Circuit.Location lat/long values. Jolpica documents these fields at
+  https://github.com/jolpica/jolpica-f1/blob/main/docs/endpoints/circuits.md
+- Bahrain International Circuit: 26.0325, 50.5106, as published by Motorsport
+  Tickets: https://helpcentre.motorsporttickets.com/hc/en-gb/articles/12423180782610-Where-is-the-circuit-located
+- Jeddah Corniche Circuit: 21.631944, 39.104444, published as GPS coordinates
+  by My Racing Career: https://app.myracingcareer.com/en/track/jcc/
+
+The small location-only dataset is /data/world-tour-locations-2026.json. It
+adds coordinates only; it does not duplicate race results, standings, or the
+race calendar. If a future calendar entry has no verified coordinate, its
+marker is omitted and the UI reports that location as unavailable.
+
+The country outlines in /data/world-countries.geojson are simplified from
+Natural Earth 1:110m Admin-0 countries. Natural Earth data is public domain:
+https://www.naturalearthdata.com/downloads/110m-cultural-vectors/
+Source geometry:
+https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson
+

@@ -1,0 +1,32 @@
+{
+  "season": 2026,
+  "source": "Jolpica F1 API Circuit.Location coordinates for 2026, with verified circuit coordinates for Bahrain and Jeddah.",
+  "locations": [
+    { "calendarCircuit": "Albert Park Circuit", "trackMapId": "albert_park", "sourceCircuitId": "albert_park", "latitude": -37.8497, "longitude": 144.968 },
+    { "calendarCircuit": "Shanghai International Circuit", "trackMapId": "shanghai", "sourceCircuitId": "shanghai", "latitude": 31.3389, "longitude": 121.22 },
+    { "calendarCircuit": "Suzuka International Racing Course", "trackMapId": "suzuka", "sourceCircuitId": "suzuka", "latitude": 34.8431, "longitude": 136.541 },
+    { "calendarCircuit": "Bahrain International Circuit", "trackMapId": null, "sourceCircuitId": "bahrain", "latitude": 26.0325, "longitude": 50.5106, "source": "https://helpcentre.motorsporttickets.com/hc/en-gb/articles/12423180782610-Where-is-the-circuit-located" },
+    { "calendarCircuit": "Jeddah Corniche Circuit", "trackMapId": null, "sourceCircuitId": "jeddah", "latitude": 21.631944, "longitude": 39.104444, "source": "https://app.myracingcareer.com/en/track/jcc/" },
+    { "calendarCircuit": "Miami International Autodrome", "trackMapId": "miami", "sourceCircuitId": "miami", "latitude": 25.9581, "longitude": -80.2389 },
+    { "calendarCircuit": "Circuit Gilles-Villeneuve", "trackMapId": "gilles_villeneuve", "sourceCircuitId": "villeneuve", "latitude": 45.5, "longitude": -73.5228 },
+    { "calendarCircuit": "Circuit de Monaco", "trackMapId": "monaco", "sourceCircuitId": "monaco", "latitude": 43.7347, "longitude": 7.42056 },
+    { "calendarCircuit": "Circuit de Barcelona-Catalunya", "trackMapId": "catalunya", "sourceCircuitId": "catalunya", "latitude": 41.57, "longitude": 2.26111 },
+    { "calendarCircuit": "Red Bull Ring", "trackMapId": "red_bull_ring", "sourceCircuitId": "red_bull_ring", "latitude": 47.2197, "longitude": 14.7647 },
+    { "calendarCircuit": "Silverstone Circuit", "trackMapId": "silverstone", "sourceCircuitId": "silverstone", "latitude": 52.0786, "longitude": -1.01694 },
+    { "calendarCircuit": "Circuit de Spa-Francorchamps", "trackMapId": "spa", "sourceCircuitId": "spa", "latitude": 50.4372, "longitude": 5.97139 },
+    { "calendarCircuit": "Hungaroring", "trackMapId": "hungaroring", "sourceCircuitId": "hungaroring", "latitude": 47.5789, "longitude": 19.2486 },
+    { "calendarCircuit": "Circuit Zandvoort", "trackMapId": "zandvoort", "sourceCircuitId": "zandvoort", "latitude": 52.3888, "longitude": 4.54092 },
+    { "calendarCircuit": "Autodromo Nazionale Monza", "trackMapId": "monza", "sourceCircuitId": "monza", "latitude": 45.6156, "longitude": 9.28111 },
+    { "calendarCircuit": "Madring Circuit", "trackMapId": "madring", "sourceCircuitId": "madring", "latitude": 40.46528, "longitude": -3.61528 },
+    { "calendarCircuit": "Baku City Circuit", "trackMapId": "baku", "sourceCircuitId": "baku", "latitude": 40.3725, "longitude": 49.8533 },
+    { "calendarCircuit": "Sepang International Circuit", "trackMapId": "sepang", "sourceCircuitId": "sepang", "latitude": 2.76083, "longitude": 101.738 },
+    { "calendarCircuit": "Marina Bay Street Circuit", "trackMapId": "marina_bay", "sourceCircuitId": "marina_bay", "latitude": 1.2914, "longitude": 103.864 },
+    { "calendarCircuit": "Circuit of the Americas", "trackMapId": "cota", "sourceCircuitId": "americas", "latitude": 30.1328, "longitude": -97.6411 },
+    { "calendarCircuit": "Autódromo Hermanos Rodríguez", "trackMapId": "rodriguez", "sourceCircuitId": "rodriguez", "latitude": 19.4042, "longitude": -99.0907 },
+    { "calendarCircuit": "Autódromo José Carlos Pace (Interlagos)", "trackMapId": "interlagos", "sourceCircuitId": "interlagos", "latitude": -23.7036, "longitude": -46.6997 },
+    { "calendarCircuit": "Las Vegas Strip Circuit", "trackMapId": "las_vegas", "sourceCircuitId": "vegas", "latitude": 36.1147, "longitude": -115.173 },
+    { "calendarCircuit": "Lusail International Circuit", "trackMapId": "lusail", "sourceCircuitId": "losail", "latitude": 25.49, "longitude": 51.4542 },
+    { "calendarCircuit": "Yas Marina Circuit", "trackMapId": "yas_marina", "sourceCircuitId": "yas_marina", "latitude": 24.4672, "longitude": 54.6031 }
+  ]
+}
+

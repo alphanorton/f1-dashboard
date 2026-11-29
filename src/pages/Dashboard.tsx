@@ -8,7 +8,6 @@ import { useCachedData } from '@/hooks/useCachedData';
 import { getFlagUrl } from '@/lib/flags';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { formatShortDate } from '@/lib/utils';
-import { CircuitImage } from '@/components/track/CircuitImage';
 import { getCircuitPhotoForRace, allCircuitPhotos } from '@/lib/circuitPhotos';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { SectionHeading } from '@/components/dashboard/SectionHeading';
@@ -25,6 +24,8 @@ import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
 import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
+
+const NextRaceGlobe = React.lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.NextRaceGlobe })));
 
 interface Race {
   round: number;
@@ -103,27 +104,6 @@ function getRaceStartTime(race: Race) {
   return RACE_START_TIMES.find((entry) => entry.match.test(description));
 }
 
-function getTrackMapUrl(race: Race): string {
-  const text = `${race.name} ${race.circuit} ${race.locality ?? ''} ${race.country}`.toLowerCase();
-  const mappings: Array<[RegExp, string]> = [
-    [/australia|albert park|melbourne/, 'albert_park.png'],
-    [/china|shanghai/, 'shanghai.png'], [/japan|suzuka/, 'suzuka.png'],
-    
-    [/miami/, 'miami.png'], [/canada|montreal/, 'montreal.png'],
-    [/monaco/, 'monaco.png'], [/spanish|barcelona|catalunya/, 'barcelona.png'],
-    [/austria|spielberg|red bull ring/, 'red_bull_ring.png'],
-    [/british|silverstone/, 'silverstone.png'], [/belgian|spa-francorchamps|spa circuit/, 'spa.png'],
-    [/hungarian|hungaroring|budapest/, 'hungaroring.png'],
-    [/dutch|zandvoort|netherlands/, 'zandvoort.png'], [/italian|monza/, 'monza.png'],
-    [/madrid|madring/, 'madrid.png'], [/azerbaijan|baku/, 'baku.png'],
-    [/singapore|marina bay/, 'singapore.png'], [/united states|austin|cota|circuit of the americas/, 'cota.png'],
-    [/mexico|hermanos rodr[ií]guez/, 'mexico.png'], [/brazil|s[aã]o paulo|interlagos/, 'interlagos.png'],
-    [/las vegas/, 'las_vegas.png'], [/qatar|lusail/, 'losail.png'], [/abu dhabi|yas marina|uae/, 'yas_marina.png'],
-  ];
-  const match = mappings.find(([pattern]) => pattern.test(text));
-  return match ? `/data/track-maps/${match[1]}` : ''; 
-}
-
 /** "Max Verstappen (Red Bull Racing)" -> { name, team }. Falls back to the whole string as the name. */
 function parseEntry(value: string | undefined | null): { name: string; team: string } | null {
   if (!value) return null;
@@ -171,32 +151,19 @@ function SprintBadge({ label = 'Sprint' }: { label?: string }) {
   );
 }
 
-function NextRaceCard({ race }: { race: Race }) {
+function NextRaceCard({ race, season }: { race: Race; season: number }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
   const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(raceDate);
   const days = weekendDays(race);
-  const photo = getCircuitPhotoForRace(race);
 
   return (
     <section className="next-race-card dx-next mo-depth spotlight group relative overflow-hidden rounded-2xl border border-white/10">
-      {photo && (
-        <>
-          <img
-            src={photo.src}
-            alt={`${race.circuit} photo`}
-            className="dx-next-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
-            loading="eager"
-            decoding="async"
-          />
-          <div aria-hidden="true" className="dx-next-scrim pointer-events-none absolute inset-0" />
-        </>
-      )}
       <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-6 left-3 text-[120px] sm:text-[170px]">
         R{race.round}
       </span>
       <div className="relative grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-col gap-6${photo ? ' lg-panel p-4 sm:p-5' : ''}`}>
+        <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
             <Flag className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
             <h2 className="font-f1 text-xs font-black uppercase tracking-[0.25em] text-[#FF5A5A]">Next Race</h2>
@@ -251,17 +218,10 @@ function NextRaceCard({ race }: { race: Race }) {
           </ol>
         </div>
 
-        <div className="dx-track group/track relative min-h-[220px] overflow-hidden rounded-xl border border-white/10 p-3 md:min-h-full">
-          <CircuitImage
-            circuitId={race.name.toLowerCase().replace(/\s+/g, '-')}
-            name={race.circuit}
-            trackMapUrl={getTrackMapUrl(race)}
-            className="relative z-10 aspect-[4/3] h-full min-h-[200px] w-full border-0 bg-transparent transition-transform duration-500 group-hover/track:scale-[1.04]"
-          />
-          <div className="pointer-events-none absolute bottom-3 left-3 z-20 rounded-md border border-white/10 bg-black/65 px-2.5 py-1.5 backdrop-blur-sm">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-400">Circuit map</p>
-            <p className="mt-0.5 max-w-[220px] truncate text-xs font-bold text-white">{race.circuit}</p>
-          </div>
+        <div className="min-h-[250px] min-w-0 md:min-h-full">
+          <React.Suspense fallback={<div className="h-full min-h-[250px] animate-pulse rounded-xl border border-white/10 bg-white/[0.035]" aria-label="Loading next race globe" />}>
+            <NextRaceGlobe race={race} season={season} />
+          </React.Suspense>
         </div>
       </div>
     </section>
@@ -608,7 +568,7 @@ export function Dashboard() {
 
       {/* Next race */}
       {nextRace ? (
-        <NextRaceCard race={nextRace} />
+        <NextRaceCard race={nextRace} season={calendarData?.season ?? 2026} />
       ) : (
         <EmptyState icon={Flag} title="No upcoming races" message="All races this season are finished or cancelled." />
       )}
@@ -701,3 +661,4 @@ export function Dashboard() {
     </div>
   );
 }
+

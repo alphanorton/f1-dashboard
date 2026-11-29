@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,7 +8,7 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { 
   Trophy, Flag, Calendar as CalendarIcon, MapPin, 
   Search, Zap, AlertCircle, CheckCircle2, Clock, 
-  ChevronRight, ChevronLeft, Award, Compass, Sparkles, X
+  ChevronRight, ChevronLeft, Award, Compass, Sparkles, X, Globe2
 } from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
@@ -18,6 +18,8 @@ import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { useTilt } from '@/hooks/useTilt';
+
+const WorldTourGlobe = lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })));
 
 function daysUntil(dateStr: string): number | null {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -36,6 +38,7 @@ export function GrandPrix() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed' | 'sprint' | 'cancelled'>('all');
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
+  const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
 
   useEffect(() => {
     let cancelled = false;
@@ -123,6 +126,35 @@ export function GrandPrix() {
           </div>
         }
       />
+
+      <div role="tablist" aria-label="Grand Prix views" className="grid w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-gray-700/60 bg-gray-950/60 p-1">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'calendar'}
+          onClick={() => setActiveView('calendar')}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${activeView === 'calendar' ? 'bg-f1-red text-white shadow-lg shadow-red-950/30' : 'text-gray-300 hover:bg-white/[0.06]'}`}
+        >
+          <CalendarIcon className="h-4 w-4" />
+          Calendar View
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeView === 'world'}
+          onClick={() => {
+            setSelectedRace(null);
+            setActiveView('world');
+          }}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${activeView === 'world' ? 'bg-f1-red text-white shadow-lg shadow-red-950/30' : 'text-gray-300 hover:bg-white/[0.06]'}`}
+        >
+          <Globe2 className="h-4 w-4" />
+          World Map
+        </button>
+      </div>
+
+      {activeView === 'calendar' ? (
+        <>
 
       {/* Hero Next Race Card */}
       {nextRace && (() => {
@@ -726,6 +758,13 @@ export function GrandPrix() {
           </div>
         </div>
       )}
+        </>
+      ) : (
+        <Suspense fallback={<PageLoader message="Loading F1 World Tour..." />}>
+          <WorldTourGlobe season={data.season} races={data.races} />
+        </Suspense>
+      )}
     </div>
   );
 }
+
