@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -151,6 +151,43 @@ function SprintBadge({ label = 'Sprint' }: { label?: string }) {
   );
 }
 
+function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '280px 0px' });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef} className="h-full min-h-[250px] min-w-0">
+      {nearViewport ? (
+        <React.Suspense fallback={<div className="h-full min-h-[250px] rounded-xl border border-white/10 bg-white/[0.035]" aria-label="Loading next race globe" />}>
+          <NextRaceGlobe race={race} season={season} />
+        </React.Suspense>
+      ) : (
+        <div aria-hidden="true" className="flex h-full min-h-[250px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)]">
+          <span className="h-20 w-20 rounded-full border border-slate-400/20 border-t-[#ff4b55] shadow-[0_0_24px_rgba(255,75,85,0.08)]" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function NextRaceCard({ race, season }: { race: Race; season: number }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
@@ -219,9 +256,7 @@ function NextRaceCard({ race, season }: { race: Race; season: number }) {
         </div>
 
         <div className="min-h-[250px] min-w-0 md:min-h-full">
-          <React.Suspense fallback={<div className="h-full min-h-[250px] animate-pulse rounded-xl border border-white/10 bg-white/[0.035]" aria-label="Loading next race globe" />}>
-            <NextRaceGlobe race={race} season={season} />
-          </React.Suspense>
+          <DeferredNextRaceGlobe race={race} season={season} />
         </div>
       </div>
     </section>

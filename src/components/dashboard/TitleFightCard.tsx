@@ -66,7 +66,7 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
             src={CHAMPION_HERO[leader.code]}
             alt={`${leader.name} 2026 World Champion`}
             className="absolute inset-0 h-full w-full object-cover opacity-[0.88] transition-transform duration-700 hover:scale-[1.02]"
-            loading="eager"
+            loading="lazy"
             decoding="async"
             style={{ objectPosition: '65% center' }}
           />
@@ -172,3 +172,4 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
     </section>
   );
 }
+
