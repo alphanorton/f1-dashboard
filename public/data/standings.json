@@ -1,13 +1,13 @@
 {
   "season": 2026,
-  "asOfRound": 23,
-  "asOfRace": "Las Vegas Grand Prix",
-  "asOfLocation": "Las Vegas, Nevada, United States",
+  "asOfRound": 24,
+  "asOfRace": "Qatar Grand Prix",
+  "asOfLocation": "Lusail, Qatar",
   "asOfStatus": "Completed",
-  "nextRound": 24,
-  "nextGrandPrix": "Qatar Grand Prix",
-  "lastUpdated": "2026-11-21",
-  "remainingRaces": 2,
+  "nextRound": 25,
+  "nextGrandPrix": "Abu Dhabi Grand Prix",
+  "lastUpdated": "2026-11-29",
+  "remainingRaces": 1,
   "drivers": [
     {
       "position": 1,
@@ -16,9 +16,9 @@
       "name": "Kimi Antonelli",
       "nationality": "Italy",
       "team": "Mercedes",
-      "points": 402,
-      "wins": 9,
-      "podiums": 16,
+      "points": 427,
+      "wins": 10,
+      "podiums": 17,
       "gap": 0,
       "sprintPoints": 31
     },
@@ -29,37 +29,37 @@
       "name": "Max Verstappen",
       "nationality": "Netherlands",
       "team": "Red Bull Racing",
-      "points": 304,
+      "points": 316,
       "wins": 4,
       "podiums": 13,
-      "gap": 98,
+      "gap": 111,
       "sprintPoints": 20
     },
     {
       "position": 3,
-      "driverNumber": 44,
-      "code": "HAM",
-      "name": "Lewis Hamilton",
-      "nationality": "United Kingdom",
-      "team": "Ferrari",
-      "points": 267,
-      "wins": 1,
-      "podiums": 7,
-      "gap": 135,
-      "sprintPoints": 27
-    },
-    {
-      "position": 4,
       "driverNumber": 63,
       "code": "RUS",
       "name": "George Russell",
       "nationality": "United Kingdom",
       "team": "Mercedes",
-      "points": 264,
+      "points": 282,
       "wins": 3,
-      "podiums": 8,
-      "gap": 138,
+      "podiums": 9,
+      "gap": 145,
       "sprintPoints": 34
+    },
+    {
+      "position": 4,
+      "driverNumber": 44,
+      "code": "HAM",
+      "name": "Lewis Hamilton",
+      "nationality": "United Kingdom",
+      "team": "Ferrari",
+      "points": 275,
+      "wins": 1,
+      "podiums": 7,
+      "gap": 152,
+      "sprintPoints": 27
     },
     {
       "position": 5,
@@ -68,10 +68,10 @@
       "name": "Lando Norris",
       "nationality": "United Kingdom",
       "team": "McLaren",
-      "points": 264,
+      "points": 274,
       "wins": 3,
       "podiums": 7,
-      "gap": 138,
+      "gap": 153,
       "sprintPoints": 33
     },
     {
@@ -81,10 +81,10 @@
       "name": "Charles Leclerc",
       "nationality": "Monaco",
       "team": "Ferrari",
-      "points": 250,
+      "points": 256,
       "wins": 1,
       "podiums": 6,
-      "gap": 152,
+      "gap": 171,
       "sprintPoints": 34
     },
     {
@@ -94,10 +94,10 @@
       "name": "Oscar Piastri",
       "nationality": "Australia",
       "team": "McLaren",
-      "points": 167,
+      "points": 182,
       "wins": 0,
-      "podiums": 3,
-      "gap": 235,
+      "podiums": 4,
+      "gap": 245,
       "sprintPoints": 21
     },
     {
@@ -107,10 +107,10 @@
       "name": "Isack Hadjar",
       "nationality": "France",
       "team": "Red Bull Racing",
-      "points": 122,
+      "points": 126,
       "wins": 0,
       "podiums": 3,
-      "gap": 280,
+      "gap": 301,
       "sprintPoints": 0
     },
     {
@@ -120,10 +120,10 @@
       "name": "Liam Lawson",
       "nationality": "New Zealand",
       "team": "Racing Bulls",
-      "points": 89,
+      "points": 91,
       "wins": 0,
       "podiums": 0,
-      "gap": 313,
+      "gap": 336,
       "sprintPoints": 7
     },
     {
@@ -136,7 +136,7 @@
       "points": 52,
       "wins": 0,
       "podiums": 0,
-      "gap": 350,
+      "gap": 375,
       "sprintPoints": 2
     },
     {
@@ -149,7 +149,7 @@
       "points": 38,
       "wins": 0,
       "podiums": 0,
-      "gap": 364,
+      "gap": 389,
       "sprintPoints": 1
     },
     {
@@ -162,7 +162,7 @@
       "points": 35,
       "wins": 0,
       "podiums": 0,
-      "gap": 367,
+      "gap": 392,
       "sprintPoints": 0
     },
     {
@@ -175,7 +175,7 @@
       "points": 23,
       "wins": 0,
       "podiums": 0,
-      "gap": 379,
+      "gap": 404,
       "sprintPoints": 4
     },
     {
@@ -185,10 +185,10 @@
       "name": "Gabriel Bortoleto",
       "nationality": "Brazil",
       "team": "Audi",
-      "points": 14,
+      "points": 15,
       "wins": 0,
       "podiums": 0,
-      "gap": 388,
+      "gap": 412,
       "sprintPoints": 0
     },
     {
@@ -201,7 +201,7 @@
       "points": 14,
       "wins": 0,
       "podiums": 0,
-      "gap": 388,
+      "gap": 413,
       "sprintPoints": 2
     },
     {
@@ -214,7 +214,7 @@
       "points": 11,
       "wins": 0,
       "podiums": 0,
-      "gap": 391,
+      "gap": 416,
       "sprintPoints": 0
     },
     {
@@ -227,7 +227,7 @@
       "points": 7,
       "wins": 0,
       "podiums": 0,
-      "gap": 395,
+      "gap": 420,
       "sprintPoints": 0
     },
     {
@@ -240,7 +240,7 @@
       "points": 7,
       "wins": 0,
       "podiums": 0,
-      "gap": 395,
+      "gap": 420,
       "sprintPoints": 0
     },
     {
@@ -253,7 +253,7 @@
       "points": 5,
       "wins": 0,
       "podiums": 0,
-      "gap": 397,
+      "gap": 422,
       "sprintPoints": 0
     },
     {
@@ -266,7 +266,7 @@
       "points": 0,
       "wins": 0,
       "podiums": 0,
-      "gap": 402,
+      "gap": 427,
       "sprintPoints": 0
     },
     {
@@ -279,7 +279,7 @@
       "points": 0,
       "wins": 0,
       "podiums": 0,
-      "gap": 402,
+      "gap": 427,
       "sprintPoints": 0
     },
     {
@@ -292,7 +292,7 @@
       "points": 0,
       "wins": 0,
       "podiums": 0,
-      "gap": 402,
+      "gap": 427,
       "sprintPoints": 0
     }
   ],
@@ -308,9 +308,9 @@
         "Kimi Antonelli",
         "George Russell"
       ],
-      "points": 666,
-      "wins": 12,
-      "podiums": 24,
+      "points": 709,
+      "wins": 13,
+      "podiums": 26,
       "gap": 0,
       "updates": [
         "Optimized aerodynamics package Australia (March)",
@@ -331,10 +331,10 @@
         "Lewis Hamilton",
         "Charles Leclerc"
       ],
-      "points": 517,
+      "points": 531,
       "wins": 2,
       "podiums": 13,
-      "gap": 149,
+      "gap": 178,
       "updates": [
         "New front wing + shorter nose Australia",
         "067/11 Phase B engine with 15 more hp Miami",
@@ -355,10 +355,10 @@
         "Isack Hadjar",
         "Liam Lawson"
       ],
-      "points": 440,
+      "points": 456,
       "wins": 4,
       "podiums": 16,
-      "gap": 226,
+      "gap": 253,
       "updates": [
         "RB22B chassis with evolved active suspension China (March)",
         "RBPT-02 Phase C engine with 20 more hp Miami",
@@ -378,10 +378,10 @@
         "Lando Norris",
         "Oscar Piastri"
       ],
-      "points": 431,
+      "points": 456,
       "wins": 3,
-      "podiums": 10,
-      "gap": 235,
+      "podiums": 11,
+      "gap": 253,
       "updates": [
         "New aero wheels + optimized brake duct Japan",
         "Wider diffuser Monaco (June)",
@@ -402,10 +402,10 @@
         "Liam Lawson",
         "Yuki Tsunoda"
       ],
-      "points": 114,
+      "points": 116,
       "wins": 0,
       "podiums": 0,
-      "gap": 552,
+      "gap": 593,
       "updates": [
         "New RB22-inspired front wing Miami",
         "Optimized Venturi tunnel Belgium"
@@ -425,7 +425,7 @@
       "points": 87,
       "wins": 0,
       "podiums": 0,
-      "gap": 579,
+      "gap": 622,
       "updates": [
         "Engine change: from Renault E-Tech RE26 to Mercedes M17 (winter 2025)",
         "All-new A526 chassis with zero-pod design Australia",
@@ -446,7 +446,7 @@
       "points": 31,
       "wins": 0,
       "podiums": 0,
-      "gap": 635,
+      "gap": 678,
       "updates": [
         "SF-26-inspired nose and front wing Spain (Barcelona)"
       ]
@@ -462,10 +462,10 @@
         "Gabriel Bortoleto",
         "Nico Hülkenberg"
       ],
-      "points": 28,
+      "points": 29,
       "wins": 0,
       "podiums": 0,
-      "gap": 638,
+      "gap": 680,
       "updates": [
         "First Audi F1 car with their own engine",
         "Engine reliability package Canada (overheating issues resolved)",
@@ -486,7 +486,7 @@
       "points": 16,
       "wins": 0,
       "podiums": 0,
-      "gap": 650,
+      "gap": 693,
       "updates": [
         "New FW48 chassis with more advanced carbon fiber Japan",
         "Lighter rear wing Spain (Barcelona)"
@@ -506,7 +506,7 @@
       "points": 7,
       "wins": 0,
       "podiums": 0,
-      "gap": 659,
+      "gap": 702,
       "updates": [
         "New Honda RA626H engine with advanced hybrid technology (first year)",
         "Suspension and gearbox update Miami",
@@ -527,7 +527,7 @@
       "points": 0,
       "wins": 0,
       "podiums": 0,
-      "gap": 666,
+      "gap": 709,
       "updates": [
         "New team! Cadillac's first season in F1",
         "C1 car inspired by the Haas VF-25 design",
@@ -535,6 +535,6 @@
       ]
     }
   ],
-  "officialAsOfRound": 21,
-  "officialNextRound": 22
+  "officialAsOfRound": 22,
+  "officialNextRound": 23
 }
