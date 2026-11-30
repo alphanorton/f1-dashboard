@@ -1,11 +1,11 @@
 name: Sync results from Jolpica API
 
-# Checks the free Jolpica-Ergast API for new race results and adds them through the same
-# tools/add-race.py + audit used by inbox/race.txt. It only calls the API when a race is due.
+# Polls Jolpica frequently on race-week days. Upcoming races are not queried before their calendar date;
+# the first complete classification is applied immediately, then that race is checked for corrections for 24 hours.
 on:
   schedule:
-    - cron: '12 * * * 6,0,1,2'   # hourly Sat-Tue (race weekends end Sun/Mon UTC)
-    - cron: '41 7 * * 3,4,5'     # once a day Wed-Fri as a safety net
+    - cron: '3-58/5 * * * 5,6,0,1,2' # every 5 min Fri-Tue; offset avoids the busy top of the hour
+    - cron: '41 7 * * 3,4'           # daily Wed-Thu safety check
   workflow_dispatch:
     inputs:
       dry_run:

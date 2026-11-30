@@ -6,17 +6,15 @@ the manual inbox/race.txt flow: it only builds the same race description that in
 tools/add-race.py, so every rule (points, standings, guests, calendar, audit, rollback) is shared.
 
 Safety rules
-  * Zero API calls unless calendar.json has a race that is due (status "next" and its date is today or earlier).
-  * While waiting for results: one request per run. When results exist: results + standings (+ sprint) only.
-  * A race is applied only after the API returned the SAME classification on two runs at least SETTLE_MINUTES
-    apart (so preliminary results that are changed by post-race penalties are not taken), and only if
-      - the classification is complete and its points follow 25-18-15-12-10-8-6-4-2-1,
-      - the computed championship points equal the API's official driver standings,
-      - the usual data audit passes.
-    Anything else leaves every data file untouched (automatic rollback) and is explained in inbox/SYNC-STATUS.md.
-  * If the API is down or answers with something unexpected, nothing changes and the run ends normally.
-  * For 2 days after an automatic add, the classification is re-checked every 3 hours; if the FIA changed it
-    (late penalties) the race is replaced, with the same checks.
+  * No upcoming-race API polling before the calendar date. During the 24-hour follow-up, only the last
+    automatically added race is checked for corrections.
+  * The workflow polls every five minutes on race-week days. As soon as the API returns a complete,
+    validated classification, it is applied in that same run; it does not wait for a second poll or standings.
+  * A race is applied only if the classification is complete, API points match the project's 25-18-...-1
+    system, and the usual data audit passes. Any failure leaves data untouched (automatic rollback).
+  * For 24 hours after an automatic add, the API classification is checked every five minutes. If results,
+    sprint classification, or fastest lap change, the local race is replaced with the updated API data.
+  * If the API is down or answers with something unexpected, no race data is changed and the next poll retries.
 
   python3 tools/sync-results.py [--root DIR] [--dry-run] [--now 2026-11-22T10:00:00Z] [--base URL] [--settle-minutes N]
 """
@@ -24,13 +22,11 @@ import argparse, datetime as dt, hashlib, json, os, shutil, subprocess, sys, tem
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE_DEFAULT = 'https://api.jolpi.ca/ergast/f1'
-UA = 'ehi-f1-dashboard-sync/1.0 (GitHub Action; free API, low volume)'
+UA = 'ehi-f1-dashboard-sync/1.1 (GitHub Action; free API, low volume)'
 DATA_FILES = ('results', 'standings', 'calendar', 'fastest_laps_2026')
 GP_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
-SETTLE_MINUTES = 90          # classification must be unchanged for this long before it is applied
-STANDINGS_PATIENCE_H = 24    # if the API standings still lag after this long, apply without that cross-check
-RECHECK_WINDOW_H = 48        # after an automatic add, look for late penalties for this long
-RECHECK_EVERY_H = 3
+SETTLE_MINUTES = 0           # apply the first complete, validated API classification immediately
+RECHECK_WINDOW_H = 24        # follow API changes for one day after the first automatic add
 MAX_RACES_PER_RUN = 3
 
 
@@ -208,8 +204,10 @@ def build_race(api_race, cal, calendar_races, standings_local, results_local, sp
 
 
 def fingerprint(race):
-    core = {k: race[k] for k in ('round', 'officialRound', 'results', 'sprintResults', 'guests') if k in race}
-    core['fastest'] = (race.get('fastestLap') or {}).get('code')
+    core = {k: race[k] for k in (
+        'round', 'officialRound', 'results', 'sprintResults', 'guests',
+        'winnerTime', 'raceLaps', 'fastestLap',
+    ) if k in race}
     return hashlib.sha1(json.dumps(core, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()[:16]
 
 
@@ -270,7 +268,7 @@ def set_status(root, title, body, now):
 
 
 # ---------------------------------------------------------------- one race
-def fetch_and_build(base, season, root, cal, off_round, now, first_seen=None):
+def fetch_and_build(base, season, root, cal, off_round, include_supplementary=False):
     data = os.path.join(root, 'public', 'data')
     calendar = read_json(os.path.join(data, 'calendar.json'))
     standings_local = read_json(os.path.join(data, 'standings.json'))
@@ -281,15 +279,27 @@ def fetch_and_build(base, season, root, cal, off_round, now, first_seen=None):
         alt = fetch_schedule_round(base, season, cal['date'])
         if alt is None: raise Refuse(f"calendar.json says round {cal['round']} ({cal['name']}) is on {cal['date']} but API round {off_round} is on {api_race['date']}; the schedules disagree")
         pause(0.3); api_race = fetch_results(base, season, alt); off_round = alt
-    pause(0.3)
     sprint = None
-    if cal.get('isSprint'):
-        sprint = fetch_sprint(base, season, off_round); pause(0.3)
-    expect = fetch_standings(base, season, off_round)
-    if expect is None:
-        overdue = first_seen is not None and (now - first_seen) >= dt.timedelta(hours=STANDINGS_PATIENCE_H)
-        if not overdue: raise Wait(f'official round {off_round}: API driver standings do not include this race yet')
+    if include_supplementary and cal.get('isSprint'):
+        try:
+            sprint = fetch_sprint(base, season, off_round)
+            pause(0.3)
+        except (ApiDown, Refuse, Wait) as e:
+            # Sprint data is supplementary; never delay the Grand Prix classification for it.
+            log(f'Sprint results are not available yet ({e}); they will be picked up by a later re-check.')
+    expect = None
+    if include_supplementary:
+        try:
+            expect = fetch_standings(base, season, off_round)
+        except (ApiDown, Refuse) as e:
+            # The classification endpoint is authoritative for race order; standings can lag or be unavailable.
+            log(f'API standings are not available yet ({e}); applying without that cross-check.')
     race = build_race(api_race, cal, calendar['races'], standings_local, results_local, sprint, expect)
+    existing = (results_local.get('races') or {}).get(str(cal['round']), {})
+    # Missing supplementary fields mean the API hasn't published them yet; keep already-recorded values.
+    for field in ('sprintResults', 'winnerTime', 'raceLaps', 'fastestLap'):
+        if field not in race and field in existing:
+            race[field] = existing[field]
     race['_hash'] = fingerprint(race)
     race['_expect_checked'] = expect is not None
     return race
@@ -315,17 +325,19 @@ def process_due_race(root, base, season, now, dry, settle, state):
     first_seen = parse_ts(pend['firstSeen']) if pend.get('round') == cal['round'] and pend.get('firstSeen') else None
     title = f"round {cal['round']} ({cal['name']})"
     try:
-        race = fetch_and_build(base, season, root, cal, off_round, now, first_seen)
+        race = fetch_and_build(base, season, root, cal, off_round, include_supplementary=False)
     except Wait as e:
         log(f'Waiting: {e}'); return 'waiting'
     h = race['_hash']
     if not first_seen or pend.get('hash') != h:
         state['pending'] = {'round': cal['round'], 'hash': h, 'firstSeen': iso(now)}
         if not dry: save_state(root, state)
-        log(f'{title}: results found; waiting {settle} min to confirm they stay unchanged.')
-        if not dry: set_status(root, f'WAITING - {title}', f'Results found on the API at {iso(now)}.\nThey are applied automatically if they stay unchanged for {settle} minutes.', now)
-        return 'waiting'
-    if now - first_seen < dt.timedelta(minutes=settle):
+        if settle > 0:
+            log(f'{title}: results found; waiting {settle} min to confirm they stay unchanged.')
+            if not dry: set_status(root, f'WAITING - {title}', f'Results found on the API at {iso(now)}.\nThey are applied automatically if they stay unchanged for {settle} minutes.', now)
+            return 'waiting'
+        log(f'{title}: first complete API classification found; applying it immediately.')
+    elif now - first_seen < dt.timedelta(minutes=settle):
         log(f'{title}: unchanged, but not {settle} min old yet.'); return 'waiting'
     expect_checked = race.pop('_expect_checked'); race.pop('_hash')
     ok, out = apply_race(root, race, dry=dry)
@@ -335,7 +347,7 @@ def process_due_race(root, base, season, now, dry, settle, state):
         return 'refused'
     log(out)
     if dry: return 'applied'
-    note = '' if expect_checked else '\n\nNote: the API standings did not include this race yet, so the points were not cross-checked.'
+    note = '' if expect_checked else '\n\nNote: API standings are intentionally skipped during immediate capture; points were calculated from the published race classification and will be cross-checked during follow-up polling.'
     set_status(root, f'OK - {title} added automatically', out + note, now)
     os.makedirs(os.path.join(root, 'inbox', 'archive'), exist_ok=True)
     json.dump(race, open(os.path.join(root, 'inbox', 'archive', f"api-round-{cal['round']:02d}.json"), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -346,22 +358,34 @@ def process_due_race(root, base, season, now, dry, settle, state):
 
 
 def recheck_applied(root, base, season, now, dry, state):
-    """Late penalties: replace the last automatic race if the API classification changed within RECHECK_WINDOW_H."""
+    """Replace the last automatic race if its API classification changes during the 24-hour follow-up window."""
     ap = state.get('applied')
-    if not ap or now.hour % RECHECK_EVERY_H != 0: return
-    if now - parse_ts(ap['at']) > dt.timedelta(hours=RECHECK_WINDOW_H): return
+    if not ap: return
+    applied_at = parse_ts(ap['at'])
+    age = now - applied_at
+    if age > dt.timedelta(hours=RECHECK_WINDOW_H): return
     data = os.path.join(root, 'public', 'data')
     results = read_json(os.path.join(data, 'results.json'))
     if str(results.get('asOfRound')) != str(ap['round']): return   # a later race was added by hand: leave it alone
     calendar = read_json(os.path.join(data, 'calendar.json'))
     cal = next(r for r in calendar['races'] if r['round'] == ap['round'])
     try:
-        race = fetch_and_build(base, season, root, cal, ap['officialRound'], now, parse_ts(ap['at']))
+        race = fetch_and_build(base, season, root, cal, ap['officialRound'], include_supplementary=True)
     except (Wait, Refuse) as e:
         log(f'Re-check of round {ap["round"]} skipped: {e}'); return
     h = race.pop('_hash'); expect_checked = race.pop('_expect_checked')
-    if h == ap['hash']: log(f"Re-check of round {ap['round']}: classification unchanged."); return
-    if not expect_checked: log('Re-check: classification changed but API standings are not updated yet; will look again.'); return
+    if h == ap['hash']:
+        if expect_checked:
+            ok, out = apply_race(root, race, replace=True, dry=True)
+            if not ok:
+                log(f'Re-check of round {ap["round"]}: classification is unchanged but the standings cross-check failed:\n{out}')
+                if not dry: set_status(root, f'CHECK - standings mismatch for round {ap["round"]}', out + '\n\nThe saved result was not changed; standings will be checked again.', now)
+                return
+            log(f'Re-check of round {ap["round"]}: classification unchanged; standings cross-check passed.')
+            if not dry: set_status(root, f'OK - standings verified for round {ap["round"]}', 'The unchanged API classification matches the official driver standings.', now)
+            return
+        log(f"Re-check of round {ap['round']}: classification unchanged; standings are not available yet.")
+        return
     ok, out = apply_race(root, race, replace=True, dry=dry)
     title = f"round {ap['round']} ({cal['name']})"
     if not ok:
@@ -370,7 +394,8 @@ def recheck_applied(root, base, season, now, dry, state):
         return
     log(out)
     if dry: return
-    set_status(root, f'OK - {title} replaced (classification changed after the race)', out, now)
+    note = '' if expect_checked else '\n\nNote: API standings were unavailable or had not updated yet; the revised race classification was applied and will be checked again during the follow-up window.'
+    set_status(root, f'OK - {title} replaced (classification changed after the race)', out + note, now)
     json.dump(race, open(os.path.join(root, 'inbox', 'archive', f"api-round-{ap['round']:02d}.json"), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     state['applied'] = dict(ap, hash=h, at=ap['at'])
     save_state(root, state)
@@ -388,14 +413,17 @@ def main():
     results = read_json(os.path.join(a.root, 'public', 'data', 'results.json'))
     season = results.get('season', now.year)
     state = load_state(a.root)
+    applied_this_run = False
     try:
         for _ in range(MAX_RACES_PER_RUN):
             res = process_due_race(a.root, base, season, now, a.dry_run, a.settle_minutes, state)
             if res != 'applied' or a.dry_run: break
+            applied_this_run = True
             pause(0.5)
         else:
             pass
-        recheck_applied(a.root, base, season, now, a.dry_run, state)
+        if not applied_this_run:
+            recheck_applied(a.root, base, season, now, a.dry_run, state)
     except ApiDown as e:
         log(f'API not reachable, nothing changed: {e}')
     except Refuse as e:
