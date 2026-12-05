@@ -20,13 +20,15 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
-import { getFlagUrl } from '@/lib/flags';
+import { FlagImage } from '@/components/ui/FlagImage';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import {
   TYRE_COMPOUND_ORDER,
   tyreDefaultMeetingKey,
   tyreDefaultRaceSessionKey,
+  tyreIsPreSeasonTest,
   tyreIsRaceLikeSession,
+  tyreLatestMeetingWithSource,
   tyreNormalizeStint,
 } from './TireStrategy.helpers';
 import type { TyreCompoundKey } from './TireStrategy.helpers';
@@ -720,7 +722,7 @@ export function TireStrategy() {
 
   const openF1LiveLocked = Boolean(meetingsQuery.data?.openF1LiveLocked);
 
-  const now = Date.now();
+  const now = useMemo(() => Date.now(), []);
   const effectiveMeetingKey = useMemo(
     () => meetingKey ?? tyreDefaultMeetingKey(meetings, now),
     [meetingKey, meetings, now],
@@ -824,6 +826,16 @@ export function TireStrategy() {
     () => driverRows.reduce((acc, r) => Math.max(acc, r.maxLap), 0),
     [driverRows],
   );
+
+  // Lap-axis ticks on "nice" steps, shared by the gridlines and the axis labels so they always line up.
+  const timelineTicks = useMemo(() => {
+    if (timelineMaxLap <= 0) return [] as number[];
+    const step = [5, 10, 20, 25, 50].find((n) => timelineMaxLap / n <= 8) ?? 100;
+    const ticks: number[] = [];
+    for (let lap = step; lap < timelineMaxLap; lap += step) ticks.push(lap);
+    ticks.push(timelineMaxLap);
+    return ticks;
+  }, [timelineMaxLap]);
 
   const usedCompounds = useMemo(() => {
     const seen = new Set<TyreCompoundKey>();
@@ -990,13 +1002,21 @@ export function TireStrategy() {
         return null;
       }
       if (typeof activeCalendarRace.officialRound === 'number') return activeCalendarRace.officialRound;
-      return activeCalendarRace.round <= 3 ? activeCalendarRace.round : Math.max(1, activeCalendarRace.round - 2);
+      // Official rounds skip cancelled events, so count the non-cancelled rounds up to this one.
+      const officialCount = (calendarQuery.data ?? []).filter(
+        (r) => r.round <= activeCalendarRace.round && r.status !== 'cancelled',
+      ).length;
+      return officialCount > 0 ? officialCount : null;
     }
-    if (year !== 2026 && activeMeetingIndex >= 0 && !isFutureMeeting) {
-      return activeMeetingIndex + 1;
+    if (year !== 2026 && !isFutureMeeting && activeMeeting && !tyreIsPreSeasonTest(activeMeeting)) {
+      // OpenF1 lists pre-season testing as a meeting. It has no Jolpica round, so leaving it in
+      // the count shifted every race by one and showed the wrong race's pit stops.
+      const racingMeetings = meetings.filter((m) => !tyreIsPreSeasonTest(m));
+      const racingIndex = racingMeetings.findIndex((m) => m.meeting_key === activeMeeting.meeting_key);
+      return racingIndex >= 0 ? racingIndex + 1 : null;
     }
     return null;
-  }, [year, activeCalendarRace, activeMeetingIndex, isFutureMeeting]);
+  }, [year, activeCalendarRace, calendarQuery.data, isFutureMeeting, activeMeeting, meetings]);
 
   const shouldFetchPitStops =
     status === 'empty' &&
@@ -1077,6 +1097,10 @@ export function TireStrategy() {
     if (match) changeMeeting(match.meeting_key);
   };
 
+  const latestDataMeetingKey = useMemo(() => tyreLatestMeetingWithSource(meetings, now), [meetings, now]);
+  const canJumpToLatest = latestDataMeetingKey != null && latestDataMeetingKey !== effectiveMeetingKey;
+  const latestDataMeeting = meetings.find((m) => m.meeting_key === latestDataMeetingKey) ?? null;
+
   const retryAll = () => {
     if (meetingsQuery.isError) meetingsQuery.refetch();
     if (sessionsQuery.isError && effectiveMeetingKey != null) sessionsQuery.refetch();
@@ -1090,7 +1114,6 @@ export function TireStrategy() {
   }));
 
   const hasTimeline = timelineMaxLap > 0;
-  const flagUrl = activeMeeting?.country_name ? getFlagUrl(activeMeeting.country_name) : null;
 
   return (
     <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
@@ -1204,7 +1227,7 @@ export function TireStrategy() {
             <div className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Country</p>
               <div className="mt-1 flex min-w-0 items-center gap-2">
-                {flagUrl && <img src={flagUrl} alt="" className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />}
+                <FlagImage country={activeMeeting?.country_name} decorative className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />
                 <p className="truncate text-sm font-semibold text-white" title={activeMeeting?.country_name ?? ''}>
                   {activeMeeting?.country_name ?? '—'}
                 </p>
@@ -1652,7 +1675,7 @@ export function TireStrategy() {
           )}
 
           {(!shouldFetchPitStops || (!pitStopsQuery.isLoading && pitStops.length === 0)) && (
-            <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
+            <section aria-live="polite">
               <EmptyState
                 icon={Flag}
                 title={
@@ -1669,7 +1692,31 @@ export function TireStrategy() {
                       ? 'Tyre strategy and pit-stop records become available once the race weekend is complete.'
                       : 'Neither OpenF1 tyre compound stints nor Jolpica pit-stop records are available for this session right now. No data was guessed.'
                 }
-                className="mx-auto max-w-md"
+                className="mx-auto max-w-xl py-12"
+                action={
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {canJumpToLatest && latestDataMeeting && (
+                      <button
+                        type="button"
+                        onClick={() => changeMeeting(latestDataMeeting.meeting_key)}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      >
+                        <Flag className="h-4 w-4" aria-hidden="true" />
+                        Latest race with data: {latestDataMeeting.meeting_name ?? 'Grand Prix'}
+                      </button>
+                    )}
+                    {activeMeetingIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => stepMeeting(-1)}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-600/70 px-4 text-sm font-semibold text-gray-200 transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        Previous Grand Prix
+                      </button>
+                    )}
+                  </div>
+                }
               />
             </section>
           )}
@@ -1959,6 +2006,14 @@ export function TireStrategy() {
 
                     <span className="min-w-0 space-y-1.5">
                       <span className="relative block h-7 rounded bg-black/25">
+                        {timelineTicks.slice(0, -1).map((lap) => (
+                          <span
+                            key={`grid-${lap}`}
+                            aria-hidden="true"
+                            className="absolute inset-y-0 w-px bg-white/[0.07]"
+                            style={{ left: `${(lap / timelineMaxLap) * 100}%` }}
+                          />
+                        ))}
                         {row.stints.map((stint) => {
                           const start = stint.lapStart != null ? Math.max(stint.lapStart - 1, 0) : null;
                           const width = stint.lapEnd != null && start != null ? Math.max(stint.lapEnd - start, 1) : null;
@@ -2041,11 +2096,25 @@ export function TireStrategy() {
                 <p className="py-6 text-center text-sm text-gray-400">No drivers match the current filter.</p>
               )}
 
-              <div className="mt-2 flex justify-between pl-[187px] pr-2 text-xs text-gray-400 tabular-nums">
-                {Array.from({ length: Math.min(6, timelineMaxLap) + 1 }, (_, i) => {
-                  const lap = Math.round((timelineMaxLap / Math.min(6, timelineMaxLap)) * i);
-                  return <span key={i}>L{lap}</span>;
-                })}
+              <div
+                aria-hidden="true"
+                className="mt-1 grid grid-cols-[175px_1fr] gap-3 border border-transparent px-3 text-[11px] text-gray-400 tabular-nums"
+              >
+                <span className="text-right font-mono uppercase tracking-wider text-gray-500">Lap</span>
+                <span className="relative block h-5">
+                  {timelineTicks.map((lap, i) => {
+                    const last = i === timelineTicks.length - 1;
+                    return (
+                      <span
+                        key={`tick-${lap}`}
+                        className={clsx('absolute top-0 font-mono', last ? 'right-0' : '-translate-x-1/2')}
+                        style={last ? undefined : { left: `${(lap / timelineMaxLap) * 100}%` }}
+                      >
+                        {lap}
+                      </span>
+                    );
+                  })}
+                </span>
               </div>
             </div>
           </div>

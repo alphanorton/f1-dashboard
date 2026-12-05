@@ -55,21 +55,40 @@ export function tyreMeetingLabel(meeting: TyreMeetingLike): string {
   return location && !base.toLowerCase().includes(location.toLowerCase()) ? `${base} - ${location}` : base;
 }
 
+function meetingStartMs(meeting: { date_start: string | null }): number {
+  const ms = meeting.date_start ? Date.parse(meeting.date_start) : Number.NaN;
+  return Number.isFinite(ms) ? ms : Number.NaN;
+}
+
+function byStartThenKey<T extends TyreMeetingLike>(a: T, b: T): number {
+  return (meetingStartMs(a) || 0) - (meetingStartMs(b) || 0) || a.meeting_key - b.meeting_key;
+}
+
+/**
+ * Latest meeting that has already started AND is backed by a real telemetry source
+ * (OpenF1 or a local preset, both non-negative keys). Calendar-only entries use negative
+ * keys and never have stint data, so they are skipped.
+ */
+export function tyreLatestMeetingWithSource<T extends TyreMeetingLike>(meetings: T[], nowMs: number): number | null {
+  const started = meetings
+    .filter((m) => m.meeting_key >= 0 && !tyreIsPreSeasonTest(m) && meetingStartMs(m) <= nowMs)
+    .sort(byStartThenKey);
+  return started.length > 0 ? started[started.length - 1].meeting_key : null;
+}
+
 export function tyreDefaultMeetingKey<T extends TyreMeetingLike>(meetings: T[], nowMs: number): number | null {
   if (meetings.length === 0) return null;
+  // Prefer a race that can actually show stints, so the page does not open on an empty state.
+  const withSource = tyreLatestMeetingWithSource(meetings, nowMs);
+  if (withSource != null) return withSource;
+
   const real = meetings.filter((m) => !tyreIsPreSeasonTest(m));
   const pool = real.length > 0 ? real : meetings;
-  const started = pool
-    .filter((m) => m.date_start && new Date(m.date_start).getTime() <= nowMs)
-    .sort((a, b) => {
-      const da = a.date_start ? new Date(a.date_start).getTime() : 0;
-      const db = b.date_start ? new Date(b.date_start).getTime() : 0;
-      return da - db || a.meeting_key - b.meeting_key;
-    });
+  const started = pool.filter((m) => meetingStartMs(m) <= nowMs).sort(byStartThenKey);
   if (started.length > 0) return started[started.length - 1].meeting_key;
   const upcoming = pool.slice().sort((a, b) => {
-    const da = a.date_start ? new Date(a.date_start).getTime() : Infinity;
-    const db = b.date_start ? new Date(b.date_start).getTime() : Infinity;
+    const da = Number.isFinite(meetingStartMs(a)) ? meetingStartMs(a) : Infinity;
+    const db = Number.isFinite(meetingStartMs(b)) ? meetingStartMs(b) : Infinity;
     return da - db || a.meeting_key - b.meeting_key;
   })[0];
   return upcoming ? upcoming.meeting_key : null;

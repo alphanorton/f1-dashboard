@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
-import { getFlagUrl } from '@/lib/flags';
+import { FlagImage } from '@/components/ui/FlagImage';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { formatShortDate } from '@/lib/utils';
 import { getCircuitPhotoForRace, allCircuitPhotos } from '@/lib/circuitPhotos';
@@ -135,12 +135,7 @@ function weekendDays(race: Race) {
 }
 
 function FlagImg({ country, className }: { country: string; className: string }) {
-  const url = getFlagUrl(country);
-  return url ? (
-    <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" className={className} />
-  ) : (
-    <span aria-hidden="true" className="shrink-0 text-base">🏁</span>
-  );
+  return <FlagImage country={country} decorative className={className} />;
 }
 
 function SprintBadge({ label = 'Sprint' }: { label?: string }) {

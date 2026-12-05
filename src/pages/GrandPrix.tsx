@@ -13,6 +13,7 @@ import {
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
 import { getFlagUrl } from '@/lib/flags';
+import { FlagImage } from '@/components/ui/FlagImage';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
@@ -190,7 +191,7 @@ export function GrandPrix() {
                 <div>
                   <h2 className="text-3xl lg:text-4xl font-black text-white flex items-center gap-3">
                     {getFlagUrl(nextRace.country) ? (
-                      <img src={getFlagUrl(nextRace.country)!} alt={`${nextRace.country} flag`} className="w-10 h-7 object-cover rounded-sm shadow-md" />
+                      <FlagImage country={nextRace.country} className="w-10 h-7 object-cover rounded-sm shadow-md" />
                     ) : (
                       <span className="text-4xl">🏁</span>
                     )}
@@ -489,7 +490,7 @@ export function GrandPrix() {
                 {/* Race Title & Country */}
                 <div className="flex items-start gap-3 relative z-10">
                   {getFlagUrl(race.country) ? (
-                    <img src={getFlagUrl(race.country)!} alt={`${race.country} flag`} loading="lazy" decoding="async" className="w-9 h-6 object-cover rounded-sm shrink-0 select-none shadow-md ring-1 ring-white/10" />
+                    <FlagImage country={race.country} className="w-9 h-6 object-cover rounded-sm shrink-0 select-none shadow-md ring-1 ring-white/10" />
                   ) : (
                     <span className="text-3xl shrink-0 select-none">🏁</span>
                   )}
@@ -554,7 +555,7 @@ export function GrandPrix() {
                   <ChevronLeft className="h-5 w-5" />
                 </button>
                 {getFlagUrl(selectedRace.country) ? (
-                  <img src={getFlagUrl(selectedRace.country)!} alt={`${selectedRace.country} flag`} className="w-10 h-7 object-cover rounded-sm shadow-md" />
+                  <FlagImage country={selectedRace.country} className="w-10 h-7 object-cover rounded-sm shadow-md" />
                 ) : (
                   <span className="text-4xl">🏁</span>
                 )}

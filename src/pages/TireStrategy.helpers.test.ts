@@ -33,11 +33,46 @@ import {
   tyreNormalizeStint,
   tyreDefaultRaceSessionKey,
   tyreDefaultMeetingKey,
+  tyreLatestMeetingWithSource,
   tyreIsRaceLikeSession,
 } from './TireStrategy.helpers.ts';
 
 test('default meeting key returns null for empty meeting list', () => {
   assert.equal(tyreDefaultMeetingKey([], Date.now()), null);
+});
+
+const meetingFixture = (key: number, name: string, date: string) => ({
+  meeting_key: key,
+  meeting_name: name,
+  meeting_official_name: name,
+  location: null,
+  country_name: null,
+  date_start: date,
+});
+
+test('default meeting prefers the latest started race that has a telemetry source', () => {
+  const meetings = [
+    meetingFixture(1300, 'Monaco Grand Prix', '2026-05-24T00:00:00Z'),
+    meetingFixture(1308, 'Malaysia Grand Prix', '2026-10-04T00:00:00Z'),
+    meetingFixture(-23, 'Qatar Grand Prix', '2026-11-29T00:00:00Z'),
+  ];
+  const now = Date.parse('2026-12-05T00:00:00Z');
+  assert.equal(tyreDefaultMeetingKey(meetings, now), 1308);
+  assert.equal(tyreLatestMeetingWithSource(meetings, now), 1308);
+});
+
+test('default meeting falls back to calendar-only entries when no source-backed race has started', () => {
+  const meetings = [meetingFixture(-1, 'Australian Grand Prix', '2026-03-08T00:00:00Z')];
+  assert.equal(tyreDefaultMeetingKey(meetings, Date.parse('2026-12-05T00:00:00Z')), -1);
+  assert.equal(tyreLatestMeetingWithSource(meetings, Date.parse('2026-12-05T00:00:00Z')), null);
+});
+
+test('default meeting ignores pre-season testing', () => {
+  const meetings = [
+    meetingFixture(1200, 'Pre-Season Testing', '2026-02-20T00:00:00Z'),
+    meetingFixture(1201, 'Australian Grand Prix', '2026-03-08T00:00:00Z'),
+  ];
+  assert.equal(tyreDefaultMeetingKey(meetings, Date.parse('2026-12-05T00:00:00Z')), 1201);
 });
 
 test('default race session key returns null for empty session list', () => {

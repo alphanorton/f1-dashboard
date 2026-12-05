@@ -8,6 +8,7 @@ import { useChampion } from '@/hooks/useChampion';
 import { circuitSlug } from '@/lib/trackPaths';
 import { getCircuitPhoto } from '@/lib/circuitPhotos';
 import { getFlagUrl } from '@/lib/flags';
+import { FlagImage } from '@/components/ui/FlagImage';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -174,7 +175,7 @@ export function TrackMapPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {getFlagUrl(selectedCircuit.country) ? (
-                  <img src={getFlagUrl(selectedCircuit.country)!} alt={`${selectedCircuit.country} flag`} className="w-9 h-6 object-cover rounded-sm" />
+                  <FlagImage country={selectedCircuit.country} className="w-9 h-6 object-cover rounded-sm" />
                 ) : (
                   <span className="text-3xl">🏁</span>
                 )}
@@ -394,7 +395,7 @@ export function TrackMapPage() {
               >
                 <div className="flex items-center gap-2 mb-1">
                   {getFlagUrl(c.country) ? (
-                    <img src={getFlagUrl(c.country)!} alt={`${c.country} flag`} className="w-7 h-5 object-cover rounded-sm shrink-0" />
+                    <FlagImage country={c.country} className="w-7 h-5 object-cover rounded-sm shrink-0" />
                   ) : (
                     <span className="text-xl shrink-0">🏁</span>
                   )}
