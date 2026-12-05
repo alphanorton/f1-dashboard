@@ -12,20 +12,20 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, icon: Icon, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6', className)}>
-      <div>
-        <div className="flex items-center gap-3">
+    <div className={cn('flex min-w-0 flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6', className)}>
+      <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-3 sm:items-center">
           {Icon && (
-            <span className="p-2.5 rounded-xl bg-f1-red/10 border border-f1-red/30 text-f1-red">
-              <Icon className="h-7 w-7" />
+            <span className="shrink-0 p-2 sm:p-2.5 rounded-xl bg-f1-red/10 border border-f1-red/30 text-f1-red">
+              <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
             </span>
           )}
-          <div>
-            <h1 className="mo-head text-3xl font-black text-white tracking-tight font-f1">
+          <div className="min-w-0">
+            <h1 className="mo-head text-2xl sm:text-3xl font-black text-white tracking-tight font-f1 break-words">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-sm text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-400 mt-0.5 break-words">
                 {subtitle}
               </p>
             )}
@@ -33,7 +33,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, className }: 
         </div>
       </div>
       {actions && (
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

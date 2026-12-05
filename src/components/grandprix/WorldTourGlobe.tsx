@@ -127,6 +127,7 @@ function drawMapRing(
   width: number,
   height: number,
   fill: boolean,
+  stroke = true,
 ) {
   if (ring.length < 4) return;
   // Avoid drawing a false horizontal seam across the world at the antimeridian.
@@ -143,12 +144,11 @@ function drawMapRing(
   });
   context.closePath();
   if (fill) context.fill();
-  context.stroke();
+  if (stroke) context.stroke();
 }
 
 const globeJsonCache = new Map<string, Promise<unknown>>();
 let cachedTextureFull: { geo: GeographyData; image: ImageData } | null = null;
-let cachedTextureCompact: { geo: GeographyData; image: ImageData } | null = null;
 
 function fetchCachedGlobeJson<T>(url: string): Promise<T> {
   const existing = globeJsonCache.get(url);
@@ -175,33 +175,41 @@ function isCompactGlobeHardware(): boolean {
   return Boolean(narrow || coarse || weak);
 }
 
-function makeWorldTexture(geography: GeographyData, compact = false): ImageData | null {
-  const cached = compact ? cachedTextureCompact : cachedTextureFull;
-  if (cached && cached.geo === geography) return cached.image;
+function makeWorldTexture(geography: GeographyData, _compact = false): ImageData | null {
+  if (cachedTextureFull && cachedTextureFull.geo === geography) return cachedTextureFull.image;
 
   const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = compact ? 720 : 1440;
-  mapCanvas.height = compact ? 360 : 720;
+  mapCanvas.width = 2048;
+  mapCanvas.height = 1024;
   const context = mapCanvas.getContext('2d');
   if (!context) return null;
 
   context.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
-  context.lineWidth = compact ? 0.85 : 1.15;
-  context.lineJoin = 'round';
+
+  // Pass 1: fill continents uniformly so neighboring country fills do not overwrite borders.
+  context.fillStyle = '#1b3a52';
   geography.features.forEach((feature) => {
     polygonGroups(feature.geometry).forEach((rings) => {
       if (!rings.length) return;
-      // Red channel marks land elevation/presence, Green/Blue encode crisp coastal rim tint.
-      context.fillStyle = '#244f6e';
-      context.strokeStyle = '#5bb6e8';
-      drawMapRing(context, rings[0], mapCanvas.width, mapCanvas.height, true);
-      rings.slice(1).forEach((ring) => drawMapRing(context, ring, mapCanvas.width, mapCanvas.height, false));
+      drawMapRing(context, rings[0], mapCanvas.width, mapCanvas.height, true, false);
+    });
+  });
+
+  // Pass 2: draw sharp contrasting warm-gold international borders and coastlines.
+  context.lineWidth = 1.9;
+  context.lineJoin = 'round';
+  context.lineCap = 'round';
+  context.strokeStyle = '#f4ca78';
+  geography.features.forEach((feature) => {
+    polygonGroups(feature.geometry).forEach((rings) => {
+      if (!rings.length) return;
+      drawMapRing(context, rings[0], mapCanvas.width, mapCanvas.height, false, true);
+      rings.slice(1).forEach((ring) => drawMapRing(context, ring, mapCanvas.width, mapCanvas.height, false, true));
     });
   });
 
   const image = context.getImageData(0, 0, mapCanvas.width, mapCanvas.height);
-  if (compact) cachedTextureCompact = { geo: geography, image };
-  else cachedTextureFull = { geo: geography, image };
+  cachedTextureFull = { geo: geography, image };
   return image;
 }
 
@@ -390,8 +398,8 @@ function renderSphereToCanvas(
       const worldZ = screenX * sinYaw + pitchZ * cosYaw;
       const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
       const longitude = Math.atan2(worldX, worldZ);
-      const texX = Math.min(mapWidth - 1, Math.max(0, Math.floor(((longitude + Math.PI) / radiansPerTurn) * mapWidth)));
-      const texY = Math.min(mapHeight - 1, Math.max(0, Math.floor(((Math.PI / 2 - latitude) / Math.PI) * mapHeight)));
+      const texX = Math.min(mapWidth - 1, Math.max(0, Math.round(((longitude + Math.PI) / radiansPerTurn) * (mapWidth - 1))));
+      const texY = Math.min(mapHeight - 1, Math.max(0, Math.round(((Math.PI / 2 - latitude) / Math.PI) * (mapHeight - 1))));
       const sourceIndex = (texY * mapWidth + texX) * 4;
 
       const alpha = input[sourceIndex + 3];
@@ -401,26 +409,40 @@ function renderSphereToCanvas(
 
       // Key light from top-left-front + subtle limb atmospheric Fresnel glow
       const nDotL = Math.max(0, screenX * -0.36 + screenY * 0.34 + depth * 0.87);
-      const light = 0.4 + 0.65 * nDotL;
+      const light = 0.42 + 0.62 * nDotL;
       const rim = Math.pow(1 - depth, 2.75);
-      const rimGlow = rim * (0.45 + 0.55 * nDotL);
+      const rimGlow = rim * (0.42 + 0.52 * nDotL);
 
       if (alpha > 16) {
         const landMix = alpha / 255;
-        // Blend between deep bathymetric ocean and textured continent + crisp coastline
-        const coastHighlight = Math.max(0, (texB - 110) / 145);
-        const rBase = 5 + (texR * 0.68 + coastHighlight * 26) * landMix;
-        const gBase = 18 + (texG * 0.72 + coastHighlight * 46) * landMix;
-        const bBase = 34 + (texB * 0.72 + coastHighlight * 58) * landMix;
-        out[outputIndex] = Math.min(255, Math.round(rBase * light + 36 * rimGlow));
-        out[outputIndex + 1] = Math.min(255, Math.round(gBase * light + 115 * rimGlow));
-        out[outputIndex + 2] = Math.min(255, Math.round(bBase * light + 185 * rimGlow));
+        // High-Red channel marks international borders & coastlines (#f4ca78) vs slate-teal landmass (#1b3a52).
+        const borderSignal = Math.max(0, Math.min(1, (texR - 36) / 180));
+        const landR = 6 + (texR * 0.85) * landMix;
+        const landG = 16 + (texG * 0.85) * landMix;
+        const landB = 30 + (texB * 0.84) * landMix;
+        const litLandR = landR * light + 28 * rimGlow;
+        const litLandG = landG * light + 94 * rimGlow;
+        const litLandB = landB * light + 158 * rimGlow;
+
+        if (borderSignal > 0.04) {
+          const borderLight = 0.68 + 0.36 * nDotL;
+          const borderR = texR * borderLight + 12 * rimGlow;
+          const borderG = texG * borderLight + 18 * rimGlow;
+          const borderB = texB * borderLight + 28 * rimGlow;
+          out[outputIndex] = Math.min(255, Math.round(litLandR * (1 - borderSignal) + borderR * borderSignal));
+          out[outputIndex + 1] = Math.min(255, Math.round(litLandG * (1 - borderSignal) + borderG * borderSignal));
+          out[outputIndex + 2] = Math.min(255, Math.round(litLandB * (1 - borderSignal) + borderB * borderSignal));
+        } else {
+          out[outputIndex] = Math.min(255, Math.round(litLandR));
+          out[outputIndex + 1] = Math.min(255, Math.round(litLandG));
+          out[outputIndex + 2] = Math.min(255, Math.round(litLandB));
+        }
       } else {
         // Bathymetric gradient + soft sun specular on water
         const spec = Math.pow(Math.max(0, screenX * -0.22 + screenY * 0.26 + depth * 0.94), 16);
-        out[outputIndex] = Math.min(255, Math.round((5 + 5 * nDotL) + 28 * rimGlow + 18 * spec));
-        out[outputIndex + 1] = Math.min(255, Math.round((16 + 15 * nDotL) + 102 * rimGlow + 40 * spec));
-        out[outputIndex + 2] = Math.min(255, Math.round((31 + 26 * nDotL) + 178 * rimGlow + 62 * spec));
+        out[outputIndex] = Math.min(255, Math.round((5 + 5 * nDotL) + 26 * rimGlow + 16 * spec));
+        out[outputIndex + 1] = Math.min(255, Math.round((15 + 14 * nDotL) + 96 * rimGlow + 38 * spec));
+        out[outputIndex + 2] = Math.min(255, Math.round((30 + 25 * nDotL) + 170 * rimGlow + 60 * spec));
       }
 
       // Soft anti-aliased silhouette edge at r ~ 1.0
@@ -550,7 +572,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
 
       const width = Math.max(1, canvas.clientWidth || 190);
       const height = Math.max(1, canvas.clientHeight || 240);
-      const dpr = compact ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.85 : 2);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -568,8 +590,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
 
       if (texture) {
         const dimension = compact
-          ? Math.max(120, Math.min(156, Math.ceil(radius * 2)))
-          : Math.max(160, Math.min(260, Math.ceil(radius * 2 * dpr)));
+          ? Math.max(180, Math.min(340, Math.ceil(radius * 2 * dpr)))
+          : Math.max(200, Math.min(360, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');
@@ -1240,7 +1262,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       const camera = cameraRef.current;
       const width = canvas.clientWidth || 360;
       const height = canvas.clientHeight || 420;
-      const dpr = compact ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.85 : 2);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -1300,8 +1322,8 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       drawAtmosphereHalo(context, cx, cy, radius);
 
       if (texture) {
-        const maxDim = compact ? 360 : 640;
-        const dimension = Math.min(maxDim, Math.max(180, Math.ceil(radius * 2 * dpr)));
+        const maxDim = compact ? 560 : 720;
+        const dimension = Math.min(maxDim, Math.max(240, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');

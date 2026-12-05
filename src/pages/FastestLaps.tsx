@@ -298,15 +298,15 @@ export function FastestLaps() {
   );
 
   return (
-    <div className="space-y-6 pb-14">
+    <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
       <PageHeader
         title={`${data.season} Fastest Laps`}
         subtitle="Official fastest race lap telemetry, sector splits, track speed averages, and driver awards."
         icon={Zap}
         actions={
-          <div className="flex items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
-            <Timer className="h-4 w-4 text-f1-red" />
-            <span>
+          <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
+            <Timer className="h-4 w-4 shrink-0 text-f1-red" />
+            <span className="min-w-0 break-words">
               {verifiedCount}/{enrichedRaces.length} races verified · updated {data.asOfDate}
             </span>
           </div>
@@ -315,15 +315,15 @@ export function FastestLaps() {
 
       {/* KPI Summary Strip */}
       {enrichedRaces.length > 0 && (
-        <section aria-label="Fastest lap season summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
+        <section aria-label="Fastest lap season summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Fastest Lap Leader</p>
             {topDriver ? (
-              <div className="mt-2.5 flex items-center gap-3">
+              <div className="mt-2.5 flex min-w-0 items-center gap-3">
                 <DriverAvatar code={topDriver.code} name={topDriver.name} team={topDriver.team} size={40} />
                 <div className="min-w-0">
                   <p className="truncate font-bold text-white">{topDriver.name}</p>
-                  <p className="font-mono text-xs text-purple-300 tabular-nums">
+                  <p className="truncate font-mono text-xs text-purple-300 tabular-nums">
                     {topDriver.count} fastest {topDriver.count === 1 ? 'lap' : 'laps'} · {topDriver.team}
                   </p>
                 </div>
@@ -333,16 +333,16 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
+          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Leading Constructor</p>
             {topTeam ? (
-              <div className="mt-2.5 flex items-center gap-3">
+              <div className="mt-2.5 flex min-w-0 items-center gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-surface p-1.5">
                   <TeamLogo team={topTeam.team} size={28} />
                 </div>
                 <div className="min-w-0">
                   <p className="truncate font-bold text-white">{topTeam.team}</p>
-                  <p className="font-mono text-xs text-emerald-300 tabular-nums">
+                  <p className="truncate font-mono text-xs text-emerald-300 tabular-nums">
                     {topTeam.count} of {enrichedRaces.length} races ({Math.round((topTeam.count / enrichedRaces.length) * 100)}%)
                   </p>
                 </div>
@@ -352,13 +352,13 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
+          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-              <Gauge className="h-3.5 w-3.5 text-sky-400" />
+              <Gauge className="h-3.5 w-3.5 shrink-0 text-sky-400" />
               Peak Average Speed
             </p>
             {fastestSpeedRace ? (
-              <div className="mt-2">
+              <div className="mt-2 min-w-0">
                 <p className="font-f1 text-2xl font-black text-white tabular-nums">
                   {fastestSpeedRace.speedKph?.toFixed(1)} <span className="text-sm font-semibold text-gray-400">km/h</span>
                 </p>
@@ -371,12 +371,12 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
+          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-              <Trophy className="h-3.5 w-3.5 text-amber-400" />
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               Telemetry Coverage
             </p>
-            <div className="mt-2">
+            <div className="mt-2 min-w-0">
               <p className="font-f1 text-2xl font-black text-white tabular-nums">
                 {sectorCompleteCount}/{enrichedRaces.length}
                 <span className="ml-1.5 text-xs font-semibold text-gray-400">full S1–S3</span>
@@ -390,64 +390,70 @@ export function FastestLaps() {
       )}
 
       {/* Filter & View Switcher Toolbar */}
-      <section className="flex flex-col gap-3 rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1 sm:max-w-xs">
+      <section className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <Input
               aria-label="Search fastest laps by race, circuit, driver, or team"
               placeholder="Search GP, circuit, driver..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 bg-surface border-gray-700 pr-9 text-sm text-white placeholder:text-gray-400"
+              className="h-11 w-full bg-surface border-gray-700 pr-9 text-sm text-white placeholder:text-gray-400"
             />
           </div>
 
-          <select
-            aria-label="Filter by constructor"
-            value={teamFilter}
-            onChange={(e) => {
-              setTeamFilter(e.target.value);
-              setDriverFilter('ALL');
-            }}
-            className="h-10 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red"
-          >
-            <option value="ALL">All Constructors ({teamStats.length})</option>
-            {teamStats.map((t) => (
-              <option key={t.team} value={t.team}>
-                {t.team} ({t.count})
-              </option>
-            ))}
-          </select>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:flex sm:items-center">
+            <select
+              aria-label="Filter by constructor"
+              value={teamFilter}
+              onChange={(e) => {
+                setTeamFilter(e.target.value);
+                setDriverFilter('ALL');
+              }}
+              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
+            >
+              <option value="ALL">All Constructors ({teamStats.length})</option>
+              {teamStats.map((t) => (
+                <option key={t.team} value={t.team}>
+                  {t.team} ({t.count})
+                </option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Filter by driver"
-            value={driverFilter}
-            onChange={(e) => setDriverFilter(e.target.value)}
-            className="h-10 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red"
-          >
-            <option value="ALL">All Drivers ({driverStats.length})</option>
-            {driverStats.map((d) => (
-              <option key={d.code} value={d.code}>
-                {d.name} ({d.count})
-              </option>
-            ))}
-          </select>
+            <select
+              aria-label="Filter by driver"
+              value={driverFilter}
+              onChange={(e) => setDriverFilter(e.target.value)}
+              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
+            >
+              <option value="ALL">All Drivers ({driverStats.length})</option>
+              {driverStats.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.name} ({d.count})
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <div role="tablist" aria-label="Fastest laps view" className="grid grid-cols-2 gap-1 rounded-lg border border-gray-700/60 bg-surface p-1">
+        <div
+          role="tablist"
+          aria-label="Fastest laps view"
+          className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-lg border border-gray-700/60 bg-surface p-1 lg:w-auto"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={viewMode === 'table'}
             onClick={() => setViewMode('table')}
             className={clsx(
-              'flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold transition',
+              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
               viewMode === 'table' ? 'bg-f1-red text-white' : 'text-gray-300 hover:bg-white/[0.05]',
             )}
           >
-            <Table2 className="h-3.5 w-3.5" />
-            Race Telemetry
+            <Table2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Race Telemetry</span>
           </button>
           <button
             type="button"
@@ -455,22 +461,22 @@ export function FastestLaps() {
             aria-selected={viewMode === 'breakdown'}
             onClick={() => setViewMode('breakdown')}
             className={clsx(
-              'flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-bold transition',
+              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
               viewMode === 'breakdown' ? 'bg-f1-red text-white' : 'text-gray-300 hover:bg-white/[0.05]',
             )}
           >
-            <BarChart3 className="h-3.5 w-3.5" />
-            Driver & Team Tally
+            <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Driver &amp; Team</span>
           </button>
         </div>
       </section>
 
       {viewMode === 'table' ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Race fastest lap by Grand Prix</CardTitle>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="text-lg sm:text-xl">Race fastest lap by Grand Prix</CardTitle>
             <CardDescription>
-              Click any race row to inspect sector proportions, track length speed calculations, and circuit record comparisons.
+              Tap any race row to inspect sector proportions, track length speed calculations, and circuit record comparisons.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -483,245 +489,430 @@ export function FastestLaps() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/60 text-xs uppercase text-gray-400">
-                    <tr>
-                      <th className="px-4 py-3 text-center font-bold">Rnd</th>
-                      <th className="px-4 py-3 text-left font-bold">Grand Prix</th>
-                      <th className="px-4 py-3 text-left font-bold">Driver</th>
-                      <th className="hidden px-4 py-3 text-left font-bold md:table-cell">Team</th>
-                      <th className="px-3 py-3 text-center font-bold">Lap</th>
-                      <th className="px-4 py-3 text-right font-bold">Lap time</th>
-                      <th className="hidden px-4 py-3 text-right font-bold sm:table-cell">Avg Speed</th>
-                      <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S1</th>
-                      <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S2</th>
-                      <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S3</th>
-                      <th className="hidden px-4 py-3 text-left font-bold xl:table-cell">Sector Split</th>
-                      <th className="px-3 py-3 text-center font-bold">
-                        <span className="sr-only">Expand</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800/60">
-                    {filteredRaces.map((race) => {
-                      const isExpanded = expandedRound === race.round;
-                      const isRecordMatch = race.vsRecordSec !== null && Math.abs(race.vsRecordSec) < 0.002;
-                      return (
-                        <React.Fragment key={race.round}>
-                          <tr
-                            onClick={() => setExpandedRound(isExpanded ? null : race.round)}
-                            className={clsx(
-                              'cursor-pointer transition-colors',
-                              isExpanded ? 'bg-white/[0.04]' : 'bg-surface hover:bg-muted/40',
-                            )}
-                          >
-                            <td className="px-4 py-3 text-center">
-                              <span className="font-mono text-sm text-gray-400 tabular-nums">{race.round}</span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <p className="text-sm font-bold text-white">{race.grand_prix}</p>
-                              <p className="text-xs text-gray-400">
-                                {circuitLabel(race.circuit) ?? race.circuit ?? 'Circuit pending'}
-                                {race.date ? ` · ${race.date}` : ''}
+              <>
+                {/* Mobile-first full-width card list (no horizontal cutoff) */}
+                <div className="divide-y divide-gray-800/70 md:hidden">
+                  {filteredRaces.map((race) => {
+                    const isExpanded = expandedRound === race.round;
+                    const isRecordMatch = race.vsRecordSec !== null && Math.abs(race.vsRecordSec) < 0.002;
+                    return (
+                      <div key={race.round} className="min-w-0 bg-surface/60">
+                        <button
+                          type="button"
+                          aria-expanded={isExpanded}
+                          onClick={() => setExpandedRound(isExpanded ? null : race.round)}
+                          className={clsx(
+                            'flex w-full min-w-0 flex-col gap-2.5 px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-f1-red',
+                            isExpanded ? 'bg-white/[0.04]' : 'hover:bg-muted/30',
+                          )}
+                        >
+                          <div className="flex min-w-0 items-start justify-between gap-2.5">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] font-bold text-gray-300 tabular-nums">
+                                  R{String(race.round).padStart(2, '0')}
+                                </span>
+                                <span className="truncate text-xs text-gray-400">
+                                  {circuitLabel(race.circuit) ?? race.circuit ?? 'Circuit pending'}
+                                  {race.date ? ` · ${race.date}` : ''}
+                                </span>
+                              </div>
+                              <p className="mt-1 break-words text-sm font-bold leading-snug text-white">
+                                {race.grand_prix}
                               </p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                {race.driver_code && (
-                                  <DriverAvatar
-                                    code={race.driver_code}
-                                    name={race.driver_name ?? race.driver_code}
-                                    team={race.team ?? ''}
-                                    size={28}
-                                  />
-                                )}
-                                <span className="rounded border border-gray-700/50 bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-gray-300">
-                                  {race.driver_code ?? '—'}
-                                </span>
-                                <span className="hidden text-sm text-gray-200 sm:inline">
-                                  {race.driver_name ?? '—'}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="hidden px-4 py-3 md:table-cell">
-                              <div className="flex items-center gap-2">
-                                {race.team && (
-                                  <span
-                                    className="h-3 w-1 rounded-full"
-                                    style={{ backgroundColor: getTeamColor2026(race.team) }}
-                                  />
-                                )}
-                                <span className="text-xs text-gray-300">{race.team ?? '—'}</span>
-                              </div>
-                            </td>
-                            <td className="px-3 py-3 text-center">
-                              <span className="font-mono text-sm text-gray-400 tabular-nums">
-                                {race.lap_number ?? '—'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <span
-                                className={`inline-block rounded px-1.5 py-0.5 font-mono font-bold tabular-nums text-glow-purple${race.round === latestRound ? ' pulse-purple' : ''}`}
-                                title="Race fastest lap"
-                              >
-                                {formatLapTime(race.lap_time)}
-                              </span>
-                              {isRecordMatch && (
-                                <span className="mt-0.5 block font-mono text-[10px] font-bold text-amber-300">
-                                  LAP RECORD
-                                </span>
-                              )}
-                            </td>
-                            <td className="hidden px-4 py-3 text-right sm:table-cell">
-                              <span className="font-mono text-xs text-gray-300 tabular-nums">
-                                {race.speedKph != null ? `${race.speedKph.toFixed(1)} km/h` : '—'}
-                              </span>
-                            </td>
-                            <td className="hidden px-4 py-3 text-right lg:table-cell">
-                              <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s1)}</span>
-                            </td>
-                            <td className="hidden px-4 py-3 text-right lg:table-cell">
-                              <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s2)}</span>
-                            </td>
-                            <td className="hidden px-4 py-3 text-right lg:table-cell">
-                              <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s3)}</span>
-                            </td>
-                            <td className="hidden px-4 py-3 xl:table-cell">
-                              {race.hasSectors ? (
-                                <div
-                                  className="flex h-2 w-24 overflow-hidden rounded-full bg-gray-800"
-                                  title={`S1 ${race.s1Pct.toFixed(0)}% · S2 ${race.s2Pct.toFixed(0)}% · S3 ${race.s3Pct.toFixed(0)}%`}
+                            </div>
+
+                            <div className="flex shrink-0 flex-col items-end gap-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`rounded px-1.5 py-0.5 font-mono text-sm font-bold tabular-nums text-glow-purple${race.round === latestRound ? ' pulse-purple' : ''}`}
                                 >
-                                  <span className="bg-purple-500" style={{ width: `${race.s1Pct}%` }} />
-                                  <span className="bg-sky-400" style={{ width: `${race.s2Pct}%` }} />
-                                  <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
+                                  {formatLapTime(race.lap_time)}
+                                </span>
+                                {isExpanded ? (
+                                  <ChevronUp className="h-4 w-4 shrink-0 text-gray-400" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" />
+                                )}
+                              </div>
+                              {isRecordMatch && (
+                                <span className="font-mono text-[10px] font-bold text-amber-300">LAP RECORD</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              {race.driver_code && (
+                                <DriverAvatar
+                                  code={race.driver_code}
+                                  name={race.driver_name ?? race.driver_code}
+                                  team={race.team ?? ''}
+                                  size={26}
+                                />
+                              )}
+                              {race.team && (
+                                <span
+                                  className="h-3.5 w-1 shrink-0 rounded-full"
+                                  style={{ backgroundColor: getTeamColor2026(race.team) }}
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-gray-100">
+                                  {race.driver_name ?? race.driver_code ?? '—'}
+                                </p>
+                                <p className="truncate text-[11px] text-gray-400">
+                                  {race.team ?? '—'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-gray-300 tabular-nums">
+                              <span className="rounded border border-gray-700/70 bg-black/25 px-1.5 py-0.5">
+                                L{race.lap_number ?? '—'}
+                              </span>
+                              {race.speedKph != null && (
+                                <span className="text-sky-300">{race.speedKph.toFixed(1)} km/h</span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="space-y-3 border-t border-white/[0.06] bg-black/25 px-3.5 py-3.5">
+                            <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                Sector Breakdown
+                              </p>
+                              {race.hasSectors ? (
+                                <div className="space-y-2">
+                                  <div className="flex h-2.5 overflow-hidden rounded-full bg-gray-800">
+                                    <span className="bg-purple-500" style={{ width: `${race.s1Pct}%` }} />
+                                    <span className="bg-sky-400" style={{ width: `${race.s2Pct}%` }} />
+                                    <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
+                                  </div>
+                                  <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                                    <div>
+                                      <span className="text-purple-300">S1</span>{' '}
+                                      <span className="text-white">{formatSectorSeconds(race.s1)}</span>
+                                      <span className="block text-[10px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-sky-300">S2</span>{' '}
+                                      <span className="text-white">{formatSectorSeconds(race.s2)}</span>
+                                      <span className="block text-[10px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
+                                    </div>
+                                    <div>
+                                      <span className="text-emerald-300">S3</span>{' '}
+                                      <span className="text-white">{formatSectorSeconds(race.s3)}</span>
+                                      <span className="block text-[10px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
+                                    </div>
+                                  </div>
                                 </div>
                               ) : (
-                                <span className="text-[11px] text-gray-500">Lap-only FIA</span>
+                                <p className="text-xs leading-relaxed text-gray-400">
+                                  Official classification verified lap time and lap number; FIA/OpenF1 did not publish S1/S2/S3 splits for this round.
+                                </p>
                               )}
-                            </td>
-                            <td className="px-3 py-3 text-center text-gray-400">
-                              {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                            </td>
-                          </tr>
+                            </div>
 
-                          {isExpanded && (
-                            <tr className="bg-black/25">
-                              <td colSpan={12} className="px-4 py-4">
-                                <div className="grid gap-4 md:grid-cols-3">
-                                  <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                      Sector Breakdown
-                                    </p>
-                                    {race.hasSectors ? (
-                                      <div className="space-y-2">
-                                        <div className="flex h-2.5 overflow-hidden rounded-full bg-gray-800">
-                                          <span className="bg-purple-500" style={{ width: `${race.s1Pct}%` }} />
-                                          <span className="bg-sky-400" style={{ width: `${race.s2Pct}%` }} />
-                                          <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
-                                        </div>
-                                        <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-                                          <div>
-                                            <span className="text-purple-300">S1</span>{' '}
-                                            <span className="text-white">{formatSectorSeconds(race.s1)}</span>
-                                            <span className="block text-[10px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
-                                          </div>
-                                          <div>
-                                            <span className="text-sky-300">S2</span>{' '}
-                                            <span className="text-white">{formatSectorSeconds(race.s2)}</span>
-                                            <span className="block text-[10px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
-                                          </div>
-                                          <div>
-                                            <span className="text-emerald-300">S3</span>{' '}
-                                            <span className="text-white">{formatSectorSeconds(race.s3)}</span>
-                                            <span className="block text-[10px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <p className="text-xs text-gray-400">
-                                        Official classification verified lap time and lap number; FIA/OpenF1 did not publish S1/S2/S3 splits for this round.
-                                      </p>
-                                    )}
-                                  </div>
+                            <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                Circuit &amp; Benchmark
+                              </p>
+                              <p className="text-xs text-gray-300 tabular-nums">
+                                Track length:{' '}
+                                <span className="font-semibold text-white">
+                                  {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
+                                </span>
+                                {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(2)} km/h` : ''}
+                              </p>
+                              {race.circuitMeta?.lapRecord && (
+                                <p className="break-words text-xs text-gray-400">
+                                  All-time record:{' '}
+                                  <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
+                                </p>
+                              )}
+                              {race.vsRecordSec !== null && (
+                                <p className="font-mono text-xs tabular-nums">
+                                  {isRecordMatch ? (
+                                    <span className="font-bold text-amber-300">Matches official 2026 lap record</span>
+                                  ) : (
+                                    <span className="text-gray-300">
+                                      Delta to record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
+                                    </span>
+                                  )}
+                                </p>
+                              )}
+                            </div>
 
-                                  <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                      Circuit & Benchmark
-                                    </p>
-                                    <p className="text-xs text-gray-300 tabular-nums">
-                                      Track length:{' '}
-                                      <span className="font-semibold text-white">
-                                        {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
-                                      </span>
-                                      {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(3)} km/h` : ''}
-                                    </p>
-                                    {race.circuitMeta?.lapRecord && (
-                                      <p className="text-xs text-gray-400">
-                                        All-time record:{' '}
-                                        <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
-                                      </p>
-                                    )}
-                                    {race.vsRecordSec !== null && (
-                                      <p className="font-mono text-xs tabular-nums">
-                                        {isRecordMatch ? (
-                                          <span className="font-bold text-amber-300">Matches official 2026 lap record</span>
-                                        ) : (
-                                          <span className="text-gray-300">
-                                            Delta to lap record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
-                                          </span>
-                                        )}
-                                      </p>
-                                    )}
-                                  </div>
+                            <div className="flex flex-col gap-2.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                  Source &amp; Verification
+                                </p>
+                                <p className="mt-1 break-words text-xs leading-relaxed text-gray-300">
+                                  {race.source ?? 'Official classification'}
+                                </p>
+                              </div>
+                              {race.circuitMeta && (
+                                <Link
+                                  to={`/track-map?circuit=${encodeURIComponent(race.circuitMeta.id)}`}
+                                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white transition hover:border-f1-red hover:bg-f1-red/15"
+                                >
+                                  Open Circuit Map
+                                  <ArrowUpRight className="h-3.5 w-3.5" />
+                                </Link>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
 
-                                  <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                    <div>
-                                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                        Source & Verification
-                                      </p>
-                                      <p className="mt-1 text-xs leading-relaxed text-gray-300">
-                                        {race.source ?? 'Official classification'}
-                                      </p>
-                                    </div>
-                                    {race.circuitMeta && (
-                                      <Link
-                                        to={`/track-map?circuit=${encodeURIComponent(race.circuitMeta.id)}`}
-                                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-f1-red hover:bg-f1-red/15"
-                                      >
-                                        Open Circuit Map
-                                        <ArrowUpRight className="h-3.5 w-3.5" />
-                                      </Link>
-                                    )}
-                                  </div>
+                {/* Desktop table */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/60 text-xs uppercase text-gray-400">
+                      <tr>
+                        <th className="px-4 py-3 text-center font-bold">Rnd</th>
+                        <th className="px-4 py-3 text-left font-bold">Grand Prix</th>
+                        <th className="px-4 py-3 text-left font-bold">Driver</th>
+                        <th className="px-4 py-3 text-left font-bold">Team</th>
+                        <th className="px-3 py-3 text-center font-bold">Lap</th>
+                        <th className="px-4 py-3 text-right font-bold">Lap time</th>
+                        <th className="px-4 py-3 text-right font-bold">Avg Speed</th>
+                        <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S1</th>
+                        <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S2</th>
+                        <th className="hidden px-4 py-3 text-right font-bold lg:table-cell">S3</th>
+                        <th className="hidden px-4 py-3 text-left font-bold xl:table-cell">Sector Split</th>
+                        <th className="px-3 py-3 text-center font-bold">
+                          <span className="sr-only">Expand</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-800/60">
+                      {filteredRaces.map((race) => {
+                        const isExpanded = expandedRound === race.round;
+                        const isRecordMatch = race.vsRecordSec !== null && Math.abs(race.vsRecordSec) < 0.002;
+                        return (
+                          <React.Fragment key={race.round}>
+                            <tr
+                              onClick={() => setExpandedRound(isExpanded ? null : race.round)}
+                              className={clsx(
+                                'cursor-pointer transition-colors',
+                                isExpanded ? 'bg-white/[0.04]' : 'bg-surface hover:bg-muted/40',
+                              )}
+                            >
+                              <td className="px-4 py-3 text-center">
+                                <span className="font-mono text-sm text-gray-400 tabular-nums">{race.round}</span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="text-sm font-bold text-white">{race.grand_prix}</p>
+                                <p className="text-xs text-gray-400">
+                                  {circuitLabel(race.circuit) ?? race.circuit ?? 'Circuit pending'}
+                                  {race.date ? ` · ${race.date}` : ''}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  {race.driver_code && (
+                                    <DriverAvatar
+                                      code={race.driver_code}
+                                      name={race.driver_name ?? race.driver_code}
+                                      team={race.team ?? ''}
+                                      size={28}
+                                    />
+                                  )}
+                                  <span className="rounded border border-gray-700/50 bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-gray-300">
+                                    {race.driver_code ?? '—'}
+                                  </span>
+                                  <span className="text-sm text-gray-200">
+                                    {race.driver_name ?? '—'}
+                                  </span>
                                 </div>
                               </td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-2">
+                                  {race.team && (
+                                    <span
+                                      className="h-3 w-1 rounded-full"
+                                      style={{ backgroundColor: getTeamColor2026(race.team) }}
+                                    />
+                                  )}
+                                  <span className="text-xs text-gray-300">{race.team ?? '—'}</span>
+                                </div>
+                              </td>
+                              <td className="px-3 py-3 text-center">
+                                <span className="font-mono text-sm text-gray-400 tabular-nums">
+                                  {race.lap_number ?? '—'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <span
+                                  className={`inline-block rounded px-1.5 py-0.5 font-mono font-bold tabular-nums text-glow-purple${race.round === latestRound ? ' pulse-purple' : ''}`}
+                                  title="Race fastest lap"
+                                >
+                                  {formatLapTime(race.lap_time)}
+                                </span>
+                                {isRecordMatch && (
+                                  <span className="mt-0.5 block font-mono text-[10px] font-bold text-amber-300">
+                                    LAP RECORD
+                                  </span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <span className="font-mono text-xs text-gray-300 tabular-nums">
+                                  {race.speedKph != null ? `${race.speedKph.toFixed(1)} km/h` : '—'}
+                                </span>
+                              </td>
+                              <td className="hidden px-4 py-3 text-right lg:table-cell">
+                                <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s1)}</span>
+                              </td>
+                              <td className="hidden px-4 py-3 text-right lg:table-cell">
+                                <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s2)}</span>
+                              </td>
+                              <td className="hidden px-4 py-3 text-right lg:table-cell">
+                                <span className="font-mono text-gray-400 tabular-nums">{formatSectorSeconds(race.s3)}</span>
+                              </td>
+                              <td className="hidden px-4 py-3 xl:table-cell">
+                                {race.hasSectors ? (
+                                  <div
+                                    className="flex h-2 w-24 overflow-hidden rounded-full bg-gray-800"
+                                    title={`S1 ${race.s1Pct.toFixed(0)}% · S2 ${race.s2Pct.toFixed(0)}% · S3 ${race.s3Pct.toFixed(0)}%`}
+                                  >
+                                    <span className="bg-purple-500" style={{ width: `${race.s1Pct}%` }} />
+                                    <span className="bg-sky-400" style={{ width: `${race.s2Pct}%` }} />
+                                    <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
+                                  </div>
+                                ) : (
+                                  <span className="text-[11px] text-gray-500">Lap-only FIA</span>
+                                )}
+                              </td>
+                              <td className="px-3 py-3 text-center text-gray-400">
+                                {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                              </td>
                             </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+
+                            {isExpanded && (
+                              <tr className="bg-black/25">
+                                <td colSpan={12} className="px-4 py-4">
+                                  <div className="grid gap-4 md:grid-cols-3">
+                                    <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                        Sector Breakdown
+                                      </p>
+                                      {race.hasSectors ? (
+                                        <div className="space-y-2">
+                                          <div className="flex h-2.5 overflow-hidden rounded-full bg-gray-800">
+                                            <span className="bg-purple-500" style={{ width: `${race.s1Pct}%` }} />
+                                            <span className="bg-sky-400" style={{ width: `${race.s2Pct}%` }} />
+                                            <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
+                                          </div>
+                                          <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                                            <div>
+                                              <span className="text-purple-300">S1</span>{' '}
+                                              <span className="text-white">{formatSectorSeconds(race.s1)}</span>
+                                              <span className="block text-[10px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
+                                            </div>
+                                            <div>
+                                              <span className="text-sky-300">S2</span>{' '}
+                                              <span className="text-white">{formatSectorSeconds(race.s2)}</span>
+                                              <span className="block text-[10px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
+                                            </div>
+                                            <div>
+                                              <span className="text-emerald-300">S3</span>{' '}
+                                              <span className="text-white">{formatSectorSeconds(race.s3)}</span>
+                                              <span className="block text-[10px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <p className="text-xs text-gray-400">
+                                          Official classification verified lap time and lap number; FIA/OpenF1 did not publish S1/S2/S3 splits for this round.
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                        Circuit &amp; Benchmark
+                                      </p>
+                                      <p className="text-xs text-gray-300 tabular-nums">
+                                        Track length:{' '}
+                                        <span className="font-semibold text-white">
+                                          {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
+                                        </span>
+                                        {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(3)} km/h` : ''}
+                                      </p>
+                                      {race.circuitMeta?.lapRecord && (
+                                        <p className="text-xs text-gray-400">
+                                          All-time record:{' '}
+                                          <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
+                                        </p>
+                                      )}
+                                      {race.vsRecordSec !== null && (
+                                        <p className="font-mono text-xs tabular-nums">
+                                          {isRecordMatch ? (
+                                            <span className="font-bold text-amber-300">Matches official 2026 lap record</span>
+                                          ) : (
+                                            <span className="text-gray-300">
+                                              Delta to lap record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
+                                            </span>
+                                          )}
+                                        </p>
+                                      )}
+                                    </div>
+
+                                    <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                                      <div>
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                          Source &amp; Verification
+                                        </p>
+                                        <p className="mt-1 text-xs leading-relaxed text-gray-300">
+                                          {race.source ?? 'Official classification'}
+                                        </p>
+                                      </div>
+                                      {race.circuitMeta && (
+                                        <Link
+                                          to={`/track-map?circuit=${encodeURIComponent(race.circuitMeta.id)}`}
+                                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-f1-red hover:bg-f1-red/15"
+                                        >
+                                          Open Circuit Map
+                                          <ArrowUpRight className="h-3.5 w-3.5" />
+                                        </Link>
+                                      )}
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-purple-400" />
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <Award className="h-5 w-5 shrink-0 text-purple-400" />
                 2026 Fastest Laps by Driver
               </CardTitle>
               <CardDescription>Total Grand Prix fastest laps recorded across completed 2026 rounds</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="h-[320px] w-full">
+            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
+              <div className="h-[300px] w-full min-w-0 sm:h-[320px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={driverStats} layout="vertical" margin={{ top: 4, right: 20, left: 16, bottom: 4 }}>
+                  <BarChart data={driverStats} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} stroke="#9ca3af" fontSize={12} />
                     <YAxis
@@ -729,7 +920,7 @@ export function FastestLaps() {
                       dataKey="code"
                       stroke="#e5e7eb"
                       fontSize={12}
-                      width={48}
+                      width={42}
                     />
                     <Tooltip
                       cursor={{ fill: 'rgba(255,255,255,0.04)' }}
@@ -756,22 +947,22 @@ export function FastestLaps() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Constructor Breakdown</CardTitle>
+          <Card className="min-w-0 overflow-hidden">
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="text-lg sm:text-xl">Constructor Breakdown</CardTitle>
               <CardDescription>Share of 2026 race fastest laps by constructor</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
               {teamStats.map((entry) => {
                 const pct = enrichedRaces.length > 0 ? Math.round((entry.count / enrichedRaces.length) * 100) : 0;
                 return (
-                  <div key={entry.team} className="rounded-xl border border-white/[0.08] bg-surface/80 p-3">
-                    <div className="mb-2 flex items-center justify-between gap-3">
+                  <div key={entry.team} className="min-w-0 rounded-xl border border-white/[0.08] bg-surface/80 p-3">
+                    <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <TeamLogo team={entry.team} size={24} />
                         <span className="truncate text-sm font-bold text-white">{entry.team}</span>
                       </div>
-                      <span className="font-mono text-xs font-bold text-gray-200 tabular-nums">
+                      <span className="shrink-0 font-mono text-xs font-bold text-gray-200 tabular-nums">
                         {entry.count} ({pct}%)
                       </span>
                     </div>
@@ -791,34 +982,34 @@ export function FastestLaps() {
 
       {/* Data quality & provenance */}
       {data.needs_review.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-amber-400">
-              <AlertTriangle className="h-5 w-5" />
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-lg text-amber-400 sm:text-xl">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
               Telemetry Notes ({data.needs_review.length})
             </CardTitle>
             <CardDescription>
               Verification notes for lap counter offsets and rounds where FIA/OpenF1 sector splits were not published.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-2 p-4 pt-0 sm:p-6 sm:pt-0">
             {data.needs_review.map((item, idx) => (
               <div
                 key={`${item.round}-${idx}`}
-                className="flex flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-surface px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
+                className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-surface px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
               >
-                <span className="font-mono text-xs font-bold text-amber-400 tabular-nums shrink-0">
+                <span className="shrink-0 font-mono text-xs font-bold text-amber-400 tabular-nums">
                   R{String(item.round).padStart(2, '0')}
                 </span>
-                <span className="text-sm font-semibold text-gray-200 shrink-0">{item.grand_prix}</span>
-                <span className="text-xs text-gray-400">{item.reason.replace(/_/g, ' ')}</span>
+                <span className="min-w-0 break-words text-sm font-semibold text-gray-200">{item.grand_prix}</span>
+                <span className="min-w-0 break-words text-xs text-gray-400">{item.reason.replace(/_/g, ' ')}</span>
               </div>
             ))}
           </CardContent>
         </Card>
       ) : (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-800/40 bg-emerald-950/10 px-4 py-3 text-sm text-emerald-400">
-          <CheckCircle2 className="h-5 w-5" />
+          <CheckCircle2 className="h-5 w-5 shrink-0" />
           <span>All races verified across sources.</span>
         </div>
       )}
