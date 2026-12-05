@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Component, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -8,19 +8,67 @@ import { Header } from '@/components/layout/Header';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { Dashboard } from '@/pages/Dashboard';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSpotlight } from '@/hooks/useSpotlight';
 import { PageTransition } from '@/components/motion/PageTransition';
 
-const TrackMapPage = lazy(() => import('@/pages/TrackMapPage').then((m) => ({ default: m.TrackMapPage })));
-const Standings = lazy(() => import('@/pages/Standings').then((m) => ({ default: m.Standings })));
-const GrandPrix = lazy(() => import('@/pages/GrandPrix').then((m) => ({ default: m.GrandPrix })));
-const Singapore2026 = lazy(() => import('@/pages/Singapore2026').then((m) => ({ default: m.Singapore2026 })));
-const TireStrategy = lazy(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
-const FastestLaps = lazy(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
-const Settings = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
-const TestPage = lazy(() => import('@/pages/TestPage').then((m) => ({ default: m.TestPage })));
+function lazyWithRetry<T extends React.ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await importer();
+      } catch (err) {
+        lastError = err;
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    }
+    throw lastError;
+  });
+}
+
+const TrackMapPage = lazyWithRetry(() => import('@/pages/TrackMapPage').then((m) => ({ default: m.TrackMapPage })));
+const Standings = lazyWithRetry(() => import('@/pages/Standings').then((m) => ({ default: m.Standings })));
+const GrandPrix = lazyWithRetry(() => import('@/pages/GrandPrix').then((m) => ({ default: m.GrandPrix })));
+const Singapore2026 = lazyWithRetry(() => import('@/pages/Singapore2026').then((m) => ({ default: m.Singapore2026 })));
+const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
+const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
+const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
+const TestPage = lazyWithRetry(() => import('@/pages/TestPage').then((m) => ({ default: m.TestPage })));
+
+class RouteErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Failed to load page.' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <ErrorState
+          title="Could not load page"
+          message={this.state.message}
+          onRetry={() => {
+            this.setState({ hasError: false, message: '' });
+          }}
+          className="mx-auto my-8 max-w-md"
+        />
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,21 +109,23 @@ function App() {
             <div className={sidebarOpen ? 'min-w-0 lg:ml-72' : 'min-w-0 lg:ml-20'}>
               <Header />
               <main id="main" className="p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
-                <Suspense fallback={<PageFallback />}>
-                  <PageTransition>
-                  <Routes>
-                    <Route path="/" element={<Dashboard />} />
-                    <Route path="/grand-prix" element={<GrandPrix />} />
-                    <Route path="/singapore-2026" element={<Singapore2026 />} />
-                    <Route path="/standings" element={<Standings />} />
-                    <Route path="/track-map" element={<TrackMapPage />} />
-                    <Route path="/tyres" element={<TireStrategy />} />
-                    <Route path="/fastest-laps" element={<FastestLaps />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="/test" element={<TestPage />} />
-                  </Routes>
-                  </PageTransition>
-                </Suspense>
+                <RouteErrorBoundary>
+                  <Suspense fallback={<PageFallback />}>
+                    <PageTransition>
+                    <Routes>
+                      <Route path="/" element={<Dashboard />} />
+                      <Route path="/grand-prix" element={<GrandPrix />} />
+                      <Route path="/singapore-2026" element={<Singapore2026 />} />
+                      <Route path="/standings" element={<Standings />} />
+                      <Route path="/track-map" element={<TrackMapPage />} />
+                      <Route path="/tyres" element={<TireStrategy />} />
+                      <Route path="/fastest-laps" element={<FastestLaps />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="/test" element={<TestPage />} />
+                    </Routes>
+                    </PageTransition>
+                  </Suspense>
+                </RouteErrorBoundary>
               </main>
             </div>
             <MobileTabBar />

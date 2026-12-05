@@ -3,7 +3,7 @@
    - /assets/* (hashed build files): cache first
    - images, fonts, other static files: show cached copy, refresh in the background
    Bump VERSION to force every phone to drop old caches. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `ehi-f1-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
@@ -46,8 +46,12 @@ async function cacheFirst(req) {
 
 async function staleWhileRevalidate(req) {
   const hit = await caches.match(req);
-  const refresh = fetch(req).then((res) => put(req, res)).catch(() => hit);
-  return hit || refresh;
+  const refresh = fetch(req).then((res) => put(req, res));
+  if (hit) {
+    refresh.catch(() => {});
+    return hit;
+  }
+  return refresh;
 }
 
 self.addEventListener('fetch', (event) => {
@@ -56,7 +60,15 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    if (url.pathname === '/sw.js' || url.pathname.startsWith('/api/')) return;
+    if (
+      url.pathname === '/sw.js' ||
+      url.pathname.startsWith('/api/') ||
+      url.pathname.startsWith('/src/') ||
+      url.pathname.startsWith('/@') ||
+      url.pathname.startsWith('/node_modules/')
+    ) {
+      return;
+    }
     if (req.mode === 'navigate') return event.respondWith(networkFirst(req, '/'));
     if (url.pathname.startsWith('/data/')) return event.respondWith(networkFirst(req));
     if (url.pathname.startsWith('/assets/')) return event.respondWith(cacheFirst(req));
