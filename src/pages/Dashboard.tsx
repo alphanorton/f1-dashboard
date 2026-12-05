@@ -137,7 +137,7 @@ function weekendDays(race: Race) {
 function FlagImg({ country, className }: { country: string; className: string }) {
   const url = getFlagUrl(country);
   return url ? (
-    <img src={url} alt="" aria-hidden="true" className={className} />
+    <img src={url} alt="" aria-hidden="true" loading="lazy" decoding="async" className={className} />
   ) : (
     <span aria-hidden="true" className="shrink-0 text-base">🏁</span>
   );
@@ -617,7 +617,12 @@ export function Dashboard() {
         />
         <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} />
         {standingsData && (
-          <ConstructorChampionBanner constructors={standingsData.constructors} races={calendar} results={resultsData as any} onlyWhenDecided />
+          <ConstructorChampionBanner
+            constructors={standingsData.constructors}
+            races={calendar}
+            results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
+            onlyWhenDecided
+          />
         )}
         {standingsLoading ? (
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -689,6 +694,7 @@ export function Dashboard() {
             className="h-[260px] w-full object-cover object-center md:h-[300px]"
             loading="lazy"
             decoding="async"
+            {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
             style={{ objectPosition: '60% center' }}
           />
         </div>

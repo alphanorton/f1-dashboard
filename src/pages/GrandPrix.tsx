@@ -122,7 +122,7 @@ export function GrandPrix() {
         actions={
           <div className="flex items-center gap-2 self-start md:self-auto bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
             <Clock className="h-4 w-4 text-red-500" />
-            <span>Live data from Jolpica F1 API</span>
+            <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
           </div>
         }
       />
@@ -489,7 +489,7 @@ export function GrandPrix() {
                 {/* Race Title & Country */}
                 <div className="flex items-start gap-3 relative z-10">
                   {getFlagUrl(race.country) ? (
-                    <img src={getFlagUrl(race.country)!} alt={`${race.country} flag`} className="w-9 h-6 object-cover rounded-sm shrink-0 select-none shadow-md ring-1 ring-white/10" />
+                    <img src={getFlagUrl(race.country)!} alt={`${race.country} flag`} loading="lazy" decoding="async" className="w-9 h-6 object-cover rounded-sm shrink-0 select-none shadow-md ring-1 ring-white/10" />
                   ) : (
                     <span className="text-3xl shrink-0 select-none">🏁</span>
                   )}

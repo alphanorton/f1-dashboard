@@ -7,6 +7,9 @@ import { useEffect } from 'react';
  */
 export function useSpotlight(): void {
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia && !window.matchMedia('(any-hover: hover)').matches) {
+      return;
+    }
     let raf = 0;
     let last: PointerEvent | null = null;
 

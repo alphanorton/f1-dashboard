@@ -7,6 +7,7 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { Search, MapPin, Flag, Gauge, Layers, Timer, TrendingUp, AlertTriangle, ArrowUp, X } from 'lucide-react';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { fetchStaticJson } from '@/hooks/useCachedData';
 
 interface Corner {
   number: number;
@@ -52,9 +53,8 @@ export function Circuits() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/data/circuits.json')
-      .then(res => res.json())
-      .then((d: CircuitsData) => {
+    fetchStaticJson<CircuitsData>('/data/circuits.json')
+      .then((d) => {
         if (cancelled) return;
         setData(d);
         setLoading(false);

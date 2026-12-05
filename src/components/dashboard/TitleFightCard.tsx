@@ -68,6 +68,7 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
             className="absolute inset-0 h-full w-full object-cover opacity-[0.88] transition-transform duration-700 hover:scale-[1.02]"
             loading="lazy"
             decoding="async"
+            {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
             style={{ objectPosition: '65% center' }}
           />
         )}

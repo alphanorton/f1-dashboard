@@ -9,6 +9,7 @@ export function useTilt(maxDeg = 7): void {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(any-hover: hover)').matches) return;
 
     let active: HTMLElement | null = null;
     let raf = 0;

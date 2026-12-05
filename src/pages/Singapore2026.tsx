@@ -134,12 +134,12 @@ const Dash = ({ className = '' }: { className?: string }) => (
   <span className={`text-gray-400 ${className}`} aria-label="not available">—</span>
 );
 
-function TeamBar({ team, className = '' }: { team: string; className?: string }) {
+function TeamBar({ team, className = '' }: { team?: string | null; className?: string }) {
   return (
     <span
       aria-hidden="true"
       className={`inline-block w-1 shrink-0 rounded-full ${className}`}
-      style={{ backgroundColor: getTeamColor2026(team) }}
+      style={{ backgroundColor: getTeamColor2026(team ?? undefined) }}
     />
   );
 }

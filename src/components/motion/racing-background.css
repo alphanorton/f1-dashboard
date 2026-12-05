@@ -1,9 +1,21 @@
 /* Horizontal F1 racing background. Only transform and opacity are animated. */
 
 .rb-root { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: layout paint style; }
-.rb-root[data-paused='true'] *,
+.rb-root[data-paused='true'] .rb-ribbon,
+.rb-root[data-paused='true'] .rb-ribbon-inner,
+.rb-root[data-paused='true'] .rb-bundle,
+.rb-root[data-paused='true'] .rb-stripe,
+.rb-root[data-paused='true'] .rb-dashes,
+.rb-root[data-paused='true'] .rb-ticks,
+.rb-root[data-paused='true'] .rb-kerb,
 /* frozen while the page is scrolling (set by RacingBackground): nothing behind the glass moves, so scrolling only has to move the content */
-.rb-root[data-scrolling='1'] * { animation-play-state: paused !important; }
+.rb-root[data-scrolling='1'] .rb-ribbon,
+.rb-root[data-scrolling='1'] .rb-ribbon-inner,
+.rb-root[data-scrolling='1'] .rb-bundle,
+.rb-root[data-scrolling='1'] .rb-stripe,
+.rb-root[data-scrolling='1'] .rb-dashes,
+.rb-root[data-scrolling='1'] .rb-ticks,
+.rb-root[data-scrolling='1'] .rb-kerb { animation-play-state: paused !important; }
 
 /* colour pools: muted racing red low-left, soft ice blue high-right (static, very subtle) */
 .rb-pool { position: absolute; border-radius: 50%; }
@@ -79,7 +91,12 @@
 @keyframes rb-kerb-r { from { transform: translate3d(-96px, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 
 /* ---- lite mode (phones, weak hardware): fewer elements, no vertical drift ---- */
-.rb-root[data-mode='lite'] .rb-ribbon { animation: none; }
+.rb-root[data-mode='lite'] .rb-ribbon { animation: none; will-change: auto; }
+.rb-root[data-mode='lite'] .rb-ribbon-inner,
+.rb-root[data-mode='lite'] .rb-bundle,
+.rb-root[data-mode='lite'] .rb-stripe,
+.rb-root[data-mode='lite'] .rb-dashes,
+.rb-root[data-mode='lite'] .rb-kerb { will-change: auto; }
 .rb-root[data-mode='lite'] .rb-ticks,
 .rb-root[data-mode='lite'] .rb-dashes-2,
 .rb-root[data-mode='lite'] .rb-kerb-top,

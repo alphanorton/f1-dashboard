@@ -1,5 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, CalendarDays, Flag, MapPin, Minus, Plus, RotateCcw, Route, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Layers,
+  MapPin,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Route,
+  Trophy,
+  X,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GrandPrixRace } from '@/models/grandPrix';
 import { getFlagUrl } from '@/lib/flags';
@@ -53,6 +69,8 @@ interface CameraState {
   pitch: number;
   targetYaw: number;
   targetPitch: number;
+  vx: number;
+  vy: number;
   zoom: number;
   targetZoom: number;
   focusPending: boolean;
@@ -68,20 +86,36 @@ interface MarkerPosition {
   radius: number;
 }
 
+type GlobeFilter = 'all' | 'completed' | 'next' | 'upcoming' | 'sprint';
+
 const radians = Math.PI / 180;
 const radiansPerTurn = Math.PI * 2;
+
 const statusColors: Record<GrandPrixRace['status'], string> = {
-  completed: '#55d6be',
+  completed: '#34d399',
   next: '#ff4b55',
-  upcoming: '#8bbcff',
+  upcoming: '#60a5fa',
   cancelled: '#8a929e',
 };
+
 const statusLabels: Record<GrandPrixRace['status'], string> = {
   completed: 'Completed',
   next: 'Next Grand Prix',
   upcoming: 'Upcoming',
   cancelled: 'Cancelled',
 };
+
+const STAR_FIELD = Array.from({ length: 72 }, (_, index) => {
+  const s1 = Math.sin(index * 12.9898 + 78.233) * 43758.5453;
+  const s2 = Math.sin(index * 93.9898 + 19.133) * 28471.1923;
+  const s3 = Math.sin(index * 45.164 + 11.711) * 19384.512;
+  return {
+    nx: s1 - Math.floor(s1),
+    ny: s2 - Math.floor(s2),
+    size: 0.7 + (s3 - Math.floor(s3)) * 1.3,
+    phase: (s3 - Math.floor(s3)) * Math.PI * 2,
+  };
+});
 
 function polygonGroups(geometry: Geometry): PolygonRings[] {
   return geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
@@ -112,29 +146,63 @@ function drawMapRing(
   context.stroke();
 }
 
-function makeWorldTexture(geography: GeographyData): ImageData | null {
+const globeJsonCache = new Map<string, Promise<unknown>>();
+let cachedTextureFull: { geo: GeographyData; image: ImageData } | null = null;
+let cachedTextureCompact: { geo: GeographyData; image: ImageData } | null = null;
+
+function fetchCachedGlobeJson<T>(url: string): Promise<T> {
+  const existing = globeJsonCache.get(url);
+  if (existing) return existing as Promise<T>;
+  const pending = fetch(url)
+    .then((response) => {
+      if (!response.ok) throw new Error(`${url} is unavailable.`);
+      return response.json() as Promise<T>;
+    })
+    .catch((err) => {
+      if (globeJsonCache.get(url) === pending) globeJsonCache.delete(url);
+      throw err;
+    });
+  globeJsonCache.set(url, pending);
+  return pending;
+}
+
+function isCompactGlobeHardware(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const narrow = window.matchMedia?.('(max-width: 720px)').matches;
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  const weak = (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) || (nav.deviceMemory && nav.deviceMemory <= 4);
+  return Boolean(narrow || coarse || weak);
+}
+
+function makeWorldTexture(geography: GeographyData, compact = false): ImageData | null {
+  const cached = compact ? cachedTextureCompact : cachedTextureFull;
+  if (cached && cached.geo === geography) return cached.image;
+
   const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = 1024;
-  mapCanvas.height = 512;
+  mapCanvas.width = compact ? 720 : 1440;
+  mapCanvas.height = compact ? 360 : 720;
   const context = mapCanvas.getContext('2d');
   if (!context) return null;
 
   context.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
-  context.fillStyle = '#172d40';
-  context.strokeStyle = '#31475a';
-  context.lineWidth = 0.75;
+  context.lineWidth = compact ? 0.85 : 1.15;
   context.lineJoin = 'round';
   geography.features.forEach((feature) => {
     polygonGroups(feature.geometry).forEach((rings) => {
       if (!rings.length) return;
-      context.fillStyle = '#172d40';
-      context.strokeStyle = '#354c60';
+      // Red channel marks land elevation/presence, Green/Blue encode crisp coastal rim tint.
+      context.fillStyle = '#244f6e';
+      context.strokeStyle = '#5bb6e8';
       drawMapRing(context, rings[0], mapCanvas.width, mapCanvas.height, true);
       rings.slice(1).forEach((ring) => drawMapRing(context, ring, mapCanvas.width, mapCanvas.height, false));
     });
   });
 
-  return context.getImageData(0, 0, mapCanvas.width, mapCanvas.height);
+  const image = context.getImageData(0, 0, mapCanvas.width, mapCanvas.height);
+  if (compact) cachedTextureCompact = { geo: geography, image };
+  else cachedTextureFull = { geo: geography, image };
+  return image;
 }
 
 function toUnitVector(latitude: number, longitude: number): [number, number, number] {
@@ -146,7 +214,7 @@ function toUnitVector(latitude: number, longitude: number): [number, number, num
 
 function projectVector(
   vector: [number, number, number],
-  camera: CameraState,
+  camera: Pick<CameraState, 'yaw' | 'pitch'>,
   centerX: number,
   centerY: number,
   radius: number,
@@ -168,14 +236,21 @@ function projectVector(
   };
 }
 
-function worldPoint(latitude: number, longitude: number, camera: CameraState, cx: number, cy: number, radius: number) {
+function worldPoint(
+  latitude: number,
+  longitude: number,
+  camera: Pick<CameraState, 'yaw' | 'pitch'>,
+  cx: number,
+  cy: number,
+  radius: number,
+) {
   return projectVector(toUnitVector(latitude, longitude), camera, cx, cy, radius);
 }
 
 function drawSphericalPath(
   context: CanvasRenderingContext2D,
   points: GeoPoint[],
-  camera: CameraState,
+  camera: Pick<CameraState, 'yaw' | 'pitch'>,
   cx: number,
   cy: number,
   radius: number,
@@ -195,10 +270,16 @@ function drawSphericalPath(
   context.stroke();
 }
 
-function drawGrid(context: CanvasRenderingContext2D, camera: CameraState, cx: number, cy: number, radius: number) {
+function drawGrid(
+  context: CanvasRenderingContext2D,
+  camera: Pick<CameraState, 'yaw' | 'pitch'>,
+  cx: number,
+  cy: number,
+  radius: number,
+) {
   context.save();
   context.lineWidth = 0.6;
-  context.strokeStyle = 'rgba(132, 166, 191, 0.13)';
+  context.strokeStyle = 'rgba(132, 184, 218, 0.12)';
   for (let latitude = -60; latitude <= 60; latitude += 30) {
     const points: GeoPoint[] = [];
     for (let longitude = -180; longitude <= 180; longitude += 4) points.push([latitude, longitude]);
@@ -212,17 +293,42 @@ function drawGrid(context: CanvasRenderingContext2D, camera: CameraState, cx: nu
   context.restore();
 }
 
-function drawTelemetryRing(context: CanvasRenderingContext2D, cx: number, cy: number, radius: number) {
-  const ringRadius = radius + 11;
+function drawAtmosphereHalo(
+  context: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+) {
   context.save();
-  context.strokeStyle = 'rgba(117, 151, 178, 0.19)';
+  const outer = context.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.18);
+  outer.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
+  outer.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+  outer.addColorStop(0.78, 'rgba(14, 116, 144, 0.07)');
+  outer.addColorStop(1, 'rgba(5, 10, 18, 0)');
+  context.fillStyle = outer;
+  context.beginPath();
+  context.arc(cx, cy, radius * 1.18, 0, radiansPerTurn);
+  context.fill();
+  context.restore();
+}
+
+function drawTelemetryRing(
+  context: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  yawOffset = 0,
+) {
+  const ringRadius = radius + 12;
+  context.save();
+  context.strokeStyle = 'rgba(125, 175, 210, 0.18)';
   context.lineWidth = 0.8;
   context.beginPath();
   context.arc(cx, cy, ringRadius, 0, radiansPerTurn);
   context.stroke();
 
   for (let degree = 0; degree < 360; degree += 5) {
-    const angle = (degree - 90) * radians;
+    const angle = (degree - 90) * radians + yawOffset * 0.12;
     const major = degree % 30 === 0;
     const cardinal = degree % 90 === 0;
     const inner = ringRadius - (cardinal ? 9 : major ? 6 : 3);
@@ -232,18 +338,96 @@ function drawTelemetryRing(context: CanvasRenderingContext2D, cx: number, cy: nu
     context.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
     context.strokeStyle = cardinal
       ? 'rgba(255, 77, 87, 0.72)'
-      : major ? 'rgba(151, 179, 199, 0.34)' : 'rgba(120, 150, 174, 0.18)';
+      : major
+        ? 'rgba(151, 188, 214, 0.34)'
+        : 'rgba(120, 156, 182, 0.16)';
     context.lineWidth = cardinal ? 1.2 : 0.7;
     context.stroke();
   }
 
   context.beginPath();
-  context.arc(cx, cy, ringRadius + 2, 132 * radians, 228 * radians);
+  context.arc(cx, cy, ringRadius + 2.5, 132 * radians, 228 * radians);
   context.strokeStyle = 'rgba(255, 66, 77, 0.42)';
-  context.lineWidth = 1.8;
+  context.lineWidth = 1.6;
   context.setLineDash([2, 7]);
   context.stroke();
   context.restore();
+}
+
+function renderSphereToCanvas(
+  projectedImage: ImageData,
+  texture: ImageData,
+  yaw: number,
+  pitch: number,
+  dimension: number,
+) {
+  const out = projectedImage.data;
+  const input = texture.data;
+  const mapWidth = texture.width;
+  const mapHeight = texture.height;
+  const sampleCenter = (dimension - 1) / 2;
+  const sampleRadius = dimension / 2;
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
+
+  for (let py = 0; py < dimension; py += 1) {
+    const screenY = (sampleCenter - py) / sampleRadius;
+    for (let px = 0; px < dimension; px += 1) {
+      const screenX = (px - sampleCenter) / sampleRadius;
+      const square = screenX * screenX + screenY * screenY;
+      const outputIndex = (py * dimension + px) * 4;
+      if (square > 1) {
+        out[outputIndex + 3] = 0;
+        continue;
+      }
+
+      const depth = Math.sqrt(Math.max(0, 1 - square));
+      const pitchY = screenY * cosPitch + depth * sinPitch;
+      const pitchZ = -screenY * sinPitch + depth * cosPitch;
+      const worldX = screenX * cosYaw - pitchZ * sinYaw;
+      const worldZ = screenX * sinYaw + pitchZ * cosYaw;
+      const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
+      const longitude = Math.atan2(worldX, worldZ);
+      const texX = Math.min(mapWidth - 1, Math.max(0, Math.floor(((longitude + Math.PI) / radiansPerTurn) * mapWidth)));
+      const texY = Math.min(mapHeight - 1, Math.max(0, Math.floor(((Math.PI / 2 - latitude) / Math.PI) * mapHeight)));
+      const sourceIndex = (texY * mapWidth + texX) * 4;
+
+      const alpha = input[sourceIndex + 3];
+      const texR = input[sourceIndex];
+      const texG = input[sourceIndex + 1];
+      const texB = input[sourceIndex + 2];
+
+      // Key light from top-left-front + subtle limb atmospheric Fresnel glow
+      const nDotL = Math.max(0, screenX * -0.36 + screenY * 0.34 + depth * 0.87);
+      const light = 0.4 + 0.65 * nDotL;
+      const rim = Math.pow(1 - depth, 2.75);
+      const rimGlow = rim * (0.45 + 0.55 * nDotL);
+
+      if (alpha > 16) {
+        const landMix = alpha / 255;
+        // Blend between deep bathymetric ocean and textured continent + crisp coastline
+        const coastHighlight = Math.max(0, (texB - 110) / 145);
+        const rBase = 5 + (texR * 0.68 + coastHighlight * 26) * landMix;
+        const gBase = 18 + (texG * 0.72 + coastHighlight * 46) * landMix;
+        const bBase = 34 + (texB * 0.72 + coastHighlight * 58) * landMix;
+        out[outputIndex] = Math.min(255, Math.round(rBase * light + 36 * rimGlow));
+        out[outputIndex + 1] = Math.min(255, Math.round(gBase * light + 115 * rimGlow));
+        out[outputIndex + 2] = Math.min(255, Math.round(bBase * light + 185 * rimGlow));
+      } else {
+        // Bathymetric gradient + soft sun specular on water
+        const spec = Math.pow(Math.max(0, screenX * -0.22 + screenY * 0.26 + depth * 0.94), 16);
+        out[outputIndex] = Math.min(255, Math.round((5 + 5 * nDotL) + 28 * rimGlow + 18 * spec));
+        out[outputIndex + 1] = Math.min(255, Math.round((16 + 15 * nDotL) + 102 * rimGlow + 40 * spec));
+        out[outputIndex + 2] = Math.min(255, Math.round((31 + 26 * nDotL) + 178 * rimGlow + 62 * spec));
+      }
+
+      // Soft anti-aliased silhouette edge at r ~ 1.0
+      const edgeFade = square > 0.975 ? Math.max(0, (1 - square) / 0.025) : 1;
+      out[outputIndex + 3] = Math.round(255 * edgeFade);
+    }
+  }
 }
 
 interface NextRaceGlobeRace {
@@ -298,13 +482,9 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     let cancelled = false;
     setLocation(null);
     setLocationLoaded(false);
-    const loadJson = <T,>(url: string) => fetch(url).then((response) => {
-      if (!response.ok) throw new Error(`${url} is unavailable.`);
-      return response.json() as Promise<T>;
-    });
     Promise.allSettled([
-      loadJson<GeographyData>('/data/world-countries.geojson'),
-      loadJson<LocationData>(`/data/world-tour-locations-${season}.json`),
+      fetchCachedGlobeJson<GeographyData>('/data/world-countries.geojson'),
+      fetchCachedGlobeJson<LocationData>(`/data/world-tour-locations-${season}.json`),
     ]).then(([worldResult, locationsResult]) => {
       if (cancelled) return;
       if (worldResult.status === 'fulfilled') setGeography(worldResult.value);
@@ -338,7 +518,9 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     let projectedContext: CanvasRenderingContext2D | null = null;
     let projectedImage: ImageData | null = null;
     let projectedDimension = 0;
-    const texture = geography ? makeWorldTexture(geography) : null;
+    const compact = isCompactGlobeHardware();
+    const frameInterval = compact ? 55 : 40;
+    const texture = geography ? makeWorldTexture(geography, compact) : null;
     const spinDuration = 3600;
     const focusDuration = 1800;
     const animationDuration = spinDuration + focusDuration;
@@ -347,8 +529,11 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     const deltaYaw = Math.atan2(Math.sin(targetYaw), Math.cos(targetYaw));
 
     const draw = (now: number) => {
-      if (disposed) return;
-      if (lastFrameAt && now - lastFrameAt < 40) {
+      if (disposed || document.hidden) {
+        frame = 0;
+        return;
+      }
+      if (lastFrameAt && now - lastFrameAt < frameInterval) {
         frame = window.requestAnimationFrame(draw);
         return;
       }
@@ -365,7 +550,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
 
       const width = Math.max(1, canvas.clientWidth || 190);
       const height = Math.max(1, canvas.clientHeight || 240);
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.2);
+      const dpr = compact ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -377,13 +562,14 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
       const cx = width / 2;
       const cy = height / 2;
       const radius = Math.min(width * 0.385, height * 0.34, 100);
-      const camera: CameraState = {
-        yaw, pitch, targetYaw, targetPitch, zoom: 1, targetZoom: 1,
-        focusPending: false, pauseUntil: 0, dragging: false,
-      };
+      const camera = { yaw, pitch };
+
+      drawAtmosphereHalo(context, cx, cy, radius);
 
       if (texture) {
-        const dimension = Math.max(160, Math.min(260, Math.ceil(radius * 2 * dpr)));
+        const dimension = compact
+          ? Math.max(120, Math.min(156, Math.ceil(radius * 2)))
+          : Math.max(160, Math.min(260, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');
@@ -396,44 +582,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
             projectedImage = projectedContext.createImageData(dimension, dimension);
           }
           if (projectedImage) {
-            const output = projectedImage.data;
-            const input = texture.data;
-            const mapWidth = texture.width;
-            const mapHeight = texture.height;
-            const center = (dimension - 1) / 2;
-            const sampleRadius = dimension / 2;
-            const cosYaw = Math.cos(yaw);
-            const sinYaw = Math.sin(yaw);
-            const cosPitch = Math.cos(pitch);
-            const sinPitch = Math.sin(pitch);
-            for (let py = 0; py < dimension; py += 1) {
-              const screenY = (center - py) / sampleRadius;
-              for (let px = 0; px < dimension; px += 1) {
-                const screenX = (px - center) / sampleRadius;
-                const square = screenX * screenX + screenY * screenY;
-                const outputIndex = (py * dimension + px) * 4;
-                if (square > 1) {
-                  output[outputIndex + 3] = 0;
-                  continue;
-                }
-                const depth = Math.sqrt(Math.max(0, 1 - square));
-                const pitchY = screenY * cosPitch + depth * sinPitch;
-                const pitchZ = -screenY * sinPitch + depth * cosPitch;
-                const worldX = screenX * cosYaw - pitchZ * sinYaw;
-                const worldZ = screenX * sinYaw + pitchZ * cosYaw;
-                const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
-                const longitude = Math.atan2(worldX, worldZ);
-                const texX = Math.min(mapWidth - 1, Math.max(0, Math.floor(((longitude + Math.PI) / radiansPerTurn) * mapWidth)));
-                const texY = Math.min(mapHeight - 1, Math.max(0, Math.floor(((Math.PI / 2 - latitude) / Math.PI) * mapHeight)));
-                const sourceIndex = (texY * mapWidth + texX) * 4;
-                const land = input[sourceIndex + 3] > 0;
-                const light = 0.48 + 0.52 * Math.max(0, screenX * -0.32 + screenY * 0.32 + depth * 0.9);
-                output[outputIndex] = Math.round((land ? 22 : 5) * light);
-                output[outputIndex + 1] = Math.round((land ? 58 : 16) * light);
-                output[outputIndex + 2] = Math.round((land ? 78 : 29) * light);
-                output[outputIndex + 3] = 255;
-              }
-            }
+            renderSphereToCanvas(projectedImage, texture, yaw, pitch, dimension);
             projectedContext.putImageData(projectedImage, 0, 0);
             context.save();
             context.beginPath();
@@ -456,7 +605,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
         drawGrid(context, camera, cx, cy, radius);
       }
 
-      drawTelemetryRing(context, cx, cy, radius);
+      drawTelemetryRing(context, cx, cy, radius, yaw);
       if (location) {
         const marker = worldPoint(location.latitude, location.longitude, camera, cx, cy, radius);
         if (marker.depth > 0.025) {
@@ -464,8 +613,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
           context.save();
           context.globalAlpha = markerOpacity;
           context.beginPath();
-          context.arc(marker.x, marker.y, 10, 0, radiansPerTurn);
-          context.fillStyle = 'rgba(255, 69, 79, 0.2)';
+          context.arc(marker.x, marker.y, 11, 0, radiansPerTurn);
+          context.fillStyle = 'rgba(255, 69, 79, 0.22)';
           context.fill();
           context.beginPath();
           context.arc(marker.x, marker.y, 4.5, 0, radiansPerTurn);
@@ -488,16 +637,21 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     };
 
     const scheduleDraw = () => {
-      if (!frame && !disposed) frame = window.requestAnimationFrame(draw);
+      if (!frame && !disposed && !document.hidden) frame = window.requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) scheduleDraw();
     };
     const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(scheduleDraw)
       : null;
     resizeObserver?.observe(canvas);
+    document.addEventListener('visibilitychange', onVisibility);
     scheduleDraw();
     return () => {
       disposed = true;
       if (frame) window.cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
       resizeObserver?.disconnect();
     };
   }, [visible, geography, location, locationLoaded, reducedMotion, season, race.round]);
@@ -543,51 +697,84 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
   );
 }
 
+function greatCirclePoints(startLoc: WorldLocation, endLoc: WorldLocation): GeoPoint[] {
+  const start = toUnitVector(startLoc.latitude, startLoc.longitude);
+  const end = toUnitVector(endLoc.latitude, endLoc.longitude);
+  const dot = Math.max(-1, Math.min(1, start[0] * end[0] + start[1] * end[1] + start[2] * end[2]));
+  const angle = Math.acos(dot);
+  const sinAngle = Math.sin(angle);
+  const points: GeoPoint[] = [];
+
+  for (let step = 0; step <= 28; step += 1) {
+    const t = step / 28;
+    let vector: [number, number, number];
+    if (angle < 0.0001 || Math.abs(sinAngle) < 0.0001) {
+      vector = [
+        start[0] + (end[0] - start[0]) * t,
+        start[1] + (end[1] - start[1]) * t,
+        start[2] + (end[2] - start[2]) * t,
+      ];
+    } else {
+      const a = Math.sin((1 - t) * angle) / sinAngle;
+      const b = Math.sin(t * angle) / sinAngle;
+      vector = [start[0] * a + end[0] * b, start[1] * a + end[1] * b, start[2] * a + end[2] * b];
+    }
+    const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+    vector = [vector[0] / length, vector[1] / length, vector[2] / length];
+    const latitude = Math.asin(Math.max(-1, Math.min(1, vector[1]))) / radians;
+    const longitude = Math.atan2(vector[0], vector[2]) / radians;
+    points.push([latitude, longitude]);
+  }
+  return points;
+}
+
 function drawSeasonRoute(
   context: CanvasRenderingContext2D,
   races: LocatedRace[],
-  camera: CameraState,
+  selectedRound: number | null,
+  camera: Pick<CameraState, 'yaw' | 'pitch'>,
   cx: number,
   cy: number,
   radius: number,
+  now: number,
+  reducedMotion: boolean,
 ) {
   const ordered = races
-    .filter((item): item is LocatedRace & { location: WorldLocation } => Boolean(item.location))
+    .filter((item): item is LocatedRace & { location: WorldLocation } => Boolean(item.location && item.race.status !== 'cancelled'))
     .sort((a, b) => a.race.round - b.race.round);
+  if (ordered.length < 2) return;
+
   context.save();
-  context.strokeStyle = 'rgba(255, 65, 76, 0.44)';
-  context.lineWidth = 1.25;
   context.setLineDash([3, 5]);
-
   for (let index = 0; index < ordered.length - 1; index += 1) {
-    const start = toUnitVector(ordered[index].location.latitude, ordered[index].location.longitude);
-    const end = toUnitVector(ordered[index + 1].location.latitude, ordered[index + 1].location.longitude);
-    const dot = Math.max(-1, Math.min(1, start[0] * end[0] + start[1] * end[1] + start[2] * end[2]));
-    const angle = Math.acos(dot);
-    const sinAngle = Math.sin(angle);
-    const points: GeoPoint[] = [];
-
-    for (let step = 0; step <= 28; step += 1) {
-      const t = step / 28;
-      let vector: [number, number, number];
-      if (angle < 0.0001 || Math.abs(sinAngle) < 0.0001) {
-        vector = [
-          start[0] + (end[0] - start[0]) * t,
-          start[1] + (end[1] - start[1]) * t,
-          start[2] + (end[2] - start[2]) * t,
-        ];
-      } else {
-        const a = Math.sin((1 - t) * angle) / sinAngle;
-        const b = Math.sin(t * angle) / sinAngle;
-        vector = [start[0] * a + end[0] * b, start[1] * a + end[1] * b, start[2] * a + end[2] * b];
-      }
-      const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
-      vector = [vector[0] / length, vector[1] / length, vector[2] / length];
-      const latitude = Math.asin(Math.max(-1, Math.min(1, vector[1]))) / radians;
-      const longitude = Math.atan2(vector[0], vector[2]) / radians;
-      points.push([latitude, longitude]);
-    }
+    const current = ordered[index];
+    const next = ordered[index + 1];
+    const isHighlightedLeg =
+      current.race.round === selectedRound || next.race.round === selectedRound;
+    const points = greatCirclePoints(current.location, next.location);
+    context.strokeStyle = isHighlightedLeg ? 'rgba(255, 90, 99, 0.88)' : 'rgba(255, 75, 85, 0.34)';
+    context.lineWidth = isHighlightedLeg ? 1.85 : 1.15;
     drawSphericalPath(context, points, camera, cx, cy, radius);
+
+    if (!reducedMotion && isHighlightedLeg) {
+      const phase = ((now / 1900) + index * 0.23) % 1;
+      const sampleIndex = Math.min(points.length - 1, Math.floor(phase * (points.length - 1)));
+      const [lat, lon] = points[sampleIndex];
+      const pulsePt = worldPoint(lat, lon, camera, cx, cy, radius);
+      if (pulsePt.depth > 0.04) {
+        context.save();
+        context.setLineDash([]);
+        context.beginPath();
+        context.arc(pulsePt.x, pulsePt.y, 3.2, 0, radiansPerTurn);
+        context.fillStyle = '#ffffff';
+        context.fill();
+        context.beginPath();
+        context.arc(pulsePt.x, pulsePt.y, 6, 0, radiansPerTurn);
+        context.fillStyle = 'rgba(255, 90, 99, 0.35)';
+        context.fill();
+        context.restore();
+      }
+    }
   }
   context.restore();
 }
@@ -598,10 +785,11 @@ function chooseLabelOffset(
   width: number,
   height: number,
   placed: Array<{ left: number; top: number; right: number; bottom: number }>,
-) {
+  forceShow: boolean,
+): [number, number] | null {
   const directions: Array<[number, number]> = [
-    [15, -13], [-15, -13], [15, 13], [-15, 13], [0, -20], [0, 20], [25, 0], [-25, 0],
-    [0, -30], [0, 30], [36, -20], [-36, -20], [36, 20], [-36, 20],
+    [16, -14], [-16, -14], [16, 14], [-16, 14], [0, -21], [0, 21], [26, 0], [-26, 0],
+    [0, -31], [0, 31], [38, -21], [-38, -21], [38, 21], [-38, 21],
   ];
   let best = directions[0];
   let bestScore = Number.POSITIVE_INFINITY;
@@ -620,6 +808,7 @@ function chooseLabelOffset(
       if (score === 0) break;
     }
   }
+  if (!forceShow && bestScore > 0) return null;
   placed.push({
     left: x + best[0] - width / 2,
     top: y + best[1] - height / 2,
@@ -636,30 +825,31 @@ function formatRaceDate(race: GrandPrixRace) {
   return new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(parsed);
 }
 
-function statusBadgeClass(status: GrandPrixRace['status']) {
-  if (status === 'completed') return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
-  if (status === 'next') return 'border-red-500/40 bg-red-500/15 text-red-200';
-  if (status === 'cancelled') return 'border-gray-600 bg-gray-800/80 text-gray-300';
-  return 'border-sky-500/30 bg-sky-500/10 text-sky-200';
-}
-
 function RaceDetails({
   item,
   season,
   onClose,
   onExplore,
+  onViewTyres,
+  onStepRound,
+  hasPrev,
+  hasNext,
   mobile = false,
 }: {
   item: LocatedRace | null;
   season: number;
   onClose?: () => void;
   onExplore: (id: string) => void;
+  onViewTyres: (round: number) => void;
+  onStepRound: (delta: -1 | 1) => void;
+  hasPrev: boolean;
+  hasNext: boolean;
   mobile?: boolean;
 }) {
   if (!item) {
     return (
       <div className="rounded-2xl border border-white/10 bg-gray-950/70 p-5 text-sm text-gray-400">
-        Select a Grand Prix marker to see its details.
+        Select a Grand Prix marker to inspect circuit data, winner details, and weekend strategy.
       </div>
     );
   }
@@ -667,38 +857,65 @@ function RaceDetails({
   const { race, location, circuit } = item;
   const flagUrl = getFlagUrl(race.country);
   const circuitPhoto = getCircuitPhotoForRace(race);
+  const statusAccent =
+    race.status === 'completed'
+      ? 'text-emerald-300'
+      : race.status === 'next'
+        ? 'text-red-400'
+        : race.status === 'cancelled'
+          ? 'text-gray-400'
+          : 'text-sky-300';
 
   return (
-    <section aria-label={`${race.name} details`} className="rounded-2xl border border-white/10 bg-[#0b121b]/95 p-4 shadow-2xl backdrop-blur-xl sm:p-5">
+    <section
+      aria-label={`${race.name} details`}
+      className="rounded-2xl border border-white/10 bg-[#0b121b]/95 p-4 shadow-2xl backdrop-blur-xl sm:p-5"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           {flagUrl ? (
-            <img src={flagUrl} alt={`${race.country} flag`} className="mt-0.5 h-6 w-9 shrink-0 rounded-sm object-cover shadow ring-1 ring-white/10" />
+            <img src={flagUrl} alt={`${race.country} flag`} className="mt-1 h-6 w-9 shrink-0 rounded-sm object-cover shadow ring-1 ring-white/10" />
           ) : (
             <span aria-hidden="true" className="text-2xl">🏁</span>
           )}
           <div className="min-w-0">
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-white/10 bg-black/40 px-2 py-0.5 font-mono text-[10px] font-bold text-gray-200">
-                R{String(race.round).padStart(2, '0')}
-              </span>
-              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(race.status)}`}>
-                {statusLabels[race.status]}
-              </span>
-            </div>
-            <h2 className="break-words text-lg font-black leading-tight text-white">{race.name}</h2>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400 tabular-nums">
+              R{String(race.round).padStart(2, '0')} · <span className={statusAccent}>{statusLabels[race.status]}</span>
+              {race.isSprint ? ' · Sprint' : ''}
+            </p>
+            <h2 className="mt-0.5 break-words text-lg font-black leading-tight text-white">{race.name}</h2>
           </div>
         </div>
-        {mobile && onClose && (
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close race details"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            onClick={() => onStepRound(-1)}
+            disabled={!hasPrev}
+            aria-label="Previous Grand Prix"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-gray-300 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
-            <X className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" />
           </button>
-        )}
+          <button
+            type="button"
+            onClick={() => onStepRound(1)}
+            disabled={!hasNext}
+            aria-label="Next Grand Prix"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-gray-300 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          {mobile && onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close race details"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {circuitPhoto && (
@@ -710,12 +927,12 @@ function RaceDetails({
             loading="lazy"
             decoding="async"
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-          <p className="absolute bottom-2 left-3 right-3 truncate text-[10px] font-semibold text-gray-100">{race.circuit}</p>
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+          <p className="absolute bottom-2 left-3 right-3 truncate text-[11px] font-semibold text-gray-100">{race.circuit}</p>
         </div>
       )}
 
-      <div className="mt-4 space-y-3 text-sm">
+      <div className="mt-4 space-y-2.5 text-sm">
         <div className="flex items-start gap-2.5 text-gray-300">
           <Flag className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
           <div className="min-w-0">
@@ -723,23 +940,13 @@ function RaceDetails({
             <p className="mt-0.5 break-words text-xs text-gray-400">{race.locality.split(',')[0].trim()}, {race.country}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 text-gray-300">
+        <div className="flex items-center gap-2.5 text-xs text-gray-300 tabular-nums">
           <CalendarDays className="h-4 w-4 shrink-0 text-red-400" />
           <span>{formatRaceDate(race)}</span>
         </div>
-        {race.isSprint && (
-          <div className="inline-flex rounded-md border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200">
-            Sprint weekend
-          </div>
-        )}
-        {race.status === 'completed' && race.winner && (
-          <p className="rounded-lg border border-amber-300/15 bg-amber-300/[0.06] px-3 py-2 text-xs text-amber-100">
-            Race winner: <span className="font-semibold">{race.winner}</span>
-          </p>
-        )}
         {location ? (
-          <p className="flex items-center gap-2 text-xs text-gray-500">
-            <MapPin className="h-3.5 w-3.5 text-gray-500" />
+          <p className="flex items-center gap-2.5 font-mono text-xs text-gray-400 tabular-nums">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-500" />
             {location.latitude.toFixed(4)}°, {location.longitude.toFixed(4)}°
           </p>
         ) : (
@@ -747,33 +954,72 @@ function RaceDetails({
         )}
       </div>
 
+      {race.status === 'completed' && (race.podium?.length || race.winner) && (
+        <div className="mt-4 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+            <Trophy className="h-3.5 w-3.5" />
+            Official Podium
+          </p>
+          {race.podium && race.podium.length > 0 ? (
+            <ol className="mt-2 space-y-1.5 text-xs">
+              {race.podium.slice(0, 3).map((entry, idx) => (
+                <li key={entry} className="flex items-center gap-2 text-gray-200">
+                  <span className={`font-mono text-[11px] font-bold tabular-nums ${idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-gray-300' : 'text-amber-600'}`}>
+                    P{idx + 1}
+                  </span>
+                  <span className="truncate font-medium">{entry}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-1.5 text-xs font-semibold text-gray-100">{race.winner}</p>
+          )}
+        </div>
+      )}
+
+      {race.status === 'cancelled' && race.notes && (
+        <p className="mt-4 rounded-xl border border-white/[0.08] bg-white/[0.025] px-3 py-2.5 text-xs text-gray-400">
+          {race.notes}
+        </p>
+      )}
+
       <div className="mt-4 grid grid-cols-3 gap-2">
         {[
           { label: 'Track length', value: circuit?.length != null ? `${circuit.length.toFixed(3)} km` : null },
           { label: 'Race laps', value: circuit?.laps != null ? String(circuit.laps) : null },
           { label: 'Turns', value: circuit?.turns != null ? String(circuit.turns) : null },
         ].map((stat) => (
-          <div key={stat.label} className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.035] px-2 py-2.5 text-center">
+          <div key={stat.label} className="min-w-0 rounded-xl border border-white/[0.07] bg-white/[0.03] px-2 py-2.5 text-center">
             <p className="truncate text-[9px] font-semibold uppercase tracking-wide text-gray-500">{stat.label}</p>
-            <p className="mt-1 truncate text-sm font-bold tabular-nums text-gray-100">{stat.value ?? 'Unavailable'}</p>
+            <p className="mt-1 truncate text-sm font-bold tabular-nums text-gray-100">{stat.value ?? '—'}</p>
           </div>
         ))}
       </div>
 
-      {circuit ? (
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
+        {circuit ? (
+          <button
+            type="button"
+            onClick={() => onExplore(circuit.id)}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-950/30 transition hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            Explore Circuit
+            <ArrowUpRight className="h-4 w-4" />
+          </button>
+        ) : (
+          <p className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5 text-xs leading-relaxed text-gray-500">
+            Detailed track maps are not included for this circuit in local {season} data.
+          </p>
+        )}
         <button
           type="button"
-          onClick={() => onExplore(circuit.id)}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-red-950/30 transition hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          onClick={() => onViewTyres(race.round)}
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-gray-200 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
         >
-          Explore Circuit
-          <ArrowUpRight className="h-4 w-4" />
+          <Layers className="h-3.5 w-3.5 text-red-400" />
+          View Tyre Allocation
         </button>
-      ) : (
-        <p className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5 text-xs leading-relaxed text-gray-500">
-          Detailed track maps are not included for this circuit in the local {season} circuit data.
-        </p>
-      )}
+      </div>
     </section>
   );
 }
@@ -781,11 +1027,14 @@ function RaceDetails({
 export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; season: number }) {
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<CameraState>({
     yaw: 0,
     pitch: 0,
     targetYaw: 0,
     targetPitch: 0,
+    vx: 0,
+    vy: 0,
     zoom: 1,
     targetZoom: 1,
     focusPending: false,
@@ -793,9 +1042,20 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     dragging: false,
   });
   const markerPositionsRef = useRef<MarkerPosition[]>([]);
-  const draggingPointerRef = useRef<{ pointerId: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null>(null);
+  const draggingPointerRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    lastX: number;
+    lastY: number;
+    lastT: number;
+    yaw: number;
+    pitch: number;
+    moved: boolean;
+  } | null>(null);
   const invalidateRef = useRef<() => void>(() => undefined);
   const resumeTimerRef = useRef<number | null>(null);
+
   const [geography, setGeography] = useState<GeographyData | null>(null);
   const [locations, setLocations] = useState<LocationData | null>(null);
   const [circuitSummaries, setCircuitSummaries] = useState<CircuitSummary[]>([]);
@@ -803,22 +1063,19 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   const [selectedRound, setSelectedRound] = useState<number | null>(() =>
     races.find((race) => race.status === 'next')?.round ?? races[0]?.round ?? null,
   );
-  const [showRoute, setShowRoute] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<GlobeFilter>('all');
+  const [showRoute, setShowRoute] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [hovered, setHovered] = useState<{ race: GrandPrixRace; x: number; y: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const loadJson = <T,>(url: string) => fetch(url).then((response) => {
-      if (!response.ok) throw new Error(`${url} is unavailable.`);
-      return response.json() as Promise<T>;
-    });
-
     Promise.allSettled([
-      loadJson<GeographyData>('/data/world-countries.geojson'),
-      loadJson<LocationData>(`/data/world-tour-locations-${season}.json`),
-      loadJson<CircuitsData>('/data/circuits.json'),
+      fetchCachedGlobeJson<GeographyData>('/data/world-countries.geojson'),
+      fetchCachedGlobeJson<LocationData>(`/data/world-tour-locations-${season}.json`),
+      fetchCachedGlobeJson<CircuitsData>('/data/circuits.json'),
     ])
       .then(([worldResult, locationResult, circuitResult]) => {
         if (cancelled) return;
@@ -851,6 +1108,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
   const locationLookup = useMemo(() => new Map((locations?.locations ?? []).map((item) => [item.calendarCircuit, item])), [locations]);
   const circuitLookup = useMemo(() => new Map(circuitSummaries.map((circuit) => [circuit.id, circuit])), [circuitSummaries]);
+
   const locatedRaces = useMemo<LocatedRace[]>(
     () => races.map((race) => {
       const location = locationLookup.get(race.circuit) ?? null;
@@ -862,17 +1120,37 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     }),
     [races, locationLookup, circuitLookup],
   );
+
+  const filteredRaces = useMemo(() => {
+    if (statusFilter === 'all') return locatedRaces;
+    if (statusFilter === 'sprint') return locatedRaces.filter((item) => item.race.isSprint);
+    return locatedRaces.filter((item) => item.race.status === statusFilter);
+  }, [locatedRaces, statusFilter]);
+
   const selectedItem = useMemo(
     () => locatedRaces.find((item) => item.race.round === selectedRound) ?? null,
     [locatedRaces, selectedRound],
   );
+
+  const selectedFilteredIndex = useMemo(
+    () => filteredRaces.findIndex((item) => item.race.round === selectedRound),
+    [filteredRaces, selectedRound],
+  );
+
   const locatedCount = locatedRaces.filter((item) => item.location).length;
+  const filterCounts = useMemo(() => ({
+    all: races.length,
+    completed: races.filter((r) => r.status === 'completed').length,
+    next: races.filter((r) => r.status === 'next').length,
+    upcoming: races.filter((r) => r.status === 'upcoming').length,
+    sprint: races.filter((r) => r.isSprint).length,
+  }), [races]);
 
   const scheduleResume = useCallback(() => {
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
-    if (reducedMotion) return;
+    if (reducedMotion || !autoRotate) return;
     resumeTimerRef.current = window.setTimeout(() => invalidateRef.current(), 5200);
-  }, [reducedMotion]);
+  }, [reducedMotion, autoRotate]);
 
   const selectRace = useCallback((race: GrandPrixRace, openMobilePanel = true) => {
     const coordinate = locationLookup.get(race.circuit);
@@ -880,6 +1158,8 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     if (openMobilePanel) setMobilePanelOpen(true);
     setHovered(null);
     const camera = cameraRef.current;
+    camera.vx = 0;
+    camera.vy = 0;
     camera.pauseUntil = performance.now() + 5000;
     if (coordinate) {
       camera.targetYaw = -coordinate.longitude * radians;
@@ -893,6 +1173,23 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     invalidateRef.current();
     scheduleResume();
   }, [locationLookup, reducedMotion, scheduleResume]);
+
+  const stepRound = useCallback((delta: -1 | 1) => {
+    const pool = filteredRaces.length > 0 ? filteredRaces : locatedRaces;
+    if (pool.length === 0) return;
+    const currentIndex = pool.findIndex((item) => item.race.round === selectedRound);
+    const nextIndex = currentIndex === -1
+      ? 0
+      : Math.max(0, Math.min(pool.length - 1, currentIndex + delta));
+    selectRace(pool[nextIndex].race, false);
+  }, [filteredRaces, locatedRaces, selectedRound, selectRace]);
+
+  // Keep selected chip scrolled into view smoothly in the horizontal strip
+  useEffect(() => {
+    if (!stripRef.current || selectedRound === null) return;
+    const target = stripRef.current.querySelector<HTMLElement>(`[data-round="${selectedRound}"]`);
+    target?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+  }, [selectedRound, reducedMotion]);
 
   useEffect(() => {
     if (!locations || selectedRound === null) return;
@@ -910,8 +1207,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     camera.pauseUntil = performance.now() + 5000;
     invalidateRef.current();
     scheduleResume();
-  // Focus the initial selection once the local coordinates have loaded.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locations]);
 
   useEffect(() => {
@@ -923,7 +1219,9 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     let projectedCanvas: HTMLCanvasElement | null = null;
     let projectedContext: CanvasRenderingContext2D | null = null;
     let projectedImage: ImageData | null = null;
-    const texture = geography ? makeWorldTexture(geography) : null;
+    const compact = isCompactGlobeHardware();
+    const frameInterval = compact ? 38 : 28;
+    const texture = geography ? makeWorldTexture(geography, compact) : null;
     const context = canvas.getContext('2d');
     if (!context) {
       setResourceError('Canvas drawing is unavailable in this browser.');
@@ -931,15 +1229,18 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     }
 
     const draw = (now: number) => {
-      if (disposed) return;
-      if (lastTime && now - lastTime < 32) {
+      if (disposed || document.hidden) {
+        frame = 0;
+        return;
+      }
+      if (lastTime && now - lastTime < frameInterval) {
         frame = window.requestAnimationFrame(draw);
         return;
       }
       const camera = cameraRef.current;
       const width = canvas.clientWidth || 360;
       const height = canvas.clientHeight || 420;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = compact ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -948,6 +1249,18 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       }
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
+
+      // Subtle background starfield
+      context.save();
+      for (const star of STAR_FIELD) {
+        const twinkle = reducedMotion ? 0.48 : 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(now * 0.0014 + star.phase));
+        context.fillStyle = `rgba(210, 232, 255, ${twinkle.toFixed(2)})`;
+        context.beginPath();
+        context.arc(star.nx * width, star.ny * height, star.size, 0, radiansPerTurn);
+        context.fill();
+      }
+      context.restore();
+
       const cx = width / 2;
       const cy = height / 2;
       const baseRadius = Math.max(118, Math.min(width * 0.39, height * 0.43));
@@ -956,25 +1269,39 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       if (camera.focusPending) {
         let yawDelta = camera.targetYaw - camera.yaw;
         yawDelta = Math.atan2(Math.sin(yawDelta), Math.cos(yawDelta));
-        camera.yaw += yawDelta * 0.085;
-        camera.pitch += (camera.targetPitch - camera.pitch) * 0.085;
+        camera.yaw += yawDelta * 0.1;
+        camera.pitch += (camera.targetPitch - camera.pitch) * 0.1;
         if (Math.abs(yawDelta) < 0.002 && Math.abs(camera.targetPitch - camera.pitch) < 0.002) {
           camera.yaw = camera.targetYaw;
           camera.pitch = camera.targetPitch;
           camera.focusPending = false;
         }
+      } else if (!camera.dragging && (Math.abs(camera.vx) > 0.0002 || Math.abs(camera.vy) > 0.0002)) {
+        camera.yaw += camera.vx;
+        camera.pitch = Math.max(-1.2, Math.min(1.2, camera.pitch + camera.vy));
+        camera.targetYaw = camera.yaw;
+        camera.targetPitch = camera.pitch;
+        camera.vx *= 0.92;
+        camera.vy *= 0.9;
+        if (Math.abs(camera.vx) <= 0.0002) camera.vx = 0;
+        if (Math.abs(camera.vy) <= 0.0002) camera.vy = 0;
       }
+
       camera.zoom += (camera.targetZoom - camera.zoom) * 0.18;
       if (Math.abs(camera.targetZoom - camera.zoom) < 0.001) camera.zoom = camera.targetZoom;
-      if (!reducedMotion && !camera.focusPending && !camera.dragging && now >= camera.pauseUntil) {
-        if (lastTime) camera.yaw += Math.min(0.08, (now - lastTime) / 1000) * 0.075;
+
+      const shouldAutoSpin =
+        !reducedMotion && autoRotate && !camera.focusPending && !camera.dragging && Math.abs(camera.vx) < 0.0004 && now >= camera.pauseUntil;
+      if (shouldAutoSpin && lastTime) {
+        camera.yaw += Math.min(0.08, (now - lastTime) / 1000) * 0.075;
       }
       lastTime = now;
 
-      // Reproject the local world texture to a sphere. This keeps the view 3D
-      // while avoiding WebGL or an additional runtime dependency.
+      drawAtmosphereHalo(context, cx, cy, radius);
+
       if (texture) {
-        const dimension = Math.min(640, Math.max(200, Math.ceil(radius * 2 * dpr)));
+        const maxDim = compact ? 360 : 640;
+        const dimension = Math.min(maxDim, Math.max(180, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');
@@ -986,50 +1313,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             projectedImage = projectedContext.createImageData(dimension, dimension);
           }
           if (projectedImage) {
-            const out = projectedImage.data;
-            const input = texture.data;
-            const mapWidth = texture.width;
-            const mapHeight = texture.height;
-            const sampleCenter = (dimension - 1) / 2;
-            const sampleRadius = dimension / 2;
-            const cosYaw = Math.cos(camera.yaw);
-            const sinYaw = Math.sin(camera.yaw);
-            const cosPitch = Math.cos(camera.pitch);
-            const sinPitch = Math.sin(camera.pitch);
-            for (let py = 0; py < dimension; py += 1) {
-                const screenY = (sampleCenter - py) / sampleRadius;
-              for (let px = 0; px < dimension; px += 1) {
-                const screenX = (px - sampleCenter) / sampleRadius;
-                const square = screenX * screenX + screenY * screenY;
-                const outputIndex = (py * dimension + px) * 4;
-                if (square > 1) {
-                  out[outputIndex + 3] = 0;
-                  continue;
-                }
-                const depth = Math.sqrt(Math.max(0, 1 - square));
-                const pitchY = screenY * cosPitch + depth * sinPitch;
-                const pitchZ = -screenY * sinPitch + depth * cosPitch;
-                const worldX = screenX * cosYaw - pitchZ * sinYaw;
-                const worldZ = screenX * sinYaw + pitchZ * cosYaw;
-                const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
-                const longitude = Math.atan2(worldX, worldZ);
-                const texX = Math.min(mapWidth - 1, Math.max(0, Math.floor(((longitude + Math.PI) / radiansPerTurn) * mapWidth)));
-                const texY = Math.min(mapHeight - 1, Math.max(0, Math.floor(((Math.PI / 2 - latitude) / Math.PI) * mapHeight)));
-                const sourceIndex = (texY * mapWidth + texX) * 4;
-                const land = input[sourceIndex + 3] > 0;
-                const light = 0.45 + 0.55 * Math.max(0, screenX * -0.34 + screenY * 0.34 + depth * 0.88);
-                if (land) {
-                  out[outputIndex] = Math.round(16 * light);
-                  out[outputIndex + 1] = Math.round(38 * light);
-                  out[outputIndex + 2] = Math.round(54 * light);
-                } else {
-                  out[outputIndex] = Math.round(5 + 4 * light);
-                  out[outputIndex + 1] = Math.round(15 + 8 * light);
-                  out[outputIndex + 2] = Math.round(26 + 12 * light);
-                }
-                out[outputIndex + 3] = 255;
-              }
-            }
+            renderSphereToCanvas(projectedImage, texture, camera.yaw, camera.pitch, dimension);
             projectedContext.putImageData(projectedImage, 0, 0);
             context.save();
             context.beginPath();
@@ -1037,7 +1321,9 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             context.clip();
             context.drawImage(projectedCanvas, cx - radius, cy - radius, radius * 2, radius * 2);
             drawGrid(context, camera, cx, cy, radius);
-            if (showRoute) drawSeasonRoute(context, locatedRaces, camera, cx, cy, radius);
+            if (showRoute) {
+              drawSeasonRoute(context, filteredRaces, selectedRound, camera, cx, cy, radius, now, reducedMotion);
+            }
             context.restore();
           }
         }
@@ -1051,98 +1337,153 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         context.arc(cx, cy, radius, 0, radiansPerTurn);
         context.fill();
         drawGrid(context, camera, cx, cy, radius);
+        if (showRoute) {
+          drawSeasonRoute(context, filteredRaces, selectedRound, camera, cx, cy, radius, now, reducedMotion);
+        }
       }
 
-      drawTelemetryRing(context, cx, cy, radius);
+      drawTelemetryRing(context, cx, cy, radius, camera.yaw);
 
       const markerPositions: MarkerPosition[] = [];
-      locatedRaces.forEach(({ race, location }) => {
+      filteredRaces.forEach(({ race, location }) => {
         if (!location) return;
         const point = worldPoint(location.latitude, location.longitude, camera, cx, cy, radius);
         if (point.depth <= 0.025) return;
-        markerPositions.push({ race, x: point.x, y: point.y, depth: point.depth, radius: race.round === selectedRound ? 8 : 6 });
+        markerPositions.push({
+          race,
+          x: point.x,
+          y: point.y,
+          depth: point.depth,
+          radius: race.round === selectedRound ? 8.5 : 6,
+        });
+      });
+
+      // Draw back-to-front so active & nearest pins sit cleanly on top
+      markerPositions.sort((a, b) => {
+        if (a.race.round === selectedRound) return 1;
+        if (b.race.round === selectedRound) return -1;
+        return a.depth - b.depth;
       });
       markerPositionsRef.current = markerPositions;
 
-      if (showRoute && !texture) drawSeasonRoute(context, locatedRaces, camera, cx, cy, radius);
       const labels: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+      const pulsePhase = (now % 1800) / 1800;
+
       markerPositions.forEach((marker) => {
         const active = marker.race.round === selectedRound;
+        const isNext = marker.race.status === 'next';
+        const isHovered = hovered?.race.round === marker.race.round;
         const color = statusColors[marker.race.status];
+
         context.save();
-        context.globalAlpha = Math.min(1, 0.54 + marker.depth * 0.46);
+        context.globalAlpha = Math.min(1, 0.56 + marker.depth * 0.44);
+
+        // Animated radar ring on selected or next Grand Prix
+        if (!reducedMotion && (active || isNext)) {
+          const ringR = 7 + pulsePhase * (active ? 16 : 12);
+          context.beginPath();
+          context.arc(marker.x, marker.y, ringR, 0, radiansPerTurn);
+          context.strokeStyle = active ? `rgba(255, 75, 85, ${(1 - pulsePhase) * 0.72})` : `rgba(255, 110, 110, ${(1 - pulsePhase) * 0.45})`;
+          context.lineWidth = 1.4;
+          context.stroke();
+        }
+
         context.beginPath();
-        context.arc(marker.x, marker.y, active ? 11 : 8, 0, radiansPerTurn);
-        context.fillStyle = active ? 'rgba(255, 67, 78, 0.23)' : 'rgba(4, 10, 17, 0.8)';
+        context.arc(marker.x, marker.y, active ? 11.5 : isHovered ? 9.5 : 7.5, 0, radiansPerTurn);
+        context.fillStyle = active ? 'rgba(255, 67, 78, 0.25)' : 'rgba(4, 10, 17, 0.78)';
         context.fill();
+
         context.beginPath();
-        context.arc(marker.x, marker.y, active ? 5.2 : 4, 0, radiansPerTurn);
+        context.arc(marker.x, marker.y, active ? 5.2 : 3.9, 0, radiansPerTurn);
         context.fillStyle = color;
         context.fill();
+
         context.lineWidth = active ? 1.8 : 1.25;
-        context.strokeStyle = marker.race.isSprint ? '#f6bf63' : '#d9e6f1';
+        context.strokeStyle = marker.race.isSprint ? '#fbbf24' : '#e2edf7';
         context.beginPath();
         context.arc(marker.x, marker.y, active ? 8 : 6.2, 0, radiansPerTurn);
         context.stroke();
 
-        const text = `R${String(marker.race.round).padStart(2, '0')}`;
-        context.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-        const labelWidth = context.measureText(text).width + 10;
-        const labelHeight = 18;
-        const [offsetX, offsetY] = chooseLabelOffset(marker.x, marker.y, labelWidth, labelHeight, labels);
-        const labelX = marker.x + offsetX;
-        const labelY = marker.y + offsetY;
-        context.beginPath();
-        context.moveTo(marker.x, marker.y);
-        context.lineTo(labelX, labelY);
-        context.strokeStyle = active ? 'rgba(255, 89, 97, 0.88)' : 'rgba(196, 210, 223, 0.55)';
-        context.lineWidth = 0.8;
-        context.stroke();
-        context.beginPath();
-        context.roundRect(labelX - labelWidth / 2, labelY - labelHeight / 2, labelWidth, labelHeight, 5);
-        context.fillStyle = active ? 'rgba(94, 17, 25, 0.94)' : 'rgba(7, 14, 22, 0.9)';
-        context.fill();
-        context.strokeStyle = `${color}99`;
-        context.lineWidth = 0.85;
-        context.stroke();
-        context.fillStyle = '#f4f7fa';
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        context.fillText(text, labelX, labelY + 0.5);
+        const forceLabel = active || isHovered || isNext;
+        if (forceLabel || marker.depth > 0.22) {
+          const text = active
+            ? `R${String(marker.race.round).padStart(2, '0')} · ${marker.race.country}`
+            : `R${String(marker.race.round).padStart(2, '0')}`;
+          context.font = active
+            ? '700 10px ui-monospace, SFMono-Regular, Menlo, monospace'
+            : '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const labelWidth = context.measureText(text).width + 12;
+          const labelHeight = active ? 20 : 17;
+          const offset = chooseLabelOffset(marker.x, marker.y, labelWidth, labelHeight, labels, forceLabel);
+          if (offset) {
+            const labelX = marker.x + offset[0];
+            const labelY = marker.y + offset[1];
+            context.beginPath();
+            context.moveTo(marker.x, marker.y);
+            context.lineTo(labelX, labelY);
+            context.strokeStyle = active ? 'rgba(255, 89, 97, 0.9)' : 'rgba(196, 210, 223, 0.5)';
+            context.lineWidth = 0.85;
+            context.stroke();
+
+            context.beginPath();
+            context.roundRect(labelX - labelWidth / 2, labelY - labelHeight / 2, labelWidth, labelHeight, 5);
+            context.fillStyle = active ? 'rgba(94, 17, 25, 0.95)' : 'rgba(7, 14, 22, 0.88)';
+            context.fill();
+            context.strokeStyle = active ? 'rgba(255, 95, 104, 0.9)' : `${color}88`;
+            context.lineWidth = 0.9;
+            context.stroke();
+
+            context.fillStyle = '#f8fafc';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, labelX, labelY + 0.5);
+          }
+        }
         context.restore();
       });
 
-      const edge = context.createRadialGradient(cx, cy, radius * 0.74, cx, cy, radius * 1.02);
+      const edge = context.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 1.02);
       edge.addColorStop(0, 'rgba(5, 12, 21, 0)');
-      edge.addColorStop(0.9, 'rgba(6, 12, 20, 0.03)');
-      edge.addColorStop(1, 'rgba(2, 5, 10, 0.46)');
+      edge.addColorStop(0.88, 'rgba(6, 12, 20, 0.04)');
+      edge.addColorStop(1, 'rgba(2, 6, 12, 0.5)');
       context.fillStyle = edge;
       context.beginPath();
       context.arc(cx, cy, radius, 0, radiansPerTurn);
       context.fill();
+
       context.beginPath();
       context.arc(cx, cy, radius, 0, radiansPerTurn);
-      context.strokeStyle = 'rgba(255, 68, 78, 0.32)';
+      context.strokeStyle = 'rgba(125, 211, 252, 0.28)';
       context.lineWidth = 1.2;
       context.stroke();
 
-      const moving = camera.focusPending || Math.abs(camera.targetZoom - camera.zoom) > 0.001 ||
-        (!reducedMotion && !camera.dragging && now >= camera.pauseUntil);
+      const hasInertia = Math.abs(camera.vx) > 0.0002 || Math.abs(camera.vy) > 0.0002;
+      const hasAmbientAnimation = !reducedMotion && (autoRotate || showRoute || markerPositions.some((m) => m.race.round === selectedRound || m.race.status === 'next'));
+      const moving =
+        camera.focusPending ||
+        hasInertia ||
+        Math.abs(camera.targetZoom - camera.zoom) > 0.001 ||
+        hasAmbientAnimation;
       if (moving) frame = window.requestAnimationFrame(draw);
       else frame = 0;
     };
 
     const invalidate = () => {
-      if (!disposed && !frame) frame = window.requestAnimationFrame(draw);
+      if (!disposed && !frame && !document.hidden) frame = window.requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) invalidate();
     };
     invalidateRef.current = invalidate;
+    document.addEventListener('visibilitychange', onVisibility);
     invalidate();
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (invalidateRef.current === invalidate) invalidateRef.current = () => undefined;
     };
-  }, [geography, locatedRaces, reducedMotion, selectedRound, showRoute]);
+  }, [geography, filteredRaces, reducedMotion, selectedRound, showRoute, autoRotate, hovered]);
 
   useEffect(() => () => {
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
@@ -1154,7 +1495,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const camera = cameraRef.current;
-      camera.targetZoom = Math.max(0.78, Math.min(1.7, camera.targetZoom + (event.deltaY < 0 ? 0.1 : -0.1)));
+      camera.targetZoom = Math.max(0.78, Math.min(1.75, camera.targetZoom + (event.deltaY < 0 ? 0.1 : -0.1)));
       camera.pauseUntil = performance.now() + 5000;
       invalidateRef.current();
       scheduleResume();
@@ -1165,23 +1506,26 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
   const resetCamera = useCallback(() => {
     const camera = cameraRef.current;
-    camera.targetYaw = 0;
-    camera.targetPitch = 0;
+    const selectedLoc = selectedItem?.location;
+    camera.vx = 0;
+    camera.vy = 0;
+    camera.targetYaw = selectedLoc ? -selectedLoc.longitude * radians : 0;
+    camera.targetPitch = selectedLoc ? Math.max(-1.15, Math.min(1.15, selectedLoc.latitude * radians)) : 0;
     camera.targetZoom = 1;
     camera.focusPending = !reducedMotion;
     if (reducedMotion) {
-      camera.yaw = 0;
-      camera.pitch = 0;
+      camera.yaw = camera.targetYaw;
+      camera.pitch = camera.targetPitch;
       camera.zoom = 1;
     }
     camera.pauseUntil = performance.now() + 5000;
     invalidateRef.current();
     scheduleResume();
-  }, [reducedMotion, scheduleResume]);
+  }, [reducedMotion, scheduleResume, selectedItem]);
 
   const changeZoom = useCallback((amount: number) => {
     const camera = cameraRef.current;
-    camera.targetZoom = Math.max(0.78, Math.min(1.7, camera.targetZoom + amount));
+    camera.targetZoom = Math.max(0.78, Math.min(1.75, camera.targetZoom + amount));
     camera.pauseUntil = performance.now() + 5000;
     invalidateRef.current();
     scheduleResume();
@@ -1190,10 +1534,15 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const camera = cameraRef.current;
+    camera.vx = 0;
+    camera.vy = 0;
     draggingPointerRef.current = {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      lastT: performance.now(),
       yaw: camera.yaw,
       pitch: camera.pitch,
       moved: false,
@@ -1215,6 +1564,16 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
       const camera = cameraRef.current;
       const scale = Math.max(150, Math.min(rect.width, rect.height) * 0.42) * camera.zoom;
+      const now = performance.now();
+      const dt = Math.max(8, now - drag.lastT);
+      const stepDx = event.clientX - drag.lastX;
+      const stepDy = event.clientY - drag.lastY;
+      camera.vx = Math.max(-0.08, Math.min(0.08, (stepDx / scale) * (16 / dt)));
+      camera.vy = Math.max(-0.06, Math.min(0.06, (stepDy / scale) * (16 / dt)));
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      drag.lastT = now;
+
       camera.yaw = drag.yaw + dx / scale;
       camera.targetYaw = camera.yaw;
       camera.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + dy / scale));
@@ -1229,7 +1588,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     const y = event.clientY - rect.top;
     const marker = markerPositionsRef.current
       .map((point) => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
-      .filter(({ point, distance }) => distance <= Math.max(16, point.radius + 7))
+      .filter(({ point, distance }) => distance <= Math.max(16, point.radius + 8))
       .sort((a, b) => a.distance - b.distance)[0]?.point;
     canvas.style.cursor = marker ? 'pointer' : 'grab';
     setHovered(marker ? { race: marker.race, x, y } : null);
@@ -1241,13 +1600,15 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     cameraRef.current.dragging = false;
     draggingPointerRef.current = null;
     if (!drag.moved) {
+      cameraRef.current.vx = 0;
+      cameraRef.current.vy = 0;
       const canvas = event.currentTarget;
       const rect = canvas.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       const marker = markerPositionsRef.current
         .map((point) => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
-        .filter(({ point, distance }) => distance <= Math.max(17, point.radius + 8))
+        .filter(({ point, distance }) => distance <= Math.max(18, point.radius + 9))
         .sort((a, b) => a.distance - b.distance)[0]?.point;
       if (marker) selectRace(marker.race);
     }
@@ -1257,67 +1618,136 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   const handlePointerCancel = () => {
     draggingPointerRef.current = null;
     cameraRef.current.dragging = false;
+    cameraRef.current.vx = 0;
+    cameraRef.current.vy = 0;
     invalidateRef.current();
   };
 
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      stepRound(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepRound(1);
+    }
+  };
+
   const onExplore = (id: string) => navigate(`/track-map?circuit=${encodeURIComponent(id)}`);
+  const onViewTyres = (round: number) => navigate(`/tyres?round=${round}`);
   const hoveredCity = hovered?.race.locality.split(',')[0].trim();
-  const hoverLabel = hovered ? `${hoveredCity}, ${hovered.race.country}` : null;
+  const hoverLabel = hovered ? `R${String(hovered.race.round).padStart(2, '0')} · ${hoveredCity}, ${hovered.race.country}` : null;
   const selectedVenueLabel = selectedItem
     ? `${selectedItem.race.locality.split(',')[0].trim()}, ${selectedItem.race.country}`
     : null;
 
+  const filterPool = filteredRaces.length > 0 ? filteredRaces : locatedRaces;
+  const hasPrev = selectedFilteredIndex > 0;
+  const hasNext = selectedFilteredIndex !== -1 && selectedFilteredIndex < filterPool.length - 1;
+
   return (
-    <section aria-label={`${season} F1 World Tour`} className="overflow-hidden rounded-2xl border border-white/10 bg-[#080e16]/95 shadow-[0_22px_80px_rgba(0,0,0,0.38)]">
-      <div className="flex flex-col gap-4 border-b border-white/[0.07] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-red-300/80">
-            <span className="h-1.5 w-1.5 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]" />
-            {season} Championship Map
+    <section
+      aria-label={`${season} F1 World Tour`}
+      onKeyDown={handleKeyDown}
+      className="overflow-hidden rounded-2xl border border-white/10 bg-[#080e16]/95 shadow-[0_22px_80px_rgba(0,0,0,0.38)]"
+    >
+      <div className="flex flex-col gap-4 border-b border-white/[0.07] px-4 py-4 sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-red-400">
+              {season} Championship Map
+            </p>
+            <h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">F1 World Tour</h2>
+            <p className="mt-0.5 text-xs text-gray-400">
+              Spin the globe, filter race states, or step chronologically through every Grand Prix stop.
+            </p>
           </div>
-          <h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">F1 World Tour</h2>
-          <p className="mt-1 text-xs text-gray-400">Explore every calendar stop on an interactive globe.</p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-          <label className="flex h-11 min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3 sm:min-w-[270px]">
-            <Flag className="h-4 w-4 shrink-0 text-red-400" />
-            <span className="sr-only">Select a Grand Prix</span>
-            <select
-              value={selectedRound ?? ''}
-              onChange={(event) => {
-                const round = Number(event.target.value);
-                const race = races.find((item) => item.round === round);
-                if (race) selectRace(race);
-              }}
-              className="h-full min-w-0 flex-1 appearance-none bg-transparent text-xs font-semibold text-white outline-none [&>option]:bg-gray-900"
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3 sm:min-w-[250px] sm:flex-initial">
+              <Flag className="h-4 w-4 shrink-0 text-red-400" />
+              <span className="sr-only">Select a Grand Prix</span>
+              <select
+                value={selectedRound ?? ''}
+                onChange={(event) => {
+                  const round = Number(event.target.value);
+                  const race = races.find((item) => item.round === round);
+                  if (race) selectRace(race);
+                }}
+                className="h-full min-w-0 flex-1 appearance-none bg-transparent text-xs font-semibold text-white outline-none [&>option]:bg-gray-900"
+              >
+                {races.map((race) => (
+                  <option key={race.round} value={race.round}>
+                    R{String(race.round).padStart(2, '0')} · {race.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button
+              type="button"
+              aria-pressed={showRoute}
+              onClick={() => setShowRoute((current) => !current)}
+              className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${showRoute ? 'border-red-400/40 bg-red-500/15 text-red-100' : 'border-white/10 bg-white/[0.035] text-gray-300 hover:bg-white/[0.07]'}`}
             >
-              {races.map((race) => (
-                <option key={race.round} value={race.round}>
-                  R{String(race.round).padStart(2, '0')} · {race.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            aria-pressed={showRoute}
-            onClick={() => setShowRoute((current) => !current)}
-            className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${showRoute ? 'border-red-400/40 bg-red-500/10 text-red-100' : 'border-white/10 bg-white/[0.035] text-gray-300 hover:bg-white/[0.07]'}`}
-          >
-            <Route className="h-4 w-4" />
-            Season route
-          </button>
+              <Route className="h-4 w-4" />
+              Season route
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="tablist" aria-label="Filter globe markers" className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'All stops', count: filterCounts.all },
+                { id: 'completed', label: 'Completed', count: filterCounts.completed },
+                { id: 'next', label: 'Next', count: filterCounts.next },
+                { id: 'upcoming', label: 'Upcoming', count: filterCounts.upcoming },
+                { id: 'sprint', label: 'Sprint', count: filterCounts.sprint },
+              ] as Array<{ id: GlobeFilter; label: string; count: number }>
+            ).map((chip) => {
+              const active = statusFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatusFilter(chip.id)}
+                  className={`min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                    active
+                      ? 'border-red-500/60 bg-red-500/15 text-white'
+                      : 'border-white/10 bg-white/[0.025] text-gray-400 hover:bg-white/[0.06] hover:text-gray-200'
+                  }`}
+                >
+                  {chip.label} <span className="ml-1 font-mono text-[11px] tabular-nums opacity-75">{chip.count}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="font-mono text-[11px] text-gray-400 tabular-nums">
+            {locatedCount}/{races.length} mapped · Showing {filteredRaces.filter((r) => r.location).length}
+          </p>
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-5 xl:p-5">
-        <div className="min-w-0">
-          <div className="world-tour-globe relative h-[440px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(ellipse_at_50%_40%,rgba(29,54,75,0.38),rgba(5,10,16,0.96)_72%)] sm:h-[520px] xl:h-[590px]">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: 'linear-gradient(rgba(115,147,172,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(115,147,172,.035) 1px, transparent 1px)', backgroundSize: '36px 36px' }} />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-[8%] top-8 h-px bg-gradient-to-r from-transparent via-red-500/30 to-transparent" />
+      <div className="grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_330px] xl:gap-5 xl:p-5">
+        <div className="min-w-0 space-y-3">
+          <div className="world-tour-globe relative h-[430px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(ellipse_at_50%_40%,rgba(26,56,82,0.38),rgba(5,10,16,0.98)_74%)] sm:h-[500px] xl:h-[560px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-25"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(115,147,172,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(115,147,172,.04) 1px, transparent 1px)',
+                backgroundSize: '36px 36px',
+              }}
+            />
             <canvas
               ref={canvasRef}
-              aria-label={`Interactive ${season} race globe. Drag to rotate, use the mouse wheel or zoom buttons to zoom, and select any visible round marker.`}
+              aria-label={`Interactive ${season} race globe. Drag to rotate, scroll or use controls to zoom, and click any visible round marker.`}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -1327,18 +1757,59 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             />
 
             <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5 sm:right-4 sm:top-4">
-              <button type="button" onClick={() => changeZoom(0.14)} aria-label="Zoom in" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/75 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+              <button
+                type="button"
+                onClick={() => changeZoom(0.14)}
+                aria-label="Zoom in"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
                 <Plus className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => changeZoom(-0.14)} aria-label="Zoom out" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/75 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+              <button
+                type="button"
+                onClick={() => changeZoom(-0.14)}
+                aria-label="Zoom out"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
                 <Minus className="h-4 w-4" />
               </button>
-              <button type="button" onClick={resetCamera} aria-label="Reset globe view" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/75 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+              <button
+                type="button"
+                onClick={() => setAutoRotate((current) => !current)}
+                aria-pressed={autoRotate}
+                aria-label={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
+                title={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                  autoRotate
+                    ? 'border-white/10 bg-gray-950/80 text-gray-200 hover:bg-gray-800'
+                    : 'border-red-400/40 bg-red-950/80 text-red-200 hover:bg-red-900/80'
+                }`}
+              >
+                {autoRotate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={resetCamera}
+                aria-label="Reset globe view"
+                title="Focus selected race & reset zoom"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
                 <RotateCcw className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-white/[0.08] bg-gray-950/75 px-2.5 py-2 text-[9px] font-medium text-gray-300 backdrop-blur sm:bottom-4 sm:left-4 sm:gap-x-4 sm:text-[10px]">
+            {selectedVenueLabel && (
+              <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-72px)] items-center gap-2.5 rounded-xl border border-white/10 bg-gray-950/80 px-3 py-2 shadow-lg backdrop-blur sm:left-4 sm:top-4">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-red-400 tabular-nums">
+                    R{String(selectedItem?.race.round).padStart(2, '0')} · Selected stop
+                  </p>
+                  <p className="truncate text-xs font-bold text-white sm:text-sm">{selectedVenueLabel}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/[0.08] bg-gray-950/75 px-2.5 py-2 text-[10px] font-medium text-gray-300 backdrop-blur sm:bottom-4 sm:left-4 sm:gap-x-4">
               {(['completed', 'next', 'upcoming', 'cancelled'] as const).map((status) => (
                 <span key={status} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: statusColors[status] }} />
@@ -1351,23 +1822,12 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
               </span>
             </div>
 
-            <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg border border-white/[0.08] bg-gray-950/65 px-2.5 py-2 text-[9px] font-semibold uppercase tracking-[0.15em] text-gray-400 backdrop-blur sm:left-4 sm:top-4 sm:text-[10px]">
-              {locatedCount} / {races.length} verified locations
-            </div>
-
-            {selectedVenueLabel && (
-              <div className="pointer-events-none absolute left-3 top-[50px] z-10 flex max-w-[calc(100%-72px)] items-center gap-2 rounded-lg border border-red-400/20 bg-gray-950/80 px-2.5 py-2 shadow-lg backdrop-blur sm:left-4 sm:top-[54px]">
-                <span aria-hidden="true" className="h-5 w-1 shrink-0 skew-x-[-18deg] bg-red-500" />
-                <div className="min-w-0">
-                  <p className="text-[8px] font-bold uppercase tracking-[0.18em] text-red-300/80">Selected venue</p>
-                  <p className="truncate text-[11px] font-bold text-white sm:text-xs">{selectedVenueLabel}</p>
-                </div>
-                <span className="ml-1 shrink-0 font-mono text-[9px] text-gray-400">R{String(selectedItem?.race.round).padStart(2, '0')}</span>
-              </div>
-            )}
-
             {hoverLabel && (
-              <div aria-hidden="true" className="pointer-events-none absolute z-20 max-w-[220px] -translate-x-1/2 -translate-y-[calc(100%+12px)] truncate rounded-lg border border-white/10 bg-black/90 px-3 py-2 text-xs font-semibold text-white shadow-xl" style={{ left: hovered?.x, top: hovered?.y }}>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute z-20 max-w-[240px] -translate-x-1/2 -translate-y-[calc(100%+12px)] truncate rounded-lg border border-white/15 bg-gray-950/95 px-3 py-1.5 text-xs font-semibold text-white shadow-xl"
+                style={{ left: hovered?.x, top: hovered?.y }}
+              >
                 {hoverLabel}
               </div>
             )}
@@ -1379,26 +1839,98 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             )}
 
             {mobilePanelOpen && selectedItem && (
-              <div className="absolute inset-x-2 bottom-2 z-20 max-h-[66%] overflow-y-auto rounded-2xl shadow-2xl xl:hidden">
+              <div className="absolute inset-x-2 bottom-2 z-20 max-h-[68%] overflow-y-auto rounded-2xl shadow-2xl xl:hidden">
                 <RaceDetails
                   item={selectedItem}
                   season={season}
                   mobile
                   onClose={() => setMobilePanelOpen(false)}
                   onExplore={onExplore}
+                  onViewTyres={onViewTyres}
+                  onStepRound={stepRound}
+                  hasPrev={hasPrev}
+                  hasNext={hasNext}
                 />
               </div>
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1 text-[10px] text-gray-500 sm:text-xs">
-            <p>Drag to rotate · Scroll or use controls to zoom · Select a round marker for details</p>
-            <p>{reducedMotion ? 'Reduced motion is enabled' : 'Globe rotation pauses while you interact'}</p>
+          {/* Chronological quick-step round strip */}
+          <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-2">
+            <button
+              type="button"
+              onClick={() => stepRound(-1)}
+              disabled={!hasPrev}
+              aria-label="Previous round"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gray-950/60 text-gray-200 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div
+              ref={stripRef}
+              className="world-tour-strip flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
+              role="listbox"
+              aria-label="Chronological Grand Prix stops"
+            >
+              {filterPool.map(({ race }) => {
+                const active = race.round === selectedRound;
+                const flagUrl = getFlagUrl(race.country);
+                return (
+                  <button
+                    key={race.round}
+                    type="button"
+                    data-round={race.round}
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => selectRace(race, false)}
+                    className={`flex h-10 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                      active
+                        ? 'border-red-500/70 bg-red-500/15 text-white shadow-sm'
+                        : 'border-white/[0.07] bg-gray-950/40 text-gray-300 hover:border-white/20 hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    {flagUrl ? (
+                      <img src={flagUrl} alt="" className="h-3.5 w-5 rounded-[2px] object-cover" />
+                    ) : (
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: statusColors[race.status] }} />
+                    )}
+                    <span className="font-mono text-[11px] font-bold tabular-nums">
+                      R{String(race.round).padStart(2, '0')}
+                    </span>
+                    <span className="max-w-[92px] truncate text-xs font-medium">{race.country}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepRound(1)}
+              disabled={!hasNext}
+              aria-label="Next round"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gray-950/60 text-gray-200 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[11px] text-gray-500">
+            <p>Drag to spin with inertia · Scroll or zoom buttons · Left/Right arrows switch rounds</p>
+            <p>{reducedMotion ? 'Reduced motion active' : autoRotate ? 'Auto-rotation resumes after interaction' : 'Auto-rotation paused'}</p>
           </div>
         </div>
 
         <aside className="hidden min-w-0 xl:block">
-          <RaceDetails item={selectedItem} season={season} onExplore={onExplore} />
+          <RaceDetails
+            item={selectedItem}
+            season={season}
+            onExplore={onExplore}
+            onViewTyres={onViewTyres}
+            onStepRound={stepRound}
+            hasPrev={hasPrev}
+            hasNext={hasNext}
+          />
         </aside>
 
         <div className="xl:hidden">
@@ -1406,20 +1938,16 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             <button
               type="button"
               onClick={() => setMobilePanelOpen(true)}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-3 text-left text-xs font-semibold text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 text-left text-xs font-semibold text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
             >
-              <span className="min-w-0 truncate">Selected: {selectedItem.race.name}</span>
-              <span className="shrink-0 text-red-300">View details</span>
+              <span className="min-w-0 truncate">
+                R{String(selectedItem.race.round).padStart(2, '0')} · {selectedItem.race.name}
+              </span>
+              <span className="shrink-0 text-red-400">Open details</span>
             </button>
-          )}
-          {locatedCount < races.length && (
-            <p className="mt-2 px-1 text-[10px] leading-relaxed text-gray-500">
-              {races.length - locatedCount} calendar {races.length - locatedCount === 1 ? 'location is' : 'locations are'} not mapped because verified coordinates are unavailable.
-            </p>
           )}
         </div>
       </div>
     </section>
   );
 }
-

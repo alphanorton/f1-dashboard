@@ -19,7 +19,8 @@ function isRaceWeekend(calendar: GrandPrixCalendar | null): boolean {
   if (!calendar?.races) return false;
   const nextRace = calendar.races.find((r) => r.status === 'next') || calendar.races.find((r) => r.status === 'upcoming');
   if (!nextRace?.date) return false;
-  const raceDate = new Date(nextRace.date).getTime();
+  const raceDate = new Date(`${nextRace.date}T12:00:00`).getTime();
+  if (Number.isNaN(raceDate)) return false;
   const now = Date.now();
   const diffDays = (raceDate - now) / (1000 * 60 * 60 * 24);
   // Within 3 days prior or on race day (0 to 3.5 days away)

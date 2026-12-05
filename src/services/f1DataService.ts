@@ -14,6 +14,7 @@ import type {
 } from '@/models/grandPrix';
 import { COUNTRY_FLAGS, isLikelySprintWeekend } from '@/models/grandPrix';
 import { logger } from '@/lib/logger';
+import { fetchStaticJson } from '@/hooks/useCachedData';
 
 const JOLPICA_BASE_URL = 'https://api.jolpi.ca/ergast/f1';
 const CACHE_PREFIX = 'f1_gp_cache_';
@@ -53,23 +54,21 @@ function setCached<T>(key: string, data: T): void {
 // ==================== Normalizers ====================
 // Convert API responses to internal data models
 
-function normalizeRaceFromJolpica(jolpicaRace: JolpicaRace, index: number, totalRaces: number): GrandPrixRace {
+function normalizeRaceFromJolpica(jolpicaRace: JolpicaRace): GrandPrixRace {
   const round = parseInt(jolpicaRace.round);
-  const raceDate = new Date(jolpicaRace.date);
+  const raceDate = new Date(`${jolpicaRace.date}T12:00:00`);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  raceDate.setHours(0, 0, 0, 0);
+  const raceDay = new Date(raceDate);
+  raceDay.setHours(0, 0, 0, 0);
 
   let status: 'completed' | 'cancelled' | 'upcoming' | 'next';
-  if (raceDate < today) {
+  if (raceDay < today) {
     status = 'completed';
-  } else if (raceDate.getTime() === today.getTime()) {
+  } else if (raceDay.getTime() === today.getTime()) {
     status = 'next';
   } else {
-    // Find if this is the next upcoming race
-    const upcomingRaces = totalRaces;
-    const isNextRace = index > 0 && raceDate > today;
-    status = isNextRace ? 'next' : 'upcoming';
+    status = 'upcoming';
   }
 
   const country = jolpicaRace.Circuit.Location.country;
@@ -148,15 +147,11 @@ async function fetchJolpicaRaceResults(season: number, round: number): Promise<J
 }
 
 async function fetchLocalCalendar(): Promise<GrandPrixCalendar> {
-  const response = await fetch('/data/calendar.json');
-  if (!response.ok) throw new Error('Failed to load local calendar');
-  return response.json();
+  return fetchStaticJson<GrandPrixCalendar>('/data/calendar.json');
 }
 
 async function fetchLocalResults(): Promise<RaceResults> {
-  const response = await fetch('/data/results.json');
-  if (!response.ok) throw new Error('Failed to load local results');
-  return response.json();
+  return fetchStaticJson<RaceResults>('/data/results.json');
 }
 
 // ==================== Public API ====================
@@ -164,13 +159,10 @@ async function fetchLocalResults(): Promise<RaceResults> {
 export async function getGrandPrixCalendar(season: number = 2026): Promise<GrandPrixCalendar> {
   const cacheKey = `calendar_${season}`;
 
-  // Always try local data first (more reliable for custom seasons like 2026)
+  // Always try local data first (shared in-memory cache avoids localStorage blocking on mobile)
   try {
-    const localCalendar = await fetchLocalCalendar();
-    void '[F1Service] Local calendar loaded successfully';
-    setCached(cacheKey, localCalendar);
-    return localCalendar;
-  } catch (localError) {
+    return await fetchLocalCalendar();
+  } catch {
     logger.warn('Local calendar not available, trying API...', { season });
   }
 
@@ -194,22 +186,22 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    let nextRaceIndex = jolpicaRaces.findIndex(race => {
-      const raceDate = new Date(race.date);
+    const nextRaceIndex = jolpicaRaces.findIndex(race => {
+      const raceDate = new Date(`${race.date}T12:00:00`);
       raceDate.setHours(0, 0, 0, 0);
       return raceDate >= today;
     });
 
     const normalizedRaces = jolpicaRaces.map((race, index) => {
-      const normalized = normalizeRaceFromJolpica(race, index, jolpicaRaces.length);
-      
+      const normalized = normalizeRaceFromJolpica(race);
+
       // Mark the next upcoming race
       if (index === nextRaceIndex) {
         normalized.status = 'next';
-      } else if (index > nextRaceIndex) {
+      } else if (nextRaceIndex !== -1 && index > nextRaceIndex) {
         normalized.status = 'upcoming';
       }
-      
+
       return normalized;
     });
 
@@ -234,13 +226,10 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
 export async function getRaceResults(season: number = 2026, round?: number): Promise<RaceResults> {
   const cacheKey = round ? `results_${season}_${round}` : `results_${season}`;
 
-  // Always try local data first (more reliable for custom seasons like 2026)
+  // Always try local data first (shared in-memory cache avoids localStorage blocking on mobile)
   try {
-    const localResults = await fetchLocalResults();
-    void '[F1Service] Local results loaded successfully';
-    setCached(cacheKey, localResults);
-    return localResults;
-  } catch (localError) {
+    return await fetchLocalResults();
+  } catch {
     logger.warn('Local results not available, trying API...', { season, round });
   }
 

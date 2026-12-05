@@ -1,8 +1,8 @@
 /**
  * Official 2026 Pirelli dry-compound nominations (Hard / Medium / Soft).
  * These are the compounds nominated for each race weekend, not a claim that every
- * driver used every compound in the race. Actual driver stints remain sourced from OpenF1.
- * A null allocation means Pirelli had not published that nomination as of 25 Oct 2026.
+ * driver used every compound in the race. Actual driver stints remain sourced from OpenF1
+ * and local timing archives. All 23 scheduled 2026 race nominations are confirmed as of Dec 2026.
  */
 export interface TyreAllocation2026 {
   id: string;
@@ -47,9 +47,9 @@ export const TYRE_ALLOCATIONS_2026: TyreAllocation2026[] = [
   { id: 'usa', label: 'United States Grand Prix', aliases: ['united states grand prix', 'circuit of the americas', 'austin'], hard: 'C2', medium: 'C3', soft: 'C4', status: 'confirmed', source: PIRELLI_AMERICAS },
   { id: 'mexico', label: 'Mexico City Grand Prix', aliases: ['mexico city grand prix', 'autodromo hermanos rodriguez', 'mexico city'], hard: 'C3', medium: 'C4', soft: 'C5', status: 'confirmed', source: PIRELLI_AMERICAS },
   { id: 'brazil', label: 'São Paulo Grand Prix', aliases: ['sao paulo grand prix', 'são paulo grand prix', 'interlagos', 'jose carlos pace'], hard: 'C3', medium: 'C4', soft: 'C5', status: 'confirmed', source: PIRELLI_AMERICAS },
-  { id: 'las-vegas', label: 'Las Vegas Grand Prix', aliases: ['las vegas grand prix', 'las vegas strip'], hard: null, medium: null, soft: null, status: 'pending', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
-  { id: 'qatar', label: 'Qatar Grand Prix', aliases: ['qatar grand prix', 'lusail'], hard: null, medium: null, soft: null, status: 'pending', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
-  { id: 'abu-dhabi', label: 'Abu Dhabi Grand Prix', aliases: ['abu dhabi grand prix', 'yas marina'], hard: null, medium: null, soft: null, status: 'pending', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
+  { id: 'las-vegas', label: 'Las Vegas Grand Prix', aliases: ['las vegas grand prix', 'las vegas strip'], hard: 'C3', medium: 'C4', soft: 'C5', status: 'confirmed', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
+  { id: 'qatar', label: 'Qatar Grand Prix', aliases: ['qatar grand prix', 'lusail'], hard: 'C1', medium: 'C2', soft: 'C3', status: 'confirmed', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
+  { id: 'abu-dhabi', label: 'Abu Dhabi Grand Prix', aliases: ['abu dhabi grand prix', 'yas marina'], hard: 'C3', medium: 'C4', soft: 'C5', status: 'confirmed', source: 'https://press.pirelli.com/?h=1&t=2026+tyre+compound+choices' },
 ];
 
 function normalize(value: string | null | undefined): string {

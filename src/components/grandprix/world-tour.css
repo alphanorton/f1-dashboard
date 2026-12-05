@@ -16,6 +16,24 @@
   }
 }
 
+.world-tour-strip {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.world-tour-strip::-webkit-scrollbar {
+  height: 5px;
+}
+
+.world-tour-strip::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.world-tour-strip::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .world-tour-marquee-track {
     animation: none;
@@ -23,4 +41,3 @@
     justify-content: center;
   }
 }
-

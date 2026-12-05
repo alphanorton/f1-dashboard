@@ -9,7 +9,7 @@ interface CacheEntry {
 const CACHE_TTL_MS = 60_000;
 const staticJsonCache = new Map<string, CacheEntry>();
 
-async function fetchStaticJson<T>(path: string): Promise<T> {
+export async function fetchStaticJson<T>(path: string): Promise<T> {
   const cached = staticJsonCache.get(path);
   if (cached?.data !== undefined && cached.expiresAt > Date.now()) return cached.data as T;
   if (cached?.request) return cached.request as Promise<T>;
@@ -33,18 +33,21 @@ async function fetchStaticJson<T>(path: string): Promise<T> {
 }
 
 export function useCachedData<T>(cacheKey: string, staticPath: string): { data: T | null; loading: boolean; error: string | null } {
-  const cached = staticJsonCache.get(staticPath);
-  const hasFreshData = cached?.data !== undefined && cached.expiresAt > Date.now();
-  const [state, setState] = useState<{ data: T | null; loading: boolean; error: string | null }>(() => ({
-    data: hasFreshData ? (cached.data as T) : null,
-    loading: !hasFreshData,
-    error: null,
-  }));
+  const [state, setState] = useState<{ data: T | null; loading: boolean; error: string | null }>(() => {
+    const entry = staticJsonCache.get(staticPath);
+    const fresh = entry?.data !== undefined && entry.expiresAt > Date.now();
+    return {
+      data: fresh ? (entry.data as T) : null,
+      loading: !fresh,
+      error: null,
+    };
+  });
 
   useEffect(() => {
     let cancelled = false;
-    if (hasFreshData) {
-      setState({ data: cached.data as T, loading: false, error: null });
+    const entry = staticJsonCache.get(staticPath);
+    if (entry?.data !== undefined && entry.expiresAt > Date.now()) {
+      setState({ data: entry.data as T, loading: false, error: null });
       return () => { cancelled = true; };
     }
 

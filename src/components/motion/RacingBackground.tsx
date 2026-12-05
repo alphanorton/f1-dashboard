@@ -96,10 +96,22 @@ const LITE_BUNDLES = new Set([0, 2, 6, 8, 10, 11]);
 
 export function RacingBackground() {
   const [mode] = useState<Mode>(detectMode);
+  const [narrow, setNarrow] = useState<boolean>(() =>
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 720px)').matches),
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const paths = useMemo(() => RIBBONS.map(ribbonPaths), []);
   const ribbons = mode === 'lite' ? RIBBONS.filter((r) => r.id !== 'c') : RIBBONS;
-  const bundles = mode === 'lite' ? BUNDLES.filter((_, i) => LITE_BUNDLES.has(i)) : BUNDLES;
+  const bundles = narrow ? [] : mode === 'lite' ? BUNDLES.filter((_, i) => LITE_BUNDLES.has(i)) : BUNDLES;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(max-width: 720px)');
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
 
   useEffect(() => {
     // lets global CSS drop the glass blur in lite mode, where it would be re-blurred over moving content every frame

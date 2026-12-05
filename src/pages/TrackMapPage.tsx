@@ -11,6 +11,7 @@ import { getFlagUrl } from '@/lib/flags';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { fetchStaticJson } from '@/hooks/useCachedData';
 
 interface Corner {
   number: number;
@@ -93,9 +94,8 @@ export function TrackMapPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/data/circuits.json')
-      .then(res => res.json())
-      .then((d: CircuitsData) => {
+    fetchStaticJson<CircuitsData>('/data/circuits.json')
+      .then((d) => {
         if (cancelled) return;
         setData(d);
         if (d.circuits.length > 0) {

@@ -8,14 +8,14 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Target, Search, X, Crown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { useCachedData } from '@/hooks/useCachedData';
-import { getQualifying, getSprint } from '@/api/dataSync';
+import { useCachedData, fetchStaticJson } from '@/hooks/useCachedData';
 import { usePointsProgression } from '@/lib/pointsProgression';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
 import { TeammateBattle } from '@/components/standings/TeammateBattle';
 import { ConstructorComparison } from '@/components/standings/ConstructorComparison';
+import { DriverComparison } from '@/components/standings/DriverComparison';
 import type { ResultsFile } from '@/lib/teammates';
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
@@ -40,6 +40,7 @@ interface Driver {
   wins: number | null;
   podiums: number | null;
   gap: number | null;
+  sprintPoints?: number | null;
 }
 
 interface Constructor {
@@ -232,129 +233,6 @@ function PointsProgressionChart({
   );
 }
 
-function DriverComparisonPanel({ drivers, results, season }: { drivers: Driver[]; results: ResultsFile | null; season: number }) {
-  const [leftCode, setLeftCode] = useState(drivers[0]?.code ?? '');
-  const [rightCode, setRightCode] = useState(drivers[1]?.code ?? '');
-  const [qualifyingRaces, setQualifyingRaces] = useState<Array<{ QualifyingResults?: Array<{ position?: string; Driver?: { code?: string; driverId?: string } }> }>>([]);
-  const [qualifyingAvailable, setQualifyingAvailable] = useState<boolean | null>(null);
-  const [sprintRaces, setSprintRaces] = useState<Array<{ SprintResults?: Array<{ position?: string; points?: string; Driver?: { code?: string } }> }>>([]);
-  const [sprintAvailable, setSprintAvailable] = useState<boolean | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    getQualifying(season).then((response) => {
-      const races = response?.MRData?.RaceTable?.Races ?? [];
-      if (!cancelled) {
-        setQualifyingRaces(races);
-        setQualifyingAvailable(races.length > 0);
-      }
-    }).catch(() => {
-      if (!cancelled) setQualifyingAvailable(false);
-    });
-    return () => { cancelled = true; };
-  }, [season]);
-  useEffect(() => {
-    let cancelled = false;
-    getSprint(season).then((response) => {
-      const races = response?.MRData?.RaceTable?.Races ?? [];
-      if (!cancelled) {
-        setSprintRaces(races);
-        setSprintAvailable(races.length > 0);
-      }
-    }).catch(() => {
-      if (!cancelled) setSprintAvailable(false);
-    });
-    return () => { cancelled = true; };
-  }, [season]);
-  const left = drivers.find((driver) => driver.code === leftCode) ?? drivers[0];
-  const right = drivers.find((driver) => driver.code === rightCode) ?? drivers[1];
-  const races = Object.values(results?.races ?? {}).sort((a, b) => a.round - b.round);
-  const stats = (driver: Driver) => {
-    const finishes = races.flatMap((race) => race.results.filter((row) => row.code === driver.code));
-    const classified = finishes.filter((row) => row.pos != null);
-    return {
-      wins: finishes.filter((row) => row.pos === 1).length,
-      podiums: finishes.filter((row) => row.pos != null && row.pos <= 3).length,
-      average: classified.length ? classified.reduce((sum, row) => sum + (row.pos ?? 0), 0) / classified.length : null,
-      dnfs: finishes.filter((row) => row.status !== 'Finished' && row.status !== 'Finished (reported)' && row.status !== 'DNS' && row.pos == null).length,
-      points: finishes.reduce((sum, row) => sum + (row.points ?? 0), 0),
-    };
-  };
-  if (!left || !right) return <p className="mt-6 text-sm text-gray-400">Driver data is unavailable.</p>;
-  const leftStats = stats(left), rightStats = stats(right);
-  const qualifyingRows = qualifyingRaces.map((race) => race.QualifyingResults ?? []);
-  const qualifyingPosition = (rows: typeof qualifyingRows, code: string) => rows.flatMap((race) => {
-    const row = race.find((entry) => (entry.Driver?.code ?? '').toUpperCase() === code.toUpperCase());
-    const position = Number(row?.position);
-    return Number.isFinite(position) && position > 0 ? [position] : [];
-  });
-  const leftQuali = qualifyingPosition(qualifyingRows, left.code);
-  const rightQuali = qualifyingPosition(qualifyingRows, right.code);
-  let leftQualiH2H = 0, rightQualiH2H = 0, qualifyingMeetings = 0;
-  for (const race of qualifyingRows) {
-    const a = Number(race.find((row) => (row.Driver?.code ?? '').toUpperCase() === left.code.toUpperCase())?.position);
-    const b = Number(race.find((row) => (row.Driver?.code ?? '').toUpperCase() === right.code.toUpperCase())?.position);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 1 || b < 1) continue;
-    qualifyingMeetings += 1;
-    if (a < b) leftQualiH2H += 1;
-    if (b < a) rightQualiH2H += 1;
-  }
-  const leftQualiAverage = leftQuali.length ? leftQuali.reduce((sum, position) => sum + position, 0) / leftQuali.length : null;
-  const rightQualiAverage = rightQuali.length ? rightQuali.reduce((sum, position) => sum + position, 0) / rightQuali.length : null;
-  const sprintStats = (code: string) => {
-    const rows = sprintRaces.flatMap((race) => race.SprintResults ?? []).filter((row) => (row.Driver?.code ?? '').toUpperCase() === code.toUpperCase());
-    return { points: rows.reduce((sum, row) => sum + (Number(row.points) || 0), 0), wins: rows.filter((row) => Number(row.position) === 1).length };
-  };
-  const leftSprint = sprintStats(left.code), rightSprint = sprintStats(right.code);
-  let leftTotal = 0, rightTotal = 0;
-  const chart = races.map((race) => {
-    leftTotal += race.results.find((row) => row.code === left.code)?.points ?? 0;
-    rightTotal += race.results.find((row) => row.code === right.code)?.points ?? 0;
-    return { round: race.round, race: race.name, [left.code]: leftTotal, [right.code]: rightTotal };
-  });
-  const metrics: Array<[string, number | null, number | null, boolean]> = [
-    ['Championship points', left.points, right.points, true],
-    ['Race wins', leftStats.wins, rightStats.wins, true],
-    ['Podium finishes', leftStats.podiums, rightStats.podiums, true],
-    ['Average finishing position', leftStats.average, rightStats.average, false],
-    ['Did not finish or retired', leftStats.dnfs, rightStats.dnfs, false],
-  ];
-  return <div className="mt-6 space-y-5">
-    <div className="grid grid-cols-2 gap-2 sm:gap-4">
-      {[{ driver: left, value: leftCode, set: setLeftCode }, { driver: right, value: rightCode, set: setRightCode }].map(({ driver, value, set }, index) => <Card key={index} className="min-w-0 overflow-hidden border-gray-700/60">
-        <CardContent className="p-3 sm:p-4">
-          <label className="mb-2 block text-xs text-gray-400">{index ? 'Driver 2' : 'Driver 1'}</label>
-          <select aria-label={`Select ${index ? 'second' : 'first'} driver`} value={value} onChange={(event) => set(event.target.value)} className="w-full min-w-0 rounded-md border border-gray-700 bg-surface px-2 py-2 text-xs text-white sm:text-sm">
-            {drivers.map((item) => <option key={item.code} value={item.code}>{item.name} ({item.code})</option>)}
-          </select>
-          <div className="mt-3 flex min-w-0 items-center gap-2 sm:gap-3">
-            <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={44} />
-            <div className="min-w-0 border-l-2 pl-2 sm:pl-3" style={{ borderColor: getTeamColor2026(driver.team) }}>
-              <p className="truncate text-sm font-bold text-white sm:text-base">{driver.name}</p>
-              <p className="truncate text-[11px] text-gray-400 sm:text-xs">{driver.team}</p>
-              <p className="text-[10px] font-mono text-gray-500 sm:text-xs">{driver.code}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>)}
-    </div>
-    <Card><CardHeader><CardTitle className="text-base">{season} season comparison</CardTitle></CardHeader><CardContent className="space-y-3">
-      {metrics.map(([label, a, b, higherWins]) => <div key={label} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-gray-800 py-2 last:border-0"><span className={`text-right font-mono ${a != null && b != null && (higherWins ? a > b : a < b) ? 'text-emerald-400' : 'text-gray-300'}`}>{a == null ? 'N/A' : Number.isInteger(a) ? a : a.toFixed(1)}</span><span className="text-xs text-gray-400">{label}</span><span className={`font-mono ${b != null && a != null && (higherWins ? b > a : b < a) ? 'text-emerald-400' : 'text-gray-300'}`}>{b == null ? 'N/A' : Number.isInteger(b) ? b : b.toFixed(1)}</span></div>)}
-      <p className="pt-1 text-xs text-gray-500">Total championship points include all scoring sessions in the season standings.</p>
-    </CardContent></Card>
-    <div className="grid gap-4 md:grid-cols-2">
-      <Card><CardHeader><CardTitle className="text-base">Qualifying</CardTitle></CardHeader><CardContent className="space-y-3">
-        {[[left.name, qualifyingMeetings ? leftQualiAverage : null, leftQualiH2H], [right.name, qualifyingMeetings ? rightQualiAverage : null, rightQualiH2H]].map(([name, average, wins]) => <div key={String(name)} className="flex min-w-0 flex-col gap-1 rounded-lg border border-gray-800 p-3 sm:flex-row sm:items-center sm:justify-between"><span className="font-medium text-white">{name}</span><span className="text-sm text-gray-300">{qualifyingAvailable === null ? 'Loading qualifying results...' : qualifyingAvailable ? `Average qualifying position: ${typeof average === 'number' ? average.toFixed(1) : 'N/A'}. Had the better qualifying position in ${wins} of ${qualifyingMeetings} shared races.` : 'Qualifying results are not available.'}</span></div>)}
-        <p className="text-xs text-gray-500">A lower average position is better. Equal positions do not count as a win.</p>
-      </CardContent></Card>
-      <Card><CardHeader><CardTitle className="text-base">Sprint</CardTitle></CardHeader><CardContent className="space-y-3">
-        {[[left.name, leftSprint.points, leftSprint.wins], [right.name, rightSprint.points, rightSprint.wins]].map(([name, points, wins]) => <div key={String(name)} className="flex items-center justify-between gap-3 rounded-lg border border-gray-800 p-3"><span className="font-medium text-white">{name}</span><span className="text-right text-sm text-gray-300">{sprintAvailable === null ? 'Loading sprint results...' : sprintAvailable ? `${points} points | ${wins} wins` : 'Sprint results are not available.'}</span></div>)}
-        <p className="text-xs text-gray-500">Sprint points and wins use this season's sprint classifications.</p>
-      </CardContent></Card>
-    </div>
-    <Card><CardHeader><CardTitle className="text-base">Cumulative points progression</CardTitle></CardHeader><CardContent><div className="h-64 w-full"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart}><CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" /><XAxis dataKey="round" tickFormatter={(round) => `R${round}`} stroke="#9ca3af" /><YAxis stroke="#9ca3af" /><Tooltip /><Legend /><Line type="monotone" dataKey={left.code} name={left.name} stroke={getTeamColor2026(left.team)} strokeWidth={2.5} /><Line type="monotone" dataKey={right.code} name={right.name} stroke={getTeamColor2026(right.team)} strokeWidth={2.5} /></LineChart></ResponsiveContainer></div></CardContent></Card>
-  </div>;
-}
-
 export function Standings() {
   const [data, setData] = useState<StandingsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -384,16 +262,25 @@ export function Standings() {
   }, []);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const loadStandings = useCallback(() => {
     setData(null);
     setLoading(true);
-    fetch('/data/standings.json')
-      .then(res => res.json())
-      .then((d: StandingsData) => {
+    fetchStaticJson<StandingsData>('/data/standings.json')
+      .then((d) => {
+        if (!mountedRef.current) return;
         setData(d);
         setLoading(false);
       })
       .catch(() => {
+        if (!mountedRef.current) return;
         setLoading(false);
       });
   }, []);
@@ -884,7 +771,7 @@ export function Standings() {
           )}
         </TabsContent>
         <TabsContent value="comparison" className="mt-6">
-          {resultsData ? <DriverComparisonPanel drivers={data.drivers} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
+          {resultsData ? <DriverComparison drivers={data.drivers} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
         </TabsContent>
         <TabsContent value="constructor-comparison" className="mt-6">
           {resultsData ? <ConstructorComparison constructors={data.constructors} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}

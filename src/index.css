@@ -1469,3 +1469,28 @@ input[type="range"]::-moz-range-thumb {
   .cel-layer { display: none; }
   .fg-chips .champ-chip { animation: none !important; }
 }
+
+/* ===== Mobile & lite hardware pass: lower GPU blur/compositing cost with identical visual design ===== */
+html[data-racing-bg='lite'] .lgp-bloom {
+  filter: none;
+  opacity: 0.45;
+}
+@media (max-width: 720px) {
+  .lgp-bloom {
+    filter: none;
+    opacity: 0.45;
+  }
+}
+html[data-racing-bg='lite'] .grand-prix-page .gp-race-card.fx-tilt {
+  will-change: auto;
+  transform: none;
+}
+html[data-racing-bg='lite'] .next-race-card::after,
+html[data-racing-bg='lite'] .fx-pod-col[data-p="1"] .fx-pod-shine::after {
+  animation: none;
+  display: none;
+}
+html[data-racing-bg='lite'] .fx-race-row,
+html[data-racing-bg='lite'] .fx-race-fill {
+  will-change: auto;
+}

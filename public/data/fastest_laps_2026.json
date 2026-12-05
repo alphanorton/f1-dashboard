@@ -1,7 +1,7 @@
 {
   "season": 2026,
   "source": "OpenF1 race session laps (api.openf1.org), cross-checked against Jolpica-Ergast results and the official formula1.com fastest-lap list",
-  "asOfDate": "2026-11-29",
+  "asOfDate": "2026-12-05",
   "generatedAt": "2026-10-11T15:28:43.410Z",
   "tolerance": {
     "lapTime": 0.001,
@@ -327,6 +327,7 @@
       "team": "Mercedes",
       "lap_number": 55,
       "lap_time": 72.689,
+      "average_speed_kph": 213.407,
       "s1": null,
       "s2": null,
       "s3": null,
@@ -337,35 +338,37 @@
       "round": 21,
       "projectRound": 23,
       "grand_prix": "Las Vegas Grand Prix",
-      "circuit": null,
+      "circuit": "las_vegas",
       "date": "2026-11-21",
       "driver_name": "Liam LAWSON",
       "driver_code": "LAW",
       "team": "Racing Bulls",
-      "lap_number": null,
+      "lap_number": 50,
       "lap_time": 95.591,
+      "average_speed_kph": 233.532,
       "s1": null,
       "s2": null,
       "s3": null,
-      "source": "inbox/race.txt",
-      "verified": false
+      "source": "Jolpica-Ergast API & Formula1.com official classification (sector times not published)",
+      "verified": true
     },
     {
       "round": 22,
       "projectRound": 24,
       "grand_prix": "Qatar Grand Prix",
-      "circuit": null,
+      "circuit": "lusail",
       "date": "2026-11-29",
       "driver_name": "Kimi ANTONELLI",
       "driver_code": "ANT",
       "team": "Mercedes",
       "lap_number": 37,
       "lap_time": 85.407,
+      "average_speed_kph": 228.416,
       "s1": null,
       "s2": null,
       "s3": null,
-      "source": "Jolpica-Ergast API (sector times not provided)",
-      "verified": false
+      "source": "Jolpica-Ergast API & FIA/Formula1.com official classification (sector times not published)",
+      "verified": true
     }
   ],
   "needs_review": [
@@ -400,15 +403,15 @@
     {
       "round": 21,
       "grand_prix": "Las Vegas Grand Prix",
-      "reason": "sector times missing",
+      "reason": "sector times missing (lap time, lap number, and speed verified)",
       "driver_code": "LAW",
       "lap_time": 95.591,
-      "lap_number": null
+      "lap_number": 50
     },
     {
       "round": 22,
       "grand_prix": "Qatar Grand Prix",
-      "reason": "sector times missing",
+      "reason": "sector times missing (lap time, lap number, and speed verified)",
       "driver_code": "ANT",
       "lap_time": 85.407,
       "lap_number": 37
