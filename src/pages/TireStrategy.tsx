@@ -487,13 +487,25 @@ type StintCompoundKey = TyreCompoundKey | 'UNKNOWN';
 
 const COMPOUND_META: Record<
   StintCompoundKey,
-  { label: string; short: string; ring: string; chip: string; solid: string; barText: string; text: string }
+  {
+    label: string;
+    short: string;
+    ring: string;
+    chip: string;
+    badge: string;
+    rowAccent: string;
+    solid: string;
+    barText: string;
+    text: string;
+  }
 > = {
   SOFT: {
     label: 'Soft',
     short: 'S',
-    ring: 'ring-red-500/60',
-    chip: 'bg-red-500/15 text-red-300 border-red-500/40',
+    ring: 'ring-red-500/75',
+    chip: 'bg-red-500/25 text-red-100 border-red-500/85',
+    badge: 'bg-red-500 text-white',
+    rowAccent: 'border-l-4 border-l-red-500 bg-red-500/[0.08]',
     solid: 'bg-red-500',
     barText: 'text-white',
     text: 'text-red-400',
@@ -501,8 +513,10 @@ const COMPOUND_META: Record<
   MEDIUM: {
     label: 'Medium',
     short: 'M',
-    ring: 'ring-yellow-400/60',
-    chip: 'bg-yellow-400/15 text-yellow-200 border-yellow-400/40',
+    ring: 'ring-yellow-400/75',
+    chip: 'bg-yellow-400/25 text-yellow-100 border-yellow-400/85',
+    badge: 'bg-yellow-400 text-gray-950',
+    rowAccent: 'border-l-4 border-l-yellow-400 bg-yellow-400/[0.08]',
     solid: 'bg-yellow-400',
     barText: 'text-gray-950',
     text: 'text-yellow-300',
@@ -510,8 +524,10 @@ const COMPOUND_META: Record<
   HARD: {
     label: 'Hard',
     short: 'H',
-    ring: 'ring-white/50',
-    chip: 'bg-white/10 text-gray-100 border-white/30',
+    ring: 'ring-white/60',
+    chip: 'bg-white/15 text-gray-100 border-white/45',
+    badge: 'bg-white text-gray-950',
+    rowAccent: 'border-l-4 border-l-white bg-white/[0.04]',
     solid: 'bg-white',
     barText: 'text-gray-950',
     text: 'text-gray-200',
@@ -519,8 +535,10 @@ const COMPOUND_META: Record<
   INTERMEDIATE: {
     label: 'Intermediate',
     short: 'I',
-    ring: 'ring-emerald-400/60',
-    chip: 'bg-emerald-400/15 text-emerald-200 border-emerald-400/40',
+    ring: 'ring-emerald-400/70',
+    chip: 'bg-emerald-400/20 text-emerald-100 border-emerald-400/70',
+    badge: 'bg-emerald-400 text-gray-950',
+    rowAccent: 'border-l-4 border-l-emerald-400 bg-emerald-400/[0.07]',
     solid: 'bg-emerald-400',
     barText: 'text-gray-950',
     text: 'text-emerald-300',
@@ -528,8 +546,10 @@ const COMPOUND_META: Record<
   WET: {
     label: 'Wet',
     short: 'W',
-    ring: 'ring-blue-400/60',
-    chip: 'bg-blue-400/15 text-blue-200 border-blue-400/40',
+    ring: 'ring-blue-400/70',
+    chip: 'bg-blue-400/20 text-blue-100 border-blue-400/70',
+    badge: 'bg-blue-400 text-white',
+    rowAccent: 'border-l-4 border-l-blue-400 bg-blue-400/[0.07]',
     solid: 'bg-blue-400',
     barText: 'text-white',
     text: 'text-blue-300',
@@ -539,6 +559,8 @@ const COMPOUND_META: Record<
     short: '?',
     ring: 'ring-slate-400/40',
     chip: 'bg-slate-800/80 text-slate-300 border-slate-600/60 border-dashed',
+    badge: 'bg-slate-700 text-slate-200',
+    rowAccent: 'border-l-4 border-l-slate-600',
     solid: 'bg-slate-600/80',
     barText: 'text-slate-100',
     text: 'text-slate-300',
@@ -1864,18 +1886,25 @@ export function TireStrategy() {
                         <React.Fragment key={`mchip-${stint.key}`}>
                           <span
                             className={clsx(
-                              'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
+                              'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums',
                               meta.chip,
                               dimmed && 'opacity-30',
                             )}
                           >
-                            <span className={clsx('h-2 w-2 shrink-0 rounded-full', meta.solid)} />
+                            <span
+                              className={clsx(
+                                'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-black',
+                                meta.badge,
+                              )}
+                            >
+                              {meta.short}
+                            </span>
                             <span>{meta.label}</span>
-                            <span className="opacity-85">
+                            <span className="opacity-90">
                               L{stint.lapStart}–{stint.lapEnd ?? '?'}
                             </span>
                             {stint.lapCount > 0 && (
-                              <span className="opacity-70">({stint.lapCount}L)</span>
+                              <span className="opacity-75">({stint.lapCount}L)</span>
                             )}
                           </span>
                           {pitAfter != null && (
@@ -1953,10 +1982,10 @@ export function TireStrategy() {
                               )}
                               style={{
                                 left: `${(start / timelineMaxLap) * 100}%`,
-                                width: width != null ? `calc(${widthPct}% - 3px)` : '40px',
+                                width: width != null ? `max(8px, calc(${widthPct}% - 2px))` : '40px',
                               }}
                             >
-                              {widthPct >= 6 && (
+                              {widthPct >= 5.5 && (
                                 <span className="truncate font-mono tabular-nums">
                                   {meta.short}
                                   {widthPct >= 11 && stint.lapCount > 0 ? ` · ${stint.lapCount}L` : ''}
@@ -1981,9 +2010,16 @@ export function TireStrategy() {
                                   dimmed && 'opacity-25',
                                 )}
                               >
-                                <span className={clsx('h-1.5 w-1.5 rounded-full', meta.solid)} />
+                                <span
+                                  className={clsx(
+                                    'inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[8px] font-black',
+                                    meta.badge,
+                                  )}
+                                >
+                                  {meta.short}
+                                </span>
                                 <span>{meta.label}</span>
-                                <span className="opacity-80">
+                                <span className="opacity-90">
                                   L{stint.lapStart}–{stint.lapEnd ?? '?'}
                                 </span>
                               </span>
@@ -2069,6 +2105,7 @@ export function TireStrategy() {
           <ul className="space-y-2">
             {selectedDriverRow.stints.map((stint) => {
               const expanded = expandedStintKey === stint.key;
+              const meta = COMPOUND_META[stint.compoundKey];
               return (
                 <li key={stint.key} className="min-w-0">
                   <button
@@ -2077,28 +2114,29 @@ export function TireStrategy() {
                     onClick={() => setExpandedStintKey(expanded ? null : stint.key)}
                     className={clsx(
                       'w-full min-w-0 rounded-xl border px-3 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
-                      expanded ? 'border-f1-red/50 bg-white/[0.04]' : 'border-gray-700/60 bg-surface hover:border-gray-500',
+                      meta.rowAccent,
+                      expanded ? 'border-f1-red/50' : 'border-gray-700/60 hover:border-gray-500',
                     )}
                   >
                     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                      <span className="font-mono text-xs font-bold text-gray-400 tabular-nums">
+                      <span className="font-mono text-xs font-bold text-gray-300 tabular-nums">
                         Stint {stint.stintNumber}
                       </span>
                       <span
                         className={clsx(
                           'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold',
-                          COMPOUND_META[stint.compoundKey].chip,
+                          meta.chip,
                         )}
                       >
                         <span
                           className={clsx(
-                            'inline-block h-3 w-3 rounded-full ring-2',
-                            COMPOUND_META[stint.compoundKey].solid,
-                            COMPOUND_META[stint.compoundKey].ring,
+                            'inline-flex h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] font-black',
+                            meta.badge,
                           )}
-                        />
-                        {COMPOUND_META[stint.compoundKey].label}
-                        <span className="ml-1 font-mono">{COMPOUND_META[stint.compoundKey].short}</span>
+                        >
+                          {meta.short}
+                        </span>
+                        {meta.label}
                       </span>
                       <span className="text-sm font-semibold text-white tabular-nums">
                         {stint.lapEnd != null ? `Laps ${stint.lapStart} - ${stint.lapEnd}` : `From lap ${stint.lapStart}`}

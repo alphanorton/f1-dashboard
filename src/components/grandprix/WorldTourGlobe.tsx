@@ -93,9 +93,9 @@ const radiansPerTurn = Math.PI * 2;
 
 const statusColors: Record<GrandPrixRace['status'], string> = {
   completed: '#34d399',
-  next: '#ff4b55',
-  upcoming: '#60a5fa',
-  cancelled: '#8a929e',
+  next: '#e10600',
+  upcoming: '#38bdf8',
+  cancelled: '#6b7280',
 };
 
 const statusLabels: Record<GrandPrixRace['status'], string> = {
@@ -186,8 +186,8 @@ function makeWorldTexture(geography: GeographyData, _compact = false): ImageData
 
   context.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
 
-  // Pass 1: fill continents uniformly so neighboring country fills do not overwrite borders.
-  context.fillStyle = '#1b3a52';
+  // Pass 1: fill continents with dashboard carbon-gunmetal so neighboring country fills do not overwrite borders.
+  context.fillStyle = '#1c2333';
   geography.features.forEach((feature) => {
     polygonGroups(feature.geometry).forEach((rings) => {
       if (!rings.length) return;
@@ -195,11 +195,11 @@ function makeWorldTexture(geography: GeographyData, _compact = false): ImageData
     });
   });
 
-  // Pass 2: draw sharp contrasting warm-gold international borders and coastlines.
+  // Pass 2: draw crisp metallic silver-titanium international borders and coastlines.
   context.lineWidth = 1.9;
   context.lineJoin = 'round';
   context.lineCap = 'round';
-  context.strokeStyle = '#f4ca78';
+  context.strokeStyle = '#e2e8f0';
   geography.features.forEach((feature) => {
     polygonGroups(feature.geometry).forEach((rings) => {
       if (!rings.length) return;
@@ -287,7 +287,7 @@ function drawGrid(
 ) {
   context.save();
   context.lineWidth = 0.6;
-  context.strokeStyle = 'rgba(132, 184, 218, 0.12)';
+  context.strokeStyle = 'rgba(203, 213, 225, 0.08)';
   for (let latitude = -60; latitude <= 60; latitude += 30) {
     const points: GeoPoint[] = [];
     for (let longitude = -180; longitude <= 180; longitude += 4) points.push([latitude, longitude]);
@@ -309,10 +309,10 @@ function drawAtmosphereHalo(
 ) {
   context.save();
   const outer = context.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.18);
-  outer.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
-  outer.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
-  outer.addColorStop(0.78, 'rgba(14, 116, 144, 0.07)');
-  outer.addColorStop(1, 'rgba(5, 10, 18, 0)');
+  outer.addColorStop(0, 'rgba(225, 6, 0, 0.03)');
+  outer.addColorStop(0.55, 'rgba(148, 163, 184, 0.11)');
+  outer.addColorStop(0.78, 'rgba(225, 6, 0, 0.06)');
+  outer.addColorStop(1, 'rgba(7, 9, 13, 0)');
   context.fillStyle = outer;
   context.beginPath();
   context.arc(cx, cy, radius * 1.18, 0, radiansPerTurn);
@@ -329,7 +329,7 @@ function drawTelemetryRing(
 ) {
   const ringRadius = radius + 12;
   context.save();
-  context.strokeStyle = 'rgba(125, 175, 210, 0.18)';
+  context.strokeStyle = 'rgba(203, 213, 225, 0.14)';
   context.lineWidth = 0.8;
   context.beginPath();
   context.arc(cx, cy, ringRadius, 0, radiansPerTurn);
@@ -345,17 +345,17 @@ function drawTelemetryRing(
     context.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
     context.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
     context.strokeStyle = cardinal
-      ? 'rgba(255, 77, 87, 0.72)'
+      ? 'rgba(225, 6, 0, 0.82)'
       : major
-        ? 'rgba(151, 188, 214, 0.34)'
-        : 'rgba(120, 156, 182, 0.16)';
+        ? 'rgba(203, 213, 225, 0.28)'
+        : 'rgba(148, 163, 184, 0.14)';
     context.lineWidth = cardinal ? 1.2 : 0.7;
     context.stroke();
   }
 
   context.beginPath();
   context.arc(cx, cy, ringRadius + 2.5, 132 * radians, 228 * radians);
-  context.strokeStyle = 'rgba(255, 66, 77, 0.42)';
+  context.strokeStyle = 'rgba(225, 6, 0, 0.45)';
   context.lineWidth = 1.6;
   context.setLineDash([2, 7]);
   context.stroke();
@@ -415,20 +415,20 @@ function renderSphereToCanvas(
 
       if (alpha > 16) {
         const landMix = alpha / 255;
-        // High-Red channel marks international borders & coastlines (#f4ca78) vs slate-teal landmass (#1b3a52).
-        const borderSignal = Math.max(0, Math.min(1, (texR - 36) / 180));
-        const landR = 6 + (texR * 0.85) * landMix;
-        const landG = 16 + (texG * 0.85) * landMix;
-        const landB = 30 + (texB * 0.84) * landMix;
-        const litLandR = landR * light + 28 * rimGlow;
-        const litLandG = landG * light + 94 * rimGlow;
-        const litLandB = landB * light + 158 * rimGlow;
+        // High-Red channel marks silver-titanium borders (#e2e8f0) vs carbon-gunmetal landmass (#1c2333).
+        const borderSignal = Math.max(0, Math.min(1, (texR - 45) / 165));
+        const landR = 7 + (texR * 0.92) * landMix;
+        const landG = 9 + (texG * 0.92) * landMix;
+        const landB = 15 + (texB * 0.92) * landMix;
+        const litLandR = landR * light + 52 * rimGlow;
+        const litLandG = landG * light + 58 * rimGlow;
+        const litLandB = landB * light + 74 * rimGlow;
 
         if (borderSignal > 0.04) {
-          const borderLight = 0.68 + 0.36 * nDotL;
-          const borderR = texR * borderLight + 12 * rimGlow;
+          const borderLight = 0.72 + 0.32 * nDotL;
+          const borderR = texR * borderLight + 18 * rimGlow;
           const borderG = texG * borderLight + 18 * rimGlow;
-          const borderB = texB * borderLight + 28 * rimGlow;
+          const borderB = texB * borderLight + 24 * rimGlow;
           out[outputIndex] = Math.min(255, Math.round(litLandR * (1 - borderSignal) + borderR * borderSignal));
           out[outputIndex + 1] = Math.min(255, Math.round(litLandG * (1 - borderSignal) + borderG * borderSignal));
           out[outputIndex + 2] = Math.min(255, Math.round(litLandB * (1 - borderSignal) + borderB * borderSignal));
@@ -438,11 +438,11 @@ function renderSphereToCanvas(
           out[outputIndex + 2] = Math.min(255, Math.round(litLandB));
         }
       } else {
-        // Bathymetric gradient + soft sun specular on water
+        // Obsidian carbon ocean gradient + soft metallic specular + faint crimson-slate rim
         const spec = Math.pow(Math.max(0, screenX * -0.22 + screenY * 0.26 + depth * 0.94), 16);
-        out[outputIndex] = Math.min(255, Math.round((5 + 5 * nDotL) + 26 * rimGlow + 16 * spec));
-        out[outputIndex + 1] = Math.min(255, Math.round((15 + 14 * nDotL) + 96 * rimGlow + 38 * spec));
-        out[outputIndex + 2] = Math.min(255, Math.round((30 + 25 * nDotL) + 170 * rimGlow + 60 * spec));
+        out[outputIndex] = Math.min(255, Math.round((6 + 6 * nDotL) + 56 * rimGlow + 22 * spec));
+        out[outputIndex + 1] = Math.min(255, Math.round((8 + 8 * nDotL) + 48 * rimGlow + 24 * spec));
+        out[outputIndex + 2] = Math.min(255, Math.round((14 + 13 * nDotL) + 68 * rimGlow + 34 * spec));
       }
 
       // Soft anti-aliased silhouette edge at r ~ 1.0
@@ -617,9 +617,9 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
         }
       } else {
         const gradient = context.createRadialGradient(cx - radius * 0.32, cy - radius * 0.35, radius * 0.08, cx, cy, radius);
-        gradient.addColorStop(0, '#183d53');
-        gradient.addColorStop(0.72, '#0a1b2a');
-        gradient.addColorStop(1, '#050b12');
+        gradient.addColorStop(0, '#1e2433');
+        gradient.addColorStop(0.72, '#0d1018');
+        gradient.addColorStop(1, '#07090d');
         context.fillStyle = gradient;
         context.beginPath();
         context.arc(cx, cy, radius, 0, radiansPerTurn);
@@ -891,7 +891,7 @@ function RaceDetails({
   return (
     <section
       aria-label={`${race.name} details`}
-      className="rounded-2xl border border-white/10 bg-[#0b121b]/95 p-4 shadow-2xl backdrop-blur-xl sm:p-5"
+      className="rounded-2xl border border-white/10 bg-[#0e0f1a]/95 p-4 shadow-2xl backdrop-blur-xl sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -1351,9 +1351,9 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         }
       } else {
         const gradient = context.createRadialGradient(cx - radius * 0.32, cy - radius * 0.35, radius * 0.08, cx, cy, radius);
-        gradient.addColorStop(0, '#142d40');
-        gradient.addColorStop(0.68, '#0a1a2a');
-        gradient.addColorStop(1, '#060c14');
+        gradient.addColorStop(0, '#1c2230');
+        gradient.addColorStop(0.68, '#0c0f17');
+        gradient.addColorStop(1, '#07090d');
         context.fillStyle = gradient;
         context.beginPath();
         context.arc(cx, cy, radius, 0, radiansPerTurn);
@@ -1475,7 +1475,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
       context.beginPath();
       context.arc(cx, cy, radius, 0, radiansPerTurn);
-      context.strokeStyle = 'rgba(125, 211, 252, 0.28)';
+      context.strokeStyle = 'rgba(226, 232, 240, 0.24)';
       context.lineWidth = 1.2;
       context.stroke();
 
@@ -1672,7 +1672,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     <section
       aria-label={`${season} F1 World Tour`}
       onKeyDown={handleKeyDown}
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#080e16]/95 shadow-[0_22px_80px_rgba(0,0,0,0.38)]"
+      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d14]/95 shadow-[0_22px_80px_rgba(0,0,0,0.42)]"
     >
       <div className="flex flex-col gap-4 border-b border-white/[0.07] px-4 py-4 sm:px-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -1757,14 +1757,14 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
       <div className="grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_330px] xl:gap-5 xl:p-5">
         <div className="min-w-0 space-y-3">
-          <div className="world-tour-globe relative h-[430px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(ellipse_at_50%_40%,rgba(26,56,82,0.38),rgba(5,10,16,0.98)_74%)] sm:h-[500px] xl:h-[560px]">
+          <div className="world-tour-globe relative h-[430px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(ellipse_at_50%_40%,rgba(225,6,0,0.11),rgba(7,9,13,0.98)_72%)] sm:h-[500px] xl:h-[560px]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-25"
+              className="pointer-events-none absolute inset-0 opacity-30"
               style={{
                 backgroundImage:
-                  'linear-gradient(rgba(115,147,172,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(115,147,172,.04) 1px, transparent 1px)',
-                backgroundSize: '36px 36px',
+                  'linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)',
+                backgroundSize: '32px 32px',
               }}
             />
             <canvas

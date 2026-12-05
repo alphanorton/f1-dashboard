@@ -17,7 +17,7 @@ export const TYRE_COMPOUND_META: Record<TyreCompoundKey, TyreCompoundMeta> = {
 
 export function tyreCompoundKey(compound: string | null | undefined): TyreCompoundKey | null {
   if (!compound) return null;
-  const key = compound.toUpperCase();
+  const key = compound.trim().toUpperCase();
   return (TYRE_COMPOUND_ORDER as readonly string[]).includes(key) ? (key as TyreCompoundKey) : null;
 }
 
