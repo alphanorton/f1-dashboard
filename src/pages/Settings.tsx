@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useAppStore } from '@/hooks/useAppStore';
+import type { MotionMode } from '@/lib/motionPrefs';
 import { clearCache as clearDataServiceCache } from '@/services/f1DataService';
 import { clearDataSyncCache } from '@/api/dataSync';
 import { clearStaticJsonCache } from '@/hooks/useCachedData';
@@ -15,12 +16,22 @@ import {
   Settings as SettingsIcon, Database, RefreshCw, Trash2,
 } from 'lucide-react';
 
+const MOTION_OPTIONS: Array<{ value: MotionMode; label: string; hint: string }> = [
+  { value: 'auto', label: 'Auto', hint: 'Adapts automatically for mobile & low-power devices' },
+  { value: 'full', label: 'Full', hint: 'Forces all glass blur, background motion, and visual effects' },
+  { value: 'lite', label: 'Lite', hint: 'Drops glass blur & heavy decorative effects on all devices' },
+  { value: 'reduced', label: 'Minimal', hint: 'Static view with no background motion or rotating globe' },
+];
+
 export function Settings() {
   const queryClient = useQueryClient();
-  const { sidebarOpen, setSidebarOpen } = useAppStore();
+  const { sidebarOpen, setSidebarOpen, motionMode, setMotionMode } = useAppStore();
   const [cacheCleared, setCacheCleared] = useState(false);
 
+  const selectedMotionHint = MOTION_OPTIONS.find((opt) => opt.value === motionMode)?.hint ?? MOTION_OPTIONS[0].hint;
+
   const handleClearCache = () => {
+    setMotionMode('auto');
     localStorage.removeItem('f1-test-2026-store');
     clearDataServiceCache();
     clearDataSyncCache();
@@ -66,6 +77,40 @@ export function Settings() {
               onCheckedChange={setSidebarOpen}
               aria-label="Expanded sidebar"
             />
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-gray-700/50">
+            <div>
+              <p className="text-sm font-medium text-white">Animations &amp; visual effects</p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {selectedMotionHint}
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Animations and visual effects"
+              className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-gray-700/70 bg-gray-900/80 p-1 shrink-0 self-start sm:self-auto"
+            >
+              {MOTION_OPTIONS.map((option) => {
+                const active = motionMode === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setMotionMode(option.value)}
+                    className={
+                      active
+                        ? 'min-h-[34px] rounded-md bg-f1-red px-2.5 sm:px-3 py-1 text-xs font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
+                        : 'min-h-[34px] rounded-md px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-f1-red'
+                    }
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">

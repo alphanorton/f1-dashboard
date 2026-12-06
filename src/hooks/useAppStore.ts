@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Season, Meeting, Session, Driver, Constructor, TeamProfile } from '@/types';
+import { applyMotionAttributes, type MotionMode } from '@/lib/motionPrefs';
 
 interface AppState {
   // Selection state
@@ -18,6 +19,7 @@ interface AppState {
   // UI state
   theme: 'dark' | 'light';
   sidebarOpen: boolean;
+  motionMode: MotionMode;
   
   // Actions
   setSelectedSeason: (season: Season | null) => void;
@@ -31,6 +33,7 @@ interface AppState {
   setTheme: (theme: 'dark' | 'light') => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setMotionMode: (mode: MotionMode) => void;
   resetSelection: () => void;
 }
 
@@ -48,6 +51,7 @@ export const useAppStore = create<AppState>()(
       teamProfiles: {},
       theme: 'dark',
       sidebarOpen: true,
+      motionMode: 'auto',
       
       // Actions
       setSelectedSeason: (season) => set({ selectedSeason: season, selectedMeeting: null, selectedSession: null }),
@@ -61,6 +65,10 @@ export const useAppStore = create<AppState>()(
       setTheme: (theme) => set({ theme }),
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
+      setMotionMode: (motionMode) => {
+        applyMotionAttributes(motionMode);
+        set({ motionMode });
+      },
       resetSelection: () => set({ selectedMeeting: null, selectedSession: null, selectedDriver: null, compareDriver: null }),
     }),
     {
@@ -69,7 +77,11 @@ export const useAppStore = create<AppState>()(
         theme: state.theme,
         sidebarOpen: state.sidebarOpen,
         selectedSeason: state.selectedSeason,
+        motionMode: state.motionMode,
       }),
+      onRehydrateStorage: () => (state) => {
+        applyMotionAttributes(state?.motionMode ?? 'auto');
+      },
     }
   )
 );

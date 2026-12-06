@@ -1,4 +1,5 @@
 import { revealDelayMs } from './motion.ts';
+import { isReducedMotionActive } from './motionPrefs.ts';
 
 /**
  * Scroll-triggered section reveal with ONE shared IntersectionObserver and no React state.
@@ -15,7 +16,7 @@ const SAFETY_MS = 2500;
 
 function canAnimate(): boolean {
   if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return false;
-  return !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return !isReducedMotionActive();
 }
 /** 'static' = no observer or reduced motion: visible from the start and never animated */
 export const REVEAL_INITIAL: 'pending' | 'static' = canAnimate() ? 'pending' : 'static';
@@ -64,5 +65,6 @@ export function revealRef(el: HTMLElement | null): void {
 }
 
 export function revealProps(order = 0) {
-  return { ref: revealRef, 'data-reveal': REVEAL_INITIAL, 'data-reveal-order': order } as const;
+  const initial: 'pending' | 'static' = canAnimate() ? 'pending' : 'static';
+  return { ref: revealRef, 'data-reveal': initial, 'data-reveal-order': order } as const;
 }

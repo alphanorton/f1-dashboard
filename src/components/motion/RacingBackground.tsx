@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useAppStore } from '@/hooks/useAppStore';
+import { applyMotionAttributes, detectHardwareLiteMode } from '@/lib/motionPrefs';
 import './racing-background.css';
 
 /**
@@ -13,12 +15,7 @@ import './racing-background.css';
 type Mode = 'full' | 'lite';
 
 function detectMode(): Mode {
-  if (typeof window === 'undefined') return 'full';
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const narrow = window.matchMedia?.('(max-width: 720px)').matches;
-  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-  const weak = (nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) || (nav.deviceMemory && nav.deviceMemory <= 4);
-  return narrow || coarse || weak ? 'lite' : 'full';
+  return detectHardwareLiteMode() ? 'lite' : 'full';
 }
 
 // ----------------------------------------------------------------------------- ribbons
@@ -95,14 +92,27 @@ const BUNDLES: Bundle[] = [
 const LITE_BUNDLES = new Set([0, 2, 6, 8, 10, 11]);
 
 export function RacingBackground() {
-  const [mode] = useState<Mode>(detectMode);
+  const [hardwareMode] = useState<Mode>(detectMode);
+  const motionMode = useAppStore((state) => state.motionMode);
+  const mode: Mode =
+    motionMode === 'full'
+      ? 'full'
+      : motionMode === 'lite' || motionMode === 'reduced'
+        ? 'lite'
+        : hardwareMode;
+  const reduced = motionMode === 'reduced';
   const [narrow, setNarrow] = useState<boolean>(() =>
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 720px)').matches),
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const paths = useMemo(() => RIBBONS.map(ribbonPaths), []);
   const ribbons = mode === 'lite' ? RIBBONS.filter((r) => r.id !== 'c') : RIBBONS;
-  const bundles = narrow ? [] : mode === 'lite' ? BUNDLES.filter((_, i) => LITE_BUNDLES.has(i)) : BUNDLES;
+  const bundles =
+    (narrow && motionMode !== 'full') || reduced
+      ? []
+      : mode === 'lite'
+        ? BUNDLES.filter((_, i) => LITE_BUNDLES.has(i))
+        : BUNDLES;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -114,8 +124,12 @@ export function RacingBackground() {
   }, []);
 
   useEffect(() => {
-    // lets global CSS drop the glass blur in lite mode, where it would be re-blurred over moving content every frame
-    document.documentElement.dataset.racingBg = mode;
+    applyMotionAttributes(motionMode);
+    if (reduced) {
+      if (rootRef.current) delete rootRef.current.dataset.scrolling;
+      delete document.documentElement.dataset.scrolling;
+      return;
+    }
     const onVis = () => { if (rootRef.current) rootRef.current.dataset.paused = String(document.hidden); };
     document.addEventListener('visibilitychange', onVis);
     // freeze the background while the page scrolls (and for a moment after): the glass would otherwise re-blur moving lines every frame
@@ -138,10 +152,9 @@ export function RacingBackground() {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
       window.clearTimeout(timer);
-      delete document.documentElement.dataset.racingBg;
       delete document.documentElement.dataset.scrolling;
     };
-  }, [mode]);
+  }, [motionMode, reduced]);
 
   return (
     <div ref={rootRef} className="rb-root" data-mode={mode} data-testid="racing-background" aria-hidden="true">

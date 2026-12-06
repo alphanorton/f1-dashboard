@@ -120,6 +120,11 @@ html[data-racing-bg='lite'] .rb-ghost::before { display: none; }
 }
 
 /* ---- reduced motion: a still, composed frame ---- */
+html[data-reduced-motion='true'] .rb-root * { animation: none !important; }
+html[data-reduced-motion='true'] .rb-bundle { transform: translate3d(var(--sx, 30vw), 0, 0); opacity: calc(var(--o) * .6); }
+html[data-reduced-motion='true'] .rb-ltr-rare,
+html[data-reduced-motion='true'] .rb-rtl-rare { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .rb-root * { animation: none !important; }
   .rb-bundle { transform: translate3d(var(--sx, 30vw), 0, 0); opacity: calc(var(--o) * .6); }

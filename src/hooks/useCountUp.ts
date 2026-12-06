@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { countUpValue, decimalPlaces } from '@/lib/motion';
+import { isReducedMotionActive } from '@/lib/motionPrefs';
 
 function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
+  return isReducedMotionActive();
 }
 
 interface CountUpJob {

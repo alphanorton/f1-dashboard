@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getTrackPath, type TrackPath } from '@/lib/trackPaths';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 /**
  * Premium interactive circuit viewer built on the verified traced layouts in
@@ -78,13 +79,10 @@ const wrapAngle = (d: number) => {
 };
 
 function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState<boolean>(() => isReducedMotionActive());
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    setReduced(isReducedMotionActive());
+    return subscribeReducedMotion(setReduced);
   }, []);
   return reduced;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isReducedMotionActive } from '@/lib/motionPrefs';
 
 /**
  * True once the element has scrolled into view (and stays true). Animations hang off this so they play
@@ -10,8 +11,7 @@ export function useInView<T extends Element>(threshold = 0.25): [React.RefObject
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof IntersectionObserver === 'undefined') { setSeen(true); return; }
+    if (isReducedMotionActive() || typeof IntersectionObserver === 'undefined') { setSeen(true); return; }
     const io = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); }
     }, { threshold });

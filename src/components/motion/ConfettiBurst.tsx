@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useInView } from '@/hooks/useInView';
+import { isReducedMotionActive } from '@/lib/motionPrefs';
 
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const PALETTE = ['#F5C542', '#FFF3C4', '#FFFFFF', '#F5C542'];
@@ -19,7 +20,7 @@ function markPlayed(id: string) {
 export function ConfettiBurst({ id, color, count = 34 }: { id: string; color?: string; count?: number }) {
   const [ref, inView] = useInView<HTMLDivElement>(0.4);
   const [phase, setPhase] = useState<'idle' | 'playing' | 'done'>('idle');
-  const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = isReducedMotionActive();
   const pieces = useMemo(() => {
     const colors = color ? [...PALETTE, color] : PALETTE;
     return Array.from({ length: count }, (_, i) => ({

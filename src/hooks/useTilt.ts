@@ -1,14 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 /**
  * One delegated pointer listener: elements with the `fx-tilt` class lean towards the cursor
  * (--rx / --ry) and get a light glare position (--gx / --gy). Mouse/pen only; skipped entirely
- * under prefers-reduced-motion. Work is batched into one animation frame.
+ * under reduced motion. Work is batched into one animation frame.
  */
 export function useTilt(maxDeg = 7): void {
+  const [reduced, setReduced] = useState<boolean>(() => isReducedMotionActive());
+
   useEffect(() => {
+    setReduced(isReducedMotionActive());
+    return subscribeReducedMotion(setReduced);
+  }, []);
+
+  useEffect(() => {
+    if (reduced) return;
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!window.matchMedia('(any-hover: hover)').matches) return;
 
     let active: HTMLElement | null = null;
@@ -49,9 +57,10 @@ export function useTilt(maxDeg = 7): void {
     document.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
     return () => {
+      if (active) reset(active);
       document.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [maxDeg]);
+  }, [maxDeg, reduced]);
 }

@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import type { GrandPrixRace } from '@/models/grandPrix';
 import { getFlagUrl } from '@/lib/flags';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import './world-tour.css';
 
 type GeoPoint = [number, number];
@@ -487,7 +488,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
   const [geography, setGeography] = useState<GeographyData | null>(null);
   const [location, setLocation] = useState<WorldLocation | null>(null);
   const [locationLoaded, setLocationLoaded] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
   const [focused, setFocused] = useState(false);
 
   useEffect(() => {
@@ -510,12 +511,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(media.matches);
-    update();
-    media.addEventListener?.('change', update);
-    return () => media.removeEventListener?.('change', update);
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
   }, []);
 
   useEffect(() => {
@@ -1139,12 +1136,8 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   }, [season]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReducedMotion(media.matches);
-    update();
-    media.addEventListener?.('change', update);
-    return () => media.removeEventListener?.('change', update);
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
   }, []);
 
   const locationLookup = useMemo(() => new Map((locations?.locations ?? []).map((item) => [item.calendarCircuit, item])), [locations]);

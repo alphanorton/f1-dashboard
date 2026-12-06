@@ -1,4 +1,4 @@
-import React, { Component, lazy, Suspense } from 'react';
+import React, { Component, lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -13,6 +13,7 @@ import { Dashboard } from '@/pages/Dashboard';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSpotlight } from '@/hooks/useSpotlight';
 import { PageTransition } from '@/components/motion/PageTransition';
+import { applyMotionAttributes } from '@/lib/motionPrefs';
 
 function lazyWithRetry<T extends React.ComponentType<unknown>>(
   importer: () => Promise<{ default: T }>
@@ -89,7 +90,17 @@ function PageFallback() {
 
 function App() {
   const sidebarOpen = useAppStore((state) => state.sidebarOpen);
+  const motionMode = useAppStore((state) => state.motionMode);
   useSpotlight();
+
+  useEffect(() => {
+    applyMotionAttributes(motionMode);
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => applyMotionAttributes(motionMode);
+    media.addEventListener?.('change', onChange);
+    return () => media.removeEventListener?.('change', onChange);
+  }, [motionMode]);
 
   return (
     <QueryClientProvider client={queryClient}>

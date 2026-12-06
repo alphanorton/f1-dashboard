@@ -38,6 +38,12 @@ html[data-scrolling='1'] .world-tour-marquee-track {
   border-radius: 9999px;
 }
 
+html[data-reduced-motion='true'] .world-tour-marquee-track {
+  animation: none;
+  width: 100%;
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .world-tour-marquee-track {
     animation: none;

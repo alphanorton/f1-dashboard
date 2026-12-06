@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { useCachedData } from '@/hooks/useCachedData';
 import { getTeamColor2026, teamTint } from '@/lib/teamColors';
+import { isReducedMotionActive } from '@/lib/motionPrefs';
 
 interface OfficialDriver {
   position: number;
@@ -37,9 +38,7 @@ const VISIBLE = 10;
 const STEP_MS = 1100;
 
 function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    : false;
+  return isReducedMotionActive();
 }
 
 /**

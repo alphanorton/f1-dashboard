@@ -1531,3 +1531,107 @@ html[data-scrolling='1'] .st-next {
 .st-card {
   contain: layout style;
 }
+
+/* ===== Manual Minimal / Reduced Motion preference (Settings) ===== */
+html[data-reduced-motion='true'] .animate-in,
+html[data-reduced-motion='true'] .animate-spin,
+html[data-reduced-motion='true'] .animate-pulse,
+html[data-reduced-motion='true'] .animate-ping,
+html[data-reduced-motion='true'] .animate-pulse-fast,
+html[data-reduced-motion='true'] .dashboard-hero,
+html[data-reduced-motion='true'] .next-race-card,
+html[data-reduced-motion='true'] .dashboard-section,
+html[data-reduced-motion='true'] .gp-hero,
+html[data-reduced-motion='true'] .gp-race-card,
+html[data-reduced-motion='true'] .gp-stat-card,
+html[data-reduced-motion='true'] .standings-stat-card,
+html[data-reduced-motion='true'] .standings-page .standings-table-row,
+html[data-reduced-motion='true'] .bar-grow,
+html[data-reduced-motion='true'] .pulse-purple,
+html[data-reduced-motion='true'] .pulse-green,
+html[data-reduced-motion='true'] .page-enter,
+html[data-reduced-motion='true'] .stagger-group > *,
+html[data-reduced-motion='true'] .tyre-event-selector,
+html[data-reduced-motion='true'] .grand-prix-page .gp-hero::before,
+html[data-reduced-motion='true'] .dx-ring-arc,
+html[data-reduced-motion='true'] .dx-seg,
+html[data-reduced-motion='true'] .dx-seg[data-state="next"],
+html[data-reduced-motion='true'] .dx-light,
+html[data-reduced-motion='true'] .dx-time,
+html[data-reduced-motion='true'] .dx-gapbar > i,
+html[data-reduced-motion='true'] .fx-pod-block,
+html[data-reduced-motion='true'] .fx-pod-card,
+html[data-reduced-motion='true'] .fx-beam,
+html[data-reduced-motion='true'] .fx-pod-col[data-p="1"] .fx-pod-shine::after,
+html[data-reduced-motion='true'] .fx-trace,
+html[data-reduced-motion='true'] .fx-pulse,
+html[data-reduced-motion='true'] .fx-sf,
+html[data-reduced-motion='true'] .fx-hero-flash,
+html[data-reduced-motion='true'] .fx-chip,
+html[data-reduced-motion='true'] .grand-prix-page .gp-race-card.fx-tilt,
+html[data-reduced-motion='true'] .group:hover .fx-ghost-line,
+html[data-reduced-motion='true'] .liquid-glass,
+html[data-reduced-motion='true'] .liquid-glass > *,
+html[data-reduced-motion='true'] .tmx-tip,
+html[data-reduced-motion='true'] .lgp-panel,
+html[data-reduced-motion='true'] .lgp-item,
+html[data-reduced-motion='true'] .fg-chips .champ-chip,
+html[data-reduced-motion='true'] .st-fill,
+html[data-reduced-motion='true'] .st-next,
+html[data-reduced-motion='true'] .st-crown,
+html[data-reduced-motion='true'] .st-seg,
+html[data-reduced-motion='true'] .next-race-card::after,
+html[data-reduced-motion='true'] .gp-hero::after {
+  animation: none !important;
+}
+html[data-reduced-motion='true'] .lift,
+html[data-reduced-motion='true'] .spotlight::before,
+html[data-reduced-motion='true'] .grand-prix-page .gp-race-card::before,
+html[data-reduced-motion='true'] .grand-prix-page .gp-stat-card::after,
+html[data-reduced-motion='true'] .standings-page .standings-stat-card::after,
+html[data-reduced-motion='true'] .dx-next-photo,
+html[data-reduced-motion='true'] .dx-next:hover .dx-next-photo,
+html[data-reduced-motion='true'] .gp-hero-photo,
+html[data-reduced-motion='true'] .gp-hero:hover .gp-hero-photo,
+html[data-reduced-motion='true'] .dx-result,
+html[data-reduced-motion='true'] .dx-up,
+html[data-reduced-motion='true'] .dx-day,
+html[data-reduced-motion='true'] .dx-seg,
+html[data-reduced-motion='true'] .dx-stat,
+html[data-reduced-motion='true'] .st-next,
+html[data-reduced-motion='true'] .st-crown,
+html[data-reduced-motion='true'] .st-seg,
+html[data-reduced-motion='true'] .tmx-chipbg,
+html[data-reduced-motion='true'] .tmx-ctrlbtn {
+  transition: none !important;
+}
+html[data-reduced-motion='true'] .lift:hover,
+html[data-reduced-motion='true'] .dx-result:active,
+html[data-reduced-motion='true'] .dx-up:active,
+html[data-reduced-motion='true'] .dx-next-photo,
+html[data-reduced-motion='true'] .dx-next:hover .dx-next-photo,
+html[data-reduced-motion='true'] .gp-hero-photo,
+html[data-reduced-motion='true'] .gp-hero:hover .gp-hero-photo,
+html[data-reduced-motion='true'] .liquid-glass,
+html[data-reduced-motion='true'] .st-fill {
+  transform: none !important;
+}
+html[data-reduced-motion='true'] .fx-confetti,
+html[data-reduced-motion='true'] .fx-car,
+html[data-reduced-motion='true'] .fx-pulse,
+html[data-reduced-motion='true'] .fx-hero-flash,
+html[data-reduced-motion='true'] .cel-layer {
+  display: none;
+}
+html[data-reduced-motion='true'] .dx-light {
+  background: #1c0909;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+html[data-reduced-motion='true'] .fx-beam { opacity: 0.4; }
+html[data-reduced-motion='true'] .champ-avatar { box-shadow: none; }
+html[data-reduced-motion='true'] .st-card:not(.is-in) .st-crown,
+html[data-reduced-motion='true'] .lgp-item,
+html[data-reduced-motion='true'] .liquid-glass > * {
+  opacity: 1;
+  transform: none;
+}
