@@ -12,7 +12,7 @@
     "audit": "node audit-data.cjs",
     "test:data": "node audit-data.cjs",
     "test:helpers": "node --experimental-strip-types src/pages/TireStrategy.helpers.test.ts",
-    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry",
+    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry && npm run test:openf1",
     "test:presets": "node --experimental-strip-types src/lib/tyrePresets.test.ts",
     "tyre:add": "node tyre-preset.cjs",
     "test:allocations": "node --experimental-strip-types src/lib/tyreAllocations2026.test.ts",
@@ -22,7 +22,8 @@
     "test:formguide": "node --experimental-strip-types src/lib/formGuide.test.ts",
     "test:weekend": "node --experimental-strip-types src/lib/weekendPoints.test.ts",
     "test:telemetry": "node --experimental-strip-types src/lib/telemetry.test.ts",
-    "stats:derive": "node tools/derive-standings-stats.cjs --write"
+    "stats:derive": "node tools/derive-standings-stats.cjs --write",
+    "test:openf1": "node --experimental-strip-types src/lib/openf1Client.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.0.5",
