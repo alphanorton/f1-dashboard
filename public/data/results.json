@@ -1,12 +1,12 @@
 {
   "season": 2026,
-  "asOfRound": 24,
-  "asOfDate": "2026-11-29",
+  "asOfRound": 25,
+  "asOfDate": "2026-12-06",
   "source": "Official FIA Classification 2026",
   "pointsSystem": "25-18-15-12-10-8-6-4-2-1",
   "sprintPointsSystem": "8-7-6-5-4-3-2-1 (top eight)",
   "sprintNote": "Sprint classifications list the eight points-scoring places (8-7-6-5-4-3-2-1) of the six 2026 sprints: China, Miami, Canada, Great Britain, the Netherlands and Singapore, in the order supplied as the official results. They are stored apart from the Grand Prix classification and added to the championship totals; together they reproduce every driver's and every team's points exactly.",
-  "officialAsOfRound": 22,
+  "officialAsOfRound": 23,
   "races": {
     "1": {
       "round": 1,
@@ -4556,6 +4556,193 @@
           "driver": "Lance Stroll",
           "code": "STR",
           "team": "Aston Martin",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": null,
+          "driver": "Arvid Lindblad",
+          "code": "LIN",
+          "team": "Racing Bulls",
+          "status": "DNF",
+          "points": 0
+        }
+      ]
+    },
+    "25": {
+      "round": 25,
+      "officialRound": 23,
+      "name": "Abu Dhabi Grand Prix",
+      "date": "2026-12-06",
+      "circuit": "Yas Marina Circuit",
+      "raceLaps": 58,
+      "winnerTime": "1:27:36.635",
+      "results": [
+        {
+          "pos": 1,
+          "driver": "Max Verstappen",
+          "code": "VER",
+          "team": "Red Bull Racing",
+          "status": "Finished",
+          "points": 25
+        },
+        {
+          "pos": 2,
+          "driver": "Oscar Piastri",
+          "code": "PIA",
+          "team": "McLaren",
+          "status": "Finished",
+          "points": 18
+        },
+        {
+          "pos": 3,
+          "driver": "Kimi Antonelli",
+          "code": "ANT",
+          "team": "Mercedes",
+          "status": "Finished",
+          "points": 15
+        },
+        {
+          "pos": 4,
+          "driver": "Lando Norris",
+          "code": "NOR",
+          "team": "McLaren",
+          "status": "Finished",
+          "points": 12
+        },
+        {
+          "pos": 5,
+          "driver": "George Russell",
+          "code": "RUS",
+          "team": "Mercedes",
+          "status": "Finished",
+          "points": 10
+        },
+        {
+          "pos": 6,
+          "driver": "Lewis Hamilton",
+          "code": "HAM",
+          "team": "Ferrari",
+          "status": "Finished",
+          "points": 8
+        },
+        {
+          "pos": 7,
+          "driver": "Charles Leclerc",
+          "code": "LEC",
+          "team": "Ferrari",
+          "status": "Finished",
+          "points": 6
+        },
+        {
+          "pos": 8,
+          "driver": "Isack Hadjar",
+          "code": "HAD",
+          "team": "Red Bull Racing",
+          "status": "Finished",
+          "points": 4
+        },
+        {
+          "pos": 9,
+          "driver": "Pierre Gasly",
+          "code": "GAS",
+          "team": "Alpine",
+          "status": "Finished",
+          "points": 2
+        },
+        {
+          "pos": 10,
+          "driver": "Oliver Bearman",
+          "code": "BEA",
+          "team": "Haas",
+          "status": "Finished",
+          "points": 1
+        },
+        {
+          "pos": 11,
+          "driver": "Franco Colapinto",
+          "code": "COL",
+          "team": "Alpine",
+          "status": "Finished",
+          "points": 0
+        },
+        {
+          "pos": 12,
+          "driver": "Nico Hülkenberg",
+          "code": "HUL",
+          "team": "Audi",
+          "status": "Finished",
+          "points": 0
+        },
+        {
+          "pos": 13,
+          "driver": "Liam Lawson",
+          "code": "LAW",
+          "team": "Racing Bulls",
+          "status": "Finished",
+          "points": 0
+        },
+        {
+          "pos": 14,
+          "driver": "Carlos Sainz",
+          "code": "SAI",
+          "team": "Williams",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": 15,
+          "driver": "Rafael Câmara",
+          "code": "CAM",
+          "team": "Haas",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": 16,
+          "driver": "Fernando Alonso",
+          "code": "ALO",
+          "team": "Aston Martin",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": 17,
+          "driver": "Alexander Albon",
+          "code": "ALB",
+          "team": "Williams",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": 18,
+          "driver": "Lance Stroll",
+          "code": "STR",
+          "team": "Aston Martin",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": 19,
+          "driver": "Sergio Pérez",
+          "code": "PER",
+          "team": "Cadillac",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": null,
+          "driver": "Gabriel Bortoleto",
+          "code": "BOR",
+          "team": "Audi",
+          "status": "DNF",
+          "points": 0
+        },
+        {
+          "pos": null,
+          "driver": "Valtteri Bottas",
+          "code": "BOT",
+          "team": "Cadillac",
           "status": "DNF",
           "points": 0
         },

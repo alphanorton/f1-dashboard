@@ -1,0 +1,127 @@
+{
+ "round": 25,
+ "officialRound": 23,
+ "results": [
+  {
+   "code": "VER",
+   "status": "Finished",
+   "pos": 1
+  },
+  {
+   "code": "PIA",
+   "status": "Finished",
+   "pos": 2
+  },
+  {
+   "code": "ANT",
+   "status": "Finished",
+   "pos": 3
+  },
+  {
+   "code": "NOR",
+   "status": "Finished",
+   "pos": 4
+  },
+  {
+   "code": "RUS",
+   "status": "Finished",
+   "pos": 5
+  },
+  {
+   "code": "HAM",
+   "status": "Finished",
+   "pos": 6
+  },
+  {
+   "code": "LEC",
+   "status": "Finished",
+   "pos": 7
+  },
+  {
+   "code": "HAD",
+   "status": "Finished",
+   "pos": 8
+  },
+  {
+   "code": "GAS",
+   "status": "Finished",
+   "pos": 9
+  },
+  {
+   "code": "BEA",
+   "status": "Finished",
+   "pos": 10
+  },
+  {
+   "code": "COL",
+   "status": "Finished",
+   "pos": 11
+  },
+  {
+   "code": "HUL",
+   "status": "Finished",
+   "pos": 12
+  },
+  {
+   "code": "LAW",
+   "status": "Finished",
+   "pos": 13
+  },
+  {
+   "code": "SAI",
+   "status": "DNF",
+   "pos": 14
+  },
+  {
+   "code": "CAM",
+   "status": "DNF",
+   "pos": 15
+  },
+  {
+   "code": "ALO",
+   "status": "DNF",
+   "pos": 16
+  },
+  {
+   "code": "ALB",
+   "status": "DNF",
+   "pos": 17
+  },
+  {
+   "code": "STR",
+   "status": "DNF",
+   "pos": 18
+  },
+  {
+   "code": "PER",
+   "status": "DNF",
+   "pos": 19
+  },
+  {
+   "code": "BOR",
+   "status": "DNF"
+  },
+  {
+   "code": "BOT",
+   "status": "DNF"
+  },
+  {
+   "code": "LIN",
+   "status": "DNF"
+  }
+ ],
+ "guests": {
+  "CAM": {
+   "name": "Rafael Câmara",
+   "team": "Haas"
+  }
+ },
+ "winnerTime": "1:27:36.635",
+ "raceLaps": 58,
+ "fastestLap": {
+  "code": "VER",
+  "lap_time": "1:27.335",
+  "source": "Jolpica-Ergast API (sector times not provided)",
+  "lap_number": 36
+ }
+}

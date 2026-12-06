@@ -1,18 +1,19 @@
-# OK - round 24 (Qatar Grand Prix) added automatically
+# OK - round 25 (Abu Dhabi Grand Prix) added automatically
 
 ```
-Note: in the official standings but not in this project (ignored): CAM, HIR, TSU
-Round 24: Qatar Grand Prix - winner Kimi Antonelli
-Points added: ANT +25, RUS +18, PIA +15, VER +12, NOR +10, HAM +8, LEC +6, HAD +4, LAW +2, BOR +1
+Round 25: Abu Dhabi Grand Prix - winner Max Verstappen
+Points added: VER +25, PIA +18, ANT +15, NOR +12, RUS +10, HAM +8, LEC +6, HAD +4, GAS +2, BEA +1
 Guest driver CAM (Rafael Câmara, Haas): 0 pt(s), added to the team total only
-Top 5 drivers: ANT 427, VER 316, RUS 282, HAM 275, NOR 274
-Constructors: Mercedes 709, Ferrari 531, Red Bull Racing 456, McLaren 456 ...
-Next race: Abu Dhabi Grand Prix | races left: 1
-Fastest lap: ANT 85.407 NOT verified (see needs_review)
+Top 5 drivers: ANT 442, VER 341, RUS 292, NOR 286, HAM 283
+Constructors: Mercedes 734, Ferrari 545, McLaren 486, Red Bull Racing 485 ...
+Next race: - (season finished) | races left: 0
+Fastest lap: VER 87.335 NOT verified (see needs_review)
 
 Written: results, standings, calendar, fastest_laps_2026
 
 Data audit: passed
+
+Note: API standings are intentionally skipped during immediate capture; points were calculated from the published race classification and will be cross-checked during follow-up polling.
 ```
 
-_updated 2026-11-30T03:22:20Z_
+_updated 2026-12-06T23:38:51Z_

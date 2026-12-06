@@ -1,7 +1,7 @@
 {
   "season": 2026,
   "source": "OpenF1 race session laps (api.openf1.org), cross-checked against Jolpica-Ergast results and the official formula1.com fastest-lap list",
-  "asOfDate": "2026-12-05",
+  "asOfDate": "2026-12-06",
   "generatedAt": "2026-10-11T15:28:43.410Z",
   "tolerance": {
     "lapTime": 0.001,
@@ -369,6 +369,23 @@
       "s3": null,
       "source": "Jolpica-Ergast API & FIA/Formula1.com official classification (sector times not published)",
       "verified": true
+    },
+    {
+      "round": 23,
+      "projectRound": 25,
+      "grand_prix": "Abu Dhabi Grand Prix",
+      "circuit": null,
+      "date": "2026-12-06",
+      "driver_name": "Max VERSTAPPEN",
+      "driver_code": "VER",
+      "team": "Red Bull Racing",
+      "lap_number": 36,
+      "lap_time": 87.335,
+      "s1": null,
+      "s2": null,
+      "s3": null,
+      "source": "Jolpica-Ergast API (sector times not provided)",
+      "verified": false
     }
   ],
   "needs_review": [
@@ -415,6 +432,14 @@
       "driver_code": "ANT",
       "lap_time": 85.407,
       "lap_number": 37
+    },
+    {
+      "round": 23,
+      "grand_prix": "Abu Dhabi Grand Prix",
+      "reason": "sector times missing",
+      "driver_code": "VER",
+      "lap_time": 87.335,
+      "lap_number": 36
     }
   ]
 }
