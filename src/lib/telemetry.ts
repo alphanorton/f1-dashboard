@@ -42,6 +42,24 @@ export interface AlignedTelemetryPoint {
   rpmB: number | null;
   drsA: number | null;
   drsB: number | null;
+  /**
+   * Seconds Driver A needed to reach this point minus Driver B. Positive: B was ahead.
+   * Only available when the comparison is aligned by distance.
+   */
+  deltaTime: number | null;
+}
+
+/** 'distance' integrates speed over time to get track position; 'time' uses the share of lap time. */
+export type TelemetryAlignment = 'distance' | 'time';
+
+export interface TelemetryComparison {
+  points: AlignedTelemetryPoint[];
+  /** What the points are actually aligned by (distance falls back to time when data has gaps). */
+  alignment: TelemetryAlignment;
+  requested: TelemetryAlignment;
+  /** Share (0..1) of each lap's duration spanned by the returned car samples, null when there are none. */
+  coverageA: number | null;
+  coverageB: number | null;
 }
 
 export interface DriverTelemetrySummary {
@@ -90,14 +108,33 @@ export function computeLapTimeWindow(lap: TelemetryLap | null): TelemetryWindow 
   };
 }
 
+/** Interpolate only between samples at most this far apart; larger holes stay empty. */
+const MAX_INTERP_GAP_SEC = 1.5;
+/** Distance integration needs near-continuous data: at least this much of the lap covered... */
+const MIN_DISTANCE_COVERAGE = 0.9;
+/** ...with no hole longer than this (car_data normally arrives at ~3.7 Hz). */
+const MAX_DISTANCE_GAP_SEC = 2;
+/** Allowed slack (in axis percent) before the first / after the last sample. */
+const EDGE_TOLERANCE_PCT = 1;
+const EPS = 1e-6;
+
 interface NormalizedSample {
+  /** Share of lap time, 0..100. */
   progress: number;
+  /** Seconds since the lap started. */
+  tSec: number;
+  /** Position on the active axis (time share or distance share), 0..100. */
+  x: number;
   speed: number;
   throttle: number;
   brake: number;
   gear: number;
   rpm: number;
   drs: number;
+}
+
+function clampPct(v: number): number {
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0;
 }
 
 function normalizeSamples(
@@ -109,15 +146,18 @@ function normalizeSamples(
   const out: NormalizedSample[] = [];
   for (const s of samples) {
     const ms = Date.parse(s.date);
-    if (!Number.isFinite(ms)) continue;
+    // A sample without a usable speed would draw as a false 0 km/h dip, so drop it entirely.
+    if (!Number.isFinite(ms) || !Number.isFinite(s.speed) || s.speed < 0) continue;
     const rawPct = ((ms - win.startMs) / span) * 100;
     if (rawPct < -2 || rawPct > 102) continue;
     const progress = Math.max(0, Math.min(100, rawPct));
     out.push({
       progress,
-      speed: Number.isFinite(s.speed) ? s.speed : 0,
-      throttle: Number.isFinite(s.throttle) ? Math.max(0, Math.min(100, s.throttle)) : 0,
-      brake: Number.isFinite(s.brake) ? Math.max(0, Math.min(100, s.brake)) : 0,
+      tSec: Math.max(0, Math.min(win.durationSec, (ms - win.startMs) / 1000)),
+      x: progress,
+      speed: s.speed,
+      throttle: clampPct(s.throttle),
+      brake: clampPct(s.brake),
       gear: Number.isFinite(s.n_gear) ? s.n_gear : 0,
       rpm: Number.isFinite(s.rpm) ? s.rpm : 0,
       drs: Number.isFinite(s.drs) ? s.drs : 0,
@@ -127,37 +167,106 @@ function normalizeSamples(
   return out;
 }
 
-function sampleAtProgress(
-  sorted: NormalizedSample[],
-  targetPct: number,
-): NormalizedSample | null {
-  if (sorted.length === 0) return null;
-  if (sorted.length === 1) return sorted[0];
+function coverageOf(norm: NormalizedSample[], win: TelemetryWindow | null): number | null {
+  if (!win || norm.length === 0) return null;
+  const first = norm[0].tSec;
+  const last = norm[norm.length - 1].tSec;
+  return Math.max(0, Math.min(1, (last - first) / win.durationSec));
+}
 
-  // Binary search for the first element >= targetPct
+/**
+ * Re-maps samples from "share of lap time" onto "share of lap distance".
+ * OpenF1 has no distance channel, so distance is the running integral of speed (trapezoid rule),
+ * scaled so the lap ends at exactly 100 % (both laps finish on the same line, which removes
+ * most of the integration drift). Returns null when the data is too sparse to trust.
+ */
+function toDistanceAxis(norm: NormalizedSample[], win: TelemetryWindow): NormalizedSample[] | null {
+  if (norm.length < 3) return null;
+  const sorted = [...norm].sort((a, b) => a.tSec - b.tSec);
+  const dur = win.durationSec;
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+
+  if ((last.tSec - first.tSec) / dur < MIN_DISTANCE_COVERAGE) return null;
+  if (first.tSec > MAX_DISTANCE_GAP_SEC || dur - last.tSec > MAX_DISTANCE_GAP_SEC) return null;
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].tSec - sorted[i - 1].tSec > MAX_DISTANCE_GAP_SEC) return null;
+  }
+
+  // Pin the ends of the lap so the integral spans the whole lap time.
+  const pts: NormalizedSample[] = [];
+  if (first.tSec > 0) pts.push({ ...first, tSec: 0 });
+  pts.push(...sorted);
+  if (last.tSec < dur) pts.push({ ...last, tSec: dur });
+
+  const dist: number[] = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const dt = pts[i].tSec - pts[i - 1].tSec;
+    const avgMps = (pts[i].speed + pts[i - 1].speed) / 2 / 3.6;
+    dist.push(dist[i - 1] + avgMps * dt);
+  }
+  const total = dist[dist.length - 1];
+  if (!(total > 0)) return null;
+  return pts.map((p, i) => ({ ...p, x: (dist[i] / total) * 100 }));
+}
+
+interface ResampledPoint {
+  tSec: number;
+  speed: number;
+  throttle: number;
+  brake: number;
+  gear: number;
+  rpm: number;
+  drs: number;
+}
+
+function pointFrom(s: NormalizedSample): ResampledPoint {
+  return { tSec: s.tSec, speed: s.speed, throttle: s.throttle, brake: s.brake, gear: s.gear, rpm: s.rpm, drs: s.drs };
+}
+
+/**
+ * Value of the lap at axis position `target`. Returns null when the position is outside the
+ * recorded data or sits inside a hole larger than MAX_INTERP_GAP_SEC, so charts show a gap
+ * instead of a made-up flat line.
+ */
+function sampleAtX(sorted: NormalizedSample[], target: number): ResampledPoint | null {
+  if (sorted.length === 0) return null;
+  const firstX = sorted[0].x;
+  const lastX = sorted[sorted.length - 1].x;
+  if (target < firstX - EDGE_TOLERANCE_PCT || target > lastX + EDGE_TOLERANCE_PCT) return null;
+  if (sorted.length === 1) return pointFrom(sorted[0]);
+
+  // Binary search for the first element >= target.
   let lo = 0;
   let hi = sorted.length - 1;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (sorted[mid].progress < targetPct) lo = mid + 1;
+    if (sorted[mid].x < target) lo = mid + 1;
     else hi = mid;
   }
 
-  if (lo === 0) return sorted[0];
+  if (lo === 0) return pointFrom(sorted[0]);
   const prev = sorted[lo - 1];
   const next = sorted[lo];
-  const gap = next.progress - prev.progress;
-  if (gap <= 0) return next;
-  const ratio = Math.max(0, Math.min(1, (targetPct - prev.progress) / gap));
+  if (Math.abs(next.x - target) < EPS) return pointFrom(next);
+  if (Math.abs(prev.x - target) < EPS) return pointFrom(prev);
+  if (next.x < target) return pointFrom(next); // inside the end tolerance
+
+  if (next.tSec - prev.tSec > MAX_INTERP_GAP_SEC) return null;
+  const gap = next.x - prev.x;
+  if (gap <= 0) return pointFrom(next);
+  const ratio = Math.max(0, Math.min(1, (target - prev.x) / gap));
   const nearest = ratio < 0.5 ? prev : next;
+  const lerp = (a: number, b: number) => a + (b - a) * ratio;
 
   return {
-    progress: targetPct,
-    speed: Math.round(prev.speed + (next.speed - prev.speed) * ratio),
-    throttle: Math.round(prev.throttle + (next.throttle - prev.throttle) * ratio),
-    brake: Math.round(prev.brake + (next.brake - prev.brake) * ratio),
+    tSec: lerp(prev.tSec, next.tSec),
+    speed: Math.round(lerp(prev.speed, next.speed)),
+    throttle: Math.round(lerp(prev.throttle, next.throttle)),
+    rpm: Math.round(lerp(prev.rpm, next.rpm)),
+    // Brake (on/off), gear and DRS are discrete: interpolating them draws ramps that never happened.
+    brake: nearest.brake,
     gear: nearest.gear,
-    rpm: Math.round(prev.rpm + (next.rpm - prev.rpm) * ratio),
     drs: nearest.drs,
   };
 }
@@ -194,27 +303,48 @@ export function summarizeTelemetry(samples: TelemetryCarSample[], win: Telemetry
   };
 }
 
-export function buildAlignedTelemetryComparison(
+export function compareTelemetry(
   samplesA: TelemetryCarSample[],
   samplesB: TelemetryCarSample[],
   lapA: TelemetryLap | null,
   lapB: TelemetryLap | null,
-  steps = 100,
-): AlignedTelemetryPoint[] {
+  opts: { steps?: number; alignBy?: TelemetryAlignment } = {},
+): TelemetryComparison {
+  const steps = Math.max(1, Math.floor(opts.steps ?? 100));
+  const requested = opts.alignBy ?? 'time';
   const winA = computeLapTimeWindow(lapA);
   const winB = computeLapTimeWindow(lapB);
   const normA = winA ? normalizeSamples(samplesA, winA) : [];
   const normB = winB ? normalizeSamples(samplesB, winB) : [];
+  const coverageA = coverageOf(normA, winA);
+  const coverageB = coverageOf(normB, winB);
 
-  if (normA.length === 0 && normB.length === 0) return [];
+  if (normA.length === 0 && normB.length === 0) {
+    return { points: [], alignment: requested, requested, coverageA, coverageB };
+  }
 
+  let alignment: TelemetryAlignment = 'time';
+  let axisA = normA;
+  let axisB = normB;
+  if (requested === 'distance') {
+    const distA = normA.length > 0 && winA ? toDistanceAxis(normA, winA) : null;
+    const distB = normB.length > 0 && winB ? toDistanceAxis(normB, winB) : null;
+    // Both laps must be on the same axis, so one unreliable lap sends the pair back to time.
+    if ((normA.length === 0 || distA) && (normB.length === 0 || distB)) {
+      alignment = 'distance';
+      axisA = distA ?? [];
+      axisB = distB ?? [];
+    }
+  }
+
+  const round3 = (v: number) => Math.round(v * 1000) / 1000;
   const points: AlignedTelemetryPoint[] = [];
   for (let i = 0; i <= steps; i++) {
     const pct = (i / steps) * 100;
-    const a = sampleAtProgress(normA, pct);
-    const b = sampleAtProgress(normB, pct);
+    const a = sampleAtX(axisA, pct);
+    const b = sampleAtX(axisB, pct);
     points.push({
-      progress: Math.round(pct),
+      progress: Math.round(pct * 100) / 100,
       speedA: a ? a.speed : null,
       speedB: b ? b.speed : null,
       speedDelta: a && b ? a.speed - b.speed : null,
@@ -228,7 +358,20 @@ export function buildAlignedTelemetryComparison(
       rpmB: b ? b.rpm : null,
       drsA: a ? a.drs : null,
       drsB: b ? b.drs : null,
+      deltaTime: alignment === 'distance' && a && b ? round3(a.tSec - b.tSec) : null,
     });
   }
-  return points;
+  return { points, alignment, requested, coverageA, coverageB };
+}
+
+/** Kept for existing callers: returns only the points. Defaults to the original time alignment. */
+export function buildAlignedTelemetryComparison(
+  samplesA: TelemetryCarSample[],
+  samplesB: TelemetryCarSample[],
+  lapA: TelemetryLap | null,
+  lapB: TelemetryLap | null,
+  steps = 100,
+  alignBy: TelemetryAlignment = 'time',
+): AlignedTelemetryPoint[] {
+  return compareTelemetry(samplesA, samplesB, lapA, lapB, { steps, alignBy }).points;
 }
