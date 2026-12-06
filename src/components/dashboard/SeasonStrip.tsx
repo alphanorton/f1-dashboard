@@ -8,7 +8,7 @@ interface StripRace {
 }
 
 /** One segment per Grand Prix: red = run, outlined + pulsing = up next, amber dot = sprint weekend. */
-export function SeasonStrip({ races, nextRound }: { races: StripRace[]; nextRound?: number }) {
+export const SeasonStrip = React.memo(function SeasonStrip({ races, nextRound }: { races: StripRace[]; nextRound?: number }) {
   const done = races.filter((r) => r.status === 'completed').length;
   return (
     <div>
@@ -37,4 +37,4 @@ export function SeasonStrip({ races, nextRound }: { races: StripRace[]; nextRoun
       </div>
     </div>
   );
-}
+});

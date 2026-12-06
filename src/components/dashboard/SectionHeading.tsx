@@ -9,7 +9,7 @@ interface SectionHeadingProps {
 }
 
 /** Section title with a red accent notch, a muted kicker and a hairline that fades out. */
-export function SectionHeading({ title, kicker, action }: SectionHeadingProps) {
+export const SectionHeading = React.memo(function SectionHeading({ title, kicker, action }: SectionHeadingProps) {
   return (
     <div className="mb-4 flex items-center gap-3">
       <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#FF5A5A] to-f1-red shadow-[0_0_12px_rgba(225,6,0,.55)]" />
@@ -29,4 +29,4 @@ export function SectionHeading({ title, kicker, action }: SectionHeadingProps) {
       )}
     </div>
   );
-}
+});

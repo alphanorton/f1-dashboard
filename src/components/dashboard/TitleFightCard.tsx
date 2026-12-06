@@ -40,7 +40,7 @@ export function computeTitleFight(drivers: DriverRow[], races: RaceRow[]) {
 }
 // </logic>
 
-export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
+export const TitleFightCard = React.memo(function TitleFightCard({ drivers, races }: TitleFightCardProps) {
   const info = useMemo(() => computeTitleFight(drivers, races), [drivers, races]);
   if (!info) return null;
   const { leader, second, gapToSecond, maxLeft, remainingCount, alive, clinched, slack } = info;
@@ -142,7 +142,7 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
           </div>
         </div>
 
-        <div className="text-center px-3 py-2 rounded-xl bg-black/40 border border-white/10 backdrop-blur-md shrink-0">
+        <div className="dx-gap-badge text-center px-3 py-2 rounded-xl bg-black/40 border border-white/10 backdrop-blur-md shrink-0">
           <p className="font-f1 text-2xl font-black tabular-nums text-amber-400">+{gapToSecond}</p>
           <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Gap</p>
         </div>
@@ -172,5 +172,5 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
       </p>
     </section>
   );
-}
+});
 

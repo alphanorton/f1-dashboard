@@ -19,7 +19,7 @@ const chipClass: Record<FormChip['kind'], string> = {
 
 const fmtAvg = (n: number | null) => (n === null ? '—' : n.toFixed(1));
 
-function Row({ row, index }: { row: FormRow; index: number }) {
+const Row = React.memo(function Row({ row, index, animateStats }: { row: FormRow; index: number; animateStats: boolean }) {
   const color = getTeamColor2026(row.team);
   return (
     <li className="lgp-item fg-row" style={{ '--i': index } as React.CSSProperties}>
@@ -41,20 +41,21 @@ function Row({ row, index }: { row: FormRow; index: number }) {
         ))}
       </ol>
       <span className="fg-stat fg-stat-average">
-        <span className="fg-stat-v tabular-nums">{row.avgFinish === null ? '—' : <AnimatedNumber value={Math.round(row.avgFinish * 10) / 10} />}</span>
+        <span className="fg-stat-v tabular-nums">{row.avgFinish === null ? '—' : <AnimatedNumber value={Math.round(row.avgFinish * 10) / 10} durationMs={animateStats ? undefined : 0} />}</span>
         <span className="fg-stat-l">Average finishing position</span>
       </span>
       <span className="fg-stat fg-stat-points">
-        <span className="fg-stat-v tabular-nums"><AnimatedNumber value={row.formPoints} /></span>
+        <span className="fg-stat-v tabular-nums"><AnimatedNumber value={row.formPoints} durationMs={animateStats ? undefined : 0} /></span>
         <span className="fg-stat-l">Points</span>
       </span>
     </li>
   );
-}
+});
 
 /** Real results only: the last Grands Prix for the top of the championship, plus the next circuit's facts. */
-export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide; circuit?: FormCircuitFacts | null; className?: string }) {
+export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit, className }: { guide: FormGuide; circuit?: FormCircuitFacts | null; className?: string }) {
   const { nextRace, rows, rounds } = guide;
+  const animateStats = typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 900px)').matches;
   if (rows.length === 0 || rounds.length === 0) return null;
   const facts = circuit
     ? [
@@ -94,7 +95,7 @@ export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide;
           </div>
 
           <ol className="mt-4 grid gap-1.5" aria-label="Form of the top six in the championship">
-            {rows.map((row, i) => <Row key={row.code} row={row} index={i + 1} />)}
+            {rows.map((row, i) => <Row key={row.code} row={row} index={i + 1} animateStats={animateStats} />)}
           </ol>
 
           {facts.length > 0 && (
@@ -119,4 +120,4 @@ export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide;
       </div>
     </section>
   );
-}
+});

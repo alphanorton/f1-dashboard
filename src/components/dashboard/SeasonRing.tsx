@@ -2,7 +2,7 @@ import React from 'react';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 
 /** Circular season-progress gauge. The arc draws itself in (CSS) and the percentage counts up. */
-export function SeasonRing({ percent, className = '' }: { percent: number; className?: string }) {
+export const SeasonRing = React.memo(function SeasonRing({ percent, className = '' }: { percent: number; className?: string }) {
   const r = 52;
   const circumference = 2 * Math.PI * r;
   const offset = circumference * (1 - Math.min(Math.max(percent, 0), 100) / 100);
@@ -35,4 +35,4 @@ export function SeasonRing({ percent, className = '' }: { percent: number; class
       </div>
     </div>
   );
-}
+});

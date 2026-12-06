@@ -17,7 +17,7 @@ function describe(s: TimelineSegment): string {
 }
 
 /** One segment per round, coloured by the winning team. The strip fills in when it scrolls into view. */
-export function SeasonTimeline({ calendar, results, className }: { calendar: TimelineCalendarRace[]; results: TimelineResults | null; className?: string }) {
+export const SeasonTimeline = React.memo(function SeasonTimeline({ calendar, results, className }: { calendar: TimelineCalendarRace[]; results: TimelineResults | null; className?: string }) {
   const segments = useMemo(() => buildSeasonTimeline(calendar, results), [calendar, results]);
   const summary = useMemo(() => timelineSummary(segments), [segments]);
   const [ref, inView] = useInView<HTMLElement>(0.3);
@@ -95,4 +95,4 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
       </div>
     </section>
   );
-}
+});
