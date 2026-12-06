@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Trophy, Calendar, Map, MapPin,
-  CircleDot, Gauge, Settings, ChevronLeft,
+  CircleDot, Gauge, Activity, Settings, ChevronLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
@@ -26,6 +26,7 @@ const sections: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
       { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
+      { name: 'Telemetry', href: '/telemetry', icon: Activity },
     ],
   },
   {

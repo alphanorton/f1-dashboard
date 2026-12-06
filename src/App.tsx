@@ -38,6 +38,7 @@ const GrandPrix = lazyWithRetry(() => import('@/pages/GrandPrix').then((m) => ({
 const Singapore2026 = lazyWithRetry(() => import('@/pages/Singapore2026').then((m) => ({ default: m.Singapore2026 })));
 const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
 const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
+const LapTelemetry = lazyWithRetry(() => import('@/pages/LapTelemetry').then((m) => ({ default: m.LapTelemetry })));
 const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
 
 class RouteErrorBoundary extends Component<
@@ -130,6 +131,7 @@ function App() {
                       <Route path="/track-map" element={<TrackMapPage />} />
                       <Route path="/tyres" element={<TireStrategy />} />
                       <Route path="/fastest-laps" element={<FastestLaps />} />
+                      <Route path="/telemetry" element={<LapTelemetry />} />
                       <Route path="/settings" element={<Settings />} />
                     </Routes>
                     </PageTransition>

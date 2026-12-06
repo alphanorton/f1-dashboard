@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
-import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Settings } from 'lucide-react';
+import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 
@@ -10,6 +10,7 @@ const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
   '/standings': { label: 'Championship Standings', icon: Trophy },
   '/tyres': { label: 'Tyre Strategy', icon: CircleDot },
   '/fastest-laps': { label: 'Fastest Laps', icon: Gauge },
+  '/telemetry': { label: 'Lap Telemetry', icon: Activity },
   '/track-map': { label: 'Track Map', icon: MapPin },
   '/singapore-2026': { label: 'Singapore 2026', icon: Calendar },
   '/settings': { label: 'Settings', icon: Settings },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard, Calendar, Trophy, CircleDot, Gauge,
+  LayoutDashboard, Calendar, Trophy, CircleDot, Gauge, Activity,
   MapPin, Map, Settings, MoreHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ const primaryItems: MobileItem[] = [
 
 const moreItems: MobileItem[] = [
   { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
+  { name: 'Telemetry', href: '/telemetry', icon: Activity },
   { name: 'Track Map', href: '/track-map', icon: Map },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
