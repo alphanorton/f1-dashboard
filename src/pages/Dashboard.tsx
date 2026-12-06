@@ -677,16 +677,13 @@ export function Dashboard() {
           {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
             <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-2 md:grid-cols-3 md:divide-x md:divide-y-0 md:pt-4">
               {leadDriver && (
-                <Link
-                  to="/standings"
-                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:py-0 md:pr-5"
-                >
+                <div className="flex min-h-[56px] items-center gap-3 py-3 md:py-0 md:pr-5">
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
                       Drivers&apos; leader{leadDriver.wins != null ? ` · ${leadDriver.wins} wins` : ''}
                     </p>
-                    <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                    <p className="truncate text-sm font-bold text-white">
                       {leadDriver.name}
                     </p>
                     <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor2026(leadDriver.team) }}>
@@ -699,20 +696,17 @@ export function Dashboard() {
                       <p className="text-[11px] font-semibold tabular-nums text-emerald-400">+{driverMargin} ahead</p>
                     )}
                   </div>
-                </Link>
+                </div>
               )}
 
               {leadConstructor && (
-                <Link
-                  to="/standings"
-                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:px-5 md:py-0"
-                >
+                <div className="flex min-h-[56px] items-center gap-3 py-3 md:px-5 md:py-0">
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
                       Constructors&apos; leader{leadConstructor.wins != null ? ` · ${leadConstructor.wins} wins` : ''}
                     </p>
-                    <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                    <p className="truncate text-sm font-bold text-white">
                       {leadConstructor.shortName || leadConstructor.name}
                     </p>
                     <p className="truncate text-xs text-gray-400">
@@ -725,14 +719,11 @@ export function Dashboard() {
                       <p className="text-[11px] font-semibold tabular-nums text-emerald-400">+{constructorMargin} ahead</p>
                     )}
                   </div>
-                </Link>
+                </div>
               )}
 
               {(lastCompletedRace || nextRace) && (
-                <Link
-                  to="/grand-prix"
-                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:py-0 md:pl-5"
-                >
+                <div className="flex min-h-[56px] items-center gap-3 py-3 md:py-0 md:pl-5">
                   <FlagImg
                     country={(lastCompletedRace ?? nextRace)!.country}
                     className="h-6 w-9 shrink-0 rounded-sm object-cover ring-1 ring-white/10"
@@ -743,7 +734,7 @@ export function Dashboard() {
                         <p className="truncate text-[11px] font-medium text-gray-400">
                           Latest winner · R{lastCompletedRace.round} {lastCompletedRace.country}
                         </p>
-                        <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                        <p className="truncate text-sm font-bold text-white">
                           {lastWinner.name}
                         </p>
                         <p className="truncate text-xs text-gray-400">
@@ -755,7 +746,7 @@ export function Dashboard() {
                         <p className="truncate text-[11px] font-medium text-gray-400">
                           Next Grand Prix · Round {nextRace.round}
                         </p>
-                        <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                        <p className="truncate text-sm font-bold text-white">
                           {nextRace.name}
                         </p>
                         <p className="truncate text-xs text-gray-400">
@@ -764,8 +755,7 @@ export function Dashboard() {
                       </>
                     ) : null}
                   </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
-                </Link>
+                </div>
               )}
             </div>
           )}
