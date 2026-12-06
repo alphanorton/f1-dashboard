@@ -284,8 +284,6 @@ export interface AppState {
   teamProfiles: Record<string, TeamProfile>;
   theme: 'dark' | 'light';
   sidebarOpen: boolean;
-  autoRefresh: boolean;
-  refreshInterval: number;
 }
 
 // ==================== Utility Types ====================

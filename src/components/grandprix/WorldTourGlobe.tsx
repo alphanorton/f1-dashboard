@@ -149,7 +149,6 @@ function drawMapRing(
 
 const globeJsonCache = new Map<string, Promise<unknown>>();
 let cachedTextureFull: { geo: GeographyData; image: ImageData } | null = null;
-let cachedTextureCompact: { geo: GeographyData; image: ImageData } | null = null;
 
 function fetchCachedGlobeJson<T>(url: string): Promise<T> {
   const existing = globeJsonCache.get(url);
@@ -176,13 +175,12 @@ function isCompactGlobeHardware(): boolean {
   return Boolean(narrow || coarse || weak);
 }
 
-function makeWorldTexture(geography: GeographyData, compact = false): ImageData | null {
-  const cached = compact ? cachedTextureCompact : cachedTextureFull;
-  if (cached && cached.geo === geography) return cached.image;
+function makeWorldTexture(geography: GeographyData, _compact = false): ImageData | null {
+  if (cachedTextureFull && cachedTextureFull.geo === geography) return cachedTextureFull.image;
 
   const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = compact ? 1024 : 2048;
-  mapCanvas.height = compact ? 512 : 1024;
+  mapCanvas.width = 2048;
+  mapCanvas.height = 1024;
   const context = mapCanvas.getContext('2d');
   if (!context) return null;
 
@@ -198,7 +196,7 @@ function makeWorldTexture(geography: GeographyData, compact = false): ImageData 
   });
 
   // Pass 2: draw crisp metallic silver-titanium international borders and coastlines.
-  context.lineWidth = compact ? 1.2 : 1.9;
+  context.lineWidth = 1.9;
   context.lineJoin = 'round';
   context.lineCap = 'round';
   context.strokeStyle = '#e2e8f0';
@@ -211,8 +209,7 @@ function makeWorldTexture(geography: GeographyData, compact = false): ImageData 
   });
 
   const image = context.getImageData(0, 0, mapCanvas.width, mapCanvas.height);
-  if (compact) cachedTextureCompact = { geo: geography, image };
-  else cachedTextureFull = { geo: geography, image };
+  cachedTextureFull = { geo: geography, image };
   return image;
 }
 
@@ -376,51 +373,33 @@ function renderSphereToCanvas(
   const input = texture.data;
   const mapWidth = texture.width;
   const mapHeight = texture.height;
-  const maxTexX = mapWidth - 1;
-  const maxTexY = mapHeight - 1;
   const sampleCenter = (dimension - 1) / 2;
   const sampleRadius = dimension / 2;
-  const invSampleRadius = 1 / sampleRadius;
-  const lonScale = maxTexX / radiansPerTurn;
-  const latScale = maxTexY / Math.PI;
-  const halfPi = Math.PI / 2;
   const cosYaw = Math.cos(yaw);
   const sinYaw = Math.sin(yaw);
   const cosPitch = Math.cos(pitch);
   const sinPitch = Math.sin(pitch);
 
   for (let py = 0; py < dimension; py += 1) {
-    const screenY = (sampleCenter - py) * invSampleRadius;
-    const ySq = screenY * screenY;
-    if (ySq >= 1) continue;
-    const xSpan = Math.sqrt(1 - ySq) * sampleRadius;
-    const pxStart = Math.max(0, Math.floor(sampleCenter - xSpan));
-    const pxEnd = Math.min(dimension - 1, Math.ceil(sampleCenter + xSpan));
-    const rowOffset = py * dimension;
-
-    for (let px = pxStart; px <= pxEnd; px += 1) {
-      const screenX = (px - sampleCenter) * invSampleRadius;
-      const square = screenX * screenX + ySq;
-      const outputIndex = (rowOffset + px) * 4;
+    const screenY = (sampleCenter - py) / sampleRadius;
+    for (let px = 0; px < dimension; px += 1) {
+      const screenX = (px - sampleCenter) / sampleRadius;
+      const square = screenX * screenX + screenY * screenY;
+      const outputIndex = (py * dimension + px) * 4;
       if (square > 1) {
         out[outputIndex + 3] = 0;
         continue;
       }
 
-      const depth = Math.sqrt(1 - square);
+      const depth = Math.sqrt(Math.max(0, 1 - square));
       const pitchY = screenY * cosPitch + depth * sinPitch;
       const pitchZ = -screenY * sinPitch + depth * cosPitch;
       const worldX = screenX * cosYaw - pitchZ * sinYaw;
       const worldZ = screenX * sinYaw + pitchZ * cosYaw;
-      const clampedPitchY = pitchY > 1 ? 1 : pitchY < -1 ? -1 : pitchY;
-      const latitude = Math.asin(clampedPitchY);
+      const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
       const longitude = Math.atan2(worldX, worldZ);
-      let texX = ((longitude + Math.PI) * lonScale + 0.5) | 0;
-      let texY = ((halfPi - latitude) * latScale + 0.5) | 0;
-      if (texX > maxTexX) texX = maxTexX;
-      else if (texX < 0) texX = 0;
-      if (texY > maxTexY) texY = maxTexY;
-      else if (texY < 0) texY = 0;
+      const texX = Math.min(mapWidth - 1, Math.max(0, Math.round(((longitude + Math.PI) / radiansPerTurn) * (mapWidth - 1))));
+      const texY = Math.min(mapHeight - 1, Math.max(0, Math.round(((Math.PI / 2 - latitude) / Math.PI) * (mapHeight - 1))));
       const sourceIndex = (texY * mapWidth + texX) * 4;
 
       const alpha = input[sourceIndex + 3];
@@ -429,21 +408,18 @@ function renderSphereToCanvas(
       const texB = input[sourceIndex + 2];
 
       // Key light from top-left-front + subtle limb atmospheric Fresnel glow
-      const nDotLRaw = screenX * -0.36 + screenY * 0.34 + depth * 0.87;
-      const nDotL = nDotLRaw > 0 ? nDotLRaw : 0;
+      const nDotL = Math.max(0, screenX * -0.36 + screenY * 0.34 + depth * 0.87);
       const light = 0.42 + 0.62 * nDotL;
-      const oneMinusDepth = 1 - depth;
-      const rim = oneMinusDepth * oneMinusDepth * Math.sqrt(oneMinusDepth * oneMinusDepth * Math.sqrt(oneMinusDepth));
+      const rim = Math.pow(1 - depth, 2.75);
       const rimGlow = rim * (0.42 + 0.52 * nDotL);
 
       if (alpha > 16) {
-        const landMix = alpha * (1 / 255);
+        const landMix = alpha / 255;
         // High-Red channel marks silver-titanium borders (#e2e8f0) vs carbon-gunmetal landmass (#1c2333).
-        const borderRaw = (texR - 45) * (1 / 165);
-        const borderSignal = borderRaw > 1 ? 1 : borderRaw < 0 ? 0 : borderRaw;
-        const landR = 7 + texR * 0.92 * landMix;
-        const landG = 9 + texG * 0.92 * landMix;
-        const landB = 15 + texB * 0.92 * landMix;
+        const borderSignal = Math.max(0, Math.min(1, (texR - 45) / 165));
+        const landR = 7 + (texR * 0.92) * landMix;
+        const landG = 9 + (texG * 0.92) * landMix;
+        const landB = 15 + (texB * 0.92) * landMix;
         const litLandR = landR * light + 52 * rimGlow;
         const litLandG = landG * light + 58 * rimGlow;
         const litLandB = landB * light + 74 * rimGlow;
@@ -453,41 +429,25 @@ function renderSphereToCanvas(
           const borderR = texR * borderLight + 18 * rimGlow;
           const borderG = texG * borderLight + 18 * rimGlow;
           const borderB = texB * borderLight + 24 * rimGlow;
-          const invBorder = 1 - borderSignal;
-          const r = (litLandR * invBorder + borderR * borderSignal + 0.5) | 0;
-          const g = (litLandG * invBorder + borderG * borderSignal + 0.5) | 0;
-          const b = (litLandB * invBorder + borderB * borderSignal + 0.5) | 0;
-          out[outputIndex] = r > 255 ? 255 : r;
-          out[outputIndex + 1] = g > 255 ? 255 : g;
-          out[outputIndex + 2] = b > 255 ? 255 : b;
+          out[outputIndex] = Math.min(255, Math.round(litLandR * (1 - borderSignal) + borderR * borderSignal));
+          out[outputIndex + 1] = Math.min(255, Math.round(litLandG * (1 - borderSignal) + borderG * borderSignal));
+          out[outputIndex + 2] = Math.min(255, Math.round(litLandB * (1 - borderSignal) + borderB * borderSignal));
         } else {
-          const r = (litLandR + 0.5) | 0;
-          const g = (litLandG + 0.5) | 0;
-          const b = (litLandB + 0.5) | 0;
-          out[outputIndex] = r > 255 ? 255 : r;
-          out[outputIndex + 1] = g > 255 ? 255 : g;
-          out[outputIndex + 2] = b > 255 ? 255 : b;
+          out[outputIndex] = Math.min(255, Math.round(litLandR));
+          out[outputIndex + 1] = Math.min(255, Math.round(litLandG));
+          out[outputIndex + 2] = Math.min(255, Math.round(litLandB));
         }
       } else {
         // Obsidian carbon ocean gradient + soft metallic specular + faint crimson-slate rim
-        const specBase = screenX * -0.22 + screenY * 0.26 + depth * 0.94;
-        let spec = 0;
-        if (specBase > 0) {
-          const s2 = specBase * specBase;
-          const s4 = s2 * s2;
-          const s8 = s4 * s4;
-          spec = s8 * s8;
-        }
-        const r = ((6 + 6 * nDotL) + 56 * rimGlow + 22 * spec + 0.5) | 0;
-        const g = ((8 + 8 * nDotL) + 48 * rimGlow + 24 * spec + 0.5) | 0;
-        const b = ((14 + 13 * nDotL) + 68 * rimGlow + 34 * spec + 0.5) | 0;
-        out[outputIndex] = r > 255 ? 255 : r;
-        out[outputIndex + 1] = g > 255 ? 255 : g;
-        out[outputIndex + 2] = b > 255 ? 255 : b;
+        const spec = Math.pow(Math.max(0, screenX * -0.22 + screenY * 0.26 + depth * 0.94), 16);
+        out[outputIndex] = Math.min(255, Math.round((6 + 6 * nDotL) + 56 * rimGlow + 22 * spec));
+        out[outputIndex + 1] = Math.min(255, Math.round((8 + 8 * nDotL) + 48 * rimGlow + 24 * spec));
+        out[outputIndex + 2] = Math.min(255, Math.round((14 + 13 * nDotL) + 68 * rimGlow + 34 * spec));
       }
 
       // Soft anti-aliased silhouette edge at r ~ 1.0
-      out[outputIndex + 3] = square > 0.975 ? (((1 - square) * 10200 + 0.5) | 0) : 255;
+      const edgeFade = square > 0.975 ? Math.max(0, (1 - square) / 0.025) : 1;
+      out[outputIndex + 3] = Math.round(255 * edgeFade);
     }
   }
 }
@@ -501,13 +461,11 @@ interface NextRaceGlobeRace {
 }
 
 /** Small, lazy-loaded globe for the dashboard's next-race card. */
-export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; season: number }) {
+export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; season: number }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animationStartedAt = useRef<number | null>(null);
   const focusedRef = useRef(false);
-  const inViewportRef = useRef(true);
-  const scrollingRef = useRef(false);
   const [visible, setVisible] = useState(false);
   const [geography, setGeography] = useState<GeographyData | null>(null);
   const [location, setLocation] = useState<WorldLocation | null>(null);
@@ -520,13 +478,14 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
     if (!element) return;
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
-      inViewportRef.current = true;
       return;
     }
     const observer = new IntersectionObserver(([entry]) => {
-      inViewportRef.current = entry.isIntersecting;
-      if (entry.isIntersecting) setVisible(true);
-    }, { rootMargin: '140px' });
+      if (entry.isIntersecting) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '120px' });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -577,16 +536,13 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
     let frame = 0;
     let disposed = false;
     let lastFrameAt = 0;
-    let hasPaintedOnce = false;
-    let scrollTimer = 0;
     let projectedCanvas: HTMLCanvasElement | null = null;
     let projectedContext: CanvasRenderingContext2D | null = null;
     let projectedImage: ImageData | null = null;
     let projectedDimension = 0;
     const compact = isCompactGlobeHardware();
-    const frameInterval = compact ? 66 : 45;
-    // Small dashboard globe (<=200px CSS) always uses the lighter 1024x512 texture.
-    const texture = geography ? makeWorldTexture(geography, true) : null;
+    const frameInterval = compact ? 55 : 40;
+    const texture = geography ? makeWorldTexture(geography, compact) : null;
     const spinDuration = 3600;
     const focusDuration = 1800;
     const animationDuration = spinDuration + focusDuration;
@@ -595,11 +551,10 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
     const deltaYaw = Math.atan2(Math.sin(targetYaw), Math.cos(targetYaw));
 
     const draw = (now: number) => {
-      frame = 0;
-      if (disposed || document.hidden) return;
-      // Pause continuous raycasting while scrolled off-screen or during active scroll gestures.
-      if (hasPaintedOnce && (!inViewportRef.current || scrollingRef.current)) return;
-
+      if (disposed || document.hidden) {
+        frame = 0;
+        return;
+      }
       if (lastFrameAt && now - lastFrameAt < frameInterval) {
         frame = window.requestAnimationFrame(draw);
         return;
@@ -617,7 +572,7 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
 
       const width = Math.max(1, canvas.clientWidth || 190);
       const height = Math.max(1, canvas.clientHeight || 240);
-      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.85 : 2);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -635,8 +590,8 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
 
       if (texture) {
         const dimension = compact
-          ? Math.max(160, Math.min(240, Math.ceil(radius * 2 * dpr)))
-          : Math.max(180, Math.min(300, Math.ceil(radius * 2 * dpr)));
+          ? Math.max(180, Math.min(340, Math.ceil(radius * 2 * dpr)))
+          : Math.max(200, Math.min(360, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');
@@ -694,15 +649,13 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
         }
       }
 
-      hasPaintedOnce = true;
       const moving = locationLoaded && !reducedMotion && elapsed < animationDuration;
       if (locationLoaded && !moving && !focusedRef.current) {
         focusedRef.current = true;
         setFocused(true);
       }
-      if (moving && inViewportRef.current && !scrollingRef.current) {
-        frame = window.requestAnimationFrame(draw);
-      }
+      if (moving) frame = window.requestAnimationFrame(draw);
+      else frame = 0;
     };
 
     const scheduleDraw = () => {
@@ -711,37 +664,16 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
     const onVisibility = () => {
       if (!document.hidden) scheduleDraw();
     };
-    const onScroll = () => {
-      scrollingRef.current = true;
-      window.clearTimeout(scrollTimer);
-      scrollTimer = window.setTimeout(() => {
-        scrollingRef.current = false;
-        if (!focusedRef.current && inViewportRef.current) scheduleDraw();
-      }, 150);
-    };
-    const viewportObserver = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(([entry]) => {
-          inViewportRef.current = entry.isIntersecting;
-          if (entry.isIntersecting && !focusedRef.current && !scrollingRef.current) {
-            scheduleDraw();
-          }
-        }, { threshold: 0 })
-      : null;
-    viewportObserver?.observe(canvas);
     const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(scheduleDraw)
       : null;
     resizeObserver?.observe(canvas);
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     document.addEventListener('visibilitychange', onVisibility);
     scheduleDraw();
     return () => {
       disposed = true;
       if (frame) window.cancelAnimationFrame(frame);
-      window.clearTimeout(scrollTimer);
-      window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
       document.removeEventListener('visibilitychange', onVisibility);
-      viewportObserver?.disconnect();
       resizeObserver?.disconnect();
     };
   }, [visible, geography, location, locationLoaded, reducedMotion, season, race.round]);
@@ -785,7 +717,7 @@ export const NextRaceGlobe = React.memo(function NextRaceGlobe({ race, season }:
       </div>
     </div>
   );
-});
+}
 
 function greatCirclePoints(startLoc: WorldLocation, endLoc: WorldLocation): GeoPoint[] {
   const start = toUnitVector(startLoc.latitude, startLoc.longitude);

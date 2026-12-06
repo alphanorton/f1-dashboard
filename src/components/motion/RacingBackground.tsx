@@ -122,15 +122,10 @@ export function RacingBackground() {
     let timer = 0;
     const onScroll = () => {
       const el = rootRef.current;
-      if (el && el.dataset.scrolling !== '1') el.dataset.scrolling = '1';
-      if (document.documentElement.dataset.scrolling !== '1') {
-        document.documentElement.dataset.scrolling = '1';
-      }
+      if (!el) return;
+      if (el.dataset.scrolling !== '1') el.dataset.scrolling = '1';
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (rootRef.current) delete rootRef.current.dataset.scrolling;
-        delete document.documentElement.dataset.scrolling;
-      }, 160);
+      timer = window.setTimeout(() => { if (rootRef.current) delete rootRef.current.dataset.scrolling; }, 160);
     };
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
@@ -138,7 +133,6 @@ export function RacingBackground() {
       window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
       window.clearTimeout(timer);
       delete document.documentElement.dataset.racingBg;
-      delete document.documentElement.dataset.scrolling;
     };
   }, [mode]);
 

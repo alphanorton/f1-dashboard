@@ -6,6 +6,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "start": "vite --host 0.0.0.0 --port 3000",
     "build": "npx vite build",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "preview": "npx vite preview",
     "audit": "node audit-data.cjs",

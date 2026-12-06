@@ -1,43 +1,35 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Card, CardHeader, CardTitle, CardDescription, CardContent,
 } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Switch } from '@/components/ui/switch';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { useAppStore } from '@/hooks/useAppStore';
 import { clearCache as clearDataServiceCache } from '@/services/f1DataService';
+import { clearDataSyncCache } from '@/api/dataSync';
+import { clearStaticJsonCache } from '@/hooks/useCachedData';
 import { toast } from '@/components/ui/toaster';
 import {
   Settings as SettingsIcon, Database, RefreshCw, Trash2,
 } from 'lucide-react';
 
-const refreshIntervals: Array<{ value: number; label: string }> = [
-  { value: 3000, label: '3 s' },
-  { value: 5000, label: '5 s' },
-  { value: 10000, label: '10 s' },
-  { value: 30000, label: '30 s' },
-  { value: 60000, label: '60 s' },
-];
-
 export function Settings() {
-  const {
-    autoRefresh, setAutoRefresh,
-    refreshInterval, setRefreshInterval,
-  } = useAppStore();
+  const queryClient = useQueryClient();
+  const { sidebarOpen, setSidebarOpen } = useAppStore();
   const [cacheCleared, setCacheCleared] = useState(false);
 
   const handleClearCache = () => {
-    // Clear the persisted zustand UI store and the f1DataService runtime cache (calendar/results keys).
     localStorage.removeItem('f1-test-2026-store');
     clearDataServiceCache();
+    clearDataSyncCache();
+    clearStaticJsonCache();
+    queryClient.clear();
     setCacheCleared(true);
     toast({
       title: 'Cache cleared',
-      description: 'Local dashboard data and settings were reset. Refresh the page to reload.',
+      description: 'Local dashboard data and preferences were reset. Refresh the page to reload.',
     });
     setTimeout(() => setCacheCleared(false), 4000);
   };
@@ -50,64 +42,53 @@ export function Settings() {
         icon={SettingsIcon}
       />
 
-      {/* Data & Refresh */}
+      {/* Preferences & Data Sources */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Database className="h-5 w-5 text-blue-400" />
-            Data &amp; refresh
+            Preferences &amp; data sources
           </CardTitle>
           <CardDescription>
-            Controls how often live timing data is refreshed while the dashboard is open.
+            Interface preferences and read-only sources powering the 2026 season dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">Auto refresh</p>
+              <p className="text-sm font-medium text-white">Expanded sidebar</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Automatically poll for new timing data
+                Show full navigation labels on desktop screens
               </p>
             </div>
             <Switch
-              checked={autoRefresh}
-              onCheckedChange={setAutoRefresh}
-              aria-label="Auto refresh"
+              checked={sidebarOpen}
+              onCheckedChange={setSidebarOpen}
+              aria-label="Expanded sidebar"
             />
           </div>
 
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">Refresh interval</p>
+              <p className="text-sm font-medium text-white">Season snapshots</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                How often to check for updates
+                Bundled 2026 calendar, standings, results, and track maps
               </p>
             </div>
-            <Select
-              value={String(refreshInterval)}
-              onValueChange={(v) => setRefreshInterval(Number(v))}
-            >
-              <SelectTrigger className="w-24" aria-label="Refresh interval">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {refreshIntervals.map(({ value, label }) => (
-                  <SelectItem key={value} value={String(value)}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <span className="text-xs font-medium text-gray-300">
+              Local JSON
+            </span>
           </div>
 
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">API source</p>
+              <p className="text-sm font-medium text-white">Session &amp; stint APIs</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Jolpica + local data (read-only)
+                OpenF1 &amp; Jolpica (used on Tyre Strategy and Driver Comparison)
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-              Connected
+            <span className="text-xs font-medium text-gray-300">
+              Read-only
             </span>
           </div>
         </CardContent>
@@ -121,7 +102,7 @@ export function Settings() {
             Cache
           </CardTitle>
           <CardDescription>
-            Remove locally stored dashboard data from this browser.
+            Remove locally stored dashboard data and cached API responses from this browser.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -129,7 +110,7 @@ export function Settings() {
             <div>
               <p className="text-sm font-medium text-white">Clear cached data</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Resets all locally cached race data and settings for this browser.
+                Resets all locally cached race data, query caches, and settings for this browser.
               </p>
             </div>
             <Button

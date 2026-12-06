@@ -9,6 +9,10 @@ interface CacheEntry {
 const CACHE_TTL_MS = 60_000;
 const staticJsonCache = new Map<string, CacheEntry>();
 
+export function clearStaticJsonCache(): void {
+  staticJsonCache.clear();
+}
+
 export async function fetchStaticJson<T>(path: string): Promise<T> {
   const cached = staticJsonCache.get(path);
   if (cached?.data !== undefined && cached.expiresAt > Date.now()) return cached.data as T;

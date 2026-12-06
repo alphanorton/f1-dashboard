@@ -20,7 +20,7 @@ export interface LeaderRow {
  * Championship card: P1 gets a large "hero" block tinted with the team colour, P2/P3 are compact rows
  * with a bar that shows how close they are to the leader (bar width = points / leader points).
  */
-export const LeaderCard = React.memo(function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Leader' }: { title: string; icon: LucideIcon; rows: LeaderRow[]; index: number; leaderLabel?: string }) {
+export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Leader' }: { title: string; icon: LucideIcon; rows: LeaderRow[]; index: number; leaderLabel?: string }) {
   const [leader, ...rest] = rows;
   if (!leader) return null;
   const margin = rest[0] ? leader.points - rest[0].points : null;
@@ -105,4 +105,4 @@ export const LeaderCard = React.memo(function LeaderCard({ title, icon: Icon, ro
       </ul>
     </div>
   );
-});
+}

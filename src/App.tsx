@@ -38,7 +38,6 @@ const Singapore2026 = lazyWithRetry(() => import('@/pages/Singapore2026').then((
 const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
 const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
 const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
-const TestPage = lazyWithRetry(() => import('@/pages/TestPage').then((m) => ({ default: m.TestPage })));
 
 class RouteErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -121,7 +120,6 @@ function App() {
                       <Route path="/tyres" element={<TireStrategy />} />
                       <Route path="/fastest-laps" element={<FastestLaps />} />
                       <Route path="/settings" element={<Settings />} />
-                      <Route path="/test" element={<TestPage />} />
                     </Routes>
                     </PageTransition>
                   </Suspense>

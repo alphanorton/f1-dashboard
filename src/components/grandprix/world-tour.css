@@ -10,10 +10,6 @@
   will-change: transform;
 }
 
-html[data-scrolling='1'] .world-tour-marquee-track {
-  animation-play-state: paused;
-}
-
 @keyframes world-tour-marquee-scroll {
   to {
     transform: translateX(-50%);

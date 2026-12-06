@@ -116,10 +116,6 @@ function localDateKey(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-const SHORT_WEEKDAY_FMT = new Intl.DateTimeFormat('en', { weekday: 'short' });
-const LONG_DATE_FMT = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' });
-const SHORT_MONTH_FMT = new Intl.DateTimeFormat('en', { month: 'short' });
-
 /** The three days of the weekend, ending on race day. */
 function weekendDays(race: Race) {
   const raceDay = new Date(`${race.date}T12:00:00`);
@@ -130,7 +126,7 @@ function weekendDays(race: Race) {
     const key = localDateKey(d);
     return {
       back,
-      weekday: SHORT_WEEKDAY_FMT.format(d),
+      weekday: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d),
       day: d.getDate(),
       isToday: key === today,
       isPast: key < today,
@@ -138,19 +134,19 @@ function weekendDays(race: Race) {
   });
 }
 
-const FlagImg = React.memo(function FlagImg({ country, className }: { country: string; className: string }) {
+function FlagImg({ country, className }: { country: string; className: string }) {
   return <FlagImage country={country} decorative className={className} />;
-});
+}
 
-const SprintBadge = React.memo(function SprintBadge({ label = 'Sprint' }: { label?: string }) {
+function SprintBadge({ label = 'Sprint' }: { label?: string }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-400">
       <Zap className="h-3 w-3" aria-hidden="true" /> {label}
     </span>
   );
-});
+}
 
-const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number }) {
+function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [nearViewport, setNearViewport] = useState(false);
 
@@ -185,12 +181,12 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
       )}
     </div>
   );
-});
+}
 
-const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: Race; season: number }) {
+function NextRaceCard({ race, season }: { race: Race; season: number }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
-  const dateLabel = LONG_DATE_FMT.format(raceDate);
+  const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(raceDate);
   const days = weekendDays(race);
 
   return (
@@ -260,9 +256,9 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
       </div>
     </section>
   );
-});
+}
 
-const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
+function ResultCard({ race }: { race: Race }) {
   const entries = (race.podium && race.podium.length > 0 ? race.podium : race.winner ? [race.winner] : [])
     .slice(0, 3)
     .map(parseEntry)
@@ -350,12 +346,12 @@ const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
       )}
     </Link>
   );
-});
+}
 
-const UpcomingTile = React.memo(function UpcomingTile({ race }: { race: Race }) {
+function UpcomingTile({ race }: { race: Race }) {
   const d = new Date(`${race.date}T12:00:00`);
   const day = d.getDate();
-  const month = SHORT_MONTH_FMT.format(d);
+  const month = new Intl.DateTimeFormat('en', { month: 'short' }).format(d);
   const photo = getCircuitPhotoForRace(race);
   return (
     <Link
@@ -397,7 +393,7 @@ const UpcomingTile = React.memo(function UpcomingTile({ race }: { race: Race }) 
       <ChevronRight className="mr-2 h-4 w-4 shrink-0 self-center text-gray-400 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
     </Link>
   );
-});
+}
 
 function DashboardSkeleton() {
   return (
@@ -517,26 +513,6 @@ export function Dashboard() {
       })),
     [standingsData]
   );
-  const recentCompletedRaces = useMemo(
-    () => completedRaces.slice(-3).reverse(),
-    [completedRaces]
-  );
-  const driverLeaderLabel = useMemo(
-    () => (computeTitleFight(standingsData?.drivers ?? [], calendar)?.clinched ? 'Champion' : 'Leader'),
-    [standingsData?.drivers, calendar]
-  );
-  const constructorLeaderLabel = useMemo(
-    () => (standingsData && computeConstructorTitle(standingsData.constructors, calendar)?.clinched ? 'Champion' : 'Leader'),
-    [standingsData, calendar]
-  );
-  const stats = useMemo(
-    () => [
-      { label: 'Completed', value: completedRaces.length, icon: Flag, accent: false },
-      { label: 'Remaining', value: upcomingRaces.length, icon: Hourglass, accent: false },
-      { label: 'Sprints', value: sprintCount, icon: Zap, accent: true },
-    ],
-    [completedRaces.length, upcomingRaces.length, sprintCount]
-  );
 
   if (error && !calendarData) {
     return (
@@ -560,6 +536,11 @@ export function Dashboard() {
 
   const seasonProgress = Math.round((completedRaces.length / Math.max(activeRaces.length, 1)) * 100);
   const lastRound = completedRaces[completedRaces.length - 1]?.round;
+  const stats = [
+    { label: 'Completed', value: completedRaces.length, icon: Flag, accent: false },
+    { label: 'Remaining', value: upcomingRaces.length, icon: Hourglass, accent: false },
+    { label: 'Sprints', value: sprintCount, icon: Zap, accent: true },
+  ];
 
   return (
     <div className="mo-stage space-y-8">
@@ -649,30 +630,33 @@ export function Dashboard() {
           </div>
         ) : (
           <div className="stagger-group mt-4 grid gap-4 lg:grid-cols-2">
-            <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
-            <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
+            <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={computeTitleFight(standingsData?.drivers ?? [], calendar)?.clinched ? 'Champion' : 'Leader'} />
+            <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={standingsData && computeConstructorTitle(standingsData.constructors, calendar)?.clinched ? 'Champion' : 'Leader'} />
           </div>
         )}
       </div>
 
       {/* Recent results */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-2" {...revealProps(1)}>
         <SectionHeading title="Recent results" kicker="Podiums from the last three Grands Prix" />
-        {recentCompletedRaces.length === 0 ? (
+        {completedRaces.length === 0 ? (
           <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
         ) : (
           <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {recentCompletedRaces.map((race, i) => (
-              <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
-                <ResultCard race={race} />
-              </div>
-            ))}
+            {completedRaces
+              .slice(-3)
+              .reverse()
+              .map((race, i) => (
+                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
+                  <ResultCard race={race} />
+                </div>
+              ))}
           </div>
         )}
       </section>
 
       {/* Upcoming */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-3" {...revealProps(2)}>
         <SectionHeading title="Upcoming races" kicker="After this weekend" action={{ to: '/grand-prix', label: 'Full calendar' }} />
         {laterRaces.length === 0 ? (
           <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
@@ -697,7 +681,7 @@ export function Dashboard() {
       </section>
 
       {/* Replica parts showcase */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-4 dx-below-fold" {...revealProps(3)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-4" {...revealProps(3)}>
         <div className="relative overflow-hidden rounded-2xl border border-white/10">
           <img
             src="/hero-parts.webp"

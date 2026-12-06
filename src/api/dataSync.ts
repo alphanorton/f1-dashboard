@@ -156,3 +156,14 @@ export function setLastSyncStatus(status: SyncStatus): void {
 export function isCacheExpired(key: string): boolean {
   return getCached(key) === null;
 }
+
+export function clearDataSyncCache(): void {
+  try {
+    const keys = Object.keys(localStorage);
+    keys.forEach((key) => {
+      if (key.startsWith(CACHE_PREFIX)) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch {}
+}

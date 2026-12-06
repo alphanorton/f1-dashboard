@@ -105,10 +105,7 @@
 html[data-racing-bg='lite'] .glass,
 html[data-racing-bg='lite'] .lg-panel,
 html[data-racing-bg='lite'] .liquid-glass,
-html[data-racing-bg='lite'] .lgp-panel,
-html[data-racing-bg='lite'] .card-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(14, 16, 24, .86); }
-html[data-racing-bg='lite'] .lgp-pill,
-html[data-racing-bg='lite'] .dx-gap-badge { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-racing-bg='lite'] .lgp-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(14, 16, 24, .86); }
 /* the sticky header and tab bar keep a real (small) glass blur: page content scrolls under them */
 html[data-racing-bg='lite'] .lg-bar { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html[data-racing-bg='lite'] .rb-ghost::before { display: none; }

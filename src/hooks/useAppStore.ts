@@ -18,8 +18,6 @@ interface AppState {
   // UI state
   theme: 'dark' | 'light';
   sidebarOpen: boolean;
-  autoRefresh: boolean;
-  refreshInterval: number;
   
   // Actions
   setSelectedSeason: (season: Season | null) => void;
@@ -33,8 +31,6 @@ interface AppState {
   setTheme: (theme: 'dark' | 'light') => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
-  setAutoRefresh: (enabled: boolean) => void;
-  setRefreshInterval: (interval: number) => void;
   resetSelection: () => void;
 }
 
@@ -52,8 +48,6 @@ export const useAppStore = create<AppState>()(
       teamProfiles: {},
       theme: 'dark',
       sidebarOpen: true,
-      autoRefresh: true,
-      refreshInterval: 5000,
       
       // Actions
       setSelectedSeason: (season) => set({ selectedSeason: season, selectedMeeting: null, selectedSession: null }),
@@ -67,8 +61,6 @@ export const useAppStore = create<AppState>()(
       setTheme: (theme) => set({ theme }),
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
-      setAutoRefresh: (enabled) => set({ autoRefresh: enabled }),
-      setRefreshInterval: (interval) => set({ refreshInterval: interval }),
       resetSelection: () => set({ selectedMeeting: null, selectedSession: null, selectedDriver: null, compareDriver: null }),
     }),
     {
@@ -76,8 +68,6 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         theme: state.theme,
         sidebarOpen: state.sidebarOpen,
-        autoRefresh: state.autoRefresh,
-        refreshInterval: state.refreshInterval,
         selectedSeason: state.selectedSeason,
       }),
     }
