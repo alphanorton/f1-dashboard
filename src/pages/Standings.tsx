@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -310,6 +310,45 @@ export function Standings() {
     };
   }, [selectedConstructor]);
 
+  const reserveDrivers = useMemo(() => {
+    if (!data || !resultsData?.races) return [];
+    const permanent = new Set(data.drivers.map((d) => d.code));
+    const map = new Map<string, { code: string; name: string; team: string; points: number; starts: number; bestPos: number | null }>();
+    for (const race of Object.values(resultsData.races)) {
+      for (const row of race.results) {
+        if (permanent.has(row.code)) continue;
+        const entry = map.get(row.code) ?? {
+          code: row.code,
+          name: row.driver,
+          team: row.team,
+          points: 0,
+          starts: 0,
+          bestPos: null,
+        };
+        entry.points += row.points ?? 0;
+        if (row.status !== 'DNS') entry.starts += 1;
+        if (row.pos != null && (entry.bestPos === null || row.pos < entry.bestPos)) {
+          entry.bestPos = row.pos;
+        }
+        map.set(row.code, entry);
+      }
+      for (const row of race.sprint ?? []) {
+        if (permanent.has(row.code)) continue;
+        const entry = map.get(row.code) ?? {
+          code: row.code,
+          name: row.driver,
+          team: row.team,
+          points: 0,
+          starts: 0,
+          bestPos: null,
+        };
+        entry.points += row.points ?? 0;
+        map.set(row.code, entry);
+      }
+    }
+    return [...map.values()].sort((a, b) => b.points - a.points || (a.bestPos ?? 99) - (b.bestPos ?? 99));
+  }, [data, resultsData]);
+
   if (!loading && !data) {
     return (
       <div className="space-y-6">
@@ -346,6 +385,14 @@ export function Standings() {
         d.code.toLowerCase().includes(driverSearch.toLowerCase())
       )
     : data.drivers;
+
+  const filteredReserves = driverSearch.trim()
+    ? reserveDrivers.filter((d) =>
+        d.name.toLowerCase().includes(driverSearch.toLowerCase()) ||
+        d.team.toLowerCase().includes(driverSearch.toLowerCase()) ||
+        d.code.toLowerCase().includes(driverSearch.toLowerCase())
+      )
+    : reserveDrivers;
 
   const driverPodium: PodiumEntry[] = data.drivers.slice(0, 3).map((d) => ({
     key: d.code,
@@ -542,6 +589,43 @@ export function Standings() {
               </div>
             </CardContent>
           </Card>
+
+          {filteredReserves.length > 0 && (
+            <Card className="mt-4">
+              <CardContent className="p-4">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-bold text-white">Reserve &amp; substitute appearances</h3>
+                  <span className="text-xs text-gray-400">
+                    Points also count toward Constructors&apos; totals
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {filteredReserves.map((driver) => (
+                    <div
+                      key={driver.code}
+                      className="flex items-center gap-3 rounded-xl border border-white/10 bg-surface/60 px-3.5 py-2.5"
+                    >
+                      <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={34} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-white">{driver.name}</p>
+                        <p className="truncate text-xs text-gray-400">
+                          <span style={{ color: getTeamTextColor2026(driver.team) }}>{driver.team}</span>
+                          {' · '}
+                          <span className="tabular-nums">
+                            {driver.starts} {driver.starts === 1 ? 'start' : 'starts'}
+                            {driver.bestPos != null ? ` · Best P${driver.bestPos}` : ''}
+                          </span>
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-f1 text-sm font-black tabular-nums text-white">
+                        {driver.points} <span className="text-[11px] font-semibold text-gray-400">pts</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
             <div className="standings-stat-card liquid-glass">

@@ -515,6 +515,7 @@ input[type="range"]::-moz-range-thumb {
 /* ---- Hero ---- */
 .dx-hero {
   isolation: isolate;
+  contain: layout style;
   background:
     radial-gradient(640px 260px at 96% 50%, rgba(225,6,0,.22), transparent 68%),
     radial-gradient(520px 240px at 8% 90%, rgba(0,194,255,.07), transparent 65%),
@@ -604,10 +605,20 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---- Next race ---- */
 .dx-next {
+  contain: layout style;
   background:
     radial-gradient(700px 320px at 100% 0%, rgba(225,6,0,.2), transparent 60%),
-    linear-gradient(135deg, #10131c, #0a0c12 60%, rgba(60,6,6,.55));
+    linear-gradient(90deg, #0e111a 0%, #0a0c12 58%, rgba(56,8,10,.58) 100%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 28px 70px rgba(0,0,0,.38);
+}
+.dx-next::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: 2px;
+  background: linear-gradient(90deg, #e10600 0%, rgba(255,90,90,.55) 34%, rgba(255,255,255,.1) 70%, transparent 100%);
+  pointer-events: none;
 }
 .dx-track {
   background:
@@ -749,7 +760,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---- Results + upcoming ---- */
-.dx-result, .dx-up { transition: transform .35s var(--ease-spring), box-shadow .35s ease, border-color .25s ease; }
+.dx-result, .dx-up { contain: layout style; transition: transform .35s var(--ease-spring), box-shadow .35s ease, border-color .25s ease; }
+.dx-below-fold { content-visibility: auto; contain-intrinsic-size: auto 360px; }
 
 @media (hover: hover) {
   .dx-result:hover, .dx-up:hover { border-color: rgba(255,90,90,.45); }
@@ -1193,12 +1205,10 @@ input[type="range"]::-moz-range-thumb {
 .lgp-wrap {
   position: relative;
   isolation: isolate;
+  contain: layout style;
 }
 
-/* Colour bloom painted *behind* the panel. This is the only reason the
-   backdrop blur reads as depth rather than a flat dark tint: the glass is
-   literally refracting these gradients. It sits below the panel, so it can
-   never reduce text contrast. */
+/* Colour bloom painted *behind* the panel. Smooth layered radials avoid an extra full-panel filter blur pass. */
 .lgp-bloom {
   position: absolute;
   inset: 0;
@@ -1206,11 +1216,10 @@ input[type="range"]::-moz-range-thumb {
   border-radius: 32px;
   pointer-events: none;
   background:
-    radial-gradient(46% 62% at 12% 18%, rgba(225, 6, 0, 0.42), transparent 72%),
-    radial-gradient(40% 56% at 86% 4%, rgba(0, 168, 232, 0.30), transparent 74%),
-    radial-gradient(48% 60% at 66% 100%, rgba(150, 92, 255, 0.22), transparent 74%);
-  filter: blur(54px) saturate(135%);
-  opacity: 0.6;
+    radial-gradient(52% 68% at 14% 20%, rgba(225, 6, 0, 0.34), transparent 74%),
+    radial-gradient(46% 62% at 86% 6%, rgba(0, 168, 232, 0.24), transparent 76%),
+    radial-gradient(52% 66% at 66% 100%, rgba(150, 92, 255, 0.18), transparent 76%);
+  opacity: 0.55;
 }
 
 .lgp-panel {
@@ -1514,4 +1523,11 @@ html[data-racing-bg='lite'] .fx-pod-col[data-p="1"] .fx-pod-shine::after {
 html[data-racing-bg='lite'] .fx-race-row,
 html[data-racing-bg='lite'] .fx-race-fill {
   will-change: auto;
+}
+html[data-scrolling='1'] .dx-seg[data-state="next"],
+html[data-scrolling='1'] .st-next {
+  animation-play-state: paused !important;
+}
+.st-card {
+  contain: layout style;
 }

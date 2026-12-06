@@ -32,11 +32,19 @@ export function countUpValue(from: number, to: number, progress: number, decimal
   return Math.round(raw * f) / f;
 }
 
+const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
+
 export function formatCount(value: number, decimals = 0, locale = 'en'): string {
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value);
+  const key = `${locale}|${decimals}`;
+  let formatter = NUMBER_FORMATS.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    NUMBER_FORMATS.set(key, formatter);
+  }
+  return formatter.format(value);
 }
 
 // Lap time in seconds -> m:ss.mmm. Rounds to whole milliseconds first so 59.9996 becomes

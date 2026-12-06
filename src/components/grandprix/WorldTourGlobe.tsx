@@ -149,6 +149,7 @@ function drawMapRing(
 
 const globeJsonCache = new Map<string, Promise<unknown>>();
 let cachedTextureFull: { geo: GeographyData; image: ImageData } | null = null;
+let cachedTextureCompact: { geo: GeographyData; image: ImageData } | null = null;
 
 function fetchCachedGlobeJson<T>(url: string): Promise<T> {
   const existing = globeJsonCache.get(url);
@@ -175,12 +176,13 @@ function isCompactGlobeHardware(): boolean {
   return Boolean(narrow || coarse || weak);
 }
 
-function makeWorldTexture(geography: GeographyData, _compact = false): ImageData | null {
-  if (cachedTextureFull && cachedTextureFull.geo === geography) return cachedTextureFull.image;
+function makeWorldTexture(geography: GeographyData, compact = false): ImageData | null {
+  const cached = compact ? cachedTextureCompact : cachedTextureFull;
+  if (cached && cached.geo === geography) return cached.image;
 
   const mapCanvas = document.createElement('canvas');
-  mapCanvas.width = 2048;
-  mapCanvas.height = 1024;
+  mapCanvas.width = compact ? 1024 : 2048;
+  mapCanvas.height = compact ? 512 : 1024;
   const context = mapCanvas.getContext('2d');
   if (!context) return null;
 
@@ -196,7 +198,7 @@ function makeWorldTexture(geography: GeographyData, _compact = false): ImageData
   });
 
   // Pass 2: draw crisp metallic silver-titanium international borders and coastlines.
-  context.lineWidth = 1.9;
+  context.lineWidth = compact ? 1.25 : 1.9;
   context.lineJoin = 'round';
   context.lineCap = 'round';
   context.strokeStyle = '#e2e8f0';
@@ -209,7 +211,8 @@ function makeWorldTexture(geography: GeographyData, _compact = false): ImageData
   });
 
   const image = context.getImageData(0, 0, mapCanvas.width, mapCanvas.height);
-  cachedTextureFull = { geo: geography, image };
+  if (compact) cachedTextureCompact = { geo: geography, image };
+  else cachedTextureFull = { geo: geography, image };
   return image;
 }
 
@@ -373,6 +376,11 @@ function renderSphereToCanvas(
   const input = texture.data;
   const mapWidth = texture.width;
   const mapHeight = texture.height;
+  const mapWMinus1 = mapWidth - 1;
+  const mapHMinus1 = mapHeight - 1;
+  const halfPi = Math.PI / 2;
+  const invTwoPi = 1 / radiansPerTurn;
+  const invPi = 1 / Math.PI;
   const sampleCenter = (dimension - 1) / 2;
   const sampleRadius = dimension / 2;
   const cosYaw = Math.cos(yaw);
@@ -380,26 +388,33 @@ function renderSphereToCanvas(
   const cosPitch = Math.cos(pitch);
   const sinPitch = Math.sin(pitch);
 
+  out.fill(0);
+
   for (let py = 0; py < dimension; py += 1) {
     const screenY = (sampleCenter - py) / sampleRadius;
-    for (let px = 0; px < dimension; px += 1) {
-      const screenX = (px - sampleCenter) / sampleRadius;
-      const square = screenX * screenX + screenY * screenY;
-      const outputIndex = (py * dimension + px) * 4;
-      if (square > 1) {
-        out[outputIndex + 3] = 0;
-        continue;
-      }
+    const ySq = screenY * screenY;
+    if (ySq >= 1) continue;
+    const maxScreenX = Math.sqrt(1 - ySq);
+    const pxStart = Math.max(0, Math.floor(sampleCenter - maxScreenX * sampleRadius));
+    const pxEnd = Math.min(dimension - 1, Math.ceil(sampleCenter + maxScreenX * sampleRadius));
+    const rowOffset = py * dimension;
 
-      const depth = Math.sqrt(Math.max(0, 1 - square));
+    for (let px = pxStart; px <= pxEnd; px += 1) {
+      const screenX = (px - sampleCenter) / sampleRadius;
+      const square = screenX * screenX + ySq;
+      if (square > 1) continue;
+      const outputIndex = (rowOffset + px) * 4;
+
+      const depth = Math.sqrt(1 - square);
       const pitchY = screenY * cosPitch + depth * sinPitch;
       const pitchZ = -screenY * sinPitch + depth * cosPitch;
       const worldX = screenX * cosYaw - pitchZ * sinYaw;
       const worldZ = screenX * sinYaw + pitchZ * cosYaw;
-      const latitude = Math.asin(Math.max(-1, Math.min(1, pitchY)));
+      const clampedY = pitchY > 1 ? 1 : pitchY < -1 ? -1 : pitchY;
+      const latitude = Math.asin(clampedY);
       const longitude = Math.atan2(worldX, worldZ);
-      const texX = Math.min(mapWidth - 1, Math.max(0, Math.round(((longitude + Math.PI) / radiansPerTurn) * (mapWidth - 1))));
-      const texY = Math.min(mapHeight - 1, Math.max(0, Math.round(((Math.PI / 2 - latitude) / Math.PI) * (mapHeight - 1))));
+      const texX = Math.min(mapWMinus1, Math.max(0, ((longitude + Math.PI) * invTwoPi * mapWMinus1 + 0.5) | 0));
+      const texY = Math.min(mapHMinus1, Math.max(0, ((halfPi - latitude) * invPi * mapHMinus1 + 0.5) | 0));
       const sourceIndex = (texY * mapWidth + texX) * 4;
 
       const alpha = input[sourceIndex + 3];
@@ -467,6 +482,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
   const animationStartedAt = useRef<number | null>(null);
   const focusedRef = useRef(false);
   const [visible, setVisible] = useState(false);
+  const [inViewport, setInViewport] = useState(false);
+  const inViewportRef = useRef(false);
   const [geography, setGeography] = useState<GeographyData | null>(null);
   const [location, setLocation] = useState<WorldLocation | null>(null);
   const [locationLoaded, setLocationLoaded] = useState(false);
@@ -478,13 +495,15 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     if (!element) return;
     if (typeof IntersectionObserver === 'undefined') {
       setVisible(true);
+      setInViewport(true);
+      inViewportRef.current = true;
       return;
     }
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        setVisible(true);
-        observer.disconnect();
-      }
+      const intersecting = entry.isIntersecting;
+      inViewportRef.current = intersecting;
+      setInViewport(intersecting);
+      if (intersecting) setVisible(true);
     }, { rootMargin: '120px' });
     observer.observe(element);
     return () => observer.disconnect();
@@ -551,7 +570,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     const deltaYaw = Math.atan2(Math.sin(targetYaw), Math.cos(targetYaw));
 
     const draw = (now: number) => {
-      if (disposed || document.hidden) {
+      if (disposed || document.hidden || !inViewportRef.current) {
         frame = 0;
         return;
       }
@@ -572,7 +591,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
 
       const width = Math.max(1, canvas.clientWidth || 190);
       const height = Math.max(1, canvas.clientHeight || 240);
-      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.85 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -590,8 +609,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
 
       if (texture) {
         const dimension = compact
-          ? Math.max(180, Math.min(340, Math.ceil(radius * 2 * dpr)))
-          : Math.max(200, Math.min(360, Math.ceil(radius * 2 * dpr)));
+          ? Math.max(160, Math.min(280, Math.ceil(radius * 2 * dpr)))
+          : Math.max(200, Math.min(340, Math.ceil(radius * 2 * dpr)));
         if (!projectedCanvas) {
           projectedCanvas = document.createElement('canvas');
           projectedContext = projectedCanvas.getContext('2d');
@@ -659,7 +678,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
     };
 
     const scheduleDraw = () => {
-      if (!frame && !disposed && !document.hidden) frame = window.requestAnimationFrame(draw);
+      if (!frame && !disposed && !document.hidden && inViewportRef.current) frame = window.requestAnimationFrame(draw);
     };
     const onVisibility = () => {
       if (!document.hidden) scheduleDraw();
@@ -676,7 +695,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
       document.removeEventListener('visibilitychange', onVisibility);
       resizeObserver?.disconnect();
     };
-  }, [visible, geography, location, locationLoaded, reducedMotion, season, race.round]);
+  }, [visible, inViewport, geography, location, locationLoaded, reducedMotion, season, race.round]);
 
   const city = race.locality?.split(',')[0]?.trim();
   const locationText = city ? `${city}, ${race.country}` : race.country;

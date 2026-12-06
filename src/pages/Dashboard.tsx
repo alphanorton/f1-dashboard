@@ -151,7 +151,7 @@ const FlagImg = React.memo(function FlagImg({ country, className }: { country: s
 
 const SprintBadge = React.memo(function SprintBadge({ label = 'Sprint' }: { label?: string }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-400">
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amber-400">
       <Zap className="h-3 w-3" aria-hidden="true" /> {label}
     </span>
   );
@@ -202,18 +202,21 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
 
   return (
     <section className="next-race-card dx-next mo-depth spotlight group relative overflow-hidden rounded-2xl border border-white/10">
-      <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-6 left-3 text-[120px] sm:text-[170px]">
-        R{race.round}
-      </span>
       <div className="relative grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Flag className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
-            <h2 className="font-f1 text-xs font-black uppercase tracking-[0.25em] text-[#FF5A5A]">Next Race</h2>
-            <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-bold uppercase tracking-widest text-gray-300">
-              Round {race.round}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 font-f1 font-black uppercase tracking-[0.22em] text-[#FF5A5A]">
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+              Next Race
             </span>
-            {race.isSprint && <SprintBadge label="Sprint weekend" />}
+            <span aria-hidden="true" className="text-white/30">·</span>
+            <span className="tabular-nums text-gray-300">Round {race.round}</span>
+            {race.isSprint && (
+              <>
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <SprintBadge label="Sprint weekend" />
+              </>
+            )}
           </div>
 
           <div className="flex items-start gap-3">
@@ -300,11 +303,16 @@ const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
           />
         </div>
       )}
-      <div className="flex items-center gap-2 px-4 pt-4">
-        <FlagImg country={race.country} className="h-4 w-6 shrink-0 rounded-sm object-cover" />
-        <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-xs font-bold tabular-nums text-gray-300">R{race.round}</span>
-        {race.isSprint && <SprintBadge />}
-        <span className="ml-auto text-xs tabular-nums text-gray-400">{formatShortDate(race.date)}</span>
+      <div className="flex items-center gap-2 px-4 pt-4 text-xs">
+        <FlagImg country={race.country} className="h-4 w-6 shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
+        <span className="font-bold tabular-nums text-gray-300">Round {race.round}</span>
+        {race.isSprint && (
+          <>
+            <span aria-hidden="true" className="text-white/30">·</span>
+            <SprintBadge />
+          </>
+        )}
+        <span className="ml-auto tabular-nums text-gray-400">{formatShortDate(race.date)}</span>
       </div>
       <div className="px-4 pt-2">
         <p className="truncate text-sm font-bold text-white">{race.name}</p>
@@ -314,10 +322,14 @@ const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
       {winner ? (
         <>
           <div
-            className="relative mt-3 px-4 py-4"
-            style={{ backgroundImage: `linear-gradient(90deg, ${teamTint(color, 0.26)}, transparent 85%)` }}
+            className="relative mt-3 border-t border-white/10 px-4 py-4"
+            style={{ backgroundImage: `linear-gradient(90deg, ${teamTint(color, 0.24)}, transparent 85%)` }}
           >
-            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+              style={{ background: `linear-gradient(90deg, ${color}, transparent 75%)` }}
+            />
             <div className="flex items-center gap-3">
               <span className="dx-pos dx-pos-round dx-pos-lg" data-p="1">
                 <Trophy className="h-4 w-4" aria-hidden="true" />
@@ -809,7 +821,7 @@ export function Dashboard() {
       </div>
 
       {/* Recent results */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-2" {...revealProps(1)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
         <SectionHeading title="Recent results" kicker="Podiums from the last three Grands Prix" />
         {recentCompletedRaces.length === 0 ? (
           <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
@@ -825,7 +837,7 @@ export function Dashboard() {
       </section>
 
       {/* Upcoming */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-3" {...revealProps(2)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
         <SectionHeading title="Upcoming races" kicker="After this weekend" action={{ to: '/grand-prix', label: 'Full calendar' }} />
         {laterRaces.length === 0 ? (
           <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
@@ -850,7 +862,7 @@ export function Dashboard() {
       </section>
 
       {/* Replica parts showcase */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-4" {...revealProps(3)}>
+      <section className="mo-reveal dashboard-section dashboard-stagger-4 dx-below-fold" {...revealProps(3)}>
         <div className="relative overflow-hidden rounded-2xl border border-white/10">
           <img
             src="/hero-parts.webp"
