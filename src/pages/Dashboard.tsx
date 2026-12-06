@@ -6,6 +6,8 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { FlagImage } from '@/components/ui/FlagImage';
+import { DriverAvatar } from '@/components/ui/DriverAvatar';
+import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { formatShortDate } from '@/lib/utils';
 import { getCircuitPhotoForRace, allCircuitPhotos } from '@/lib/circuitPhotos';
@@ -52,6 +54,7 @@ interface CalendarData {
 interface StandingsData {
   season: number;
   asOfRace?: string;
+  asOfRound?: number;
   drivers: Array<{
     position: number;
     name: string;
@@ -59,6 +62,8 @@ interface StandingsData {
     driverNumber?: number | null;
     team: string;
     points: number;
+    wins?: number;
+    podiums?: number;
     gap: number | null;
   }>;
   constructors: Array<{
@@ -67,6 +72,8 @@ interface StandingsData {
     shortName: string;
     drivers: string[];
     points: number;
+    wins?: number;
+    podiums?: number;
     gap: number | null;
   }>;
 }
@@ -116,6 +123,10 @@ function localDateKey(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const SHORT_WEEKDAY_FMT = new Intl.DateTimeFormat('en', { weekday: 'short' });
+const LONG_DATE_FMT = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' });
+const SHORT_MONTH_FMT = new Intl.DateTimeFormat('en', { month: 'short' });
+
 /** The three days of the weekend, ending on race day. */
 function weekendDays(race: Race) {
   const raceDay = new Date(`${race.date}T12:00:00`);
@@ -126,7 +137,7 @@ function weekendDays(race: Race) {
     const key = localDateKey(d);
     return {
       back,
-      weekday: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(d),
+      weekday: SHORT_WEEKDAY_FMT.format(d),
       day: d.getDate(),
       isToday: key === today,
       isPast: key < today,
@@ -134,19 +145,19 @@ function weekendDays(race: Race) {
   });
 }
 
-function FlagImg({ country, className }: { country: string; className: string }) {
+const FlagImg = React.memo(function FlagImg({ country, className }: { country: string; className: string }) {
   return <FlagImage country={country} decorative className={className} />;
-}
+});
 
-function SprintBadge({ label = 'Sprint' }: { label?: string }) {
+const SprintBadge = React.memo(function SprintBadge({ label = 'Sprint' }: { label?: string }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-bold text-amber-400">
       <Zap className="h-3 w-3" aria-hidden="true" /> {label}
     </span>
   );
-}
+});
 
-function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number }) {
+const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [nearViewport, setNearViewport] = useState(false);
 
@@ -181,12 +192,12 @@ function DeferredNextRaceGlobe({ race, season }: { race: Race; season: number })
       )}
     </div>
   );
-}
+});
 
-function NextRaceCard({ race, season }: { race: Race; season: number }) {
+const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: Race; season: number }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
-  const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long' }).format(raceDate);
+  const dateLabel = LONG_DATE_FMT.format(raceDate);
   const days = weekendDays(race);
 
   return (
@@ -256,9 +267,9 @@ function NextRaceCard({ race, season }: { race: Race; season: number }) {
       </div>
     </section>
   );
-}
+});
 
-function ResultCard({ race }: { race: Race }) {
+const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
   const entries = (race.podium && race.podium.length > 0 ? race.podium : race.winner ? [race.winner] : [])
     .slice(0, 3)
     .map(parseEntry)
@@ -346,12 +357,12 @@ function ResultCard({ race }: { race: Race }) {
       )}
     </Link>
   );
-}
+});
 
-function UpcomingTile({ race }: { race: Race }) {
+const UpcomingTile = React.memo(function UpcomingTile({ race }: { race: Race }) {
   const d = new Date(`${race.date}T12:00:00`);
   const day = d.getDate();
-  const month = new Intl.DateTimeFormat('en', { month: 'short' }).format(d);
+  const month = SHORT_MONTH_FMT.format(d);
   const photo = getCircuitPhotoForRace(race);
   return (
     <Link
@@ -393,12 +404,12 @@ function UpcomingTile({ race }: { race: Race }) {
       <ChevronRight className="mr-2 h-4 w-4 shrink-0 self-center text-gray-400 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
     </Link>
   );
-}
+});
 
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-hidden="true">
-      <Skeleton className="h-80 w-full rounded-2xl" />
+      <Skeleton className="h-64 w-full rounded-2xl" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Skeleton className="h-72 w-full rounded-2xl" />
         <Skeleton className="h-72 w-full rounded-2xl" />
@@ -513,6 +524,43 @@ export function Dashboard() {
       })),
     [standingsData]
   );
+  const recentCompletedRaces = useMemo(
+    () => completedRaces.slice(-3).reverse(),
+    [completedRaces]
+  );
+  const driverLeaderLabel = useMemo(
+    () => (computeTitleFight(standingsData?.drivers ?? [], calendar)?.clinched ? 'Champion' : 'Leader'),
+    [standingsData?.drivers, calendar]
+  );
+  const constructorLeaderLabel = useMemo(
+    () => (standingsData && computeConstructorTitle(standingsData.constructors, calendar)?.clinched ? 'Champion' : 'Leader'),
+    [standingsData, calendar]
+  );
+  const stats = useMemo(
+    () => [
+      { label: 'Completed', value: completedRaces.length, icon: Flag, accent: false },
+      { label: 'Remaining', value: upcomingRaces.length, icon: Hourglass, accent: false },
+      { label: 'Sprints', value: sprintCount, icon: Zap, accent: true },
+      { label: 'Grand Prix Rounds', value: activeRaces.length, icon: CalendarDays, accent: false },
+    ],
+    [completedRaces.length, upcomingRaces.length, sprintCount, activeRaces.length]
+  );
+
+  const lastCompletedRace = completedRaces[completedRaces.length - 1] ?? null;
+  const lastWinner = useMemo(
+    () => parseEntry(lastCompletedRace?.podium?.[0] ?? lastCompletedRace?.winner),
+    [lastCompletedRace]
+  );
+  const heroPhoto = useMemo(
+    () => getCircuitPhotoForRace(nextRace ?? lastCompletedRace),
+    [nextRace, lastCompletedRace]
+  );
+  const leadDriver = standingsData?.drivers?.[0] ?? null;
+  const secondDriver = standingsData?.drivers?.[1] ?? null;
+  const driverMargin = leadDriver && secondDriver ? leadDriver.points - secondDriver.points : null;
+  const leadConstructor = standingsData?.constructors?.[0] ?? null;
+  const secondConstructor = standingsData?.constructors?.[1] ?? null;
+  const constructorMargin = leadConstructor && secondConstructor ? leadConstructor.points - secondConstructor.points : null;
 
   if (error && !calendarData) {
     return (
@@ -534,60 +582,194 @@ export function Dashboard() {
     );
   }
 
+  const season = calendarData?.season ?? 2026;
   const seasonProgress = Math.round((completedRaces.length / Math.max(activeRaces.length, 1)) * 100);
-  const lastRound = completedRaces[completedRaces.length - 1]?.round;
-  const stats = [
-    { label: 'Completed', value: completedRaces.length, icon: Flag, accent: false },
-    { label: 'Remaining', value: upcomingRaces.length, icon: Hourglass, accent: false },
-    { label: 'Sprints', value: sprintCount, icon: Zap, accent: true },
-  ];
+  const lastRound = lastCompletedRace?.round;
 
   return (
     <div className="mo-stage space-y-8">
       {/* Hero */}
-      <section className="dashboard-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10 p-5 sm:p-7">
-        <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-6 right-4 hidden text-[150px] sm:block lg:text-[190px]">
-          {calendarData?.season ?? 2026}
-        </span>
+      <section
+        aria-labelledby="dashboard-hero-heading"
+        className="dashboard-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10"
+      >
+        {heroPhoto && (
+          <>
+            <img
+              src={heroPhoto.src}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="dx-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+            <div aria-hidden="true" className="dx-hero-scrim pointer-events-none absolute inset-0" />
+          </>
+        )}
 
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="min-w-0 space-y-2">
-            <p className="eyebrow">Formula 1 {calendarData?.season ?? 2026}</p>
-            <h1 className="text-balance font-f1 text-xl font-black uppercase leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
-              Season Command Center
-            </h1>
-            {lastRound && nextRace && (
-              <p className="text-sm text-gray-400">
-                Round {lastRound} complete · {nextRace.name} is up next
-              </p>
-            )}
-          </div>
-          <SeasonRing percent={seasonProgress} className="h-[84px] w-[84px] sm:h-[120px] sm:w-[120px]" />
-        </div>
+        <div className="relative z-10 p-5 sm:p-6">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:items-center lg:gap-7">
+            <div className="min-w-0 space-y-3">
+              <div className="space-y-1.5">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
+                  <span className="font-f1 uppercase tracking-[0.22em] text-[#FF5A5A]">Formula 1</span>
+                  <span aria-hidden="true" className="text-white/30">·</span>
+                  <span className="text-gray-300">{season} World Championship</span>
+                  {lastRound && (
+                    <>
+                      <span aria-hidden="true" className="text-white/30">·</span>
+                      <span className="tabular-nums text-gray-400">Round {lastRound} of {activeRaces.length}</span>
+                    </>
+                  )}
+                </p>
 
-        <div className="relative mt-6 space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold uppercase tracking-widest text-gray-300">Season progress</span>
-            <span className="tabular-nums text-gray-400">
-              {completedRaces.length} of {activeRaces.length} races run
-            </span>
-          </div>
-          <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
-        </div>
+                <h1
+                  id="dashboard-hero-heading"
+                  className="text-balance font-f1 text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2rem]"
+                >
+                  {season} Season Overview
+                </h1>
 
-        <dl className="relative mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-          {stats.map(({ label, value, icon: Icon, accent }) => (
-            <div key={label} className="dx-stat rounded-xl border border-white/10 bg-black/25 px-2.5 py-3 sm:px-4">
-              <dt className="flex items-center gap-1.5 text-xs font-semibold normal-case tracking-wide text-gray-400 sm:uppercase sm:tracking-wider">
-                <Icon className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
-                {label}
-              </dt>
-              <dd className={`mt-1 font-f1 text-2xl font-black tabular-nums sm:text-3xl ${accent ? 'text-amber-400' : 'text-white'}`}>
-                <AnimatedNumber value={value} />
-              </dd>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-300">
+                  {lastCompletedRace && (
+                    <span>
+                      Latest: <span className="font-semibold text-white">{lastCompletedRace.name}</span>
+                    </span>
+                  )}
+                  {lastCompletedRace && nextRace && <span aria-hidden="true" className="text-white/30">·</span>}
+                  {nextRace ? (
+                    <span>
+                      Up next: <span className="font-semibold text-white">{nextRace.name}</span> ({formatShortDate(nextRace.date)})
+                    </span>
+                  ) : (
+                    <span>Season calendar complete</span>
+                  )}
+                </p>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold tracking-wide text-gray-300">Season progress</span>
+                  <span className="tabular-nums text-gray-400">
+                    {completedRaces.length} of {activeRaces.length} races run
+                  </span>
+                </div>
+                <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
+              </div>
             </div>
-          ))}
-        </dl>
+
+            <div className="flex items-center gap-5 border-t border-white/10 pt-4 lg:border-t-0 lg:border-l lg:border-white/10 lg:pt-0 lg:pl-7">
+              <SeasonRing percent={seasonProgress} className="h-[88px] w-[88px] shrink-0 sm:h-[104px] sm:w-[104px]" />
+
+              <dl className="grid flex-1 grid-cols-2 gap-x-5 gap-y-3">
+                {stats.map(({ label, value, accent }) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="truncate text-xs font-medium text-gray-400">{label}</dt>
+                    <dd className={`mt-0.5 font-f1 text-xl font-black tabular-nums sm:text-2xl ${accent ? 'text-amber-400' : 'text-white'}`}>
+                      <AnimatedNumber value={value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+
+          {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
+            <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-2 md:grid-cols-3 md:divide-x md:divide-y-0 md:pt-4">
+              {leadDriver && (
+                <Link
+                  to="/standings"
+                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:py-0 md:pr-5"
+                >
+                  <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-medium text-gray-400">
+                      Drivers&apos; leader{leadDriver.wins != null ? ` · ${leadDriver.wins} wins` : ''}
+                    </p>
+                    <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                      {leadDriver.name}
+                    </p>
+                    <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor2026(leadDriver.team) }}>
+                      {leadDriver.team}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-f1 text-base font-black tabular-nums text-white">{leadDriver.points} <span className="text-[11px] font-semibold text-gray-400">pts</span></p>
+                    {driverMargin !== null && driverMargin > 0 && (
+                      <p className="text-[11px] font-semibold tabular-nums text-emerald-400">+{driverMargin} ahead</p>
+                    )}
+                  </div>
+                </Link>
+              )}
+
+              {leadConstructor && (
+                <Link
+                  to="/standings"
+                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:px-5 md:py-0"
+                >
+                  <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-medium text-gray-400">
+                      Constructors&apos; leader{leadConstructor.wins != null ? ` · ${leadConstructor.wins} wins` : ''}
+                    </p>
+                    <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                      {leadConstructor.shortName || leadConstructor.name}
+                    </p>
+                    <p className="truncate text-xs text-gray-400">
+                      {leadConstructor.drivers.join(' · ')}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-f1 text-base font-black tabular-nums text-white">{leadConstructor.points} <span className="text-[11px] font-semibold text-gray-400">pts</span></p>
+                    {constructorMargin !== null && constructorMargin > 0 && (
+                      <p className="text-[11px] font-semibold tabular-nums text-emerald-400">+{constructorMargin} ahead</p>
+                    )}
+                  </div>
+                </Link>
+              )}
+
+              {(lastCompletedRace || nextRace) && (
+                <Link
+                  to="/grand-prix"
+                  className="group flex min-h-[56px] items-center gap-3 py-3 transition-colors hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red md:py-0 md:pl-5"
+                >
+                  <FlagImg
+                    country={(lastCompletedRace ?? nextRace)!.country}
+                    className="h-6 w-9 shrink-0 rounded-sm object-cover ring-1 ring-white/10"
+                  />
+                  <div className="min-w-0 flex-1">
+                    {lastCompletedRace && lastWinner ? (
+                      <>
+                        <p className="truncate text-[11px] font-medium text-gray-400">
+                          Latest winner · R{lastCompletedRace.round} {lastCompletedRace.country}
+                        </p>
+                        <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                          {lastWinner.name}
+                        </p>
+                        <p className="truncate text-xs text-gray-400">
+                          {lastWinner.team || lastCompletedRace.name}
+                        </p>
+                      </>
+                    ) : nextRace ? (
+                      <>
+                        <p className="truncate text-[11px] font-medium text-gray-400">
+                          Next Grand Prix · Round {nextRace.round}
+                        </p>
+                        <p className="truncate text-sm font-bold text-white transition-colors group-hover:text-[#FF5A5A]">
+                          {nextRace.name}
+                        </p>
+                        <p className="truncate text-xs text-gray-400">
+                          {nextRace.circuit}
+                        </p>
+                      </>
+                    ) : null}
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Season timeline: every round, coloured by the winning team. */}
@@ -630,8 +812,8 @@ export function Dashboard() {
           </div>
         ) : (
           <div className="stagger-group mt-4 grid gap-4 lg:grid-cols-2">
-            <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={computeTitleFight(standingsData?.drivers ?? [], calendar)?.clinched ? 'Champion' : 'Leader'} />
-            <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={standingsData && computeConstructorTitle(standingsData.constructors, calendar)?.clinched ? 'Champion' : 'Leader'} />
+            <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
+            <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
           </div>
         )}
       </div>
@@ -639,18 +821,15 @@ export function Dashboard() {
       {/* Recent results */}
       <section className="mo-reveal dashboard-section dashboard-stagger-2" {...revealProps(1)}>
         <SectionHeading title="Recent results" kicker="Podiums from the last three Grands Prix" />
-        {completedRaces.length === 0 ? (
+        {recentCompletedRaces.length === 0 ? (
           <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
         ) : (
           <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {completedRaces
-              .slice(-3)
-              .reverse()
-              .map((race, i) => (
-                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
-                  <ResultCard race={race} />
-                </div>
-              ))}
+            {recentCompletedRaces.map((race, i) => (
+              <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
+                <ResultCard race={race} />
+              </div>
+            ))}
           </div>
         )}
       </section>

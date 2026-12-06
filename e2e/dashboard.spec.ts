@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Dashboard', () => {
   test('renders the command center hero, stats strip, and next-race card', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Season Command Center/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Season Overview/i })).toBeVisible();
 
     // Stats strip items should render after loading.
     await expect(page.getByText('Season progress')).toBeVisible();
@@ -21,7 +21,7 @@ test.describe('Dashboard', () => {
 
   test('no horizontal overflow at narrow widths', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Season Command Center/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Season Overview/i })).toBeVisible();
 
     const overflow = await page.evaluate(() => {
       const doc = document.documentElement;
@@ -38,7 +38,7 @@ test.describe('Dashboard', () => {
     if (!isMobile) return;
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Season Command Center/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Season Overview/i })).toBeVisible();
 
     const smallTargets = await page.evaluate(() => {
       const out: string[] = [];
@@ -76,7 +76,7 @@ test.describe('Dashboard', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Season Command Center/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Season Overview/i })).toBeVisible();
 
     await page.goto('/grand-prix');
     await expect(page.getByRole('heading', { name: /2026 Grand Prix Calendar/i })).toBeVisible();

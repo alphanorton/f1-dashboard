@@ -5,7 +5,7 @@ import { useCachedData } from '@/hooks/useCachedData';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 
 const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
-  '/': { label: 'Season Command Center', icon: LayoutDashboard },
+  '/': { label: 'Season Overview', icon: LayoutDashboard },
   '/grand-prix': { label: 'Grand Prix', icon: Calendar },
   '/standings': { label: 'Championship Standings', icon: Trophy },
   '/tyres': { label: 'Tyre Strategy', icon: CircleDot },

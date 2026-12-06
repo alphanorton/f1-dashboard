@@ -516,23 +516,44 @@ input[type="range"]::-moz-range-thumb {
 .dx-hero {
   isolation: isolate;
   background:
-    radial-gradient(900px 380px at 100% -10%, rgba(225,6,0,.24), transparent 60%),
-    radial-gradient(600px 300px at 0% 120%, rgba(0,194,255,.08), transparent 60%),
-    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01)),
-    #0b0d14;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 60px rgba(0,0,0,.35);
+    radial-gradient(640px 260px at 96% 50%, rgba(225,6,0,.22), transparent 68%),
+    radial-gradient(520px 240px at 8% 90%, rgba(0,194,255,.07), transparent 65%),
+    linear-gradient(90deg, #0b0d14 0%, #0e111b 48%, rgba(42,10,16,.94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.35);
 }
-/* Chequered flag strip along the top edge, fading out to the right */
+/* Chequered flag strip along the top edge, fading horizontally */
 .dx-hero::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 6px;
+  z-index: 2;
+  height: 5px;
   background: conic-gradient(#fff 25%, #14161d 0 50%, #fff 0 75%, #14161d 0) 0 0 / 12px 12px;
-  opacity: .2;
-  -webkit-mask-image: linear-gradient(90deg, #000, transparent 70%);
-  mask-image: linear-gradient(90deg, #000, transparent 70%);
+  opacity: .16;
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 78%);
+  mask-image: linear-gradient(90deg, #000, transparent 78%);
   pointer-events: none;
+}
+/* Subtle horizontal F1 crimson-to-transparent hairline along the top edge */
+.dx-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: 2px;
+  background: linear-gradient(90deg, #e10600 0%, rgba(255,90,90,.65) 36%, rgba(255,255,255,.12) 74%, transparent 100%);
+  pointer-events: none;
+}
+.dx-hero-photo {
+  z-index: 0;
+  opacity: .24;
+  object-position: right center;
+}
+.dx-hero-scrim {
+  z-index: 0;
+  background:
+    radial-gradient(580px 280px at 94% 50%, rgba(225,6,0,.2), transparent 66%),
+    linear-gradient(90deg, rgba(11,13,20,.96) 0%, rgba(11,13,20,.88) 44%, rgba(18,12,18,.68) 76%, rgba(28,10,14,.58) 100%);
 }
 .dx-stat { transition: border-color .25s ease, background-color .25s ease; }
 
