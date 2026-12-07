@@ -33,7 +33,7 @@ let minGapMs = 350;
 let proxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
 let active = 0;
 let nextSlot = 0;
-let cooldownUntil = 0;
+const cooldownUntilByBase = { proxy: 0, direct: 0 };
 const recentRequests: number[] = [];
 const waiting: Array<() => void> = [];
 let paceChain: Promise<void> = Promise.resolve();
@@ -49,7 +49,8 @@ export function configureOpenF1Client(config: OpenF1ClientConfig = {}): void {
   minGapMs = config.minGapMs ?? 350;
   proxyState = 'unknown';
   nextSlot = 0;
-  cooldownUntil = 0;
+  cooldownUntilByBase.proxy = 0;
+  cooldownUntilByBase.direct = 0;
   recentRequests.length = 0;
 }
 
@@ -61,14 +62,14 @@ function abortError(): Error {
   return err;
 }
 
-async function reservePaceSlot(signal?: AbortSignal): Promise<void> {
+async function reservePaceSlot(baseKey: 'proxy' | 'direct', signal?: AbortSignal): Promise<void> {
   const myTurn = paceChain.then(async () => {
     if (signal?.aborted) throw abortError();
     if (minGapMs <= 0) return;
 
     const now = Date.now();
-    // Respect global 429 cooldown across concurrent callers.
-    let waitUntil = Math.max(now, nextSlot, cooldownUntil);
+    // Respect global 429 cooldown for this base across concurrent callers.
+    let waitUntil = Math.max(now, nextSlot, cooldownUntilByBase[baseKey]);
 
     // Stay comfortably below OpenF1's 30 requests/minute limit.
     while (recentRequests.length > 0 && recentRequests[0] <= waitUntil - WINDOW_MS) {
@@ -93,7 +94,7 @@ async function reservePaceSlot(signal?: AbortSignal): Promise<void> {
   return myTurn;
 }
 
-async function acquireSlot(signal?: AbortSignal): Promise<void> {
+async function acquireSlot(baseKey: 'proxy' | 'direct', signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw abortError();
   while (active >= maxConcurrent) {
     await new Promise<void>((resolve) => waiting.push(resolve));
@@ -101,7 +102,7 @@ async function acquireSlot(signal?: AbortSignal): Promise<void> {
   }
   active += 1;
   try {
-    await reservePaceSlot(signal);
+    await reservePaceSlot(baseKey, signal);
   } catch (err) {
     releaseSlot();
     throw err;
@@ -145,9 +146,10 @@ export async function fetchOpenF1<T>(
 
   for (const base of bases) {
     const isProxy = base === PROXY_BASE;
+    const baseKey: 'proxy' | 'direct' = isProxy ? 'proxy' : 'direct';
     for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
       let response: Response;
-      await acquireSlot(options.signal);
+      await acquireSlot(baseKey, options.signal);
       try {
         response = await doFetch(`${base}${pathAndQuery}`, { signal: options.signal });
       } catch (err) {
@@ -162,7 +164,7 @@ export async function fetchOpenF1<T>(
         if (attempt < MAX_RATE_LIMIT_RETRIES) {
           const delay = retryDelayMs(response, attempt);
           if (minGapMs > 0) {
-            cooldownUntil = Math.max(cooldownUntil, Date.now() + delay);
+            cooldownUntilByBase[baseKey] = Math.max(cooldownUntilByBase[baseKey], Date.now() + delay);
           }
           await sleep(delay);
           continue;

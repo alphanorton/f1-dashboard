@@ -69,6 +69,7 @@ export interface DriverTelemetrySummary {
   brakingPct: number;
   maxRpm: number;
   drsPct: number;
+  hasDrs?: boolean;
   sampleCount: number;
 }
 
@@ -109,7 +110,7 @@ export function computeLapTimeWindow(lap: TelemetryLap | null): TelemetryWindow 
 }
 
 /** Interpolate only between samples at most this far apart; larger holes stay empty. */
-const MAX_INTERP_GAP_SEC = 1.5;
+const MAX_INTERP_GAP_SEC = 2;
 /** Distance integration needs near-continuous data: at least this much of the lap covered... */
 const MIN_DISTANCE_COVERAGE = 0.9;
 /** ...with no hole longer than this (car_data normally arrives at ~3.7 Hz). */
@@ -292,6 +293,10 @@ export function summarizeTelemetry(samples: TelemetryCarSample[], win: Telemetry
     if (s.drs >= 10) drsCount += 1;
   }
 
+  const hasDrs = samples.some(
+    (s) => typeof s.drs === 'number' && Number.isFinite(s.drs) && Date.parse(s.date) >= win.startMs - 500,
+  );
+
   return {
     topSpeed: Math.round(topSpeed),
     avgSpeed: Math.round(speedSum / norm.length),
@@ -299,6 +304,7 @@ export function summarizeTelemetry(samples: TelemetryCarSample[], win: Telemetry
     brakingPct: Math.round((brakingCount / norm.length) * 100),
     maxRpm: Math.round(maxRpm),
     drsPct: Math.round((drsCount / norm.length) * 100),
+    hasDrs,
     sampleCount: norm.length,
   };
 }

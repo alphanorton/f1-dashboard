@@ -533,7 +533,7 @@ function DriverSummaryCard({
         {metric('Max RPM', summary && summary.maxRpm > 0 ? summary.maxRpm.toLocaleString() : null)}
         {metric('Full throttle', summary ? `${summary.fullThrottlePct}%` : null, 'text-emerald-400')}
         {metric('Braking', summary ? `${summary.brakingPct}%` : null, 'text-red-400')}
-        {metric('DRS open', summary ? `${summary.drsPct}%` : null, 'text-sky-300')}
+        {metric('DRS open', summary ? (summary.hasDrs === false ? 'N/A' : `${summary.drsPct}%`) : null, 'text-sky-300')}
       </div>
 
       {hasSectors && (
