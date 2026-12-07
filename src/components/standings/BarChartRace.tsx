@@ -23,6 +23,7 @@ interface RaceBlock {
   round: number;
   name: string;
   results: ResultEntry[];
+  sprint?: ResultEntry[];
 }
 interface ResultsData {
   races: Record<string, RaceBlock>;
@@ -63,6 +64,9 @@ export function BarChartRace({ drivers }: { drivers: OfficialDriver[] }) {
 
     for (const block of blocks) {
       for (const entry of block.results) {
+        if (entry.code in running) running[entry.code] += entry.points ?? 0;
+      }
+      for (const entry of block.sprint ?? []) {
         if (entry.code in running) running[entry.code] += entry.points ?? 0;
       }
       out.push({

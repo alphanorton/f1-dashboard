@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -13,10 +13,11 @@ import { usePointsProgression } from '@/lib/pointsProgression';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
-import { TeammateBattle } from '@/components/standings/TeammateBattle';
-import { ConstructorComparison } from '@/components/standings/ConstructorComparison';
-import { DriverComparison } from '@/components/standings/DriverComparison';
 import type { ResultsFile } from '@/lib/teammates';
+
+const TeammateBattle = lazy(() => import('@/components/standings/TeammateBattle').then((m) => ({ default: m.TeammateBattle })));
+const ConstructorComparison = lazy(() => import('@/components/standings/ConstructorComparison').then((m) => ({ default: m.ConstructorComparison })));
+const DriverComparison = lazy(() => import('@/components/standings/DriverComparison').then((m) => ({ default: m.DriverComparison })));
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
 import { revealProps } from '@/lib/reveal';
@@ -821,16 +822,30 @@ export function Standings() {
         {/* TEAMMATE BATTLES */}
         <TabsContent value="teammates" className="mt-6">
           {resultsData ? (
-            <TeammateBattle results={resultsData} teamOrder={data.constructors.map((c) => c.shortName)} />
+            <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
+              <TeammateBattle results={resultsData} teamOrder={data.constructors.map((c) => c.shortName)} />
+            </Suspense>
           ) : (
             <Skeleton className="h-72 w-full rounded-2xl" />
           )}
         </TabsContent>
         <TabsContent value="comparison" className="mt-6">
-          {resultsData ? <DriverComparison drivers={data.drivers} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
+          {resultsData ? (
+            <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
+              <DriverComparison drivers={data.drivers} results={resultsData} season={data.season} />
+            </Suspense>
+          ) : (
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          )}
         </TabsContent>
         <TabsContent value="constructor-comparison" className="mt-6">
-          {resultsData ? <ConstructorComparison constructors={data.constructors} results={resultsData} season={data.season} /> : <Skeleton className="h-72 w-full rounded-2xl" />}
+          {resultsData ? (
+            <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
+              <ConstructorComparison constructors={data.constructors} results={resultsData} season={data.season} />
+            </Suspense>
+          ) : (
+            <Skeleton className="h-72 w-full rounded-2xl" />
+          )}
         </TabsContent>
       </Tabs>
 
