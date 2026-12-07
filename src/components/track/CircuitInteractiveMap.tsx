@@ -424,7 +424,7 @@ export function CircuitInteractiveMap({
 
   const resetView = useCallback(() => zoomTo({ s: 1, tx: 0, ty: 0 }, true), [zoomTo]);
 
-  const onSvgClick = (e: React.MouseEvent) => {
+  const onSvgClick = () => {
     if (dragRef.current.moved > 6) return;
     onActiveRef.current?.(null);
   };
@@ -456,9 +456,6 @@ export function CircuitInteractiveMap({
   if (!track && ready) {
     return <div className={cn('relative', className)}>{fallback}</div>;
   }
-
-  const cs = 30 * K; // chip width
-  const ch = 22 * K; // chip height
 
   const RAD = 180 / Math.PI;
   const sharpLabel = (rad: number): string => {

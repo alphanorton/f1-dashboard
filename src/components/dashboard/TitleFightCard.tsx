@@ -1,6 +1,6 @@
 import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
-import React, { useMemo } from 'react';
-import { Trophy, Crown, Sparkles, ShieldCheck } from 'lucide-react';
+import { useMemo } from 'react';
+import { Trophy, Crown, ShieldCheck } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { getTeamColor2026 } from '@/lib/teamColors';
 

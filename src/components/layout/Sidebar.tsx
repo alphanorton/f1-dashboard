@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard, Trophy, Calendar, Map, MapPin,
+  LayoutDashboard, Trophy, Calendar, Map,
   CircleDot, Gauge, Activity, Settings, ChevronLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';

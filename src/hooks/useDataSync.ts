@@ -8,7 +8,7 @@ export interface SyncState {
   syncError: string | null;
 }
 
-export function useDataSync(season: number = 2025) {
+export function useDataSync(season: number = 2026) {
   const [state, setState] = useState<SyncState>({
     isSyncing: false,
     lastSync: getLastSyncStatus(),

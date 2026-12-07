@@ -61,7 +61,7 @@ function PodiumRow({ driver, index, best }: { driver: DriverForm; index: number;
 }
 
 export function RacePredictionCard({ prediction, className }: RacePredictionCardProps) {
-  const { winner, topThree, nextRace, championship, confidence, confidenceNote, roundsUsed } = prediction;
+  const { winner, topThree, nextRace, confidence, roundsUsed } = prediction;
   const winnerColor = getTeamColor2026(winner.team);
   const best = topThree[0]?.score ?? 0;
 

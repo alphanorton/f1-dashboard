@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Calendar, Trophy, CircleDot, Gauge, Activity,
-  MapPin, Map, Settings, MoreHorizontal,
+  Map, Settings, MoreHorizontal,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {

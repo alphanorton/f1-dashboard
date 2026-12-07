@@ -7,7 +7,6 @@ import {
   ToastTitle,
   ToastDescription,
   ToastClose,
-  ToastAction,
 } from '@/components/ui/toast';
 
 const TOAST_LIMIT = 1;
@@ -129,7 +128,7 @@ function useToast() {
   return { ...state, toast, dismiss: (toastId?: string) => dispatch({ type: 'DISMISS_TOAST', toastId }) };
 }
 
-function Toaster({ ...props }: { className?: string }) {
+function Toaster() {
   const { toasts } = useToast();
 
   return (

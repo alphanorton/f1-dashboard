@@ -45,8 +45,6 @@ const FALLBACK_INFO: CircuitInfo = {
 export function TrackMap({
   circuitId,
   className,
-  showSectorColors,
-  carPositions,
   width,
   height,
 }: TrackMapProps) {

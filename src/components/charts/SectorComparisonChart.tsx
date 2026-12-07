@@ -27,7 +27,6 @@ export function SectorComparisonChart({
   className,
   height = 300,
   driverColors = ['#E10600', '#00D2BE', '#FF8700'],
-  driverNames = ['Driver 1', 'Driver 2', 'Driver 3'],
 }: SectorComparisonChartProps) {
   if (!data.length) {
     return (
@@ -132,8 +131,6 @@ export function SingleDriverSectorComparison({
   data,
   className,
   height = 250,
-  driverColor = '#E10600',
-  driverName,
 }: SingleDriverSectorProps) {
   if (!data.length) {
     return (

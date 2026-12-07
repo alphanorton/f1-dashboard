@@ -1,4 +1,3 @@
-import React from 'react';
 import { useCountUp } from '@/hooks/useCountUp';
 import { decimalPlaces, formatCount } from '@/lib/motion';
 

@@ -55,7 +55,7 @@ export interface SyncStatus {
   timestamp: string;
 }
 
-export async function syncAllData(season: number = 2025): Promise<SyncStatus> {
+export async function syncAllData(season: number = 2026): Promise<SyncStatus> {
   const updatedKeys: string[] = [];
   const failedKeys: string[] = [];
 
@@ -85,7 +85,7 @@ export async function syncAllData(season: number = 2025): Promise<SyncStatus> {
     });
   }
 
-  const results = await Promise.allSettled(
+  await Promise.allSettled(
     tasks.map(async (t) => {
       try {
         await fetchWithCache(t.key, t.url);
@@ -104,45 +104,49 @@ export async function syncAllData(season: number = 2025): Promise<SyncStatus> {
   };
 }
 
+export interface JolpicaMRDataResponse<T = Record<string, unknown>> {
+  MRData?: {
+    RaceTable?: {
+      Races?: T[];
+    };
+    [key: string]: unknown;
+  };
+}
+
 export async function getSeasons() {
-  return fetchWithCache<any>('seasons', `${jolpica}/seasons.json?limit=100`);
+  return fetchWithCache<JolpicaMRDataResponse>('seasons', `${jolpica}/seasons.json?limit=100`);
 }
 
 export async function getRaces(season: number) {
-  return fetchWithCache<any>(`races_${season}`, `${jolpica}/${season}/races.json?limit=30`);
+  return fetchWithCache<JolpicaMRDataResponse>(`races_${season}`, `${jolpica}/${season}/races.json?limit=30`);
 }
 
 export async function getRaceResults(season: number, round: number) {
-  return fetchWithCache<any>(`results_${season}_${round}`, `${jolpica}/${season}/${round}/results.json`);
+  return fetchWithCache<JolpicaMRDataResponse>(`results_${season}_${round}`, `${jolpica}/${season}/${round}/results.json`);
 }
 
-export async function getQualifying(season: number) {
-  return fetchWithCache<any>(`qualifying_${season}`, `${jolpica}/${season}/qualifying.json?limit=500`);
+export async function getQualifying<T = Record<string, unknown>>(season: number) {
+  return fetchWithCache<JolpicaMRDataResponse<T>>(`qualifying_${season}`, `${jolpica}/${season}/qualifying.json?limit=500`);
 }
 
-export async function getSprint(season: number) {
-  const key = `sprint_${season}`;
-  const cached = getCached<any>(key);
-  if (cached) return cached;
-  const data = await fetchJson<any>(`${jolpica}/${season}/sprint.json?limit=500`);
-  setCached(key, data);
-  return data;
+export async function getSprint<T = Record<string, unknown>>(season: number) {
+  return fetchWithCache<JolpicaMRDataResponse<T>>(`sprint_${season}`, `${jolpica}/${season}/sprint.json?limit=500`);
 }
 
 export async function getDriverStandings(season: number) {
-  return fetchWithCache<any>(`driverStandings_${season}`, `${jolpica}/${season}/driverStandings.json`);
+  return fetchWithCache<JolpicaMRDataResponse>(`driverStandings_${season}`, `${jolpica}/${season}/driverStandings.json`);
 }
 
 export async function getConstructorStandings(season: number) {
-  return fetchWithCache<any>(`constructorStandings_${season}`, `${jolpica}/${season}/constructorStandings.json`);
+  return fetchWithCache<JolpicaMRDataResponse>(`constructorStandings_${season}`, `${jolpica}/${season}/constructorStandings.json`);
 }
 
 export async function getPitStops(season: number, round: number) {
-  return fetchWithCache<any>(`pitstops_${season}_${round}`, `${jolpica}/${season}/${round}/pitstops.json?limit=100`);
+  return fetchWithCache<JolpicaMRDataResponse>(`pitstops_${season}_${round}`, `${jolpica}/${season}/${round}/pitstops.json?limit=100`);
 }
 
 export async function getLaps(season: number, round: number) {
-  return fetchWithCache<any>(`laps_${season}_${round}`, `${jolpica}/${season}/${round}/laps.json?limit=2000`);
+  return fetchWithCache<JolpicaMRDataResponse>(`laps_${season}_${round}`, `${jolpica}/${season}/${round}/laps.json?limit=2000`);
 }
 
 export function getLastSyncStatus(): SyncStatus | null {

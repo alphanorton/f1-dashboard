@@ -10,7 +10,7 @@ import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { formatShortDate } from '@/lib/utils';
-import { getCircuitPhotoForRace, allCircuitPhotos } from '@/lib/circuitPhotos';
+import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { SectionHeading } from '@/components/dashboard/SectionHeading';
 import { SeasonRing } from '@/components/dashboard/SeasonRing';
@@ -432,47 +432,6 @@ function DashboardSkeleton() {
         <Skeleton className="h-52 w-full rounded-2xl" />
       </div>
     </div>
-  );
-}
-
-function CircuitGallery() {
-  const photos = allCircuitPhotos();
-  if (photos.length === 0) return null;
-  return (
-    <section className="dashboard-section dashboard-stagger-5">
-      <SectionHeading
-        title="Circuit Aerial Views"
-        kicker={`${photos.length} verified photographs across the 2026 calendar`}
-        action={{ to: '/grand-prix', label: 'Full calendar' }}
-      />
-      <div className="stagger-group grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-        {photos.map((photo, i) => (
-          <Link
-            key={photo.circuit}
-            to="/grand-prix"
-            style={{ '--i': i } as React.CSSProperties}
-            className="dx-up group relative aspect-[16/9] overflow-hidden rounded-xl border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
-          >
-            <img
-              src={photo.src}
-              alt={`${photo.circuit} photo`}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-              loading="lazy"
-              decoding="async"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0"
-              style={{ background: 'linear-gradient(180deg, rgba(11,13,18,0.15) 0%, rgba(11,13,18,0.35) 45%, rgba(11,13,18,0.95) 100%)' }}
-            />
-            <div className="absolute inset-x-0 bottom-0 p-2.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">Round {photo.round}</p>
-              <p className="truncate text-sm font-bold text-white">{photo.circuit}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
-    </section>
   );
 }
 

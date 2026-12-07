@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTrackPath } from '@/lib/trackPaths';
 
 /** Faint outline of the circuit used as a card watermark. Redraws itself when the parent `.group` is hovered. */

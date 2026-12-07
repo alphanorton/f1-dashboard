@@ -1,4 +1,3 @@
-import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';

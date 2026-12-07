@@ -72,12 +72,11 @@ export function TrackMapPage() {
   const [data, setData] = useState<CircuitsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedCircuit, setSelectedCircuit] = useState<Circuit | null>(null);
-  const [imageError, setImageError] = useState<string | null>(null);
   const [activeCorner, setActiveCorner] = useState<number | null>(null);
   const [measuredNums, setMeasuredNums] = useState<number[]>([]);
 
   const [retryKey, setRetryKey] = useState(0);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [, setSearchParams] = useSearchParams();
   const mapRef = useRef<HTMLDivElement | null>(null);
   const { champion, wins } = useChampion();
   const winAt = (c: { name: string }) => { const slug = circuitSlug(c.name); return slug ? wins.get(slug) ?? null : null; };
@@ -86,7 +85,6 @@ export function TrackMapPage() {
   // UX: the selected circuit lives in the URL (?circuit=spa) so it survives refresh and can be shared.
   const pick = (c: Circuit, scroll = false) => {
     setSelectedCircuit(c);
-    setImageError(null);
     setActiveCorner(null);
     setMeasuredNums([]);
     setSearchParams({ circuit: c.id }, { replace: true });

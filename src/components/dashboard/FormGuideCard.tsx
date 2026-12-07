@@ -17,8 +17,6 @@ const chipClass: Record<FormChip['kind'], string> = {
   other: 'champ-chip',
 };
 
-const fmtAvg = (n: number | null) => (n === null ? '—' : n.toFixed(1));
-
 function Row({ row, index }: { row: FormRow; index: number }) {
   const color = getTeamColor2026(row.team);
   return (

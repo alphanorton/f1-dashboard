@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import { useId } from 'react';
 import { useTrackPath } from '@/lib/trackPaths';
 
 const CAR_COLORS = ['#FF2A1F', '#FFFFFF', '#00C2FF'];
