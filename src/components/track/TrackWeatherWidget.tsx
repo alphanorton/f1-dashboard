@@ -173,9 +173,17 @@ export function TrackWeatherWidget({
   }
 
   if (error || !weather) {
+    const reason = error instanceof Error ? error.message : 'Network or service error';
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-800 bg-[#0d1015] px-4 py-3 text-xs text-gray-300">
-        <span>Real-time weather forecast is temporarily unavailable for {circuitName}.</span>
+        <div className="min-w-0">
+          <p className="font-medium text-gray-200">
+            Real-time weather forecast is temporarily unavailable for {circuitName}.
+          </p>
+          <p className="mt-0.5 truncate text-[11px] text-gray-400" title={reason}>
+            Reason: {reason}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => refetch()}

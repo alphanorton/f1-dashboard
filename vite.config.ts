@@ -47,6 +47,19 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/api\/jolpica/, '/ergast/f1'),
       },
+      '/api/weather': {
+        target: 'https://api.open-meteo.com',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/api\/weather/, '/v1'),
+      },
+      '/api/metno': {
+        target: 'https://api.met.no',
+        changeOrigin: true,
+        headers: {
+          'User-Agent': 'f1-test-2026-weather/1.0 (https://f1-dashboard-taupe.vercel.app)',
+        },
+        rewrite: (p) => p.replace(/^\/api\/metno/, '/weatherapi/locationforecast/2.0'),
+      },
     },
   },
 });

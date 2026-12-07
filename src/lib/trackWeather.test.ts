@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   assessTyreWeatherImpact,
+  configureWeatherClient,
   describeWeatherCode,
   estimateTrackTemperatureC,
+  fetchCircuitLiveWeather,
+  parseMetNoResponse,
 } from './trackWeather.ts';
 
 test('estimateTrackTemperatureC reflects solar heating and wet surface cooling realistically', () => {
@@ -74,4 +77,103 @@ test('describeWeatherCode classifies WMO weather codes cleanly', () => {
   assert.equal(describeWeatherCode(0).kind, 'clear');
   assert.equal(describeWeatherCode(61).kind, 'rain');
   assert.equal(describeWeatherCode(95).kind, 'storm');
+});
+
+test('parseMetNoResponse normalizes fallback provider metrics cleanly', () => {
+  const parsed = parseMetNoResponse(
+    {
+      geometry: { coordinates: [144.968, -37.8497, 2] },
+      properties: {
+        timeseries: [
+          {
+            time: '2026-12-07T21:00:00Z',
+            data: {
+              instant: {
+                details: {
+                  air_temperature: 14.2,
+                  relative_humidity: 72,
+                  cloud_area_fraction: 45,
+                  wind_speed: 3.0,
+                },
+              },
+              next_1_hours: {
+                summary: { symbol_code: 'partlycloudy_day' },
+                details: { precipitation_amount: 0 },
+              },
+            },
+          },
+          {
+            time: '2026-12-07T22:00:00Z',
+            data: {
+              instant: {
+                details: {
+                  air_temperature: 15.0,
+                  relative_humidity: 68,
+                  cloud_area_fraction: 80,
+                  wind_speed: 4.0,
+                },
+              },
+              next_1_hours: {
+                summary: { symbol_code: 'lightrain_day' },
+                details: { precipitation_amount: 0.5 },
+              },
+            },
+          },
+        ],
+      },
+    },
+    -37.8497,
+    144.968,
+  );
+  assert.equal(parsed.airTempC, 14.2);
+  assert.equal(parsed.humidityPct, 72);
+  assert.ok(parsed.trackTempC > parsed.airTempC);
+  assert.equal(parsed.hourlyNext6h.length, 1);
+  assert.equal(parsed.peakRainNext6hPct, 70);
+});
+
+test('fetchCircuitLiveWeather falls back to MET Norway when Open-Meteo fails', async () => {
+  configureWeatherClient('unknown');
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes('open-meteo.com')) {
+      return new Response('Upstream error', { status: 503 });
+    }
+    return new Response(
+      JSON.stringify({
+        properties: {
+          timeseries: [
+            {
+              time: '2026-12-07T21:00:00Z',
+              data: {
+                instant: {
+                  details: {
+                    air_temperature: 22.0,
+                    relative_humidity: 60,
+                    cloud_area_fraction: 10,
+                    wind_speed: 2.0,
+                  },
+                },
+                next_1_hours: {
+                  summary: { symbol_code: 'clearsky_day' },
+                  details: { precipitation_amount: 0 },
+                },
+              },
+            },
+          ],
+        },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const result = await fetchCircuitLiveWeather(-37.8497, 144.968);
+    assert.equal(result.airTempC, 22.0);
+    assert.equal(result.conditionLabel, 'Clear sky');
+  } finally {
+    globalThis.fetch = origFetch;
+    configureWeatherClient('unknown');
+  }
 });
