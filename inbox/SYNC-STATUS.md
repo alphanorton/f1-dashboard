@@ -1,9 +1,7 @@
-# CHECK - standings mismatch for round 25
+# OK - standings verified for round 25
 
 ```
-ERROR: round 25 is already in results.json (refusing to add points twice)
-
-The saved result was not changed; standings will be checked again.
+The unchanged API classification matches the official driver standings.
 ```
 
-_updated 2026-12-07T16:15:51Z_
+_updated 2026-12-07T12:41:30Z_

@@ -2,7 +2,7 @@
   "season": 2026,
   "source": "OpenF1 race session laps (api.openf1.org), cross-checked against Jolpica-Ergast results and the official formula1.com fastest-lap list",
   "asOfDate": "2026-12-06",
-  "generatedAt": "2026-10-11T15:28:43.410Z",
+  "generatedAt": "2026-12-07T12:40:00.000Z",
   "tolerance": {
     "lapTime": 0.001,
     "sectorSum": 0.002
@@ -328,10 +328,10 @@
       "lap_number": 55,
       "lap_time": 72.689,
       "average_speed_kph": 213.407,
-      "s1": null,
-      "s2": null,
-      "s3": null,
-      "source": "FIA Race Final Classification, Sao Paulo Grand Prix 2026 (document 81): 1:12.689 on lap 55, 213.407 km/h. Sector times are not in the document.",
+      "s1": 19.004,
+      "s2": 37.342,
+      "s3": 16.343,
+      "source": "FIA Race Final Classification, Sao Paulo Grand Prix 2026 (document 81) & OpenF1 /laps (session 11412, driver 12): sectors sum exactly to 1:12.689",
       "verified": true
     },
     {
@@ -346,10 +346,10 @@
       "lap_number": 50,
       "lap_time": 95.591,
       "average_speed_kph": 233.532,
-      "s1": null,
-      "s2": null,
-      "s3": null,
-      "source": "Jolpica-Ergast API & Formula1.com official classification (sector times not published)",
+      "s1": 27.686,
+      "s2": 32.688,
+      "s3": 35.217,
+      "source": "Jolpica-Ergast API, Formula1.com official classification & OpenF1 /laps (session 11420, driver 30): sectors sum exactly to 1:35.591",
       "verified": true
     },
     {
@@ -364,28 +364,28 @@
       "lap_number": 37,
       "lap_time": 85.407,
       "average_speed_kph": 228.416,
-      "s1": null,
-      "s2": null,
-      "s3": null,
-      "source": "Jolpica-Ergast API & FIA/Formula1.com official classification (sector times not published)",
+      "s1": 31.243,
+      "s2": 28.947,
+      "s3": 25.217,
+      "source": "Jolpica-Ergast API, FIA/Formula1.com official classification & OpenF1 /laps (session 11428, driver 12): sectors sum exactly to 1:25.407",
       "verified": true
     },
     {
       "round": 23,
       "projectRound": 25,
       "grand_prix": "Abu Dhabi Grand Prix",
-      "circuit": null,
+      "circuit": "yas_marina",
       "date": "2026-12-06",
       "driver_name": "Max VERSTAPPEN",
       "driver_code": "VER",
       "team": "Red Bull Racing",
       "lap_number": 36,
       "lap_time": 87.335,
-      "s1": null,
-      "s2": null,
-      "s3": null,
-      "source": "Jolpica-Ergast API (sector times not provided)",
-      "verified": false
+      "s1": 18.028,
+      "s2": 36.734,
+      "s3": 32.573,
+      "source": "Jolpica-Ergast API & OpenF1 /laps (session 11436, driver 3): sectors sum exactly to 1:27.335",
+      "verified": true
     }
   ],
   "needs_review": [
@@ -408,38 +408,6 @@
       "openf1_lap_duration": 98.22,
       "rejected_alternative": "1:38.511 (f1-fansite)",
       "driver_code": "VER"
-    },
-    {
-      "round": 20,
-      "grand_prix": "São Paulo Grand Prix",
-      "reason": "sector times missing",
-      "driver_code": "ANT",
-      "lap_time": 72.689,
-      "lap_number": 55
-    },
-    {
-      "round": 21,
-      "grand_prix": "Las Vegas Grand Prix",
-      "reason": "sector times missing (lap time, lap number, and speed verified)",
-      "driver_code": "LAW",
-      "lap_time": 95.591,
-      "lap_number": 50
-    },
-    {
-      "round": 22,
-      "grand_prix": "Qatar Grand Prix",
-      "reason": "sector times missing (lap time, lap number, and speed verified)",
-      "driver_code": "ANT",
-      "lap_time": 85.407,
-      "lap_number": 37
-    },
-    {
-      "round": 23,
-      "grand_prix": "Abu Dhabi Grand Prix",
-      "reason": "sector times missing",
-      "driver_code": "VER",
-      "lap_time": 87.335,
-      "lap_number": 36
     }
   ]
 }

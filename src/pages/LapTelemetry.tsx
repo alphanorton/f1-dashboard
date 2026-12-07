@@ -51,6 +51,7 @@ const FIRST_YEAR = 2023; // OpenF1 history starts in 2023
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS: number[] = Array.from({ length: Math.max(1, CURRENT_YEAR - FIRST_YEAR + 1) }, (_, i) => CURRENT_YEAR - i);
 const STALE_MS = 10 * 60 * 1000;
+const IMMUTABLE_STALE_MS = 60 * 60 * 1000;
 const X_TICKS = [0, 25, 50, 75, 100];
 const EMPTY: never[] = [];
 
@@ -61,6 +62,7 @@ interface OpenF1Meeting {
   location?: string | null;
   country_name?: string | null;
   date_start?: string | null;
+  is_cancelled?: boolean | null;
 }
 
 interface OpenF1Session {
@@ -93,7 +95,8 @@ function useLaps(sessionKey: number | null, driverNumber: number | null) {
   return useQuery({
     queryKey: ['telemetry', 'laps', sessionKey, driverNumber],
     enabled: sessionKey != null && driverNumber != null,
-    staleTime: STALE_MS,
+    staleTime: IMMUTABLE_STALE_MS,
+    gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
       const list = await fetchOpenF1<TelemetryLap>(
@@ -114,7 +117,8 @@ function useCarData(
   return useQuery({
     queryKey: ['telemetry', 'car_data', sessionKey, driverNumber, lapNumber],
     enabled: sessionKey != null && driverNumber != null && win != null,
-    staleTime: 15 * 60 * 1000,
+    staleTime: IMMUTABLE_STALE_MS,
+    gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: ({ signal }) =>
       // A single lap window is about 350 samples per driver.
@@ -276,7 +280,7 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-gray-800 bg-surface p-4">
+    <section className="min-w-0 rounded-xl border border-gray-800 bg-surface p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {icon}
@@ -284,8 +288,8 @@ function ChartCard({
         </div>
         {right}
       </div>
-      <div role="img" aria-label={ariaLabel} className={`${heightClass} w-full`}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div role="img" aria-label={ariaLabel} className={`${heightClass} w-full min-w-0`}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {children as React.ReactElement}
         </ResponsiveContainer>
       </div>
@@ -572,7 +576,7 @@ export function LapTelemetry() {
     return subscribeReducedMotion(setReducedMotion);
   }, []);
 
-  // 1. Completed meetings for the selected season
+  // 1. Completed meetings for the selected season (excluding cancelled weekends)
   const meetingsQuery = useQuery({
     queryKey: ['telemetry', 'meetings', year],
     staleTime: STALE_MS,
@@ -581,6 +585,7 @@ export function LapTelemetry() {
       const list = await fetchOpenF1<OpenF1Meeting>(`/meetings?year=${year}`, { signal });
       const now = Date.now();
       return list.filter((m) => {
+        if (m.is_cancelled) return false;
         if (!m.date_start) return true;
         const ms = Date.parse(m.date_start);
         return !Number.isFinite(ms) || ms <= now - 2 * 3600_000;
@@ -588,6 +593,13 @@ export function LapTelemetry() {
     },
   });
   const meetings = orEmpty(meetingsQuery.data);
+  const meetingNameCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of meetings) {
+      counts.set(m.meeting_name, (counts.get(m.meeting_name) ?? 0) + 1);
+    }
+    return counts;
+  }, [meetings]);
 
   // If the newest season has nothing yet (e.g. in January), quietly show the previous one.
   useEffect(() => {
@@ -634,7 +646,8 @@ export function LapTelemetry() {
   const driversQuery = useQuery({
     queryKey: ['telemetry', 'drivers', effectiveSessionKey],
     enabled: effectiveSessionKey != null,
-    staleTime: STALE_MS,
+    staleTime: IMMUTABLE_STALE_MS,
+    gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
       const list = await fetchOpenF1<OpenF1Driver>(`/drivers?session_key=${effectiveSessionKey}`, { signal });
@@ -734,6 +747,9 @@ export function LapTelemetry() {
   }
   if (carDataBQuery.isSuccess && winB && samplesB.length === 0) {
     notices.push(`OpenF1 returned no car data for ${labelB} on lap ${activeLapB?.lap_number}.`);
+  }
+  if (hasChartData && !hasDelta) {
+    notices.push('Time delta and Speed difference charts are hidden because car telemetry is only available for one driver.');
   }
   if (comparison.requested === 'distance' && comparison.alignment === 'time' && hasChartData) {
     notices.push(
@@ -862,9 +878,15 @@ export function LapTelemetry() {
                 {meetings.length === 0 ? (
                   <option value="">No completed sessions</option>
                 ) : (
-                  meetings.map((m) => (
-                    <option key={m.meeting_key} value={m.meeting_key}>{m.meeting_name}</option>
-                  ))
+                  meetings.map((m) => {
+                    const isDup = (meetingNameCounts.get(m.meeting_name) ?? 0) > 1;
+                    const suffix = isDup && m.date_start ? ` (${m.date_start.slice(0, 10)})` : '';
+                    return (
+                      <option key={m.meeting_key} value={m.meeting_key}>
+                        {`${m.meeting_name}${suffix}`}
+                      </option>
+                    );
+                  })
                 )}
               </select>
               <button
@@ -1155,7 +1177,7 @@ export function LapTelemetry() {
               <LineChart data={alignedData} syncId={sync} margin={margin}>
                 {grid}
                 {xAxis}
-                <YAxis domain={[1, 8]} ticks={[1, 2, 3, 4, 5, 6, 7, 8]} stroke="#6B7280" tick={yTick} />
+                <YAxis domain={[1, 8]} ticks={[1, 2, 3, 4, 5, 6, 7, 8]} allowDataOverflow stroke="#6B7280" tick={yTick} />
                 {tooltip('gear')}
                 <Line type="stepAfter" dataKey="gearA" stroke={colorA} strokeWidth={1.8} dot={false} isAnimationActive={animate} />
                 <Line type="stepAfter" dataKey="gearB" stroke={colorB} strokeWidth={1.8} dot={false} isAnimationActive={animate} />

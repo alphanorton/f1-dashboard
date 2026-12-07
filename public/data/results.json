@@ -4203,6 +4203,8 @@
       "name": "Las Vegas Grand Prix",
       "date": "2026-11-21",
       "circuit": "Las Vegas Strip Circuit",
+      "raceLaps": 50,
+      "winnerTime": "1:27:39.624",
       "results": [
         {
           "pos": 1,

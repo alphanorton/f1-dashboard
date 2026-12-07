@@ -25,13 +25,18 @@ export class OpenF1Error extends Error {
 const PROXY_BASE = '/api/openf1';
 const DIRECT_BASE = 'https://api.openf1.org/v1';
 const MAX_RATE_LIMIT_RETRIES = 2;
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 26;
 
 let maxConcurrent = 2;
 let minGapMs = 350;
 let proxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
 let active = 0;
 let nextSlot = 0;
+let cooldownUntil = 0;
+const recentRequests: number[] = [];
 const waiting: Array<() => void> = [];
+let paceChain: Promise<void> = Promise.resolve();
 
 export interface OpenF1ClientConfig {
   maxConcurrent?: number;
@@ -44,6 +49,8 @@ export function configureOpenF1Client(config: OpenF1ClientConfig = {}): void {
   minGapMs = config.minGapMs ?? 350;
   proxyState = 'unknown';
   nextSlot = 0;
+  cooldownUntil = 0;
+  recentRequests.length = 0;
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -54,20 +61,50 @@ function abortError(): Error {
   return err;
 }
 
+async function reservePaceSlot(signal?: AbortSignal): Promise<void> {
+  const myTurn = paceChain.then(async () => {
+    if (signal?.aborted) throw abortError();
+    if (minGapMs <= 0) return;
+
+    const now = Date.now();
+    // Respect global 429 cooldown across concurrent callers.
+    let waitUntil = Math.max(now, nextSlot, cooldownUntil);
+
+    // Stay comfortably below OpenF1's 30 requests/minute limit.
+    while (recentRequests.length > 0 && recentRequests[0] <= waitUntil - WINDOW_MS) {
+      recentRequests.shift();
+    }
+    if (recentRequests.length >= MAX_REQUESTS_PER_WINDOW) {
+      waitUntil = Math.max(waitUntil, recentRequests[0] + WINDOW_MS + 150);
+    }
+
+    const wait = waitUntil - now;
+    nextSlot = waitUntil + minGapMs;
+    if (wait > 0) await sleep(wait);
+    if (signal?.aborted) throw abortError();
+
+    const sentAt = Date.now();
+    while (recentRequests.length > 0 && recentRequests[0] <= sentAt - WINDOW_MS) {
+      recentRequests.shift();
+    }
+    recentRequests.push(sentAt);
+  });
+  paceChain = myTurn.catch(() => {});
+  return myTurn;
+}
+
 async function acquireSlot(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw abortError();
-  if (active >= maxConcurrent) {
+  while (active >= maxConcurrent) {
     await new Promise<void>((resolve) => waiting.push(resolve));
+    if (signal?.aborted) throw abortError();
   }
   active += 1;
-  // Reserve the start time synchronously so concurrent callers cannot pick the same slot.
-  const slot = Math.max(Date.now(), nextSlot);
-  nextSlot = slot + minGapMs;
-  const wait = slot - Date.now();
-  if (wait > 0) await sleep(wait);
-  if (signal?.aborted) {
+  try {
+    await reservePaceSlot(signal);
+  } catch (err) {
     releaseSlot();
-    throw abortError();
+    throw err;
   }
 }
 
@@ -79,7 +116,8 @@ function releaseSlot(): void {
 function retryDelayMs(response: Response, attempt: number): number {
   const header = Number(response.headers.get('retry-after'));
   const fromHeader = Number.isFinite(header) && header > 0 ? header * 1000 : 0;
-  return Math.min(5000, fromHeader || 1000 * 2 ** attempt);
+  if (fromHeader > 0) return Math.min(15_000, fromHeader);
+  return minGapMs > 0 ? Math.min(10_000, 2000 * 2 ** attempt) : Math.min(5000, 1000 * 2 ** attempt);
 }
 
 async function readJson(response: Response): Promise<unknown | undefined> {
@@ -122,7 +160,11 @@ export async function fetchOpenF1<T>(
       if (response.status === 429) {
         rateLimited = true;
         if (attempt < MAX_RATE_LIMIT_RETRIES) {
-          await sleep(retryDelayMs(response, attempt));
+          const delay = retryDelayMs(response, attempt);
+          if (minGapMs > 0) {
+            cooldownUntil = Math.max(cooldownUntil, Date.now() + delay);
+          }
+          await sleep(delay);
           continue;
         }
         break;

@@ -114,7 +114,16 @@ def main():
     if race.get('replace') and not a.dry_run and rnd in load(os.path.join(data, 'results.json'))[0]['races']:
         do_undo(a.root, rnd)
         print(f'Replacing round {rnd}: the earlier copy was removed first.')
-    files = {n: load(os.path.join(data, n + '.json')) for n in ('results', 'standings', 'calendar', 'fastest_laps_2026')}
+    if race.get('replace') and a.dry_run and rnd in load(os.path.join(data, 'results.json'))[0]['races']:
+        snap_path = os.path.join(a.root, SNAPSHOT)
+        if not os.path.exists(snap_path):
+            die('nothing to undo: there is no snapshot (only races added through add-race/inbox can be undone)')
+        snap = json.load(open(snap_path, encoding='utf-8'))
+        if str(snap.get('round')) != str(rnd):
+            die(f"only the most recently added race can be undone, and that is round {snap.get('round')} (asked for {rnd})")
+        files = {n: (json.loads(snap['files'][n]['text']), snap['files'][n]['bom'], snap['files'][n]['text']) for n in DATA_NAMES}
+    else:
+        files = {n: load(os.path.join(data, n + '.json')) for n in ('results', 'standings', 'calendar', 'fastest_laps_2026')}
     results, standings, calendar, fl = (files[n][0] for n in ('results', 'standings', 'calendar', 'fastest_laps_2026'))
 
     if rnd in results['races']: die(f'round {rnd} is already in results.json (refusing to add points twice)')
@@ -217,7 +226,7 @@ def main():
                      asOfStatus='Completed', nextRound=nxt['round'] if nxt else None,
                      nextGrandPrix=nxt['name'] if nxt else None, lastUpdated=entry['date'], remainingRaces=len(later))
     if race.get('officialRound') is not None:
-        standings['officialAsOfRound'] = race['officialRound']; standings['officialNextRound'] = race['officialRound'] + 1
+        standings['officialAsOfRound'] = race['officialRound']; standings['officialNextRound'] = (race['officialRound'] + 1) if nxt else None
 
     # ---- fastest lap ----
     if race.get('fastestLap'):
