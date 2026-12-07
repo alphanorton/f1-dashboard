@@ -42,10 +42,10 @@
       "name": "George Russell",
       "nationality": "United Kingdom",
       "team": "Mercedes",
-      "points": 292,
+      "points": 294,
       "wins": 3,
       "podiums": 9,
-      "gap": 150,
+      "gap": 148,
       "sprintPoints": 34
     },
     {
@@ -55,10 +55,10 @@
       "name": "Lando Norris",
       "nationality": "United Kingdom",
       "team": "McLaren",
-      "points": 286,
+      "points": 284,
       "wins": 3,
       "podiums": 7,
-      "gap": 156,
+      "gap": 158,
       "sprintPoints": 33
     },
     {
@@ -308,7 +308,7 @@
         "Kimi Antonelli",
         "George Russell"
       ],
-      "points": 734,
+      "points": 736,
       "wins": 13,
       "podiums": 27,
       "gap": 0,
@@ -334,7 +334,7 @@
       "points": 545,
       "wins": 2,
       "podiums": 13,
-      "gap": 189,
+      "gap": 191,
       "updates": [
         "New front wing + shorter nose Australia",
         "067/11 Phase B engine with 15 more hp Miami",
@@ -345,29 +345,6 @@
     },
     {
       "position": 3,
-      "name": "McLaren F1 Team",
-      "shortName": "McLaren",
-      "carName": "MCL41",
-      "engine": "Mercedes M17 E Performance (V6 Turbo Hybrid)",
-      "powerUnit": "Mercedes",
-      "drivers": [
-        "Lando Norris",
-        "Oscar Piastri"
-      ],
-      "points": 486,
-      "wins": 3,
-      "podiums": 12,
-      "gap": 248,
-      "updates": [
-        "New aero wheels + optimized brake duct Japan",
-        "Wider diffuser Monaco (June)",
-        "3-element adjustable rear wing Canada",
-        "Floor update: deeper Venturi tunnels Spain (Barcelona)",
-        "Upgraded ERS cooling system Belgium"
-      ]
-    },
-    {
-      "position": 4,
       "name": "Oracle Red Bull Racing",
       "shortName": "Red Bull Racing",
       "carName": "RB22",
@@ -381,13 +358,36 @@
       "points": 485,
       "wins": 5,
       "podiums": 17,
-      "gap": 249,
+      "gap": 251,
       "updates": [
         "RB22B chassis with evolved active suspension China (March)",
         "RBPT-02 Phase C engine with 20 more hp Miami",
         "Front wing with three adjustable elements Monaco",
         "Floor update + narrower sidepods Austria",
         "Twin DRS system Netherlands"
+      ]
+    },
+    {
+      "position": 4,
+      "name": "McLaren F1 Team",
+      "shortName": "McLaren",
+      "carName": "MCL41",
+      "engine": "Mercedes M17 E Performance (V6 Turbo Hybrid)",
+      "powerUnit": "Mercedes",
+      "drivers": [
+        "Lando Norris",
+        "Oscar Piastri"
+      ],
+      "points": 484,
+      "wins": 3,
+      "podiums": 12,
+      "gap": 252,
+      "updates": [
+        "New aero wheels + optimized brake duct Japan",
+        "Wider diffuser Monaco (June)",
+        "3-element adjustable rear wing Canada",
+        "Floor update: deeper Venturi tunnels Spain (Barcelona)",
+        "Upgraded ERS cooling system Belgium"
       ]
     },
     {
@@ -405,7 +405,7 @@
       "points": 116,
       "wins": 0,
       "podiums": 0,
-      "gap": 618,
+      "gap": 620,
       "updates": [
         "New RB22-inspired front wing Miami",
         "Optimized Venturi tunnel Belgium"
@@ -425,7 +425,7 @@
       "points": 89,
       "wins": 0,
       "podiums": 0,
-      "gap": 645,
+      "gap": 647,
       "updates": [
         "Engine change: from Renault E-Tech RE26 to Mercedes M17 (winter 2025)",
         "All-new A526 chassis with zero-pod design Australia",
@@ -446,7 +446,7 @@
       "points": 32,
       "wins": 0,
       "podiums": 0,
-      "gap": 702,
+      "gap": 704,
       "updates": [
         "SF-26-inspired nose and front wing Spain (Barcelona)"
       ]
@@ -465,7 +465,7 @@
       "points": 29,
       "wins": 0,
       "podiums": 0,
-      "gap": 705,
+      "gap": 707,
       "updates": [
         "First Audi F1 car with their own engine",
         "Engine reliability package Canada (overheating issues resolved)",
@@ -486,7 +486,7 @@
       "points": 16,
       "wins": 0,
       "podiums": 0,
-      "gap": 718,
+      "gap": 720,
       "updates": [
         "New FW48 chassis with more advanced carbon fiber Japan",
         "Lighter rear wing Spain (Barcelona)"
@@ -506,7 +506,7 @@
       "points": 7,
       "wins": 0,
       "podiums": 0,
-      "gap": 727,
+      "gap": 729,
       "updates": [
         "New Honda RA626H engine with advanced hybrid technology (first year)",
         "Suspension and gearbox update Miami",
@@ -527,7 +527,7 @@
       "points": 0,
       "wins": 0,
       "podiums": 0,
-      "gap": 734,
+      "gap": 736,
       "updates": [
         "New team! Cadillac's first season in F1",
         "C1 car inspired by the Haas VF-25 design",

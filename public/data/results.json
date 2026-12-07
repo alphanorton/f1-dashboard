@@ -4604,17 +4604,17 @@
         },
         {
           "pos": 4,
-          "driver": "Lando Norris",
-          "code": "NOR",
-          "team": "McLaren",
+          "driver": "George Russell",
+          "code": "RUS",
+          "team": "Mercedes",
           "status": "Finished",
           "points": 12
         },
         {
           "pos": 5,
-          "driver": "George Russell",
-          "code": "RUS",
-          "team": "Mercedes",
+          "driver": "Lando Norris",
+          "code": "NOR",
+          "team": "McLaren",
           "status": "Finished",
           "points": 10
         },
