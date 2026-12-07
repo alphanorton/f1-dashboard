@@ -7,6 +7,7 @@ import {
   type CornerDemandFilter,
   type OverlayMode,
 } from '@/components/track/CircuitInteractiveMap';
+import { TrackWeatherWidget } from '@/components/track/TrackWeatherWidget';
 import { Map as MapIcon, MapPin, Flag, ChevronLeft, ChevronRight, Crown, Gauge, Loader2, RefreshCw } from 'lucide-react';
 import { useChampion } from '@/hooks/useChampion';
 import { circuitSlug, getTrackPath } from '@/lib/trackPaths';
@@ -66,6 +67,15 @@ interface CornerTelemetryFile {
   season: number;
   generatedAt: string;
   circuits: CornerTelemetrySeasonMap;
+}
+
+interface WorldTourLocationsFile {
+  locations: Array<{
+    calendarCircuit: string;
+    trackMapId: string | null;
+    latitude: number;
+    longitude: number;
+  }>;
 }
 
 interface OpenF1Driver {
@@ -144,6 +154,10 @@ export function TrackMapPage() {
     'corner_telemetry_2026',
     '/data/corner_telemetry_2026.json',
   );
+  const { data: locationsFile } = useCachedData<WorldTourLocationsFile>(
+    'world_tour_locations_2026',
+    '/data/world-tour-locations-2026.json',
+  );
 
   const [selectedCircuit, setSelectedCircuit] = useState<Circuit | null>(null);
   const [activeCorner, setActiveCorner] = useState<number | null>(null);
@@ -204,6 +218,15 @@ export function TrackMapPage() {
     }
     return baselineTelemetry;
   }, [selectedCircuit, selectedDriverNum, customTelemetry, baselineTelemetry]);
+
+  const activeCoords = useMemo(() => {
+    if (!selectedCircuit || !locationsFile?.locations) return null;
+    return (
+      locationsFile.locations.find(
+        (l) => l.trackMapId === selectedCircuit.id || l.calendarCircuit === selectedCircuit.name,
+      ) ?? null
+    );
+  }, [selectedCircuit, locationsFile]);
 
   // Fetch OpenF1 driver roster when the user opens or triggers live driver selection
   const loadDriversForSession = async (sessionKey: number) => {
@@ -367,6 +390,19 @@ export function TrackMapPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Live Weather & Tyre Strategy Widget */}
+      {selectedCircuit && activeCoords && (
+        <TrackWeatherWidget
+          circuitId={selectedCircuit.id}
+          circuitName={selectedCircuit.name}
+          city={selectedCircuit.city}
+          country={selectedCircuit.country}
+          latitude={activeCoords.latitude}
+          longitude={activeCoords.longitude}
+          sessionKey={baselineTelemetry?.sessionKey ?? null}
+        />
+      )}
 
       {/* Track Map Display */}
       {selectedCircuit && (
