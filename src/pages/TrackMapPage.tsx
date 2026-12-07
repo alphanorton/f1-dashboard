@@ -1,11 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CircuitImage } from '@/components/track/CircuitImage';
-import { CircuitInteractiveMap } from '@/components/track/CircuitInteractiveMap';
-import { Map, MapPin, Flag, ChevronLeft, ChevronRight, Crown, Gauge } from 'lucide-react';
+import {
+  CircuitInteractiveMap,
+  type CornerDemandFilter,
+  type OverlayMode,
+} from '@/components/track/CircuitInteractiveMap';
+import { Map as MapIcon, MapPin, Flag, ChevronLeft, ChevronRight, Crown, Gauge, Loader2, RefreshCw } from 'lucide-react';
 import { useChampion } from '@/hooks/useChampion';
-import { circuitSlug } from '@/lib/trackPaths';
+import { circuitSlug, getTrackPath } from '@/lib/trackPaths';
 import { getCircuitPhoto } from '@/lib/circuitPhotos';
 import { getFlagUrl } from '@/lib/flags';
 import { FlagImage } from '@/components/ui/FlagImage';
@@ -13,6 +17,17 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useCachedData } from '@/hooks/useCachedData';
+import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
+import { formatLapTime } from '@/lib/motion';
+import {
+  buildCircuitCornerTelemetry,
+  gearToColor,
+  speedTierColor,
+  type CircuitCornerTelemetryDataset,
+  type CornerTelemetrySeasonMap,
+  type OpenF1CarSample,
+  type OpenF1LocationSample,
+} from '@/lib/cornerTelemetry';
 
 interface Corner {
   number: number;
@@ -47,6 +62,28 @@ interface CircuitsData {
   circuits: Circuit[];
 }
 
+interface CornerTelemetryFile {
+  season: number;
+  generatedAt: string;
+  circuits: CornerTelemetrySeasonMap;
+}
+
+interface OpenF1Driver {
+  driver_number: number;
+  full_name?: string | null;
+  broadcast_name?: string | null;
+  name_acronym?: string | null;
+  team_name?: string | null;
+}
+
+interface OpenF1Lap {
+  lap_number: number;
+  driver_number: number;
+  lap_duration: number | null;
+  is_pit_out_lap?: boolean;
+  date_start: string | null;
+}
+
 const SPEED_COLOR: Record<string, string> = {
   very_fast: 'text-red-400',
   fast: 'text-orange-400',
@@ -68,39 +105,221 @@ function parseLapRecord(record: string): { time: string | null; rest: string | n
   return { time: m[1], rest: `${m[2]} · ${m[3]}` };
 }
 
+function deriveTrackCharacter(dataset: CircuitCornerTelemetryDataset): {
+  title: string;
+  detail: string;
+} {
+  const { summary, corners } = dataset;
+  const total = Math.max(1, corners.length);
+  const slowRatio = summary.slowCorners / total;
+  const fastRatio = summary.fastCorners / total;
+
+  if (summary.heavyBrakingZones >= 5 && slowRatio >= 0.3) {
+    return {
+      title: 'Heavy braking & traction',
+      detail: `${summary.heavyBrakingZones} heavy braking zones · ${summary.slowCorners} slow corners (<115 km/h)`,
+    };
+  }
+  if (fastRatio >= 0.45 && summary.avgCornerSpeedKmh >= 175) {
+    return {
+      title: 'High-speed aero circuit',
+      detail: `${summary.fastCorners} fast corners (175+ km/h) · ${summary.avgCornerSpeedKmh} km/h corner avg`,
+    };
+  }
+  if (summary.slowCorners >= 5 && summary.topSpeedKmh < 305) {
+    return {
+      title: 'Tight technical layout',
+      detail: `Low ${summary.lowestApexSpeedKmh} km/h min apex · G${summary.dominantCornerGear} most used`,
+    };
+  }
+  return {
+    title: 'Balanced all-round demands',
+    detail: `${summary.slowCorners} slow · ${summary.mediumCorners} medium · ${summary.fastCorners} fast corners`,
+  };
+}
+
 export function TrackMapPage() {
   const { data, loading, refetch } = useCachedData<CircuitsData>('circuits', '/data/circuits.json');
+  const { data: telemetryFile } = useCachedData<CornerTelemetryFile>(
+    'corner_telemetry_2026',
+    '/data/corner_telemetry_2026.json',
+  );
+
   const [selectedCircuit, setSelectedCircuit] = useState<Circuit | null>(null);
   const [activeCorner, setActiveCorner] = useState<number | null>(null);
+  const [overlayMode, setOverlayMode] = useState<OverlayMode>('corners');
+  const [cornerFilter, setCornerFilter] = useState<CornerDemandFilter>('all');
   const [measuredNums, setMeasuredNums] = useState<number[]>([]);
+
+  // Optional live driver comparison via OpenF1
+  const [sessionDrivers, setSessionDrivers] = useState<Record<number, OpenF1Driver[]>>({});
+  const [selectedDriverNum, setSelectedDriverNum] = useState<string>('default');
+  const [customTelemetry, setCustomTelemetry] = useState<Record<string, CircuitCornerTelemetryDataset>>({});
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
 
   const [, setSearchParams] = useSearchParams();
   const mapRef = useRef<HTMLDivElement | null>(null);
   const { champion, wins } = useChampion();
-  const winAt = (c: { name: string }) => { const slug = circuitSlug(c.name); return slug ? wins.get(slug) ?? null : null; };
+  const winAt = (c: { name: string }) => {
+    const slug = circuitSlug(c.name);
+    return slug ? wins.get(slug) ?? null : null;
+  };
   const surname = champion?.name.split(' ').slice(-1)[0] ?? '';
 
-  // UX: the selected circuit lives in the URL (?circuit=spa) so it survives refresh and can be shared.
   const pick = (c: Circuit, scroll = false) => {
     setSelectedCircuit(c);
     setActiveCorner(null);
     setMeasuredNums([]);
+    setSelectedDriverNum('default');
+    setCornerFilter('all');
+    setLiveError(null);
     setSearchParams({ circuit: c.id }, { replace: true });
     if (scroll) mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   useEffect(() => {
     if (!data?.circuits.length) return;
-    setSelectedCircuit((c) => c ?? data.circuits.find((x) => x.id === new URLSearchParams(window.location.search).get('circuit')) ?? data.circuits[0]);
+    setSelectedCircuit(
+      (c) =>
+        c ??
+        data.circuits.find((x) => x.id === new URLSearchParams(window.location.search).get('circuit')) ??
+        data.circuits[0],
+    );
   }, [data]);
 
   const handleActiveCorner = useCallback((n: number | null) => setActiveCorner(n), []);
   const handleMeasured = useCallback((nums: number[]) => setMeasuredNums(nums), []);
 
+  const baselineTelemetry: CircuitCornerTelemetryDataset | null = useMemo(() => {
+    if (!selectedCircuit || !telemetryFile?.circuits) return null;
+    return telemetryFile.circuits[selectedCircuit.id] ?? null;
+  }, [selectedCircuit, telemetryFile]);
+
+  const activeTelemetry: CircuitCornerTelemetryDataset | null = useMemo(() => {
+    if (!selectedCircuit) return null;
+    if (selectedDriverNum !== 'default') {
+      const customKey = `${selectedCircuit.id}:${selectedDriverNum}`;
+      if (customTelemetry[customKey]) return customTelemetry[customKey];
+    }
+    return baselineTelemetry;
+  }, [selectedCircuit, selectedDriverNum, customTelemetry, baselineTelemetry]);
+
+  // Fetch OpenF1 driver roster when the user opens or triggers live driver selection
+  const loadDriversForSession = async (sessionKey: number) => {
+    if (sessionDrivers[sessionKey]) return;
+    setLiveLoading(true);
+    setLiveError(null);
+    try {
+      const list = await fetchOpenF1<OpenF1Driver>(`/drivers?session_key=${sessionKey}`);
+      const unique = new Map<number, OpenF1Driver>();
+      for (const d of list) {
+        if (!unique.has(d.driver_number)) unique.set(d.driver_number, d);
+      }
+      setSessionDrivers((prev) => ({
+        ...prev,
+        [sessionKey]: [...unique.values()].sort((a, b) => a.driver_number - b.driver_number),
+      }));
+    } catch (err) {
+      setLiveError(err instanceof OpenF1Error ? err.message : 'Could not load driver roster from OpenF1');
+    } finally {
+      setLiveLoading(false);
+    }
+  };
+
+  const handleSelectDriver = async (driverValue: string) => {
+    setSelectedDriverNum(driverValue);
+    setLiveError(null);
+    if (driverValue === 'default' || !selectedCircuit || !baselineTelemetry) return;
+
+    const customKey = `${selectedCircuit.id}:${driverValue}`;
+    if (customTelemetry[customKey]) {
+      setActiveCorner(null);
+      return;
+    }
+
+    const driverNumber = Number(driverValue);
+    if (!Number.isFinite(driverNumber)) return;
+
+    setLiveLoading(true);
+    try {
+      const [trackPath, laps] = await Promise.all([
+        getTrackPath(selectedCircuit.name),
+        fetchOpenF1<OpenF1Lap>(
+          `/laps?session_key=${baselineTelemetry.sessionKey}&driver_number=${driverNumber}`,
+        ),
+      ]);
+      if (!trackPath) throw new Error('Track geometry unavailable');
+
+      const valid = laps.filter(
+        (l) => !l.is_pit_out_lap && typeof l.lap_duration === 'number' && l.lap_duration > 40 && l.date_start,
+      );
+      if (valid.length === 0) {
+        throw new Error('No clean timed qualifying lap recorded for this driver in OpenF1');
+      }
+      const best = valid.reduce((a, b) => ((a.lap_duration as number) < (b.lap_duration as number) ? a : b));
+      const t0 = Date.parse(best.date_start as string);
+      const t1 = t0 + (best.lap_duration as number) * 1000;
+      const sIso = encodeURIComponent(new Date(t0 - 300).toISOString());
+      const eIso = encodeURIComponent(new Date(t1 + 300).toISOString());
+
+      const [locations, carSamples] = await Promise.all([
+        fetchOpenF1<OpenF1LocationSample>(
+          `/location?session_key=${baselineTelemetry.sessionKey}&driver_number=${driverNumber}&date>=${sIso}&date<=${eIso}`,
+        ),
+        fetchOpenF1<OpenF1CarSample>(
+          `/car_data?session_key=${baselineTelemetry.sessionKey}&driver_number=${driverNumber}&date>=${sIso}&date<=${eIso}`,
+        ),
+      ]);
+
+      const roster = sessionDrivers[baselineTelemetry.sessionKey] ?? [];
+      const drv = roster.find((d) => d.driver_number === driverNumber);
+      const built = buildCircuitCornerTelemetry({
+        circuitId: selectedCircuit.id,
+        circuitSlug: baselineTelemetry.circuitSlug,
+        season: baselineTelemetry.season,
+        sessionKey: baselineTelemetry.sessionKey,
+        sessionName: baselineTelemetry.sessionName,
+        driverNumber,
+        driverCode: drv?.name_acronym || `#${driverNumber}`,
+        driverName: drv?.full_name || drv?.broadcast_name || `Driver #${driverNumber}`,
+        teamName: drv?.team_name || undefined,
+        lapNumber: best.lap_number,
+        lapStartIso: best.date_start as string,
+        lapDurationSec: best.lap_duration as number,
+        trackPath,
+        locations,
+        carSamples,
+      });
+
+      if (!built) {
+        throw new Error('Insufficient OpenF1 location/car telemetry on this driver lap');
+      }
+
+      setCustomTelemetry((prev) => ({ ...prev, [customKey]: built }));
+      setActiveCorner(null);
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : 'Failed to load driver lap telemetry');
+      setSelectedDriverNum('default');
+    } finally {
+      setLiveLoading(false);
+    }
+  };
+
+  // Gear counts across corners for technical requirements bar
+  const gearBreakdown = useMemo(() => {
+    const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+    if (!activeTelemetry) return counts;
+    for (const c of activeTelemetry.corners) {
+      if (counts[c.gear] !== undefined) counts[c.gear] += 1;
+    }
+    return counts;
+  }, [activeTelemetry]);
+
   if (!loading && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="2026 circuit maps" subtitle="Circuit maps with corner details" icon={Map} />
+        <PageHeader title="2026 circuit maps" subtitle="Circuit maps with corner telemetry" icon={MapIcon} />
         <ErrorState
           title="Could not load circuits"
           message="The circuit data is unavailable right now."
@@ -114,12 +333,14 @@ export function TrackMapPage() {
     return <PageLoader message="Loading circuits..." />;
   }
 
+  const activeRoster = baselineTelemetry ? sessionDrivers[baselineTelemetry.sessionKey] : undefined;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="2026 circuit maps"
-        subtitle={`${data.circuits.length} circuits · interactive layout, measured turns & circuit intelligence`}
-        icon={Map}
+        subtitle={`${data.circuits.length} circuits · corner speeds, gear selection & interactive track telemetry`}
+        icon={MapIcon}
       />
 
       {/* Circuit Selector */}
@@ -132,12 +353,12 @@ export function TrackMapPage() {
               id="circuit-select"
               value={selectedCircuit?.id || ''}
               onChange={(e) => {
-                const circuit = data.circuits.find(c => c.id === e.target.value);
+                const circuit = data.circuits.find((c) => c.id === e.target.value);
                 if (circuit) pick(circuit);
               }}
               className="flex-1 min-w-[250px] h-10 px-3 bg-surface border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
             >
-              {data.circuits.map(c => (
+              {data.circuits.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.flag || '🏁'} {c.name} ({c.country})
                 </option>
@@ -160,17 +381,34 @@ export function TrackMapPage() {
                 )}
                 <div>
                   <h2 className="text-2xl font-black text-white">{selectedCircuit.name}</h2>
-                  <p className="text-gray-400">{selectedCircuit.city}, {selectedCircuit.country}</p>
+                  <p className="text-gray-400">
+                    {selectedCircuit.city}, {selectedCircuit.country}
+                  </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 {(() => {
-                  const i = data.circuits.findIndex(c => c.id === selectedCircuit.id);
-                  const btn = 'inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 bg-surface text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red';
+                  const i = data.circuits.findIndex((c) => c.id === selectedCircuit.id);
+                  const btn =
+                    'inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 bg-surface text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red';
                   return (
                     <>
-                      <button type="button" className={btn} aria-label="Previous circuit" onClick={() => pick(data.circuits[(i - 1 + data.circuits.length) % data.circuits.length])}><ChevronLeft className="h-4 w-4" /></button>
-                      <button type="button" className={btn} aria-label="Next circuit" onClick={() => pick(data.circuits[(i + 1) % data.circuits.length])}><ChevronRight className="h-4 w-4" /></button>
+                      <button
+                        type="button"
+                        className={btn}
+                        aria-label="Previous circuit"
+                        onClick={() => pick(data.circuits[(i - 1 + data.circuits.length) % data.circuits.length])}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        className={btn}
+                        aria-label="Next circuit"
+                        onClick={() => pick(data.circuits[(i + 1) % data.circuits.length])}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
                     </>
                   );
                 })()}
@@ -185,38 +423,250 @@ export function TrackMapPage() {
           </CardHeader>
 
           <CardContent className="p-0">
-            {/* Interactive circuit map (verified traced geometry) */}
+            {/* Interactive circuit map with speed/gear overlay */}
             <CircuitInteractiveMap
               key={selectedCircuit.id}
               circuit={selectedCircuit}
               className="tmx-stage bg-[#0b0d10]"
+              telemetry={activeTelemetry}
+              overlayMode={overlayMode}
+              onOverlayModeChange={setOverlayMode}
+              cornerFilter={cornerFilter}
+              onCornerFilterChange={setCornerFilter}
               activeCorner={activeCorner}
               onActiveCornerChange={handleActiveCorner}
               onMeasuredCorners={handleMeasured}
+              toolbarExtra={
+                baselineTelemetry ? (
+                  <div className="flex items-center gap-2">
+                    <span className="hidden xl:inline text-[11px] font-mono text-gray-400 tabular-nums">
+                      2026 {baselineTelemetry.sessionName} ·{' '}
+                      <strong className="text-gray-200">{activeTelemetry?.driverCode}</strong> L
+                      {activeTelemetry?.lapNumber} (
+                      {activeTelemetry ? formatLapTime(activeTelemetry.lapDurationSec) : '—'})
+                    </span>
+                    {activeRoster ? (
+                      <select
+                        aria-label="Select driver qualifying lap overlay"
+                        value={selectedDriverNum}
+                        disabled={liveLoading}
+                        onChange={(e) => handleSelectDriver(e.target.value)}
+                        className="h-8 rounded-md border border-gray-700 bg-[#07090c] px-2 text-xs text-gray-200 focus:border-f1-red focus:outline-none"
+                      >
+                        <option value="default">
+                          Fastest ({baselineTelemetry.driverCode} · {formatLapTime(baselineTelemetry.lapDurationSec)})
+                        </option>
+                        {activeRoster.map((d) => (
+                          <option key={d.driver_number} value={String(d.driver_number)}>
+                            #{d.driver_number} {d.name_acronym || d.broadcast_name || d.full_name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => loadDriversForSession(baselineTelemetry.sessionKey)}
+                        disabled={liveLoading}
+                        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-gray-700 bg-[#07090c] px-2.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
+                      >
+                        {liveLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        Switch driver (OpenF1)
+                      </button>
+                    )}
+                  </div>
+                ) : null
+              }
               fallback={
                 <CircuitImage
                   circuitId={selectedCircuit.id}
                   name={selectedCircuit.name}
                   trackMapUrl={selectedCircuit.trackMapUrl}
                   className="max-h-[560px]"
-                  badge={champion && winAt(selectedCircuit) ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300/50 bg-black/70 px-3 py-1.5 text-xs font-bold text-yellow-300 backdrop-blur">
-                      <Crown className="h-3.5 w-3.5" aria-hidden="true" /> {surname} won here · R{winAt(selectedCircuit)!.round}
-                    </span>
-                  ) : undefined}
+                  badge={
+                    champion && winAt(selectedCircuit) ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300/50 bg-black/70 px-3 py-1.5 text-xs font-bold text-yellow-300 backdrop-blur">
+                        <Crown className="h-3.5 w-3.5" aria-hidden="true" /> {surname} won here · R
+                        {winAt(selectedCircuit)!.round}
+                      </span>
+                    ) : undefined
+                  }
                 />
               }
-              badge={champion && winAt(selectedCircuit) ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300/50 bg-black/70 px-3 py-1.5 text-xs font-bold text-yellow-300 backdrop-blur">
-                  <Crown className="h-3.5 w-3.5" aria-hidden="true" /> {surname} won here · R{winAt(selectedCircuit)!.round}
-                </span>
-              ) : undefined}
+              badge={
+                champion && winAt(selectedCircuit) ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300/50 bg-black/70 px-3 py-1.5 text-xs font-bold text-yellow-300 backdrop-blur">
+                    <Crown className="h-3.5 w-3.5" aria-hidden="true" /> {surname} won here · R
+                    {winAt(selectedCircuit)!.round}
+                  </span>
+                ) : undefined
+              }
             />
 
-            <p className="border-t border-gray-800 px-4 py-3 text-xs text-gray-400">
-              Interactive layout traced from the official circuit map. Turn markers are measured peaks of curvature along that line
-              (numbered from its origin — independent from official turn numbering); the start/finish bar sits at the line origin.
-            </p>
+            {liveError && (
+              <div className="border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+                {liveError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 px-4 py-2.5 text-xs text-gray-400">
+              <span>
+                {activeTelemetry
+                  ? `Corner average speeds (km/h) & gears extracted from 2026 Qualifying telemetry (${activeTelemetry.driverName}, Lap ${activeTelemetry.lapNumber}, ${formatLapTime(activeTelemetry.lapDurationSec)}) projected onto the traced layout.`
+                  : 'Interactive layout traced from the official circuit map. Loading corner speed and gear telemetry overlay.'}
+              </span>
+              {activeTelemetry && (
+                <span className="font-mono text-[11px] text-gray-400 tabular-nums">
+                  {activeTelemetry.corners.length} measured zones · start/finish verified
+                </span>
+              )}
+            </div>
+
+            {/* Technical Requirements Summary Strip */}
+            {activeTelemetry && (() => {
+              const character = deriveTrackCharacter(activeTelemetry);
+              const s = activeTelemetry.summary;
+              const maxGearCount = Math.max(1, ...Object.values(gearBreakdown));
+              return (
+                <div className="border-t border-gray-800 bg-[#0b0e13] p-4 sm:p-5">
+                  <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                    <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Technical corner requirements
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                    <div className="tmx-tile col-span-2 lg:col-span-2" style={{ borderBottomColor: 'rgba(225,6,0,.55)' }}>
+                      <p className="tmx-tile-label">Circuit demand profile</p>
+                      <p className="mt-1 text-base font-bold text-white">{character.title}</p>
+                      <p className="tmx-tile-sub text-gray-400">{character.detail}</p>
+                    </div>
+                    <div className="tmx-tile">
+                      <p className="tmx-tile-label">Speed envelope</p>
+                      <p className="tmx-tile-value tabular-nums">
+                        {s.lowestApexSpeedKmh}–{s.topSpeedKmh}
+                        <span className="ml-1 text-xs font-normal text-gray-400">km/h</span>
+                      </p>
+                      <p className="tmx-tile-sub">Apex min to trap peak</p>
+                    </div>
+                    <div className="tmx-tile">
+                      <p className="tmx-tile-label">Avg corner speed</p>
+                      <p className="tmx-tile-value tabular-nums">
+                        {s.avgCornerSpeedKmh}
+                        <span className="ml-1 text-xs font-normal text-gray-400">km/h</span>
+                      </p>
+                      <p className="tmx-tile-sub">Across {activeTelemetry.corners.length} measured corners</p>
+                    </div>
+                    <div className="tmx-tile">
+                      <p className="tmx-tile-label">Gear utilization</p>
+                      <div className="mt-1.5 flex items-end gap-1" aria-label="Corner gear distribution">
+                        {[1, 2, 3, 4, 5, 6, 7, 8].map((g) => {
+                          const cnt = gearBreakdown[g] ?? 0;
+                          const pct = cnt > 0 ? Math.max(25, Math.round((cnt / maxGearCount) * 100)) : 12;
+                          return (
+                            <div key={g} className="flex flex-1 flex-col items-center gap-0.5" title={`Gear ${g}: ${cnt} corner(s)`}>
+                              <div className="flex h-6 w-full items-end">
+                                <div
+                                  className="w-full rounded-t-sm"
+                                  style={{
+                                    height: `${pct}%`,
+                                    backgroundColor: cnt > 0 ? gearToColor(g) : 'rgba(255,255,255,0.08)',
+                                  }}
+                                />
+                              </div>
+                              <span className="font-mono text-[9px] text-gray-400 tabular-nums">{g}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Synchronized Corner Speed & Gear Breakdown */}
+            <div className="border-t border-gray-800 bg-[#0c0e11] p-4 sm:p-5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                  <Flag className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />{' '}
+                  {activeTelemetry
+                    ? `Corner-by-corner speeds & gears (${activeTelemetry.corners.length} measured corners)`
+                    : `Corner list (${selectedCircuit.corners.length} of ${selectedCircuit.turns} turns documented)`}
+                </p>
+                <p className="text-[11px] text-gray-400">
+                  {activeTelemetry
+                    ? 'Click any row to highlight that corner and braking zone on the map'
+                    : `${measuredNums.length} bend${measuredNums.length === 1 ? '' : 's'} detected on the map`}
+                </p>
+              </div>
+
+              {activeTelemetry ? (
+                <div className="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeTelemetry.corners.map((c) => {
+                    const isActive = activeCorner === c.number;
+                    const drop = Math.max(0, c.entrySpeedKmh - c.minSpeedKmh);
+                    return (
+                      <button
+                        key={c.number}
+                        type="button"
+                        onClick={() => setActiveCorner(isActive ? null : c.number)}
+                        aria-pressed={isActive}
+                        className={`tmx-cornerrow text-left ${isActive ? 'is-active' : ''}`}
+                      >
+                        <span
+                          className="tmx-cr-num"
+                          style={!isActive ? { backgroundColor: `${speedTierColor(c.speedTier)}26`, color: speedTierColor(c.speedTier) } : undefined}
+                        >
+                          {c.number}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold text-white">
+                            {c.direction === 'chicane'
+                              ? 'Chicane'
+                              : c.direction === 'left'
+                                ? 'Left turn'
+                                : 'Right turn'}{' '}
+                            · {c.turnAngleDeg}°
+                          </span>
+                          <span className="block truncate font-mono text-[10px] text-gray-400 tabular-nums">
+                            {c.entrySpeedKmh} → {c.minSpeedKmh} km/h{drop >= 15 ? ` (Δ -${drop})` : ''}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right font-mono tabular-nums">
+                          <span className="block text-xs font-bold text-white">{c.avgSpeedKmh} km/h</span>
+                          <span className="block text-[10px] text-gray-400">avg speed</span>
+                        </span>
+                        <span
+                          className="w-9 shrink-0 text-right font-mono text-xs font-bold tabular-nums"
+                          style={{ color: gearToColor(c.gear) }}
+                        >
+                          G{c.gearLabel}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                  {selectedCircuit.corners.map((corner, idx) => (
+                    <div key={`${corner.number}-${idx}`} className="tmx-cornerrow tmx-cornerrow-static">
+                      <span className="tmx-cr-num">{corner.number}</span>
+                      <span className="min-w-0 flex-1 text-left">
+                        <span className="block truncate text-xs font-semibold text-white">{corner.name}</span>
+                        {corner.notes && <span className="block truncate text-[10px] text-gray-500">{corner.notes}</span>}
+                      </span>
+                      <span className={`shrink-0 text-[10px] font-bold uppercase ${getSpeedColor(corner.speed)}`}>
+                        {getSpeedLabel(corner.speed)}
+                      </span>
+                      <span className="w-10 shrink-0 text-right font-mono text-[10px] text-amber-400 tabular-nums">
+                        G{corner.gear}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Verified circuit photograph (only when one is confidently matched) */}
             {(() => {
@@ -240,17 +690,19 @@ export function TrackMapPage() {
                     }}
                   />
                   <div className="absolute bottom-3 left-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">Verified circuit photograph</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">
+                      Verified circuit photograph
+                    </p>
                     <p className="text-sm font-bold text-white">{selectedCircuit.name}</p>
                   </div>
                 </div>
               );
             })()}
 
-            {/* Technical information panel */}
+            {/* Circuit facts tiles */}
             <div className="border-t border-gray-800 bg-[#0c0e11] p-4 sm:p-5">
               <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">
-                <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Circuit intelligence
+                <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Circuit facts
               </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {(() => {
@@ -262,13 +714,23 @@ export function TrackMapPage() {
                     accent?: boolean;
                   }> = [
                     { label: 'Track length', value: `${selectedCircuit.length.toFixed(3)}`, sub: 'km · per lap' },
-                    { label: 'Laps', value: selectedCircuit.laps, sub: selectedCircuit.raceDistance !== undefined ? `${selectedCircuit.raceDistance.toFixed(3)} km race` : 'Race distance not in local data', accent: selectedCircuit.raceDistance === undefined },
-                    { label: 'Corners', value: selectedCircuit.turns, sub: `${selectedCircuit.corners.length} in dataset` },
-                    { label: 'Sectors', value: selectedCircuit.sectors, sub: 'Split points not in local data', accent: true },
-                    { label: 'DRS zones', value: '—', sub: 'Not available in local data', accent: true },
+                    {
+                      label: 'Laps',
+                      value: selectedCircuit.laps,
+                      sub:
+                        selectedCircuit.raceDistance !== undefined
+                          ? `${selectedCircuit.raceDistance.toFixed(3)} km race`
+                          : 'Per circuit dataset',
+                    },
+                    { label: 'Official turns', value: selectedCircuit.turns, sub: `${selectedCircuit.sectors} sectors` },
+                    { label: 'Spectator capacity', value: selectedCircuit.capacity.toLocaleString('en-US') },
+                    {
+                      label: selectedCircuit.maxGForceHistorical ? 'Highest documented G' : 'Max G-force',
+                      value: selectedCircuit.maxGForce,
+                    },
                     rec.time
                       ? { label: 'Lap record', value: rec.time, sub: rec.rest ?? undefined, accent: true }
-                      : { label: 'Lap record', value: selectedCircuit.lapRecord || '—', sub: selectedCircuit.lapRecord ? undefined : 'Not available locally' },
+                      : { label: 'Lap record', value: selectedCircuit.lapRecord || '—' },
                   ];
                   return tiles.map((t, idx) => (
                     <div
@@ -278,28 +740,16 @@ export function TrackMapPage() {
                     >
                       <p className="tmx-tile-label">{t.label}</p>
                       <p className="tmx-tile-value">{t.value}</p>
-                      {t.sub && <p className="tmx-tile-sub" style={t.accent ? { color: '#ff8f89' } : undefined}>{t.sub}</p>}
+                      {t.sub && (
+                        <p className="tmx-tile-sub" style={t.accent ? { color: '#ff8f89' } : undefined}>
+                          {t.sub}
+                        </p>
+                      )}
                     </div>
                   ));
                 })()}
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <div className="tmx-tile">
-                  <p className="tmx-tile-label">Spectator capacity</p>
-                  <p className="tmx-tile-value">{selectedCircuit.capacity.toLocaleString('en-US')}</p>
-                </div>
-                <div className="tmx-tile">
-                  <p className="tmx-tile-label">{selectedCircuit.maxGForceHistorical ? 'Highest documented G-force' : 'Max G-force'}</p>
-                  <p className="tmx-tile-value">{selectedCircuit.maxGForce}</p>
-                </div>
-                <div className="tmx-tile">
-                  <p className="tmx-tile-label">Circuit type</p>
-                  <p className="tmx-tile-value">Grade 1 · {selectedCircuit.turns} turns</p>
-                  <p className="tmx-tile-sub">Per local circuit dataset</p>
-                </div>
-              </div>
 
-              {/* Sector tags — boundaries are not present in local datasets, so they are not drawn on the map */}
               <div className="mt-4 flex flex-wrap items-center gap-2" role="list" aria-label="Sectors">
                 {['Sector 1', 'Sector 2', 'Sector 3'].map((s, i) => (
                   <span key={s} role="listitem" className="tmx-sector" style={{ borderColor: SECTOR_COLORS[i] }}>
@@ -307,39 +757,7 @@ export function TrackMapPage() {
                     {s}
                   </span>
                 ))}
-                <span className="tmx-sector-note">Split points not available in local data — sectors are not drawn on the map</span>
               </div>
-            </div>
-
-            {/* Corner explorer — official dataset list */}
-            <div className="border-t border-gray-800 bg-[#0c0e11] p-4 sm:p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">
-                  <Flag className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" /> Corner list ({selectedCircuit.corners.length} of {selectedCircuit.turns} turns documented)
-                </p>
-                <p className="text-[11px] text-gray-500">
-                  {measuredNums.length} bend{measuredNums.length === 1 ? '' : 's'} detected on the map
-                </p>
-              </div>
-              <div className="grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-                {selectedCircuit.corners.map((corner, idx) => (
-                  <div key={`${corner.number}-${idx}`} className="tmx-cornerrow tmx-cornerrow-static">
-                    <span className="tmx-cr-num">{corner.number}</span>
-                    <span className="min-w-0 flex-1 text-left">
-                      <span className="block truncate text-xs font-semibold text-white">{corner.name}</span>
-                      {corner.notes && <span className="block truncate text-[10px] text-gray-500">{corner.notes}</span>}
-                    </span>
-                    <span className={`shrink-0 text-[10px] font-bold uppercase ${getSpeedColor(corner.speed)}`}>
-                      {getSpeedLabel(corner.speed)}
-                    </span>
-                    <span className="w-10 shrink-0 text-right font-mono text-[10px] text-amber-400 tabular-nums">G{corner.gear}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
-                Turn numbers, names, speed profiles and gears come from the circuit dataset and are not placed on the map: the map
-                dots are bends detected on the traced outline (their count differs from the official turn count), so they carry no numbers.
-              </p>
             </div>
           </CardContent>
         </Card>
@@ -361,40 +779,53 @@ export function TrackMapPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {data.circuits.map(c => (
-              <button
-                key={c.id}
-                onClick={() => pick(c, true)}
-                aria-pressed={selectedCircuit?.id === c.id}
-                className={`p-3 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-                  selectedCircuit?.id === c.id
-                    ? 'bg-f1-red/15 border-2 border-f1-red/70'
-                    : 'bg-surface border border-gray-700/50 hover:border-gray-500'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  {getFlagUrl(c.country) ? (
-                    <FlagImage country={c.country} className="w-7 h-5 object-cover rounded-sm shrink-0" />
-                  ) : (
-                    <span className="text-xl shrink-0">🏁</span>
-                  )}
-                  <p className="font-bold text-white text-sm">{c.name}</p>
-                  {champion && winAt(c) && (
-                    <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[10px] font-bold text-yellow-300" title={`${champion.name} won the ${winAt(c)!.race}`}>
-                      <Crown className="h-3 w-3" aria-hidden="true" /><span className="sr-only">{champion.name} won here</span>R{winAt(c)!.round}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-400 truncate">{c.city}, {c.country}</p>
-                <div className="flex items-center gap-3 mt-2 text-xs text-gray-400 tabular-nums">
-                  <span>{c.length.toFixed(3)} km</span>
-                  <span>•</span>
-                  <span>{c.turns} turns</span>
-                  <span>•</span>
-                  <span>{c.capacity.toLocaleString('en-US')}</span>
-                </div>
-              </button>
-            ))}
+            {data.circuits.map((c) => {
+              const ct = telemetryFile?.circuits?.[c.id];
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => pick(c, true)}
+                  aria-pressed={selectedCircuit?.id === c.id}
+                  className={`p-3 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+                    selectedCircuit?.id === c.id
+                      ? 'bg-f1-red/15 border-2 border-f1-red/70'
+                      : 'bg-surface border border-gray-700/50 hover:border-gray-500'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    {getFlagUrl(c.country) ? (
+                      <FlagImage country={c.country} className="w-7 h-5 object-cover rounded-sm shrink-0" />
+                    ) : (
+                      <span className="text-xl shrink-0">🏁</span>
+                    )}
+                    <p className="font-bold text-white text-sm">{c.name}</p>
+                    {champion && winAt(c) && (
+                      <span
+                        className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[10px] font-bold text-yellow-300"
+                        title={`${champion.name} won the ${winAt(c)!.race}`}
+                      >
+                        <Crown className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">{champion.name} won here</span>R{winAt(c)!.round}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-400 truncate">
+                    {c.city}, {c.country}
+                  </p>
+                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-400 tabular-nums font-mono">
+                    <span>{c.length.toFixed(3)} km</span>
+                    <span>·</span>
+                    <span>{c.turns} turns</span>
+                    {ct && (
+                      <>
+                        <span>·</span>
+                        <span className="text-amber-300">{ct.summary.avgCornerSpeedKmh} km/h avg</span>
+                      </>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

@@ -1167,9 +1167,61 @@ input[type="range"]::-moz-range-thumb {
 .tmx-tip-sub { margin-top: 3px; font-size: 9.5px; color: #737b88; white-space: nowrap; }
 @keyframes tmx-pop { from { opacity: 0; transform: translate(-50%, -116%) scale(.96); } }
 
+.tmx-cornerbadge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(9, 12, 17, 0.9);
+  color: #e5e7eb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, background 0.14s ease;
+}
+.tmx-cornerbadge:hover,
+.tmx-cornerbadge.is-highlighted {
+  z-index: 18;
+  transform: translate(-50%, -50%) scale(1.06);
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(15, 20, 28, 0.98);
+}
+.tmx-cornerbadge.is-active {
+  z-index: 19;
+  border-color: #ffffff;
+  background: rgba(225, 6, 0, 0.22);
+}
+.tmx-cornerbadge:focus-visible {
+  outline: 2px solid #e10600;
+  outline-offset: 2px;
+}
+.tmx-cb-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: 9.5px;
+}
+.tmx-cb-spd { font-weight: 700; color: #f8fafc; }
+.tmx-cb-unit { margin-left: 1px; font-size: 8.5px; font-weight: 500; color: #94a3b8; }
+.tmx-cb-gear { font-weight: 700; color: #fbbf24; }
+
 @media (prefers-reduced-motion: reduce) {
   .tmx-tip { animation: none; }
-  .tmx-chipbg, .tmx-ctrlbtn { transition: none; }
+  .tmx-chipbg, .tmx-ctrlbtn, .tmx-cornerbadge { transition: none; }
 }
 
 /* ===== Track Map page: technical panels (tmx-*) ===== */
