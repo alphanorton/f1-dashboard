@@ -169,13 +169,11 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
   // Fall back to cache only if local data is unavailable
   const cached = getCached<GrandPrixCalendar>(cacheKey);
   if (cached) {
-    void '[F1Service] Calendar loaded from cache';
     return cached;
   }
 
   // Fall back to API
   try {
-    void '[F1Service] Fetching calendar from Jolpica API...';
     const jolpicaRaces = await fetchJolpicaRaces(season);
     
     if (!jolpicaRaces || jolpicaRaces.length === 0) {
@@ -214,7 +212,6 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
     };
 
     setCached(cacheKey, calendar);
-    void '[F1Service] Calendar fetched and cached successfully';
     return calendar;
 
   } catch (error) {
@@ -236,13 +233,11 @@ export async function getRaceResults(season: number = 2026, round?: number): Pro
   // Fall back to cache only if local data is unavailable
   const cached = getCached<RaceResults>(cacheKey);
   if (cached) {
-    void '[F1Service] Results loaded from cache';
     return cached;
   }
 
   // Fall back to API
   try {
-    void '[F1Service] Fetching results from Jolpica API...';
     
     if (round) {
       // Fetch single round
@@ -316,7 +311,6 @@ export async function getRaceResults(season: number = 2026, round?: number): Pro
       };
 
       setCached(cacheKey, results);
-      void '[F1Service] Results fetched and cached successfully';
       return results;
     }
 
@@ -327,21 +321,28 @@ export async function getRaceResults(season: number = 2026, round?: number): Pro
 }
 
 export function clearCache(): void {
-  const keys = Object.keys(localStorage);
-  keys.forEach(key => {
-    if (key.startsWith(CACHE_PREFIX)) {
-      localStorage.removeItem(key);
-    }
-  });
-  void '[F1Service] Cache cleared';
+  try {
+    const keys = Object.keys(localStorage);
+    keys.forEach(key => {
+      if (key.startsWith(CACHE_PREFIX)) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
 }
 
 export function getCacheStatus(): { keys: string[]; totalSize: number } {
-  const keys = Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX));
-  const totalSize = keys.reduce((sum, key) => {
-    return sum + (localStorage.getItem(key)?.length || 0);
-  }, 0);
-  return { keys, totalSize };
+  try {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(CACHE_PREFIX));
+    const totalSize = keys.reduce((sum, key) => {
+      return sum + (localStorage.getItem(key)?.length || 0);
+    }, 0);
+    return { keys, totalSize };
+  } catch {
+    return { keys: [], totalSize: 0 };
+  }
 }
 
 // ==================== Manual Results Management ====================
@@ -354,7 +355,6 @@ export function saveManualResults(season: number, round: number, results: RaceRe
     localStorage.setItem(key, JSON.stringify(results));
     // Clear cache so fresh data is loaded next time
     clearCache();
-    void `[F1Service] Manual results saved for round ${round}`;
   } catch (err) {
     logger.error('Failed to save manual results', { season, round, error: String(err) });
   }
@@ -372,35 +372,43 @@ export function getManualResults(season: number, round: number): RaceResultEntry
 
 export function getAllManualResults(season: number): Record<string, RaceResultEntry[]> {
   const results: Record<string, RaceResultEntry[]> = {};
-  const keys = Object.keys(localStorage).filter(k => k.startsWith(`${MANUAL_RESULTS_KEY}${season}_`));
-  
-  keys.forEach(key => {
-    const round = key.replace(`${MANUAL_RESULTS_KEY}${season}_`, '');
-    try {
-      const data = localStorage.getItem(key);
-      if (data) {
-        results[round] = JSON.parse(data);
+  try {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(`${MANUAL_RESULTS_KEY}${season}_`));
+    keys.forEach(key => {
+      const round = key.replace(`${MANUAL_RESULTS_KEY}${season}_`, '');
+      try {
+        const data = localStorage.getItem(key);
+        if (data) {
+          results[round] = JSON.parse(data);
+        }
+      } catch {
+        // skip invalid entries
       }
-    } catch {
-      // skip invalid entries
-    }
-  });
-  
+    });
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
   return results;
 }
 
 export function deleteManualResults(season: number, round: number): void {
-  const key = `${MANUAL_RESULTS_KEY}${season}_${round}`;
-  localStorage.removeItem(key);
-  clearCache();
-  void `[F1Service] Manual results deleted for round ${round}`;
+  try {
+    const key = `${MANUAL_RESULTS_KEY}${season}_${round}`;
+    localStorage.removeItem(key);
+    clearCache();
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
 }
 
 export function deleteAllManualResults(season: number): void {
-  const keys = Object.keys(localStorage).filter(k => k.startsWith(`${MANUAL_RESULTS_KEY}${season}_`));
-  keys.forEach(key => localStorage.removeItem(key));
-  clearCache();
-  void `[F1Service] All manual results deleted for season ${season}`;
+  try {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith(`${MANUAL_RESULTS_KEY}${season}_`));
+    keys.forEach(key => localStorage.removeItem(key));
+    clearCache();
+  } catch {
+    // Ignore storage access errors in restricted contexts
+  }
 }
 
 export function exportResultsAsJson(season: number): string {

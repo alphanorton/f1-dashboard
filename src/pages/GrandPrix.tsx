@@ -1,11 +1,13 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { logger } from '@/lib/logger';
 import { 
   Trophy, Flag, Calendar as CalendarIcon, MapPin, 
-  Search, Zap, AlertCircle, CheckCircle2, Clock, 
+  Search, Zap, CheckCircle2, Clock, 
   ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2
 } from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
@@ -39,6 +41,9 @@ export function GrandPrix() {
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
 
+  const [reloadTick, setReloadTick] = useState(0);
+  const retryLoad = useCallback(() => setReloadTick((t) => t + 1), []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -59,7 +64,7 @@ export function GrandPrix() {
         }
       } catch (err) {
         if (!cancelled) {
-          console.error('Failed to load Grand Prix data:', err);
+          logger.error('Failed to load Grand Prix data', { error: String(err) });
           setError(err instanceof Error ? err.message : 'Failed to load data');
           setLoading(false);
         }
@@ -71,7 +76,7 @@ export function GrandPrix() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadTick]);
 
   if (loading) {
     return <PageLoader message="Loading 2026 Grand Prix Calendar..." />;
@@ -79,12 +84,13 @@ export function GrandPrix() {
 
   if (error || !data) {
     return (
-      <div role="alert" className="p-6 text-red-400 bg-red-950/20 border border-red-900/50 rounded-lg">
-        <div className="flex items-center gap-2 mb-2">
-          <AlertCircle className="h-5 w-5" />
-          <span className="font-semibold">Failed to load Grand Prix calendar</span>
-        </div>
-        <p className="text-sm text-gray-400">{error || 'Unknown error occurred'}</p>
+      <div className="space-y-6">
+        <PageHeader title="2026 Grand Prix Calendar" subtitle="Season schedule and results" icon={Flag} />
+        <ErrorState
+          title="Failed to load Grand Prix calendar"
+          message={error || 'The 2026 calendar is unavailable right now.'}
+          onRetry={retryLoad}
+        />
       </div>
     );
   }

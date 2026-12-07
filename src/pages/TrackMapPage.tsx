@@ -12,7 +12,7 @@ import { FlagImage } from '@/components/ui/FlagImage';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { fetchStaticJson } from '@/hooks/useCachedData';
+import { useCachedData } from '@/hooks/useCachedData';
 
 interface Corner {
   number: number;
@@ -69,13 +69,11 @@ function parseLapRecord(record: string): { time: string | null; rest: string | n
 }
 
 export function TrackMapPage() {
-  const [data, setData] = useState<CircuitsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, refetch } = useCachedData<CircuitsData>('circuits', '/data/circuits.json');
   const [selectedCircuit, setSelectedCircuit] = useState<Circuit | null>(null);
   const [activeCorner, setActiveCorner] = useState<number | null>(null);
   const [measuredNums, setMeasuredNums] = useState<number[]>([]);
 
-  const [retryKey, setRetryKey] = useState(0);
   const [, setSearchParams] = useSearchParams();
   const mapRef = useRef<HTMLDivElement | null>(null);
   const { champion, wins } = useChampion();
@@ -92,22 +90,9 @@ export function TrackMapPage() {
   };
 
   useEffect(() => {
-    let cancelled = false;
-    fetchStaticJson<CircuitsData>('/data/circuits.json')
-      .then((d) => {
-        if (cancelled) return;
-        setData(d);
-        if (d.circuits.length > 0) {
-          setSelectedCircuit(c => c ?? d.circuits.find(x => x.id === new URLSearchParams(window.location.search).get('circuit')) ?? d.circuits[0]);
-        }
-        setLoading(false);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [retryKey]);
+    if (!data?.circuits.length) return;
+    setSelectedCircuit((c) => c ?? data.circuits.find((x) => x.id === new URLSearchParams(window.location.search).get('circuit')) ?? data.circuits[0]);
+  }, [data]);
 
   const handleActiveCorner = useCallback((n: number | null) => setActiveCorner(n), []);
   const handleMeasured = useCallback((nums: number[]) => setMeasuredNums(nums), []);
@@ -119,11 +104,7 @@ export function TrackMapPage() {
         <ErrorState
           title="Could not load circuits"
           message="The circuit data is unavailable right now."
-          onRetry={() => {
-            setData(null);
-            setLoading(true);
-            setRetryKey(k => k + 1);
-          }}
+          onRetry={refetch}
         />
       </div>
     );

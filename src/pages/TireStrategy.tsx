@@ -22,6 +22,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { fetchStaticJson } from '@/hooks/useCachedData';
+import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
 import {
   TYRE_COMPOUND_ORDER,
   tyreDefaultMeetingKey,
@@ -162,30 +164,20 @@ function calendarMatchesMeeting(cal: LocalCalendarRace, meeting: OpenF1Meeting):
 }
 
 async function fetchOpenF1Json<T>(pathAndQuery: string): Promise<{ data: T | null; liveLocked: boolean }> {
-  const urls = [`https://api.openf1.org/v1${pathAndQuery}`, `/api/openf1${pathAndQuery}`];
-  let liveLocked = false;
-  for (const url of urls) {
-    try {
-      const response = await fetch(url);
-      if (response.status === 401 || response.status === 403) {
-        liveLocked = true;
-        continue;
-      }
-      if (response.ok) {
-        return { data: (await response.json()) as T, liveLocked: false };
-      }
-    } catch {
-      // Try next URL
-    }
+  try {
+    const list = await fetchOpenF1<unknown>(pathAndQuery);
+    return { data: list as unknown as T, liveLocked: false };
+  } catch (err) {
+    return {
+      data: null,
+      liveLocked: err instanceof OpenF1Error && err.kind === 'locked',
+    };
   }
-  return { data: null, liveLocked };
 }
 
 async function fetchCalendarRaces(year: number): Promise<LocalCalendarRace[]> {
   try {
-    const response = await fetch('/data/calendar.json');
-    if (!response.ok) return [];
-    const calendar = (await response.json()) as LocalCalendar;
+    const calendar = await fetchStaticJson<LocalCalendar>('/data/calendar.json');
     if (calendar.season !== year || !Array.isArray(calendar.races)) return [];
     return calendar.races;
   } catch {
@@ -309,12 +301,20 @@ async function fetchJolpicaPitStops(
   const driverLapsMap = new Map<string, number>();
   let raceTotalLaps: number | null = null;
 
+  const fetchJolpicaJson = async (url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const type = res.headers.get('content-type') ?? '';
+    if (!type.toLowerCase().includes('json')) return null;
+    return res.json();
+  };
+
   const [driversRes, resultsRes, circuitsRes, jolpicaResultsRes] = await Promise.allSettled([
-    year === 2026 ? fetch('/data/drivers.json').then((r) => (r.ok ? (r.json() as Promise<LocalDriversJson>) : null)) : Promise.resolve(null),
-    year === 2026 ? fetch('/data/results.json').then((r) => (r.ok ? (r.json() as Promise<LocalResultsJson>) : null)) : Promise.resolve(null),
-    fetch('/data/circuits.json').then((r) => (r.ok ? (r.json() as Promise<{ circuits?: Array<{ name?: string; laps?: number }> }>) : null)),
-    fetch(`/api/jolpica/${year}/${officialRound}/results.json?limit=30`)
-      .then((r) => (r.ok ? r.json() : fetch(`https://api.jolpi.ca/ergast/f1/${year}/${officialRound}/results.json?limit=30`).then((r2) => (r2.ok ? r2.json() : null))))
+    year === 2026 ? fetchStaticJson<LocalDriversJson>('/data/drivers.json') : Promise.resolve(null),
+    year === 2026 ? fetchStaticJson<LocalResultsJson>('/data/results.json') : Promise.resolve(null),
+    fetchStaticJson<{ circuits?: Array<{ name?: string; laps?: number }> }>('/data/circuits.json'),
+    fetchJolpicaJson(`/api/jolpica/${year}/${officialRound}/results.json?limit=30`)
+      .then((json) => json ?? fetchJolpicaJson(`https://api.jolpi.ca/ergast/f1/${year}/${officialRound}/results.json?limit=30`))
       .catch(() => null),
   ]);
 

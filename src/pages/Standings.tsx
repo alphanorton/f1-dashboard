@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Target, Search, X, Crown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { useCachedData, fetchStaticJson } from '@/hooks/useCachedData';
+import { useCachedData } from '@/hooks/useCachedData';
 import { usePointsProgression } from '@/lib/pointsProgression';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
@@ -234,8 +234,7 @@ function PointsProgressionChart({
 }
 
 export function Standings() {
-  const [data, setData] = useState<StandingsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, refetch: loadStandings } = useCachedData<StandingsData>('standings', '/data/standings.json');
   const [selectedConstructor, setSelectedConstructor] = useState<Constructor | null>(null);
   const [driverSearch, setDriverSearch] = useState('');
   const { data: resultsData } = useCachedData<ResultsFile>('results', '/data/results.json');
@@ -261,33 +260,6 @@ export function Standings() {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
-
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  const loadStandings = useCallback(() => {
-    setData(null);
-    setLoading(true);
-    fetchStaticJson<StandingsData>('/data/standings.json')
-      .then((d) => {
-        if (!mountedRef.current) return;
-        setData(d);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!mountedRef.current) return;
-        setLoading(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    loadStandings();
-  }, [loadStandings]);
 
   // Focus trap + Escape handling for the constructor detail dialog.
   useEffect(() => {

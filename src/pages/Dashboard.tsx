@@ -436,7 +436,7 @@ function DashboardSkeleton() {
 }
 
 export function Dashboard() {
-  const { data: calendarData, loading, error } = useCachedData<CalendarData>('calendar', '/data/calendar.json');
+  const { data: calendarData, loading, error, refetch: refetchCalendar } = useCachedData<CalendarData>('calendar', '/data/calendar.json');
   const { data: standingsData, loading: standingsLoading } = useCachedData<StandingsData>('standings', '/data/standings.json');
   const { data: resultsData } = useCachedData<FormResultsData>('results', '/data/results.json');
   const { data: circuitsData } = useCachedData<{ circuits: Array<FormCircuitFacts & { id: string }> }>('circuits', '/data/circuits.json');
@@ -536,7 +536,7 @@ export function Dashboard() {
   if (error && !calendarData) {
     return (
       <div className="space-y-6">
-        <ErrorState title="Could not load the dashboard" message="The 2026 calendar is unavailable right now." />
+        <ErrorState title="Could not load the dashboard" message="The 2026 calendar is unavailable right now." onRetry={refetchCalendar} />
       </div>
     );
   }

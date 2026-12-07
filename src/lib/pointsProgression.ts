@@ -83,7 +83,7 @@ export function usePointsProgression(
 
     const rounds = blocks.map((b) => ({ round: b.round, race: b.name }));
     const series = topKeys.map((code) => {
-      const info = meta.get(code)!;
+      const info = meta.get(code) ?? { driver: code, team: '' };
       const points: PointsSeries['points'] = [];
       let running = 0;
       for (const block of blocks) {

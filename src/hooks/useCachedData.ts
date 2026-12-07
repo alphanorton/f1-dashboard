@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 interface CacheEntry {
   data?: unknown;
@@ -36,7 +36,11 @@ export async function fetchStaticJson<T>(path: string): Promise<T> {
   return request;
 }
 
-export function useCachedData<T>(cacheKey: string, staticPath: string): { data: T | null; loading: boolean; error: string | null } {
+export function useCachedData<T>(
+  cacheKey: string,
+  staticPath: string
+): { data: T | null; loading: boolean; error: string | null; refetch: () => void } {
+  const [reloadTick, setReloadTick] = useState(0);
   const [state, setState] = useState<{ data: T | null; loading: boolean; error: string | null }>(() => {
     const entry = staticJsonCache.get(staticPath);
     const fresh = entry?.data !== undefined && entry.expiresAt > Date.now();
@@ -46,6 +50,11 @@ export function useCachedData<T>(cacheKey: string, staticPath: string): { data: 
       error: null,
     };
   });
+
+  const refetch = useCallback(() => {
+    staticJsonCache.delete(staticPath);
+    setReloadTick((t) => t + 1);
+  }, [staticPath]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,8 +79,8 @@ export function useCachedData<T>(cacheKey: string, staticPath: string): { data: 
         }
       });
     return () => { cancelled = true; };
-  }, [cacheKey, staticPath]);
+  }, [cacheKey, staticPath, reloadTick]);
 
-  return state;
+  return { ...state, refetch };
 }
 
