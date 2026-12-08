@@ -1,4 +1,4 @@
-# F1 Dashboard (2020–2026)
+# F1 Dashboard (2021–2026)
 
 [![Live dashboard](https://img.shields.io/badge/Live%20dashboard-Open-DC0000?style=for-the-badge)](https://f1-dashboard-taupe.vercel.app/)
 [![Dashboard CI](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml)
@@ -12,7 +12,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 
 ## Key Features
 
-- **Global Multi-Season Switcher (2020–2026)**: Switch between the bundled 2026 season snapshot and historical 2020–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
+- **Global Multi-Season Switcher (2021–2026)**: Switch between the bundled 2026 season snapshot and historical 2020–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
 - **Driver & Constructor Analytics**: Bar chart race, championship progression, teammate battles, qualifying/race head-to-head breakdowns, and URL-shareable comparisons (`?d1=ANT&d2=RUS`).
 - **1080×1350 Social Share Cards**: Export custom champion cards and driver head-to-head graphics directly to PNG or Web Share.
 - **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, and corner telemetry.
