@@ -1,5 +1,4 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -9,7 +8,7 @@ import { logger } from '@/lib/logger';
 import { 
   Trophy, Flag, Calendar as CalendarIcon, MapPin, 
   Search, Zap, CheckCircle2, Clock, 
-  ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2, ArrowUpRight
+  ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2
 } from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
@@ -132,20 +131,9 @@ export function GrandPrix() {
         subtitle={`${data.totalRounds} rounds`}
         icon={Flag}
         actions={
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-            {data.season === 2026 && (
-              <Link
-                to="/singapore-2026"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-f1-red/40 bg-f1-red/10 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-f1-red/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
-              >
-                Singapore 2026 Special
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            )}
-            <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
-              <Clock className="h-4 w-4 text-red-500" />
-              <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
-            </div>
+          <div className="flex items-center gap-2 self-start md:self-auto bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
+            <Clock className="h-4 w-4 text-red-500" />
+            <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
           </div>
         }
       />

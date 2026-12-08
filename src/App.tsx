@@ -37,7 +37,6 @@ function lazyWithRetry<T extends React.ComponentType<unknown>>(
 const TrackMapPage = lazyWithRetry(() => import('@/pages/TrackMapPage').then((m) => ({ default: m.TrackMapPage })));
 const Standings = lazyWithRetry(() => import('@/pages/Standings').then((m) => ({ default: m.Standings })));
 const GrandPrix = lazyWithRetry(() => import('@/pages/GrandPrix').then((m) => ({ default: m.GrandPrix })));
-const Singapore2026 = lazyWithRetry(() => import('@/pages/Singapore2026').then((m) => ({ default: m.Singapore2026 })));
 const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
 const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
 const LapTelemetry = lazyWithRetry(() => import('@/pages/LapTelemetry').then((m) => ({ default: m.LapTelemetry })));
@@ -149,7 +148,6 @@ function App() {
                     <Routes>
                       <Route path="/" element={<Dashboard />} />
                       <Route path="/grand-prix" element={<GrandPrix />} />
-                      <Route path="/singapore-2026" element={<Singapore2026 />} />
                       <Route path="/standings" element={<Standings />} />
                       <Route path="/track-map" element={<TrackMapPage />} />
                       <Route path="/tyres" element={<TireStrategy />} />

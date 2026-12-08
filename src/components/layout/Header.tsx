@@ -14,7 +14,6 @@ const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
   '/fastest-laps': { label: 'Fastest Laps', icon: Gauge },
   '/telemetry': { label: 'Lap Telemetry', icon: Activity },
   '/track-map': { label: 'Track Map', icon: MapPin },
-  '/singapore-2026': { label: 'Singapore 2026', icon: Calendar },
   '/settings': { label: 'Settings', icon: Settings },
 };
 

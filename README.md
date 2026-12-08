@@ -15,7 +15,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2020–
 - **Global Multi-Season Switcher (2020–2026)**: Switch between the bundled 2026 season snapshot and historical 2020–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
 - **Driver & Constructor Analytics**: Bar chart race, championship progression, teammate battles, qualifying/race head-to-head breakdowns, and URL-shareable comparisons (`?d1=ANT&d2=RUS`).
 - **1080×1350 Social Share Cards**: Export custom champion cards and driver head-to-head graphics directly to PNG or Web Share.
-- **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, corner telemetry, and Singapore 2026 deep-dive.
+- **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, and corner telemetry.
 - **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, and lap/sector comparisons (`2023–2026`).
 - **Zero-dependency Unit Tests & Automated Sync**: Built-in Node test suite (`npm test`) plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
 
@@ -48,7 +48,6 @@ npm run preview -- --host 127.0.0.1 --port 3001
 | `/tyres` | OpenF1 tyre stint and strategy analysis (`2023–2026`) |
 | `/fastest-laps` | Verified fastest lap records and constructor benchmarks |
 | `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
-| `/singapore-2026` | Singapore 2026 Grand Prix deep-dive analysis |
 | `/settings` | Motion preferences, cached season bundles, and data sync controls |
 
 ## Project checks

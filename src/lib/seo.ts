@@ -16,7 +16,6 @@ const KNOWN_PATHS = new Set([
   '/tyres',
   '/fastest-laps',
   '/telemetry',
-  '/singapore-2026',
   '/settings',
 ]);
 
@@ -110,11 +109,6 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
         description: `Inspect ${telemetrySeason} Formula 1 lap time traces, sector splits, and corner speed telemetry powered by OpenF1.`,
       };
     }
-    case '/singapore-2026':
-      return {
-        title: `Singapore 2026 Grand Prix Deep Dive | F1 Dashboard`,
-        description: `In-depth analytics for the 2026 Singapore Grand Prix at Marina Bay Street Circuit: lap pace, stints, and corner telemetry.`,
-      };
     case '/settings':
       return {
         title: `Dashboard Settings | F1 Dashboard`,
