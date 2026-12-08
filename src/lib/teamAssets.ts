@@ -4,11 +4,16 @@
 
 export const TEAM_LOGO_SLUGS: Record<string, string> = {
   'Red Bull Racing': 'red_bull',
+  'Red Bull': 'red_bull',
   Mercedes: 'mercedes',
   Ferrari: 'ferrari',
   McLaren: 'mclaren',
   'Racing Bulls': 'racing_bulls',
+  'RB F1 Team': 'racing_bulls',
+  RB: 'racing_bulls',
+  AlphaTauri: 'racing_bulls',
   Alpine: 'alpine',
+  'Alpine F1 Team': 'alpine',
   Haas: 'haas',
   'Haas F1 Team': 'haas',
   Audi: 'audi',

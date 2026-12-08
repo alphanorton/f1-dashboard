@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, GitCompareArrows } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
+import { useAppStore } from '@/hooks/useAppStore';
+import { useSeasonBundle } from '@/lib/seasonData';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
@@ -44,38 +46,6 @@ interface Race {
   winnerTeam?: string;
   podium?: string[];
   notes?: string;
-}
-
-interface CalendarData {
-  season: number;
-  races: Race[];
-}
-
-interface StandingsData {
-  season: number;
-  asOfRace?: string;
-  asOfRound?: number;
-  drivers: Array<{
-    position: number;
-    name: string;
-    code: string;
-    driverNumber?: number | null;
-    team: string;
-    points: number;
-    wins?: number;
-    podiums?: number;
-    gap: number | null;
-  }>;
-  constructors: Array<{
-    position: number;
-    name: string;
-    shortName: string;
-    drivers: string[];
-    points: number;
-    wins?: number;
-    podiums?: number;
-    gap: number | null;
-  }>;
 }
 
 /** Official 2026 lights-out times in each host circuit's local time. */
@@ -272,7 +242,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
   );
 });
 
-const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
+const ResultCard = React.memo(function ResultCard({ race, season }: { race: Race; season: number }) {
   const entries = (race.podium && race.podium.length > 0 ? race.podium : race.winner ? [race.winner] : [])
     .slice(0, 3)
     .map(parseEntry)
@@ -280,11 +250,12 @@ const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
   const winner = entries[0];
   const winnerTeam = winner?.team || race.winnerTeam || '';
   const color = getTeamColor2026(winnerTeam);
-  const photo = getCircuitPhotoForRace(race);
+  const photo = getCircuitPhotoForRace(race, season);
+  const gpPath = season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`;
 
   return (
     <Link
-      to="/grand-prix"
+      to={gpPath}
       className="dx-result lift group relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
     >
       {photo && (
@@ -371,14 +342,15 @@ const ResultCard = React.memo(function ResultCard({ race }: { race: Race }) {
   );
 });
 
-const UpcomingTile = React.memo(function UpcomingTile({ race }: { race: Race }) {
+const UpcomingTile = React.memo(function UpcomingTile({ race, season }: { race: Race; season: number }) {
   const d = new Date(`${race.date}T12:00:00`);
   const day = d.getDate();
   const month = SHORT_MONTH_FMT.format(d);
-  const photo = getCircuitPhotoForRace(race);
+  const photo = getCircuitPhotoForRace(race, season);
+  const gpPath = season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`;
   return (
     <Link
-      to="/grand-prix"
+      to={gpPath}
       className="dx-up lift group flex items-stretch overflow-hidden rounded-xl border border-white/10 bg-surface/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
     >
       <div className="flex w-16 shrink-0 flex-col items-center justify-center border-r border-white/10 bg-white/[0.03] py-3">
@@ -436,9 +408,17 @@ function DashboardSkeleton() {
 }
 
 export function Dashboard() {
-  const { data: calendarData, loading, error, refetch: refetchCalendar } = useCachedData<CalendarData>('calendar', '/data/calendar.json');
-  const { data: standingsData, loading: standingsLoading } = useCachedData<StandingsData>('standings', '/data/standings.json');
-  const { data: resultsData } = useCachedData<FormResultsData>('results', '/data/results.json');
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const seasonQuery = useSeasonBundle(selectedSeason);
+  const calendarData = seasonQuery.data?.calendar ?? null;
+  const standingsData = seasonQuery.data?.standings ?? null;
+  const resultsData = (seasonQuery.data?.results ?? null) as unknown as FormResultsData | null;
+  const loading = seasonQuery.isLoading;
+  const standingsLoading = seasonQuery.isLoading;
+  const error = seasonQuery.error ? (seasonQuery.error instanceof Error ? seasonQuery.error.message : 'Failed to load season') : null;
+  const refetchCalendar = () => {
+    void seasonQuery.refetch();
+  };
   const { data: circuitsData } = useCachedData<{ circuits: Array<FormCircuitFacts & { id: string }> }>('circuits', '/data/circuits.json');
 
   const calendar = calendarData?.races ?? [];
@@ -523,8 +503,8 @@ export function Dashboard() {
     [lastCompletedRace]
   );
   const heroPhoto = useMemo(
-    () => getCircuitPhotoForRace(nextRace ?? lastCompletedRace),
-    [nextRace, lastCompletedRace]
+    () => getCircuitPhotoForRace(nextRace ?? lastCompletedRace, selectedSeason),
+    [nextRace, lastCompletedRace, selectedSeason]
   );
   const leadDriver = standingsData?.drivers?.[0] ?? null;
   const secondDriver = standingsData?.drivers?.[1] ?? null;
@@ -536,7 +516,7 @@ export function Dashboard() {
   if (error && !calendarData) {
     return (
       <div className="space-y-6">
-        <ErrorState title="Could not load the dashboard" message="The 2026 calendar is unavailable right now." onRetry={refetchCalendar} />
+        <ErrorState title="Could not load the dashboard" message={`The ${selectedSeason} calendar is unavailable right now.`} onRetry={refetchCalendar} />
       </div>
     );
   }
@@ -548,12 +528,12 @@ export function Dashboard() {
   if (calendar.length === 0) {
     return (
       <div className="space-y-6">
-        <EmptyState icon={Flag} title="No races this season" message="The 2026 calendar has no races yet." />
+        <EmptyState icon={Flag} title="No races this season" message={`The ${selectedSeason} calendar has no races yet.`} />
       </div>
     );
   }
 
-  const season = calendarData?.season ?? 2026;
+  const season = calendarData?.season ?? selectedSeason;
   const seasonProgress = Math.round((completedRaces.length / Math.max(activeRaces.length, 1)) * 100);
   const lastRound = lastCompletedRace?.round;
 
@@ -739,11 +719,30 @@ export function Dashboard() {
       {/* Form guide (Liquid Glass): real recent results, no prediction. */}
       {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
 
-      {/* Next race */}
+      {/* Next race (or historical archive comparison prompt when season is finished) */}
       {nextRace ? (
-        <NextRaceCard race={nextRace} season={calendarData?.season ?? 2026} />
+        <NextRaceCard race={nextRace} season={season} />
       ) : (
-        <EmptyState icon={Flag} title="No upcoming races" message="All races this season are finished or cancelled." />
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-surface/80 p-5 sm:p-6">
+          <div className="min-w-0 space-y-1">
+            <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-[#FF5A5A]">
+              {season} Season Archive
+            </p>
+            <h2 className="font-f1 text-lg font-black text-white sm:text-xl">
+              All {activeRaces.length} Grands Prix completed
+            </h2>
+            <p className="text-sm text-gray-400">
+              Compare {season} directly against {season === 2026 ? '2021' : '2026'} or any modern F1 title fight.
+            </p>
+          </div>
+          <Link
+            to={`/standings?tab=seasons&a=${season}&b=${season === 2026 ? 2021 : 2026}`}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-f1-red px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-f1-red/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap shrink-0"
+          >
+            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+            Compare {season} Season
+          </Link>
+        </section>
       )}
 
       {/* Championship leaders */}
@@ -751,15 +750,16 @@ export function Dashboard() {
         <SectionHeading
           title="Championship"
           kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : 'World drivers & constructors title fight'}
-          action={{ to: '/standings', label: 'Full standings' }}
+          action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
         />
-        <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} />
+        <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
         {standingsData && (
           <ConstructorChampionBanner
             constructors={standingsData.constructors}
             races={calendar}
             results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
             onlyWhenDecided
+            season={season}
           />
         )}
         {standingsLoading ? (
@@ -788,7 +788,7 @@ export function Dashboard() {
           <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {recentCompletedRaces.map((race, i) => (
               <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
-                <ResultCard race={race} />
+                <ResultCard race={race} season={season} />
               </div>
             ))}
           </div>
@@ -797,19 +797,19 @@ export function Dashboard() {
 
       {/* Upcoming */}
       <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
-        <SectionHeading title="Upcoming races" kicker="After this weekend" action={{ to: '/grand-prix', label: 'Full calendar' }} />
+        <SectionHeading title="Upcoming races" kicker="After this weekend" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
         {laterRaces.length === 0 ? (
           <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
         ) : (
           <div className="stagger-group grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
             {laterRaces.slice(0, 5).map((race, i) => (
               <div key={race.round} style={{ '--i': i } as React.CSSProperties} className="flex [&>a]:w-full">
-                <UpcomingTile race={race} />
+                <UpcomingTile race={race} season={season} />
               </div>
             ))}
             <div style={{ '--i': 5 } as React.CSSProperties} className="flex [&>a]:w-full">
               <Link
-                to="/grand-prix"
+                to={season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`}
                 className="dx-up group flex min-h-[88px] items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 text-sm font-bold text-gray-300 transition-colors hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
                 Open the full calendar

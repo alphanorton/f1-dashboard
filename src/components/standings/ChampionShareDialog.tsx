@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { assetUrl } from '@/lib/teamAssets';
 import { renderChampionCard, canvasToBlob, type ChampionCardData } from '@/lib/championCard';
 
-type CardInput = Omit<ChampionCardData, 'headshotUrls'>;
+type CardInput = Omit<ChampionCardData, 'headshotUrls'> & { season?: number };
 
 interface Props {
   open: boolean;
@@ -36,7 +36,8 @@ export function ChampionShareDialog({ open, onOpenChange, card }: Props) {
     return () => { cancelled = true; cancelAnimationFrame(raf); };
   }, [open, card]);
 
-  const fileName = `${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-2026-world-champion.png`;
+  const season = card.season ?? 2026;
+  const fileName = `${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${season}-world-champion.png`;
 
   const download = async () => {
     if (!canvasRef.current) return;
@@ -60,7 +61,7 @@ export function ChampionShareDialog({ open, onOpenChange, card }: Props) {
       const blob = await canvasToBlob(canvasRef.current);
       const file = new File([blob], fileName, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${card.name} · 2026 World Champion` });
+        await navigator.share({ files: [file], title: `${card.name} · ${season} World Champion` });
       } else {
         await download();
       }
@@ -80,7 +81,7 @@ export function ChampionShareDialog({ open, onOpenChange, card }: Props) {
         </DialogHeader>
 
         <div className="overflow-hidden rounded-xl border border-white/10 bg-black">
-          <canvas ref={canvasRef} className="block h-auto w-full" style={{ aspectRatio: '1080 / 1350' }} aria-label={`${card.name}, 2026 World Champion card preview`} />
+          <canvas ref={canvasRef} className="block h-auto w-full" style={{ aspectRatio: '1080 / 1350' }} aria-label={`${card.name}, ${season} World Champion card preview`} />
         </div>
         {state === 'drawing' && <p className="text-xs text-gray-400" role="status">Drawing the card…</p>}
         {state === 'error' && <p className="text-xs text-red-400" role="status">The card could not be drawn.</p>}

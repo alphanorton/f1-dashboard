@@ -16,6 +16,7 @@ export interface ChampionCardData {
   headline: string; // e.g. "Title clinched with 4 races to spare"
   sprintPoints?: number | null; // part of `points` that came from sprints
   headshotUrls: string[]; // tried in order; falls back to initials
+  season?: number;
 }
 
 export const CARD_W = 1080;
@@ -132,11 +133,12 @@ export async function renderChampionCard(canvas: HTMLCanvasElement, d: ChampionC
   ctx.stroke();
 
   // --- header ---
+  const season = d.season ?? 2026;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#9CA3AF';
   ctx.font = f(BODY, 26, 700);
-  ctx.fillText('FORMULA 1  ·  2026 SEASON', 84, 110);
+  ctx.fillText(`FORMULA 1  ·  ${season} SEASON`, 84, 110);
   ctx.fillStyle = GOLD;
   fitText(ctx, 'WORLD CHAMPION', 84, 190, CARD_W - 168, 84);
 
@@ -256,7 +258,7 @@ export async function renderChampionCard(canvas: HTMLCanvasElement, d: ChampionC
   // --- footer ---
   ctx.fillStyle = '#6B7280';
   ctx.font = f(BODY, 22, 500);
-  ctx.fillText(`F1 Dashboard 2026  ·  ${d.sprintPoints ? `${d.points} points include ${d.sprintPoints} from sprints` : 'Grand Prix finishes shown above'}`, 84, CARD_H - 70);
+  ctx.fillText(`F1 Dashboard ${season}  ·  ${d.sprintPoints ? `${d.points} points include ${d.sprintPoints} from sprints` : 'Grand Prix finishes shown above'}`, 84, CARD_H - 70);
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
@@ -269,6 +271,7 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 // Constructors' champion card (same 1080 x 1350 format)
 
 export interface ConstructorCardData {
+  season?: number;
   team: string;
   teamColor: string;
   points: number;
@@ -318,12 +321,13 @@ export async function renderConstructorCard(canvas: HTMLCanvasElement, d: Constr
   } catch { /* system fonts are used when these are not available */ }
   const logo = await firstImage(d.logoUrls);
 
+  const season = d.season ?? 2026;
   paintBackground(ctx, d.teamColor);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   ctx.fillStyle = '#9CA3AF';
   ctx.font = f(BODY, 26, 700);
-  ctx.fillText('FORMULA 1  ·  2026 SEASON', 84, 110);
+  ctx.fillText(`FORMULA 1  ·  ${season} SEASON`, 84, 110);
   ctx.fillStyle = GOLD;
   fitText(ctx, "CONSTRUCTORS' CHAMPION", 84, 190, CARD_W - 168, 78);
 
@@ -417,5 +421,316 @@ export async function renderConstructorCard(canvas: HTMLCanvasElement, d: Constr
 
   ctx.fillStyle = '#6B7280';
   ctx.font = f(BODY, 22, 500);
-  ctx.fillText('F1 Dashboard 2026  ·  Grand Prix + sprint points of both cars', 84, CARD_H - 70);
+  ctx.fillText(`F1 Dashboard ${season}  ·  Grand Prix + sprint points of both cars`, 84, CARD_H - 70);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Season-vs-Season comparison card (1080 x 1350)
+
+export interface SeasonComparisonCardData {
+  seasonA: number;
+  seasonB: number;
+  champAName: string;
+  champACode: string;
+  champATeam: string;
+  champAColor: string;
+  champAPoints: number;
+  marginA: number;
+  winsA: number;
+  winnersA: number;
+  constructorA: string;
+  champBName: string;
+  champBCode: string;
+  champBTeam: string;
+  champBColor: string;
+  champBPoints: number;
+  marginB: number;
+  winsB: number;
+  winnersB: number;
+  constructorB: string;
+  siteUrl: string;
+}
+
+export async function renderSeasonComparisonCard(
+  canvas: HTMLCanvasElement,
+  d: SeasonComparisonCardData,
+): Promise<void> {
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  try {
+    await Promise.all([document.fonts.load(f(DISPLAY, 64)), document.fonts.load(f(BODY, 28, 700))]);
+  } catch {
+    /* fallback to system fonts */
+  }
+
+  paintBackground(ctx, d.champAColor);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = f(BODY, 26, 700);
+  ctx.fillText('FORMULA 1  ·  SEASON COMPARISON', 84, 110);
+  ctx.fillStyle = '#FFFFFF';
+  fitText(ctx, `${d.seasonA}  VS  ${d.seasonB}`, 84, 194, CARD_W - 168, 86, 44);
+
+  const boxW = (CARD_W - 168 - 28) / 2;
+  const cards = [
+    {
+      x: 84,
+      season: d.seasonA,
+      name: d.champAName,
+      code: d.champACode,
+      team: d.champATeam,
+      color: d.champAColor,
+      points: d.champAPoints,
+      margin: d.marginA,
+      wins: d.winsA,
+      winners: d.winnersA,
+      ctor: d.constructorA,
+    },
+    {
+      x: 84 + boxW + 28,
+      season: d.seasonB,
+      name: d.champBName,
+      code: d.champBCode,
+      team: d.champBTeam,
+      color: d.champBColor,
+      points: d.champBPoints,
+      margin: d.marginB,
+      wins: d.winsB,
+      winners: d.winnersB,
+      ctor: d.constructorB,
+    },
+  ];
+
+  for (const c of cards) {
+    roundRect(ctx, c.x, 260, boxW, 430, 26);
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    ctx.fill();
+    ctx.strokeStyle = rgba(c.color, 0.55);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = c.color;
+    ctx.font = f(DISPLAY, 48);
+    ctx.fillText(String(c.season), c.x + 32, 336);
+
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = f(BODY, 22, 700);
+    ctx.fillText('WORLD CHAMPION', c.x + 32, 384);
+
+    ctx.fillStyle = '#FFFFFF';
+    fitText(ctx, c.name.toUpperCase(), c.x + 32, 442, boxW - 64, 38, 22);
+
+    ctx.fillStyle = c.color;
+    ctx.font = f(BODY, 24, 700);
+    ctx.fillText(c.team, c.x + 32, 486, boxW - 64);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = f(DISPLAY, 88);
+    ctx.fillText(String(c.points), c.x + 32, 608);
+
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = f(BODY, 22, 700);
+    ctx.fillText(`POINTS  ·  +${c.margin} MARGIN`, c.x + 32, 650, boxW - 64);
+  }
+
+  const rows: Array<[string, string, string]> = [
+    ['GP WINS', String(d.winsA), String(d.winsB)],
+    ['TITLE MARGIN', `+${d.marginA} pts`, `+${d.marginB} pts`],
+    ['RACE WINNERS', `${d.winnersA} drivers`, `${d.winnersB} drivers`],
+    ['CONSTRUCTORS', d.constructorA, d.constructorB],
+  ];
+
+  rows.forEach(([label, valA, valB], i) => {
+    const y = 740 + i * 124;
+    roundRect(ctx, 84, y, CARD_W - 168, 100, 18);
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.1)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = d.champAColor;
+    ctx.font = f(DISPLAY, 30);
+    ctx.fillText(valA, 114, y + 60, 270);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = f(BODY, 20, 700);
+    ctx.fillText(label, CARD_W / 2, y + 58);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = d.champBColor;
+    ctx.font = f(DISPLAY, 30);
+    ctx.fillText(valB, CARD_W - 114, y + 60, 270);
+  });
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6B7280';
+  ctx.font = f(BODY, 22, 500);
+  ctx.fillText(`F1 Dashboard  ·  ${d.siteUrl}`, 84, CARD_H - 70);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Driver Head-to-Head comparison card (1080 x 1350)
+
+export interface DriverComparisonCardData {
+  season: number;
+  leftName: string;
+  leftCode: string;
+  leftTeam: string;
+  leftColor: string;
+  leftPoints: number;
+  leftWins: number;
+  leftPodiums: number;
+  leftBestFinish: string;
+  leftHeadshotUrls: string[];
+  rightName: string;
+  rightCode: string;
+  rightTeam: string;
+  rightColor: string;
+  rightPoints: number;
+  rightWins: number;
+  rightPodiums: number;
+  rightBestFinish: string;
+  rightHeadshotUrls: string[];
+  siteUrl: string;
+}
+
+export async function renderDriverComparisonCard(
+  canvas: HTMLCanvasElement,
+  d: DriverComparisonCardData,
+): Promise<void> {
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  try {
+    await Promise.all([document.fonts.load(f(DISPLAY, 64)), document.fonts.load(f(BODY, 28, 700))]);
+  } catch {
+    /* fallback */
+  }
+  const [leftPhoto, rightPhoto] = await Promise.all([
+    firstImage(d.leftHeadshotUrls),
+    firstImage(d.rightHeadshotUrls),
+  ]);
+
+  paintBackground(ctx, d.leftColor);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9CA3AF';
+  ctx.font = f(BODY, 26, 700);
+  ctx.fillText(`FORMULA 1  ·  ${d.season} HEAD TO HEAD`, 84, 110);
+  ctx.fillStyle = '#FFFFFF';
+  fitText(ctx, `${d.leftCode}  VS  ${d.rightCode}`, 84, 194, CARD_W - 168, 84, 42);
+
+  const boxW = (CARD_W - 168 - 28) / 2;
+  const sides = [
+    {
+      x: 84,
+      name: d.leftName,
+      code: d.leftCode,
+      team: d.leftTeam,
+      color: d.leftColor,
+      points: d.leftPoints,
+      photo: leftPhoto,
+    },
+    {
+      x: 84 + boxW + 28,
+      name: d.rightName,
+      code: d.rightCode,
+      team: d.rightTeam,
+      color: d.rightColor,
+      points: d.rightPoints,
+      photo: rightPhoto,
+    },
+  ];
+
+  for (const s of sides) {
+    roundRect(ctx, s.x, 260, boxW, 440, 26);
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    ctx.fill();
+    ctx.strokeStyle = rgba(s.color, 0.55);
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    const cx = s.x + boxW / 2;
+    const cy = 370;
+    const R = 74;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = s.color;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    if (s.photo) {
+      const scale = (R * 2) / Math.min(s.photo.width, s.photo.height);
+      const w = s.photo.width * scale;
+      const h = s.photo.height * scale;
+      ctx.drawImage(s.photo, cx - w / 2, cy - R, w, h);
+    } else {
+      ctx.fillStyle = '#0B0B14';
+      ctx.font = f(DISPLAY, 56);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(s.code, cx, cy);
+    }
+    ctx.restore();
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    fitText(ctx, s.name.toUpperCase(), cx, 502, boxW - 48, 34, 20);
+    ctx.fillStyle = s.color;
+    ctx.font = f(BODY, 22, 700);
+    ctx.fillText(s.team, cx, 540, boxW - 48);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = f(DISPLAY, 78);
+    ctx.fillText(String(s.points), cx, 636);
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = f(BODY, 20, 700);
+    ctx.fillText('POINTS', cx, 672);
+  }
+
+  const rows: Array<[string, string, string]> = [
+    ['SEASON POINTS', String(d.leftPoints), String(d.rightPoints)],
+    ['GRAND PRIX WINS', String(d.leftWins), String(d.rightWins)],
+    ['PODIUMS', String(d.leftPodiums), String(d.rightPodiums)],
+    ['BEST FINISH', d.leftBestFinish, d.rightBestFinish],
+  ];
+
+  rows.forEach(([label, vL, vR], i) => {
+    const y = 746 + i * 122;
+    roundRect(ctx, 84, y, CARD_W - 168, 98, 18);
+    ctx.fillStyle = 'rgba(255,255,255,.04)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.1)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = d.leftColor;
+    ctx.font = f(DISPLAY, 32);
+    ctx.fillText(vL, 114, y + 60, 260);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9CA3AF';
+    ctx.font = f(BODY, 20, 700);
+    ctx.fillText(label, CARD_W / 2, y + 58);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = d.rightColor;
+    ctx.font = f(DISPLAY, 32);
+    ctx.fillText(vR, CARD_W - 114, y + 60, 260);
+  });
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#6B7280';
+  ctx.font = f(BODY, 22, 500);
+  ctx.fillText(`F1 Dashboard ${d.season}  ·  ${d.siteUrl}`, 84, CARD_H - 70);
 }

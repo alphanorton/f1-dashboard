@@ -35,6 +35,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
+import { useAppStore } from '@/hooks/useAppStore';
+import { useSeasonBundle } from '@/lib/seasonData';
 import { formatLapTime } from '@/lib/motion';
 import { getTeamColor2026 } from '@/lib/teamColors';
 
@@ -150,10 +152,11 @@ function formatSectorSeconds(seconds: number | null | undefined): string {
 }
 
 export function FastestLaps() {
-  const { data, loading, error } = useCachedData<FastestLapsData>(
-    'fastest-laps-2026',
-    '/data/fastest_laps_2026.json',
-  );
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const seasonQuery = useSeasonBundle(selectedSeason);
+  const data = (seasonQuery.data?.fastestLaps ?? null) as FastestLapsData | null;
+  const loading = seasonQuery.isLoading;
+  const error = seasonQuery.error ? (seasonQuery.error instanceof Error ? seasonQuery.error.message : 'Failed to load fastest laps') : null;
   const { data: circuitsData } = useCachedData<CircuitsData>(
     'circuits-2026',
     '/data/circuits.json',
@@ -164,6 +167,12 @@ export function FastestLaps() {
   const [teamFilter, setTeamFilter] = useState<string>('ALL');
   const [driverFilter, setDriverFilter] = useState<string>('ALL');
   const [expandedRound, setExpandedRound] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    setTeamFilter('ALL');
+    setDriverFilter('ALL');
+    setExpandedRound(null);
+  }, [selectedSeason]);
 
   const circuitMap = useMemo(() => {
     const map = new Map<string, CircuitMeta>();

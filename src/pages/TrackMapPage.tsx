@@ -174,7 +174,7 @@ export function TrackMapPage() {
 
   const [, setSearchParams] = useSearchParams();
   const mapRef = useRef<HTMLDivElement | null>(null);
-  const { champion, wins } = useChampion();
+  const { champion, wins, season } = useChampion();
   const winAt = (c: { name: string }) => {
     const slug = circuitSlug(c.name);
     return slug ? wins.get(slug) ?? null : null;
@@ -809,7 +809,7 @@ export function TrackMapPage() {
           {champion && (
             <p className="flex items-center gap-1.5 pt-1 text-xs text-gray-400">
               <Crown className="h-3.5 w-3.5 text-yellow-300" aria-hidden="true" />
-              Crown marks circuits where {champion.name} won in 2026 ({wins.size})
+              Crown marks circuits where {champion.name} won in {season} ({wins.size})
             </p>
           )}
         </CardHeader>

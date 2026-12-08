@@ -8,16 +8,19 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Target, Search, X, Crown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { useCachedData } from '@/hooks/useCachedData';
+import { useAppStore } from '@/hooks/useAppStore';
+import { useSeasonBundle } from '@/lib/seasonData';
 import { usePointsProgression } from '@/lib/pointsProgression';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
 import type { ResultsFile } from '@/lib/teammates';
+import type { RaceResults } from '@/models/grandPrix';
 
 const TeammateBattle = lazy(() => import('@/components/standings/TeammateBattle').then((m) => ({ default: m.TeammateBattle })));
 const ConstructorComparison = lazy(() => import('@/components/standings/ConstructorComparison').then((m) => ({ default: m.ConstructorComparison })));
 const DriverComparison = lazy(() => import('@/components/standings/DriverComparison').then((m) => ({ default: m.DriverComparison })));
+const SeasonComparison = lazy(() => import('@/components/standings/SeasonComparison').then((m) => ({ default: m.SeasonComparison })));
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
 import { revealProps } from '@/lib/reveal';
@@ -29,20 +32,6 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, ReferenceLine,
 } from 'recharts';
-
-interface Driver {
-  position: number;
-  driverNumber: number | null;
-  code: string;
-  name: string;
-  nationality: string | null;
-  team: string;
-  points: number;
-  wins: number | null;
-  podiums: number | null;
-  gap: number | null;
-  sprintPoints?: number | null;
-}
 
 interface Constructor {
   position: number;
@@ -57,16 +46,6 @@ interface Constructor {
   podiums: number | null;
   gap: number | null;
   updates: string[];
-}
-
-interface StandingsData {
-  season: number;
-  asOfRound: number;
-  asOfRace: string;
-  lastUpdated: string;
-  remainingRaces: number;
-  drivers: Driver[];
-  constructors: Constructor[];
 }
 
 // A column that the season table does not carry is shown as an em dash rather than guessed at.
@@ -130,14 +109,18 @@ function PointsProgressionChart({
   officialOrder,
   championCode,
   clinchRound,
+  season = 2026,
+  resultsData,
 }: {
   officialOrder?: Array<{ code: string; driver: string; team: string }>;
   /** Highlights this driver's line (gold glow, thicker, drawn on top). */
   championCode?: string | null;
   /** Round where the title was decided; drawn as a dashed gold marker. */
   clinchRound?: number | null;
+  season?: number;
+  resultsData?: RaceResults | null;
 }): React.ReactElement {
-  const { series, rounds, loading, error } = usePointsProgression(5, officialOrder);
+  const { series, rounds, loading, error } = usePointsProgression(5, officialOrder, season, resultsData);
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
   if (error) {
@@ -235,17 +218,30 @@ function PointsProgressionChart({
 }
 
 export function Standings() {
-  const { data, loading, refetch: loadStandings } = useCachedData<StandingsData>('standings', '/data/standings.json');
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const seasonQuery = useSeasonBundle(selectedSeason);
+  const data = seasonQuery.data?.standings ?? null;
+  const loading = seasonQuery.isLoading;
+  const loadStandings = () => {
+    void seasonQuery.refetch();
+  };
   const [selectedConstructor, setSelectedConstructor] = useState<Constructor | null>(null);
   const [driverSearch, setDriverSearch] = useState('');
-  const { data: resultsData } = useCachedData<ResultsFile>('results', '/data/results.json');
-  const { data: calendarData } = useCachedData<{ races: Array<{ round?: number; status?: string; isSprint?: boolean; notes?: string }> }>('calendar', '/data/calendar.json');
+  const resultsData = (seasonQuery.data?.results ?? null) as unknown as ResultsFile | null;
+  const rawResults = seasonQuery.data?.results ?? null;
+  const calendarData = seasonQuery.data?.calendar ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = ['drivers', 'constructors', 'teammates', 'comparison', 'constructor-comparison'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
+  const tab = ['drivers', 'constructors', 'teammates', 'comparison', 'constructor-comparison', 'seasons'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
   const searchRef = useRef<HTMLInputElement | null>(null);
   const changeTab = useCallback((value: string) => {
-    setSearchParams(value === 'drivers' ? {} : { tab: value }, { replace: true });
-  }, [setSearchParams]);
+    const next = new URLSearchParams(searchParams);
+    if (value === 'drivers') {
+      next.delete('tab');
+    } else {
+      next.set('tab', value);
+    }
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // UX: "/" jumps to the driver search, like most data tables.
   useEffect(() => {
@@ -325,10 +321,10 @@ export function Standings() {
   if (!loading && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="2026 Championship Standings" subtitle="Driver and constructor standings" icon={Trophy} />
+        <PageHeader title={`${selectedSeason} Championship Standings`} subtitle="Driver and constructor standings" icon={Trophy} />
         <ErrorState
           title="Could not load standings"
-          message="The standings data is unavailable right now."
+          message={`The ${selectedSeason} standings data is unavailable right now.`}
           onRetry={loadStandings}
         />
       </div>
@@ -336,7 +332,7 @@ export function Standings() {
   }
 
   if (loading || !data) {
-    return <PageLoader message="Loading standings..." />;
+    return <PageLoader message={`Loading ${selectedSeason} standings...`} />;
   }
 
   const title = calendarData ? computeTitleFight(data.drivers, calendarData.races) : null;
@@ -396,8 +392,8 @@ export function Standings() {
     <div className="standings-page space-y-6">
       {/* Header */}
       <PageHeader
-        title="2026 Championship Standings"
-        subtitle={`${champion ? `${champion.name} is the 2026 World Champion · ` : ''}After Round ${data.asOfRound} — ${data.asOfRace} | ${data.remainingRaces} races remaining`}
+        title={`${data.season} Championship Standings`}
+        subtitle={`${champion ? `${champion.name} is the ${data.season} World Champion · ` : ''}After Round ${data.asOfRound} — ${data.asOfRace} | ${data.remainingRaces} races remaining`}
         icon={Trophy}
         actions={
           <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
@@ -408,28 +404,31 @@ export function Standings() {
       />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
-        <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 md:w-[720px]">
-          <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+        <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 lg:w-auto lg:inline-flex">
+          <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Drivers
           </TabsTrigger>
-          <TabsTrigger value="constructors" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+          <TabsTrigger value="constructors" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Constructors
           </TabsTrigger>
-          <TabsTrigger value="teammates" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+          <TabsTrigger value="teammates" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Teammates
           </TabsTrigger>
-          <TabsTrigger value="comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+          <TabsTrigger value="comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Driver Comparison
           </TabsTrigger>
-          <TabsTrigger value="constructor-comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white md:flex-1 md:justify-center">
+          <TabsTrigger value="constructor-comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Team Comparison
+          </TabsTrigger>
+          <TabsTrigger value="seasons" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+            Season Comparison
           </TabsTrigger>
         </TabsList>
 
         {/* DRIVERS STANDINGS */}
         <TabsContent value="drivers" className="mt-6">
           {champion ? (
-            <ChampionHero drivers={data.drivers} races={calendarData?.races ?? []} results={resultsData} />
+            <ChampionHero drivers={data.drivers} races={calendarData?.races ?? []} results={resultsData} season={data.season} />
           ) : null}
           <Podium title="Drivers' championship podium" entries={driverPodium} className="my-6" leaderLabel={champion ? 'Champion' : 'Leader'} />
           <Card>
@@ -662,13 +661,15 @@ export function Standings() {
             </div>
           </div>
 
-          <BarChartRace drivers={data.drivers} />
+          <BarChartRace drivers={data.drivers} season={data.season} resultsData={rawResults} />
 
           <Card className="mo-reveal mt-6" {...revealProps(0)}>
             <CardContent className="p-4">
               <PointsProgressionChart
                 championCode={champion?.code ?? null}
                 clinchRound={clinchRound}
+                season={data.season}
+                resultsData={rawResults}
                 officialOrder={data.drivers.map((d) => ({ code: d.code, driver: d.name, team: d.team }))}
               />
             </CardContent>
@@ -677,7 +678,7 @@ export function Standings() {
 
         {/* CONSTRUCTORS STANDINGS */}
         <TabsContent value="constructors" className="mt-6 space-y-6">
-          {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} />}
+          {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} />}
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel={ctorChampion ? 'Champion' : 'Leader'} />
           <Card>
             <CardContent className="p-0">
@@ -847,6 +848,11 @@ export function Standings() {
             <Skeleton className="h-72 w-full rounded-2xl" />
           )}
         </TabsContent>
+        <TabsContent value="seasons" className="mt-6">
+          <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+            <SeasonComparison initialSeasonA={data.season} />
+          </Suspense>
+        </TabsContent>
       </Tabs>
 
       {/* Constructor Detail Dialog */}
@@ -914,7 +920,7 @@ export function Standings() {
               <div className="bg-surface border border-gray-700/50 p-4 rounded-xl">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
                   <Zap className="h-4 w-4 text-amber-400" />
-                  2026 technical updates
+                  {data.season} technical updates
                 </h4>
                 {selectedConstructor.updates.length > 0 ? (
                   <ul className="space-y-2">

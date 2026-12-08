@@ -14,6 +14,7 @@ import { useAppStore } from '@/hooks/useAppStore';
 import { useSpotlight } from '@/hooks/useSpotlight';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { applyMotionAttributes } from '@/lib/motionPrefs';
+import { SeoManager } from '@/lib/seo';
 
 function lazyWithRetry<T extends React.ComponentType<unknown>>(
   importer: () => Promise<{ default: T }>
@@ -107,6 +108,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter>
+          <SeoManager />
           <ScrollToTop />
           <a
             href="#main"

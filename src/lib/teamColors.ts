@@ -23,6 +23,25 @@ export const TEAM_COLORS_2026: Record<string, string> = {
   Cadillac: '#FFFFFF',
 };
 
+const HISTORICAL_TEAM_COLORS: Record<string, string> = {
+  'Red Bull': '#3671C6',
+  'Oracle Red Bull Racing': '#3671C6',
+  'Alpine F1 Team': '#0090FF',
+  'Haas F1 Team': '#E6002B',
+  'RB F1 Team': '#6692FF',
+  RB: '#6692FF',
+  AlphaTauri: '#4E7C9B',
+  'Scuderia AlphaTauri': '#4E7C9B',
+  'Toro Rosso': '#469BFF',
+  Sauber: '#52E252',
+  'Kick Sauber': '#52E252',
+  'Stake F1 Team Kick Sauber': '#52E252',
+  'Alfa Romeo': '#C92D4B',
+  'Alfa Romeo Racing': '#C92D4B',
+  Renault: '#FFF500',
+  'Racing Point': '#F596C8',
+};
+
 export const UNKNOWN_TEAM_COLOR = '#6B7280';
 
 // Team colours read as text on the dashboard's dark surface (gray-900/60 over gray-900, #111827).
@@ -34,7 +53,7 @@ const TEAM_TEXT_COLOR_OVERRIDES_2026: Record<string, string> = {
 
 export function getTeamColor2026(teamName: string | null | undefined): string {
   if (!teamName) return UNKNOWN_TEAM_COLOR;
-  return TEAM_COLORS_2026[teamName] ?? UNKNOWN_TEAM_COLOR;
+  return TEAM_COLORS_2026[teamName] ?? HISTORICAL_TEAM_COLORS[teamName] ?? UNKNOWN_TEAM_COLOR;
 }
 
 // The same colours, with the legibility fix applied, for team names set as text.

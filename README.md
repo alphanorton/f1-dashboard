@@ -1,85 +1,79 @@
-# F1 Dashboard 2026
+# F1 Dashboard (2021–2026)
 
 [![Live dashboard](https://img.shields.io/badge/Live%20dashboard-Open-DC0000?style=for-the-badge)](https://f1-dashboard-taupe.vercel.app/)
 [![Dashboard CI](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white)
 
 ![F1 Dashboard preview](public/og-image.png)
 
-A Formula 1 season dashboard for race weekends, championship standings, driver and team comparisons, circuit maps, fastest laps, and tyre strategy.
+An interactive **multi-season Formula 1 analytics dashboard** covering **2021–2026**: race calendars, championship standings, **Season vs Season comparisons**, head-to-head driver & constructor telemetry, shareable 1080×1350 social cards, circuit maps, fastest laps, and OpenF1 tyre strategy.
 
-## Features
+## Key Features
 
-- Season overview and Grand Prix calendar
-- Driver and constructor standings, teammate battles, driver comparisons, and team comparisons
-- Circuit maps and a dedicated Singapore 2026 page
-- Fastest lap records and tyre stint analysis
-- Bundled season data with automated result synchronization
+- **Global Multi-Season Switcher (2021–2026)**: Switch between the bundled 2026 season snapshot and historical 2021–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
+- **Season Comparison Engine**: Compare any two Formula 1 seasons side by side (`/standings?tab=seasons&a=2026&b=2021`) with normalized 0%–100% title-fight trajectories, lead-over-P2 charts, parity metrics, and classic rivalry presets.
+- **Driver & Constructor Analytics**: Bar chart race, championship progression, teammate battles, qualifying/race head-to-head breakdowns, and URL-shareable comparisons (`?d1=ANT&d2=RUS`).
+- **1080×1350 Social Share Cards**: Export custom champion cards, season-vs-season cards, and driver head-to-head graphics directly to PNG or Web Share.
+- **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, corner telemetry, and Singapore 2026 deep-dive.
+- **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, and lap/sector comparisons (`2023–2026`).
+- **Zero-dependency Unit Tests & Automated Sync**: Built-in Node test suite (`npm test`) plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
 
 ## Run locally
 
-**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve live API data.
-
-### Windows
-
-1. Download the project with **Code → Download ZIP** and extract the full folder.
-2. Double-click `start.bat`.
-3. Keep the terminal window open while using the dashboard. It builds the app and opens the local site, normally at `http://127.0.0.1:3001`.
-
-### Any supported operating system
+**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve historical Jolpica / live OpenF1 API data.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the address Vite prints in the terminal. The default is `http://127.0.0.1:3132`.
+Open the local address printed by Vite in your terminal (port `3000` by default).
 
-To run a production build locally:
+To build and preview production output:
 
 ```bash
 npm run build
 npm run preview -- --host 127.0.0.1 --port 3001
 ```
 
-## Pages
+## Pages & Deep Links
 
 | Route | What it contains |
 | --- | --- |
-| `/` | Season overview, key standings, and recent results |
-| `/grand-prix` | Race calendar and weekend information |
-| `/standings` | Drivers, constructors, teammate battles, Driver Comparison, and Team Comparison |
-| `/track-map` | Circuit maps |
-| `/tyres` | Tyre stint and strategy analysis |
-| `/fastest-laps` | Fastest lap records |
-| `/singapore-2026` | Singapore Grand Prix analysis |
-| `/settings` | Dashboard preferences |
-
-## Data and updates
-
-- Season snapshots are stored in `public/data/`, so the app can show its bundled data without a live results API.
-- The tyre strategy page uses OpenF1 data for session and stint details. Live API information needs an internet connection.
-- The scheduled GitHub Actions workflow checks Jolpica for new race results. A separate workflow can add a race submitted through `inbox/race.txt`.
-- Both result workflows validate incoming data before committing updates. See [the race update guide](inbox/README.md) for the manual submission steps and [the result sync workflow](.github/workflows/sync-results.yml).
+| `/` | Multi-season overview, title fight hero, recent form, and standings preview |
+| `/grand-prix` | Race calendar, sprint details, and Grand Prix weekend classifications |
+| `/standings` | Drivers, Constructors, Bar Chart Race, Teammates, Driver/Team Comparison, and **Season Comparison** |
+| `/track-map` | Interactive circuit maps and World Tour Globe |
+| `/tyres` | OpenF1 tyre stint and strategy analysis (`2023–2026`) |
+| `/fastest-laps` | Verified fastest lap records and constructor benchmarks |
+| `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
+| `/singapore-2026` | Singapore 2026 Grand Prix deep-dive analysis |
+| `/settings` | Motion preferences, cached season bundles, and data sync controls |
 
 ## Project checks
-
-These checks run automatically for pushes to `main` and pull requests:
 
 ```bash
 npm run typecheck
 npm test
 npm run build
-```
-
-The data consistency check can also be run on its own:
-
-```bash
 npm run audit
 ```
 
 ## Data sources
 
-- [OpenF1](https://openf1.org/) for live session and tyre stint data
-- [Jolpica](https://github.com/jolpica/jolpica-f1) for scheduled result synchronization
-- Bundled JSON files in `public/data/` for season snapshots
-- F1 media assets and local circuit resources for track maps
+- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for historical 2021–2025 schedules, race/sprint results, standings, qualifying, and fastest laps
+- [OpenF1](https://openf1.org/) for live session, tyre stint, and lap telemetry data (`2023–2026`)
+- Bundled JSON snapshots in `public/data/` for the 2026 season and circuit assets
+
+## GitHub & Community Growth Guide
+
+To maximize discoverability among global Formula 1 fans and open-source developers:
+
+- **Recommended GitHub Repository Topics**:
+  `formula1`, `f1`, `motorsport`, `f1-telemetry`, `openf1`, `ergast`, `react`, `typescript`, `tailwindcss`, `recharts`, `data-visualization`, `sports-analytics`
+- **Launch & Distribution Channels**:
+  1. **Reddit (`r/formula1`, `r/F1Technical`, `r/dataisbeautiful`)**: Share exported `1080×1350` season comparison cards (`2026 vs 2021` or `ANT vs RUS`) with a direct deep link to the interactive dashboard.
+  2. **Show HN & Product Hunt**: Highlight the zero-backend architecture combining static 2026 snapshots with live OpenF1 telemetry and paginated Jolpica season archives.
+  3. **GitHub Awesome Lists**: Submit PRs to `awesome-f1` / Formula 1 developer resource lists with a concise screenshot and live demo link.

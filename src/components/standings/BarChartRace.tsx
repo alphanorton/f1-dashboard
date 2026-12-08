@@ -3,7 +3,8 @@ import { Flag, Pause, Play, RotateCcw } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
-import { useCachedData } from '@/hooks/useCachedData';
+import { useSeasonBundle } from '@/lib/seasonData';
+import type { RaceResults } from '@/models/grandPrix';
 import { getTeamColor2026, teamTint } from '@/lib/teamColors';
 import { isReducedMotionActive } from '@/lib/motionPrefs';
 
@@ -25,9 +26,6 @@ interface RaceBlock {
   results: ResultEntry[];
   sprint?: ResultEntry[];
 }
-interface ResultsData {
-  races: Record<string, RaceBlock>;
-}
 
 interface Frame {
   label: string;
@@ -48,19 +46,30 @@ function reducedMotion(): boolean {
  * so drivers visibly overtake each other. Bars grow with scaleX, numbers count, and rank changes
  * flash a small chip. Starts by itself once scrolled into view; respects reduced motion.
  */
-export function BarChartRace({ drivers }: { drivers: OfficialDriver[] }) {
-  const { data, loading, error } = useCachedData<ResultsData>('results', '/data/results.json');
+export function BarChartRace({
+  drivers,
+  season = 2026,
+  resultsData,
+}: {
+  drivers: OfficialDriver[];
+  season?: number;
+  resultsData?: RaceResults | null;
+}) {
+  const bundleQuery = useSeasonBundle(season);
+  const data = resultsData ?? bundleQuery.data?.results ?? null;
+  const loading = resultsData ? false : bundleQuery.isLoading;
+  const error = resultsData ? null : bundleQuery.error;
 
   const frames = useMemo<Frame[]>(() => {
     if (!data) return [];
-    const blocks = Object.values(data.races)
+    const blocks = Object.values(data.races as Record<string, RaceBlock>)
       .filter((b) => Array.isArray(b.results) && b.results.length > 0)
       .sort((a, b) => a.round - b.round);
     if (blocks.length === 0) return [];
 
     const codes = drivers.map((d) => d.code);
     const running: Record<string, number> = Object.fromEntries(codes.map((c) => [c, 0]));
-    const out: Frame[] = [{ label: 'Season start', ghost: '2026', points: { ...running } }];
+    const out: Frame[] = [{ label: 'Season start', ghost: String(season), points: { ...running } }];
 
     for (const block of blocks) {
       for (const entry of block.results) {
@@ -82,7 +91,7 @@ export function BarChartRace({ drivers }: { drivers: OfficialDriver[] }) {
       points: Object.fromEntries(drivers.map((d) => [d.code, d.points])),
     });
     return out;
-  }, [data, drivers]);
+  }, [data, drivers, season]);
 
   const last = frames.length - 1;
   const officialPos = useMemo(() => new Map(drivers.map((d) => [d.code, d.position])), [drivers]);
@@ -105,9 +114,12 @@ export function BarChartRace({ drivers }: { drivers: OfficialDriver[] }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const autoStarted = useRef(false);
 
-  // Auto-play once when the chart first scrolls into view.
+  // Reset and auto-play once when the chart first scrolls into view (or when season changes).
   useEffect(() => {
-    if (frames.length === 0 || autoStarted.current) return;
+    autoStarted.current = false;
+    setPlaying(false);
+    setIdx(0);
+    if (frames.length === 0) return;
     if (reducedMotion() || typeof IntersectionObserver === 'undefined') {
       autoStarted.current = true;
       setIdx(frames.length - 1);
@@ -128,7 +140,7 @@ export function BarChartRace({ drivers }: { drivers: OfficialDriver[] }) {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [frames.length]);
+  }, [frames.length, season]);
 
   useEffect(() => {
     if (!playing || last < 1) return;

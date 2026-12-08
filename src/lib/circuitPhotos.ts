@@ -47,9 +47,11 @@ const PHOTOS: CircuitPhoto[] = [
 /** Aliases for circuit lookup. */
 const ALIASES: Record<string, string> = {
   'albert park': 'albert park circuit',
+  'albert park grand prix circuit': 'albert park circuit',
   'circuit de barcelona-catalunya': 'circuit de barcelona-catalunya',
   'barcelona-catalunya': 'circuit de barcelona-catalunya',
   'circuit gilles-villeneuve': 'circuit gilles-villeneuve',
+  'circuit gilles villeneuve': 'circuit gilles-villeneuve',
   'montreal': 'circuit gilles-villeneuve',
   'circuit of the americas': 'circuit of the americas',
   'autódromo hermanos rodríguez': 'autódromo hermanos rodríguez',
@@ -65,7 +67,26 @@ const ALIASES: Record<string, string> = {
   'suzuka': 'suzuka international racing course',
   'suzuka circuit': 'suzuka international racing course',
   'interlagos': 'autódromo josé carlos pace',
+  'autódromo josé carlos pace': 'autódromo josé carlos pace',
+  'autodromo jose carlos pace': 'autódromo josé carlos pace',
   'são paulo': 'autódromo josé carlos pace',
+  'losail international circuit': 'lusail international circuit',
+  'lusail international circuit': 'lusail international circuit',
+  'las vegas strip street circuit': 'las vegas strip circuit',
+  'las vegas strip circuit': 'las vegas strip circuit',
+  'circuit de spa-francorchamps': 'circuit de spa-francorchamps',
+  'bahrain international circuit': 'bahrain international circuit',
+  'jeddah corniche circuit': 'jeddah corniche circuit',
+  'miami international autodrome': 'miami international autodrome',
+  'shanghai international circuit': 'shanghai international circuit',
+  'circuit de monaco': 'circuit de monaco',
+  'silverstone circuit': 'silverstone circuit',
+  'hungaroring': 'hungaroring',
+  'circuit zandvoort': 'circuit zandvoort',
+  'circuit park zandvoort': 'circuit zandvoort',
+  'autodromo nazionale di monza': 'autodromo nazionale monza',
+  'autodromo nazionale monza': 'autodromo nazionale monza',
+  'yas marina circuit': 'yas marina circuit',
 };
 
 function normalise(value: string): string {
@@ -88,10 +109,13 @@ export function getCircuitPhotoByRound(round: number | undefined | null): Circui
   return BY_ROUND.get(round) ?? null;
 }
 
-/** Photo for a race-like object, preferring the circuit name and falling back to the round. */
-export function getCircuitPhotoForRace(race: { circuit?: string; round?: number } | null | undefined): CircuitPhoto | null {
+/** Photo for a race-like object; falls back to 2026 round mapping only when viewing the 2026 season. */
+export function getCircuitPhotoForRace(
+  race: { circuit?: string; round?: number } | null | undefined,
+  season = 2026,
+): CircuitPhoto | null {
   if (!race) return null;
-  return getCircuitPhoto(race.circuit) ?? getCircuitPhotoByRound(race.round);
+  return getCircuitPhoto(race.circuit) ?? (season === 2026 ? getCircuitPhotoByRound(race.round) : null);
 }
 
 /** Every deployed photo, used by the coverage panel. */

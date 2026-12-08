@@ -15,6 +15,7 @@ interface Props {
   drivers: DriverRow[];
   races: RaceRow[];
   results: ResultsFile | null;
+  season?: number;
 }
 
 interface RaceChip { round: number; name: string; pos: number | null; status: string }
@@ -48,7 +49,7 @@ function chipClass(c: RaceChip): string {
   return 'champ-chip';
 }
 
-export function ChampionHero({ drivers, races, results }: Props) {
+export function ChampionHero({ drivers, races, results, season = 2026 }: Props) {
   const info = useMemo(() => computeTitleFight(drivers, races), [drivers, races]);
   const line = useMemo(() => seasonLine(results, info?.leader.code ?? ''), [results, info]);
   const [shareOpen, setShareOpen] = useState(false);
@@ -93,15 +94,15 @@ export function ChampionHero({ drivers, races, results }: Props) {
 
   return (
     <section
-      aria-label={`${leader.name}, 2026 World Champion`}
+      aria-label={`${leader.name}, ${season} World Champion`}
       className="champ-hero glass relative overflow-hidden rounded-2xl border"
       style={{ '--champ': color, backgroundImage: `radial-gradient(620px 260px at 0% 0%, ${teamTint(color, 0.28)}, transparent 70%)` } as React.CSSProperties}
     >
       <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-3 right-2 text-[96px] sm:text-[150px]">{leader.code}</span>
-      <ConfettiBurst id="drivers-2026" color={color} />
+      <ConfettiBurst id={`drivers-${season}`} color={color} />
 
       <div className="relative p-5 sm:p-7">
-        <span className="dx-pos dx-pos-pill" data-p="1"><Crown className="h-3.5 w-3.5" aria-hidden="true" /> World Champion 2026</span>
+        <span className="dx-pos dx-pos-pill" data-p="1"><Crown className="h-3.5 w-3.5" aria-hidden="true" /> World Champion {season}</span>
 
         <div className="mt-4 flex items-center gap-4 sm:gap-6">
           <div className="champ-avatar shrink-0"><DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={88} /></div>
@@ -139,7 +140,7 @@ export function ChampionHero({ drivers, races, results }: Props) {
         >
           <Share2 className="h-4 w-4" aria-hidden="true" /> Share champion card
         </button>
-        <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={card} />
+        <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={{ ...card, season }} />
 
         {line.chips.length > 0 && (
           <div className="mt-5">

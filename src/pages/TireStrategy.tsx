@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import { fetchStaticJson } from '@/hooks/useCachedData';
+import { useAppStore } from '@/hooks/useAppStore';
 import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
 import {
   TYRE_COMPOUND_ORDER,
@@ -686,12 +687,21 @@ export function TireStrategy() {
   const [searchParams] = useSearchParams();
   const requestedRoundParam = searchParams.get('round');
   const [appliedRoundParam, setAppliedRoundParam] = useState<string | null>(null);
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
 
-  const [year, setYear] = useState<number>(2026);
+  const [year, setYear] = useState<number>(() => Math.max(2023, Math.min(2026, selectedSeason)));
   const [meetingKey, setMeetingKey] = useState<number | null>(null);
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(null);
   const [selectedDriverNumber, setSelectedDriverNumber] = useState<number | null>(null);
   const [expandedStintKey, setExpandedStintKey] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const clamped = Math.max(2023, Math.min(2026, selectedSeason));
+    setYear(clamped);
+    setMeetingKey(null);
+    setSelectedSessionKey(null);
+    setSelectedDriverNumber(null);
+  }, [selectedSeason]);
 
   // New interactive UX states
   const [driverSearch, setDriverSearch] = useState('');

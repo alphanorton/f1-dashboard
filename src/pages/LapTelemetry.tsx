@@ -32,6 +32,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { formatLapTime } from '@/lib/motion';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
+import { useAppStore } from '@/hooks/useAppStore';
 import { fetchOpenF1, OpenF1Error, type OpenF1ErrorKind } from '@/lib/openf1Client';
 import {
   compareTelemetry,
@@ -559,7 +560,8 @@ function DriverSummaryCard({
 // ---- page ------------------------------------------------------------------------------------
 
 export function LapTelemetry() {
-  const [year, setYear] = useState<number>(YEARS[0]);
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const [year, setYear] = useState<number>(() => Math.max(FIRST_YEAR, Math.min(YEARS[0], selectedSeason)));
   const [yearTouched, setYearTouched] = useState(false);
   const [selectedMeetingKey, setSelectedMeetingKey] = useState<number | null>(null);
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(null);
@@ -570,6 +572,16 @@ export function LapTelemetry() {
   const [inputChannel, setInputChannel] = useState<'throttle' | 'brake'>('throttle');
   const [alignBy, setAlignBy] = useState<TelemetryAlignment>('distance');
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+
+  useEffect(() => {
+    const clamped = Math.max(FIRST_YEAR, Math.min(YEARS[0], selectedSeason));
+    setYear(clamped);
+    setYearTouched(false);
+    setSelectedMeetingKey(null);
+    setSelectedSessionKey(null);
+    setDriverNumA(null);
+    setDriverNumB(null);
+  }, [selectedSeason]);
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());

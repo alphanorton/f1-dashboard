@@ -10,6 +10,7 @@ interface RaceRow { status?: string; isSprint?: boolean }
 interface TitleFightCardProps {
   drivers: DriverRow[];
   races: RaceRow[];
+  season?: number;
 }
 
 const GP_MAX = 25;      // win
@@ -40,7 +41,7 @@ export function computeTitleFight(drivers: DriverRow[], races: RaceRow[]) {
 }
 // </logic>
 
-export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
+export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCardProps) {
   const info = useMemo(() => computeTitleFight(drivers, races), [drivers, races]);
   if (!info) return null;
   const { leader, second, gapToSecond, maxLeft, remainingCount, alive, clinched, slack } = info;
@@ -50,9 +51,10 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
   // ---- The title is decided: World Champion Banner ----
   if (clinched) {
     const spare = remainingCount === 1 ? '1 race' : `${remainingCount} races`;
+    const heroArtwork = season === 2026 ? CHAMPION_HERO[leader.code] : undefined;
     return (
       <section
-        aria-label={`${leader.name} is the 2026 World Champion`}
+        aria-label={`${leader.name} is the ${season} World Champion`}
         className="relative overflow-hidden rounded-2xl border shadow-2xl transition-all duration-500"
         style={{
           borderColor: 'rgba(250, 204, 21, 0.55)',
@@ -60,11 +62,11 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
           minHeight: '220px',
         }}
       >
-        <ConfettiBurst id="drivers-2026" />
-        {CHAMPION_HERO[leader.code] && (
+        <ConfettiBurst id={`drivers-${season}`} />
+        {heroArtwork && (
           <img
-            src={CHAMPION_HERO[leader.code]}
-            alt={`${leader.name} 2026 World Champion`}
+            src={heroArtwork}
+            alt={`${leader.name} ${season} World Champion`}
             className="absolute inset-0 h-full w-full object-cover opacity-[0.88] transition-transform duration-700 hover:scale-[1.02]"
             loading="lazy"
             decoding="async"
@@ -91,7 +93,7 @@ export function TitleFightCard({ drivers, races }: TitleFightCardProps) {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="inline-flex items-center gap-1 rounded-full border border-yellow-300/60 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-yellow-300">
                     <Crown className="h-3 w-3" />
-                    2026 Champion
+                    {season} Champion
                   </span>
                   <span className="text-[10px] font-bold font-mono text-gray-300 bg-black/50 px-2 py-0.5 rounded-full border border-white/10">
                     +{gapToSecond} points

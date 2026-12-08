@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -8,7 +9,7 @@ import { logger } from '@/lib/logger';
 import { 
   Trophy, Flag, Calendar as CalendarIcon, MapPin, 
   Search, Zap, CheckCircle2, Clock, 
-  ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2
+  ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2, ArrowUpRight
 } from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
@@ -19,6 +20,7 @@ import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { useTilt } from '@/hooks/useTilt';
+import { useAppStore } from '@/hooks/useAppStore';
 
 const WorldTourGlobe = lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })));
 
@@ -32,6 +34,7 @@ function daysUntil(dateStr: string): number | null {
 
 export function GrandPrix() {
   useTilt();
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
   const [data, setData] = useState<GrandPrixCalendar | null>(null);
   const [results, setResults] = useState<RaceResults | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,6 +48,10 @@ export function GrandPrix() {
   const retryLoad = useCallback(() => setReloadTick((t) => t + 1), []);
 
   useEffect(() => {
+    setSelectedRace(null);
+  }, [selectedSeason]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function loadData() {
@@ -53,8 +60,8 @@ export function GrandPrix() {
         setError(null);
 
         const [calendarData, resultsData] = await Promise.all([
-          getGrandPrixCalendar(2026),
-          getRaceResults(2026),
+          getGrandPrixCalendar(selectedSeason),
+          getRaceResults(selectedSeason),
         ]);
 
         if (!cancelled) {
@@ -76,19 +83,19 @@ export function GrandPrix() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [selectedSeason, reloadTick]);
 
   if (loading) {
-    return <PageLoader message="Loading 2026 Grand Prix Calendar..." />;
+    return <PageLoader message={`Loading ${selectedSeason} Grand Prix Calendar...`} />;
   }
 
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="2026 Grand Prix Calendar" subtitle="Season schedule and results" icon={Flag} />
+        <PageHeader title={`${selectedSeason} Grand Prix Calendar`} subtitle="Season schedule and results" icon={Flag} />
         <ErrorState
           title="Failed to load Grand Prix calendar"
-          message={error || 'The 2026 calendar is unavailable right now.'}
+          message={error || `The ${selectedSeason} calendar is unavailable right now.`}
           onRetry={retryLoad}
         />
       </div>
@@ -121,13 +128,24 @@ export function GrandPrix() {
     <div className="grand-prix-page space-y-6">
       {/* Header */}
       <PageHeader
-        title="2026 Grand Prix Calendar"
-        subtitle={`${data.source} • ${data.totalRounds} rounds • Last updated: ${data.asOfDate}`}
+        title={`${data.season} Grand Prix Calendar`}
+        subtitle={`${data.source} · ${data.totalRounds} rounds · Last updated: ${data.asOfDate}`}
         icon={Flag}
         actions={
-          <div className="flex items-center gap-2 self-start md:self-auto bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
-            <Clock className="h-4 w-4 text-red-500" />
-            <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+            {data.season === 2026 && (
+              <Link
+                to="/singapore-2026"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-f1-red/40 bg-f1-red/10 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-f1-red/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
+              >
+                Singapore 2026 Special
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+            <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
+              <Clock className="h-4 w-4 text-red-500" />
+              <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
+            </div>
           </div>
         }
       />
@@ -163,7 +181,7 @@ export function GrandPrix() {
 
       {/* Hero Next Race Card */}
       {nextRace && (() => {
-        const heroPhoto = getCircuitPhotoForRace(nextRace);
+        const heroPhoto = getCircuitPhotoForRace(nextRace, data.season);
         return (
           <div className="gp-hero relative overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-950/50 via-gray-900 to-gray-950 p-6 shadow-2xl">
             {heroPhoto && (
@@ -388,7 +406,7 @@ export function GrandPrix() {
           const isNext = race.status === 'next';
           const isDone = race.status === 'completed';
           const isCancel = race.status === 'cancelled';
-          const cardPhoto = getCircuitPhotoForRace(race);
+          const cardPhoto = getCircuitPhotoForRace(race, data.season);
 
           return (
             <div
@@ -587,7 +605,7 @@ export function GrandPrix() {
             </div>
 
             {(() => {
-              const photo = getCircuitPhotoForRace(selectedRace);
+              const photo = getCircuitPhotoForRace(selectedRace, data.season);
               if (!photo) return null;
               return (
                 <div className="relative overflow-hidden rounded-xl border border-gray-700/60 shadow-lg">
@@ -622,7 +640,7 @@ export function GrandPrix() {
               </div>
               <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
                 <span className="text-xs text-gray-400 block">Weekend Dates</span>
-                <span className="text-white font-medium">{selectedRace.weekendDates} 2026</span>
+                <span className="text-white font-medium">{selectedRace.weekendDates} {data.season}</span>
               </div>
               <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
                 <span className="text-xs text-gray-400 block">Race Status</span>
@@ -635,14 +653,20 @@ export function GrandPrix() {
               </div>
             </div>
 
-            {selectedRace.status === 'completed' && selectedRace.podium && selectedRace.podium.length > 0 && (
+            {selectedRace.status === 'completed' && selectedRace.podium && selectedRace.podium.length > 0 && (() => {
+              const roundResults = results?.races?.[String(selectedRace.round)]?.results ?? [];
+              const fallbackPts = [25, 18, 15];
+              return (
               <div className="bg-gray-800/40 border border-gray-800 p-4 rounded-xl">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
                   <Trophy className="h-4 w-4 text-amber-400" />
                   Race Podium
                 </h4>
                 <div className="space-y-2">
-                  {selectedRace.podium.map((p, idx) => (
+                  {selectedRace.podium.map((p, idx) => {
+                    const matched = roundResults.find((entry) => entry.pos === idx + 1);
+                    const pts = matched ? matched.points : (fallbackPts[idx] ?? 0);
+                    return (
                     <div key={idx} className="flex items-center justify-between bg-gray-900/60 px-3 py-2 rounded-lg border border-gray-800">
                       <div className="flex items-center gap-2">
                         <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
@@ -655,13 +679,15 @@ export function GrandPrix() {
                         <span className="text-sm font-medium text-white">{p}</span>
                       </div>
                       <span className="text-xs text-gray-400 font-mono">
-                        {idx === 0 ? '+25 points' : idx === 1 ? '+18 points' : '+15 points'}
+                        +{pts} {pts === 1 ? 'point' : 'points'}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {selectedRace.status === 'completed' && (() => {
               const raceResult = results?.races?.[String(selectedRace.round)];

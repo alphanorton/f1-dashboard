@@ -15,6 +15,7 @@ import type {
 import { COUNTRY_FLAGS, isLikelySprintWeekend } from '@/models/grandPrix';
 import { logger } from '@/lib/logger';
 import { fetchStaticJson } from '@/hooks/useCachedData';
+import { getSeasonBundle } from '@/lib/seasonData';
 
 const JOLPICA_BASE_URL = 'https://api.jolpi.ca/ergast/f1';
 const CACHE_PREFIX = 'f1_gp_cache_';
@@ -159,11 +160,19 @@ async function fetchLocalResults(): Promise<RaceResults> {
 export async function getGrandPrixCalendar(season: number = 2026): Promise<GrandPrixCalendar> {
   const cacheKey = `calendar_${season}`;
 
-  // Always try local data first (shared in-memory cache avoids localStorage blocking on mobile)
-  try {
-    return await fetchLocalCalendar();
-  } catch {
-    logger.warn('Local calendar not available, trying API...', { season });
+  if (season === 2026) {
+    try {
+      return await fetchLocalCalendar();
+    } catch {
+      logger.warn('Local calendar not available, trying API...', { season });
+    }
+  } else {
+    try {
+      const bundle = await getSeasonBundle(season);
+      return bundle.calendar;
+    } catch {
+      logger.warn('Historical bundle unavailable, falling back to direct API...', { season });
+    }
   }
 
   // Fall back to cache only if local data is unavailable
@@ -223,11 +232,19 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
 export async function getRaceResults(season: number = 2026, round?: number): Promise<RaceResults> {
   const cacheKey = round ? `results_${season}_${round}` : `results_${season}`;
 
-  // Always try local data first (shared in-memory cache avoids localStorage blocking on mobile)
-  try {
-    return await fetchLocalResults();
-  } catch {
-    logger.warn('Local results not available, trying API...', { season, round });
+  if (season === 2026) {
+    try {
+      return await fetchLocalResults();
+    } catch {
+      logger.warn('Local results not available, trying API...', { season, round });
+    }
+  } else if (!round) {
+    try {
+      const bundle = await getSeasonBundle(season);
+      return bundle.results;
+    } catch {
+      logger.warn('Historical results bundle unavailable, falling back to direct API...', { season, round });
+    }
   }
 
   // Fall back to cache only if local data is unavailable

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { useCachedData } from '@/hooks/useCachedData';
+import { useSeasonBundle } from '@/lib/seasonData';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import { seasonTotals, weekendPoints, tookPart } from '@/lib/weekendPoints';
+import type { RaceResults } from '@/models/grandPrix';
 
 interface ResultEntry {
   pos: number | null;
@@ -19,11 +20,6 @@ interface RaceBlock {
   sprint?: ResultEntry[];
 }
 
-interface ResultsData {
-  season: number;
-  races: Record<string, RaceBlock>;
-}
-
 interface PointsSeries {
   key: string;
   driver: string;
@@ -39,20 +35,29 @@ interface PointsSeries {
  */
 export function usePointsProgression(
   topN = 5,
-  officialOrder?: Array<{ code: string; driver: string; team: string }>
+  officialOrder?: Array<{ code: string; driver: string; team: string }>,
+  season = 2026,
+  externalResults?: RaceResults | null,
 ): {
   loading: boolean;
   error: string | null;
   series: PointsSeries[];
   rounds: Array<{ round: number; race: string }>;
 } {
-  const { data, loading, error } = useCachedData<ResultsData>('results', '/data/results.json');
+  const bundleQuery = useSeasonBundle(season);
+  const data = externalResults ?? bundleQuery.data?.results ?? null;
+  const loading = externalResults ? false : bundleQuery.isLoading;
+  const error = externalResults
+    ? null
+    : bundleQuery.error
+      ? (bundleQuery.error instanceof Error ? bundleQuery.error.message : 'Failed to load results')
+      : null;
 
   return useMemo(() => {
     const empty = { loading: true, error: null, series: [] as PointsSeries[], rounds: [] as PointsSeries['points'] };
     if (loading || error || !data) return { ...empty, loading, error };
 
-    const blocks = Object.values(data.races)
+    const blocks = Object.values(data.races as Record<string, RaceBlock>)
       .filter((b) => Array.isArray(b.results) && b.results.length > 0)
       .sort((a, b) => a.round - b.round);
     if (blocks.length === 0) return empty;

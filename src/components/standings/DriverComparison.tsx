@@ -1,12 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
+import { ShareCardDialog } from '@/components/standings/ShareCardDialog';
 import { getQualifying, getSprint } from '@/api/dataSync';
+import { renderDriverComparisonCard } from '@/lib/championCard';
+import { assetUrl } from '@/lib/teamAssets';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import type { ResultsFile } from '@/lib/teammates';
 import { cn } from '@/lib/utils';
-import { ArrowLeftRight, Flag, Gauge, Sparkles, Trophy, Zap } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Flag, Gauge, Image as ImageIcon, Sparkles, Trophy, Zap } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -161,14 +165,53 @@ export function DriverComparison({
   results: ResultsFile | null;
   season: number;
 }) {
-  const [leftCode, setLeftCode] = useState(drivers[0]?.code ?? '');
-  const [rightCode, setRightCode] = useState(drivers[1]?.code ?? '');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramD1 = searchParams.get('d1')?.toUpperCase() ?? '';
+  const paramD2 = searchParams.get('d2')?.toUpperCase() ?? '';
+
+  const [leftCode, setLeftCode] = useState(() =>
+    drivers.some((d) => d.code === paramD1) ? paramD1 : (drivers[0]?.code ?? '')
+  );
+  const [rightCode, setRightCode] = useState(() => {
+    const initialLeft = drivers.some((d) => d.code === paramD1) ? paramD1 : (drivers[0]?.code ?? '');
+    if (drivers.some((d) => d.code === paramD2) && paramD2 !== initialLeft) return paramD2;
+    return drivers.find((d) => d.code !== initialLeft)?.code ?? drivers[1]?.code ?? '';
+  });
   const [chartMode, setChartMode] = useState<'cumulative' | 'round'>('cumulative');
+  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const [qualifyingRaces, setQualifyingRaces] = useState<QualifyingApiRace[]>([]);
   const [qualifyingAvailable, setQualifyingAvailable] = useState<boolean | null>(null);
   const [apiSprintRaces, setApiSprintRaces] = useState<SprintApiRace[]>([]);
   const [apiSprintAvailable, setApiSprintAvailable] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (drivers.length === 0) return;
+    const validParamD1 = drivers.some((d) => d.code === paramD1) ? paramD1 : null;
+    const validParamD2 = drivers.some((d) => d.code === paramD2) ? paramD2 : null;
+    const nextLeft = validParamD1 ?? (drivers.some((d) => d.code === leftCode) ? leftCode : drivers[0].code);
+    const nextRightCandidate =
+      validParamD2 && validParamD2 !== nextLeft
+        ? validParamD2
+        : drivers.some((d) => d.code === rightCode) && rightCode !== nextLeft
+          ? rightCode
+          : drivers.find((d) => d.code !== nextLeft)?.code ?? drivers[0].code;
+    if (nextLeft !== leftCode) setLeftCode(nextLeft);
+    if (nextRightCandidate !== rightCode) setRightCode(nextRightCandidate);
+  }, [drivers, paramD1, paramD2, leftCode, rightCode]);
+
+  const updateDriverParams = useCallback(
+    (nextLeft: string, nextRight: string) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('season', String(season));
+      next.set('tab', 'comparison');
+      next.set('d1', nextLeft);
+      next.set('d2', nextRight);
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, season, setSearchParams]
+  );
 
   const races = useMemo(
     () => Object.values(results?.races ?? {}).sort((a, b) => a.round - b.round),
@@ -181,6 +224,8 @@ export function DriverComparison({
 
   useEffect(() => {
     let cancelled = false;
+    setQualifyingRaces([]);
+    setQualifyingAvailable(null);
     getQualifying(season)
       .then((response) => {
         const list = response?.MRData?.RaceTable?.Races ?? [];
@@ -198,8 +243,14 @@ export function DriverComparison({
   }, [season]);
 
   useEffect(() => {
-    if (hasLocalSprints) return;
+    if (hasLocalSprints) {
+      setApiSprintRaces([]);
+      setApiSprintAvailable(null);
+      return;
+    }
     let cancelled = false;
+    setApiSprintRaces([]);
+    setApiSprintAvailable(null);
     getSprint(season)
       .then((response) => {
         const list = response?.MRData?.RaceTable?.Races ?? [];
@@ -219,10 +270,33 @@ export function DriverComparison({
   const left = drivers.find((d) => d.code === leftCode) ?? drivers[0];
   const right = drivers.find((d) => d.code === rightCode) ?? drivers[1];
 
+  const selectLeft = (code: string) => {
+    setLeftCode(code);
+    if (right) updateDriverParams(code, right.code);
+  };
+
+  const selectRight = (code: string) => {
+    setRightCode(code);
+    if (left) updateDriverParams(left.code, code);
+  };
+
   const swapDrivers = () => {
     if (!left || !right) return;
     setLeftCode(right.code);
     setRightCode(left.code);
+    updateDriverParams(right.code, left.code);
+  };
+
+  const copyShareLink = async () => {
+    if (!left || !right) return;
+    const url = `${window.location.origin}/standings?season=${season}&tab=comparison&d1=${left.code}&d2=${right.code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
   };
 
   // Preset matchups derived dynamically from standings
@@ -445,16 +519,50 @@ export function DriverComparison({
     };
   }, [left, right, races, qualifyingRaces, apiSprintRaces, apiSprintAvailable, hasLocalSprints]);
 
+  const sameTeam = left?.team === right?.team;
+  const leftColor = getTeamColor2026(left?.team);
+  const rightColor = sameTeam ? '#F59E0B' : getTeamColor2026(right?.team);
+  const leftTextColor = getTeamTextColor2026(left?.team);
+  const rightTextColor = sameTeam ? '#FBBF24' : getTeamTextColor2026(right?.team);
+  const pointsGap = left && right ? Math.abs(left.points - right.points) : 0;
+
+  const drawShareCard = useCallback(
+    async (canvas: HTMLCanvasElement) => {
+      if (!left || !right || !computed) return;
+      const siteUrl = typeof window !== 'undefined' ? window.location.host : 'f1-dashboard';
+      const headshotList = (code: string) => [
+        assetUrl(`headshots/${code.toLowerCase()}.webp`),
+        assetUrl(`headshots/${code.toLowerCase()}.png`),
+      ];
+      await renderDriverComparisonCard(canvas, {
+        season,
+        leftName: left.name,
+        leftCode: left.code,
+        leftTeam: left.team,
+        leftColor,
+        leftPoints: left.points,
+        leftWins: computed.leftStats.wins,
+        leftPodiums: computed.leftStats.podiums,
+        leftBestFinish: formatMetric(computed.leftStats.bestFinish, 'P'),
+        leftHeadshotUrls: headshotList(left.code),
+        rightName: right.name,
+        rightCode: right.code,
+        rightTeam: right.team,
+        rightColor,
+        rightPoints: right.points,
+        rightWins: computed.rightStats.wins,
+        rightPodiums: computed.rightStats.podiums,
+        rightBestFinish: formatMetric(computed.rightStats.bestFinish, 'P'),
+        rightHeadshotUrls: headshotList(right.code),
+        siteUrl,
+      });
+    },
+    [left, right, computed, season, leftColor, rightColor]
+  );
+
   if (!left || !right || !computed) {
     return <p className="mt-6 text-sm text-gray-400">Driver data is unavailable.</p>;
   }
-
-  const sameTeam = left.team === right.team;
-  const leftColor = getTeamColor2026(left.team);
-  const rightColor = sameTeam ? '#F59E0B' : getTeamColor2026(right.team);
-  const leftTextColor = getTeamTextColor2026(left.team);
-  const rightTextColor = sameTeam ? '#FBBF24' : getTeamTextColor2026(right.team);
-  const pointsGap = Math.abs(left.points - right.points);
 
   const metrics: Array<{
     label: string;
@@ -483,36 +591,59 @@ export function DriverComparison({
 
   return (
     <div className="mt-6 space-y-5">
-      {/* Quick Matchup Presets */}
-      {presets.length > 0 && (
+      {/* Quick Matchup Presets & Share Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-            Quick matchups:
-          </span>
-          {presets.map((preset) => {
-            const active = left.code === preset.a && right.code === preset.b;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  setLeftCode(preset.a);
-                  setRightCode(preset.b);
-                }}
-                className={cn(
-                  'min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
-                  active
-                    ? 'border-f1-red/70 bg-f1-red/15 text-white'
-                    : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white'
-                )}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
+          {presets.length > 0 && (
+            <>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                Quick matchups:
+              </span>
+              {presets.map((preset) => {
+                const active = left.code === preset.a && right.code === preset.b;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setLeftCode(preset.a);
+                      setRightCode(preset.b);
+                      updateDriverParams(preset.a, preset.b);
+                    }}
+                    className={cn(
+                      'min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap',
+                      active
+                        ? 'border-f1-red/70 bg-f1-red/15 text-white'
+                        : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white'
+                    )}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </>
+          )}
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={copyShareLink}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {copied ? 'Link Copied' : 'Copy Share Link'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-yellow-300/40 bg-yellow-300/10 px-3 text-xs font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
+          >
+            <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            Export Comparison Card
+          </button>
+        </div>
+      </div>
 
       {/* Driver Selector Face-Off Stage */}
       <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4">
@@ -520,7 +651,7 @@ export function DriverComparison({
           {
             driver: left,
             selected: leftCode,
-            setSelected: setLeftCode,
+            setSelected: selectLeft,
             other: right.code,
             label: 'Driver 1',
             accent: leftColor,
@@ -530,7 +661,7 @@ export function DriverComparison({
           {
             driver: right,
             selected: rightCode,
-            setSelected: setRightCode,
+            setSelected: selectRight,
             other: left.code,
             label: 'Driver 2',
             accent: rightColor,
@@ -1027,6 +1158,14 @@ export function DriverComparison({
           </div>
         </CardContent>
       </Card>
+
+      <ShareCardDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        title={`${left.code} vs ${right.code} (${season})`}
+        fileName={`f1-${season}-${left.code.toLowerCase()}-vs-${right.code.toLowerCase()}.png`}
+        draw={drawShareCard}
+      />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type { MotionMode } from '@/lib/motionPrefs';
 import { clearCache as clearDataServiceCache } from '@/services/f1DataService';
 import { clearDataSyncCache } from '@/api/dataSync';
 import { clearStaticJsonCache } from '@/hooks/useCachedData';
+import { clearSeasonBundleCache } from '@/lib/seasonData';
 import { toast } from '@/components/ui/toaster';
 import {
   Settings as SettingsIcon, Database, RefreshCw, Trash2,
@@ -36,6 +37,7 @@ export function Settings() {
     clearDataServiceCache();
     clearDataSyncCache();
     clearStaticJsonCache();
+    clearSeasonBundleCache();
     queryClient.clear();
     setCacheCleared(true);
     toast({
@@ -61,7 +63,7 @@ export function Settings() {
             Preferences &amp; data sources
           </CardTitle>
           <CardDescription>
-            Interface preferences and read-only sources powering the 2026 season dashboard.
+            Interface preferences and read-only sources powering the 2020–2026 F1 seasons dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -117,7 +119,7 @@ export function Settings() {
             <div>
               <p className="text-sm font-medium text-white">Season snapshots</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Bundled 2026 calendar, standings, results, and track maps
+                Bundled 2026 calendar, standings, results, and track maps alongside 2020–2025 archives
               </p>
             </div>
             <span className="text-xs font-medium text-gray-300">

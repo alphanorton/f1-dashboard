@@ -30,23 +30,45 @@ function setCached<T>(key: string, data: T): void {
   } catch {}
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await axios.get<T>(url, {
+const JOLPICA_PROXY = '/api/jolpica';
+const JOLPICA_DIRECT = 'https://api.jolpi.ca/ergast/f1';
+let jolpicaProxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
+
+async function fetchJson<T>(pathAndQuery: string): Promise<T> {
+  const path = pathAndQuery.startsWith('/') ? pathAndQuery : `/${pathAndQuery}`;
+  if (jolpicaProxyState !== 'unavailable') {
+    try {
+      const res = await axios.get<T>(`${JOLPICA_PROXY}${path}`, {
+        timeout: 15000,
+        headers: { Accept: 'application/json' },
+      });
+      const contentType = String(res.headers?.['content-type'] ?? '');
+      if (contentType.includes('text/html') || typeof res.data === 'string') {
+        jolpicaProxyState = 'unavailable';
+      } else {
+        jolpicaProxyState = 'ok';
+        return res.data;
+      }
+    } catch {
+      jolpicaProxyState = 'unavailable';
+    }
+  }
+  const res = await axios.get<T>(`${JOLPICA_DIRECT}${path}`, {
     timeout: 15000,
     headers: { Accept: 'application/json' },
   });
   return res.data;
 }
 
-async function fetchWithCache<T>(key: string, url: string): Promise<T> {
+async function fetchWithCache<T>(key: string, pathAndQuery: string): Promise<T> {
   const cached = getCached<T>(key);
   if (cached !== null) return cached;
-  const data = await fetchJson<T>(url);
+  const data = await fetchJson<T>(pathAndQuery);
   setCached(key, data);
   return data;
 }
 
-const jolpica = 'https://api.jolpi.ca/ergast/f1';
+const jolpica = '';
 
 export interface SyncStatus {
   success: boolean;
@@ -106,11 +128,92 @@ export async function syncAllData(season: number = 2026): Promise<SyncStatus> {
 
 export interface JolpicaMRDataResponse<T = Record<string, unknown>> {
   MRData?: {
+    total?: string;
+    limit?: string;
+    offset?: string;
     RaceTable?: {
       Races?: T[];
     };
     [key: string]: unknown;
   };
+}
+
+interface PaginatableRace {
+  round?: string;
+  QualifyingResults?: unknown[];
+  SprintResults?: unknown[];
+  Results?: unknown[];
+}
+
+function mergeRacePages<T extends PaginatableRace>(pages: T[][]): T[] {
+  const byRound = new Map<string, T>();
+  for (const list of pages) {
+    for (const race of list) {
+      const key = String(race.round ?? '');
+      const existing = byRound.get(key);
+      if (!existing) {
+        byRound.set(key, {
+          ...race,
+          ...(race.QualifyingResults ? { QualifyingResults: [...race.QualifyingResults] } : {}),
+          ...(race.SprintResults ? { SprintResults: [...race.SprintResults] } : {}),
+          ...(race.Results ? { Results: [...race.Results] } : {}),
+        });
+      } else {
+        if (race.QualifyingResults?.length) {
+          existing.QualifyingResults = [...(existing.QualifyingResults ?? []), ...race.QualifyingResults];
+        }
+        if (race.SprintResults?.length) {
+          existing.SprintResults = [...(existing.SprintResults ?? []), ...race.SprintResults];
+        }
+        if (race.Results?.length) {
+          existing.Results = [...(existing.Results ?? []), ...race.Results];
+        }
+      }
+    }
+  }
+  return Array.from(byRound.values()).sort((a, b) => Number(a.round ?? 0) - Number(b.round ?? 0));
+}
+
+async function fetchPaginatedRaceTable<T extends PaginatableRace>(
+  cacheKey: string,
+  basePath: string,
+  pageSize = 100
+): Promise<JolpicaMRDataResponse<T>> {
+  const cached = getCached<JolpicaMRDataResponse<T>>(cacheKey);
+  if (cached !== null) return cached;
+
+  const first = await fetchJson<JolpicaMRDataResponse<T>>(`${basePath}?limit=${pageSize}&offset=0`);
+  const firstRaces = first.MRData?.RaceTable?.Races ?? [];
+  const total = Number.parseInt(first.MRData?.total ?? '0', 10);
+
+  if (!Number.isFinite(total) || total <= pageSize) {
+    setCached(cacheKey, first);
+    return first;
+  }
+
+  const offsets: number[] = [];
+  for (let offset = pageSize; offset < total && offset < 1200; offset += pageSize) {
+    offsets.push(offset);
+  }
+
+  const restPages = await Promise.all(
+    offsets.map(async (offset) => {
+      const page = await fetchJson<JolpicaMRDataResponse<T>>(`${basePath}?limit=${pageSize}&offset=${offset}`);
+      return page.MRData?.RaceTable?.Races ?? [];
+    })
+  );
+
+  const merged: JolpicaMRDataResponse<T> = {
+    MRData: {
+      ...(first.MRData ?? {}),
+      RaceTable: {
+        ...(first.MRData?.RaceTable ?? {}),
+        Races: mergeRacePages([firstRaces, ...restPages]),
+      },
+    },
+  };
+  setCached(cacheKey, merged);
+  return merged;
 }
 
 export async function getSeasons() {
@@ -125,12 +228,12 @@ export async function getRaceResults(season: number, round: number) {
   return fetchWithCache<JolpicaMRDataResponse>(`results_${season}_${round}`, `${jolpica}/${season}/${round}/results.json`);
 }
 
-export async function getQualifying<T = Record<string, unknown>>(season: number) {
-  return fetchWithCache<JolpicaMRDataResponse<T>>(`qualifying_${season}`, `${jolpica}/${season}/qualifying.json?limit=500`);
+export async function getQualifying<T extends PaginatableRace = Record<string, unknown>>(season: number) {
+  return fetchPaginatedRaceTable<T>(`qualifying_v2_${season}`, `${jolpica}/${season}/qualifying.json`, 100);
 }
 
-export async function getSprint<T = Record<string, unknown>>(season: number) {
-  return fetchWithCache<JolpicaMRDataResponse<T>>(`sprint_${season}`, `${jolpica}/${season}/sprint.json?limit=500`);
+export async function getSprint<T extends PaginatableRace = Record<string, unknown>>(season: number) {
+  return fetchPaginatedRaceTable<T>(`sprint_v2_${season}`, `${jolpica}/${season}/sprint.json`, 100);
 }
 
 export async function getDriverStandings(season: number) {
