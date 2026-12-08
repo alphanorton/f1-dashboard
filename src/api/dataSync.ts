@@ -27,7 +27,9 @@ function setCached<T>(key: string, data: T): void {
   try {
     const entry: CacheEntry<T> = { data, timestamp: Date.now() };
     localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(entry));
-  } catch {}
+  } catch {
+    // Storage may be unavailable or full; caching is best-effort.
+  }
 }
 
 async function fetchJson<T>(pathAndQuery: string): Promise<T> {
@@ -246,5 +248,7 @@ export function clearDataSyncCache(): void {
         localStorage.removeItem(key);
       }
     });
-  } catch {}
+  } catch {
+    // Storage may be unavailable; cache cleanup is best-effort.
+  }
 }

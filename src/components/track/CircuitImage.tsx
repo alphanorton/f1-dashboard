@@ -20,7 +20,7 @@ export function CircuitImage({ circuitId, name, trackMapUrl, className, badge }:
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setState(Boolean(trackMapUrl) ? 'loading' : 'error');
+    setState(trackMapUrl ? 'loading' : 'error');
     setAttempt(0);
   }, [circuitId, trackMapUrl]);
 
