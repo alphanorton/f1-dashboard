@@ -56,7 +56,7 @@ export default defineConfig({
         target: 'https://api.met.no',
         changeOrigin: true,
         headers: {
-          'User-Agent': 'f1-test-2026-weather/1.0 (https://f1-dashboard-taupe.vercel.app)',
+          'User-Agent': 'f1-dashboard-weather/1.0 (https://github.com/alphanorton/f1-dashboard)',
         },
         rewrite: (p) => p.replace(/^\/api\/metno/, '/weatherapi/locationforecast/2.0'),
       },

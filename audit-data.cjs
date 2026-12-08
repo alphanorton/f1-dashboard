@@ -17,7 +17,7 @@ const warn = (m) => { warnings++; console.warn(`WARN  ${m}`); };
 const pass = (m) => console.log(`PASS  ${m}`);
 const assert = (condition, message) => condition ? pass(message) : fail(message);
 
-console.log('=== EHI F1 DATA INTEGRITY AUDIT ===');
+console.log('=== F1 DASHBOARD DATA INTEGRITY AUDIT ===');
 
 // Track maps: every local map must exist and be a PNG (placeholder SVGs drew wrong circuits), and
 // every circuit must carry a well-formed lap record ("m:ss.mmm (Driver, Team, Year)").

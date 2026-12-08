@@ -1,4 +1,4 @@
-/* EHI F1 service worker: offline support without any build-time dependency.
+/* F1 Dashboard service worker: offline support without any build-time dependency.
    - pages and /data/* : network first (always fresh after a new race), cached copy when offline
    - /assets/* (hashed build files): cache first
    - images, fonts, other static files: show cached copy, refresh in the background

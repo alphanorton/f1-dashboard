@@ -61,8 +61,9 @@ npm run audit
 
 ## Data sources
 
-- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for historical 2021–2025 schedules, race/sprint results, standings, qualifying, and fastest laps
+- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for historical 2020–2025 schedules, race/sprint results, standings, qualifying, and fastest laps
 - [OpenF1](https://openf1.org/) for live session, tyre stint, and lap telemetry data (`2023–2026`)
+- [Open-Meteo](https://open-meteo.com/) (primary) and [MET Norway](https://api.met.no/) (fallback) for the circuit weather widget. It shows the **current** forecast at the circuit's location, not the race-weekend forecast. Track temperature and the tyre guidance are **model estimates**, not sensor readings, and MET Norway rain figures are derived from forecast precipitation rather than true probabilities
 - Bundled JSON snapshots in `public/data/` for the 2026 season and circuit assets
 
 ## GitHub & Community Growth Guide
@@ -73,5 +74,13 @@ To maximize discoverability among global Formula 1 fans and open-source develope
   `formula1`, `f1`, `motorsport`, `f1-telemetry`, `openf1`, `ergast`, `react`, `typescript`, `tailwindcss`, `recharts`, `data-visualization`, `sports-analytics`
 - **Launch & Distribution Channels**:
   1. **Reddit (`r/formula1`, `r/F1Technical`, `r/dataisbeautiful`)**: Share exported `1080×1350` champion or driver head-to-head cards (`ANT vs RUS`) with a direct deep link to the interactive dashboard.
-  2. **Show HN & Product Hunt**: Highlight the zero-backend architecture combining static 2026 snapshots with live OpenF1 telemetry and paginated Jolpica season archives.
+  2. **Show HN & Product Hunt**: Highlight the static-first architecture (no database; only a thin optional weather proxy) combining static 2026 snapshots with live OpenF1 telemetry and paginated Jolpica season archives.
   3. **GitHub Awesome Lists**: Submit PRs to `awesome-f1` / Formula 1 developer resource lists with a concise screenshot and live demo link.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+## Disclaimer
+
+This is an unofficial fan project. It is not associated with, endorsed by, or sponsored by Formula 1, the FIA, or any team or driver. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD CHAMPIONSHIP, GRAND PRIX and related marks are trademarks of Formula One Licensing B.V. Team and driver names, logos, and photos belong to their respective owners.
