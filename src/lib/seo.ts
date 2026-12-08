@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
-import { isSupportedSeason, parseSeasonParam } from '@/lib/seasonData';
+import { isSupportedSeason } from '@/lib/seasonData';
 
 interface RouteSeoMeta {
   title: string;
@@ -28,15 +28,10 @@ function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): str
   }
   if (pathname === '/standings') {
     const tab = searchParams.get('tab');
-    if (tab && ['constructors', 'teammates', 'comparison', 'constructor-comparison', 'seasons'].includes(tab)) {
+    if (tab && ['constructors', 'teammates', 'comparison', 'constructor-comparison'].includes(tab)) {
       clean.set('tab', tab);
     }
-    if (tab === 'seasons') {
-      const a = searchParams.get('a');
-      const b = searchParams.get('b');
-      if (a && isSupportedSeason(Number.parseInt(a, 10))) clean.set('a', a);
-      if (b && isSupportedSeason(Number.parseInt(b, 10))) clean.set('b', b);
-    } else if (tab === 'comparison') {
+    if (tab === 'comparison') {
       const d1 = searchParams.get('d1')?.toUpperCase();
       const d2 = searchParams.get('d2')?.toUpperCase();
       if (d1) clean.set('d1', d1);
@@ -59,14 +54,6 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
   const tab = searchParams.get('tab');
 
   if (pathname === '/standings') {
-    if (tab === 'seasons') {
-      const a = parseSeasonParam(searchParams.get('a'), season);
-      const b = parseSeasonParam(searchParams.get('b'), season === 2021 ? 2026 : 2021);
-      return {
-        title: `${a} vs ${b} Formula 1 Season Comparison | F1 Dashboard`,
-        description: `Compare ${a} and ${b} Formula 1 championship trajectories, title margins, race winners, and constructor parity side by side.`,
-      };
-    }
     if (tab === 'comparison') {
       const d1 = searchParams.get('d1')?.toUpperCase();
       const d2 = searchParams.get('d2')?.toUpperCase();
@@ -89,7 +76,7 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
     }
     return {
       title: `${season} F1 Championship Standings & Analytics | F1 Dashboard`,
-      description: `Explore ${season} Formula 1 driver and constructor standings, points progression charts, teammate battles, and season comparisons.`,
+      description: `Explore ${season} Formula 1 driver and constructor standings, points progression charts, teammate battles, and head-to-head comparisons.`,
     };
   }
 
@@ -135,8 +122,8 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
       };
     default:
       return {
-        title: `F1 Dashboard ${season} | Multi-Season Standings, Telemetry & Season Comparison`,
-        description: `Interactive Formula 1 analytics dashboard covering 2020–2026 seasons with standings, Grand Prix results, head-to-head driver comparisons, tyre stints, and season-vs-season benchmarks.`,
+        title: `F1 Dashboard ${season} | Multi-Season Standings, Telemetry & Driver Analytics`,
+        description: `Interactive Formula 1 analytics dashboard covering 2020–2026 seasons with standings, Grand Prix results, head-to-head driver comparisons, tyre stints, and circuit telemetry.`,
       };
   }
 }

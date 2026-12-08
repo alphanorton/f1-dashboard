@@ -109,10 +109,6 @@ export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide;
               </dl>
             </div>
           )}
-
-          <p className="mt-4 text-[11px] leading-relaxed text-gray-400">
-            Colours: gold, silver and bronze are podium places; white is a points finish. Points include sprint points.
-          </p>
         </div>
       </div>
     </section>

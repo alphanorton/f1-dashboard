@@ -342,7 +342,7 @@ export function TrackMapPage() {
   if (!loading && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="2026 circuit maps" subtitle="Circuit maps with corner telemetry" icon={MapIcon} />
+        <PageHeader title="2026 circuit maps" icon={MapIcon} />
         <ErrorState
           title="Could not load circuits"
           message="The circuit data is unavailable right now."
@@ -362,7 +362,7 @@ export function TrackMapPage() {
     <div className="space-y-6">
       <PageHeader
         title="2026 circuit maps"
-        subtitle={`${data.circuits.length} circuits · corner speeds, gear selection & interactive track telemetry`}
+        subtitle={`${data.circuits.length} circuits`}
         icon={MapIcon}
       />
 
@@ -548,18 +548,16 @@ export function TrackMapPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 px-4 py-2.5 text-xs text-gray-400">
-              <span>
-                {activeTelemetry
-                  ? `Corner average speeds (km/h) & gears extracted from 2026 Qualifying telemetry (${activeTelemetry.driverName}, Lap ${activeTelemetry.lapNumber}, ${formatLapTime(activeTelemetry.lapDurationSec)}) projected onto the traced layout.`
-                  : 'Interactive layout traced from the official circuit map. Loading corner speed and gear telemetry overlay.'}
-              </span>
-              {activeTelemetry && (
-                <span className="font-mono text-[11px] text-gray-400 tabular-nums">
-                  {activeTelemetry.corners.length} measured zones · start/finish verified
+            {activeTelemetry && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 px-4 py-2.5 text-xs text-gray-400">
+                <span>
+                  2026 Qualifying ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
                 </span>
-              )}
-            </div>
+                <span className="font-mono text-[11px] text-gray-400 tabular-nums">
+                  {activeTelemetry.corners.length} measured zones
+                </span>
+              </div>
+            )}
 
             {/* Technical Requirements Summary Strip */}
             {activeTelemetry && (() => {
@@ -630,11 +628,11 @@ export function TrackMapPage() {
                     ? `Corner-by-corner speeds & gears (${activeTelemetry.corners.length} measured corners)`
                     : `Corner list (${selectedCircuit.corners.length} of ${selectedCircuit.turns} turns documented)`}
                 </p>
-                <p className="text-[11px] text-gray-400">
-                  {activeTelemetry
-                    ? 'Click any row to highlight that corner and braking zone on the map'
-                    : `${measuredNums.length} bend${measuredNums.length === 1 ? '' : 's'} detected on the map`}
-                </p>
+                {!activeTelemetry && (
+                  <p className="text-[11px] text-gray-400">
+                    {`${measuredNums.length} bend${measuredNums.length === 1 ? '' : 's'} detected on the map`}
+                  </p>
+                )}
               </div>
 
               {activeTelemetry ? (

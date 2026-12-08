@@ -2,7 +2,6 @@
 // Centralized service for fetching, normalizing, and caching F1 data
 // Abstracts API calls and provides fallback to local data
 
-import axios from 'axios';
 import type { 
   GrandPrixCalendar, 
   GrandPrixRace, 
@@ -15,9 +14,9 @@ import type {
 import { COUNTRY_FLAGS, isLikelySprintWeekend } from '@/models/grandPrix';
 import { logger } from '@/lib/logger';
 import { fetchStaticJson } from '@/hooks/useCachedData';
+import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 import { getSeasonBundle } from '@/lib/seasonData';
 
-const JOLPICA_BASE_URL = 'https://api.jolpi.ca/ergast/f1';
 const CACHE_PREFIX = 'f1_gp_cache_';
 const CACHE_EXPIRY_MS = 30 * 60 * 1000; // 30 minutes
 
@@ -128,22 +127,13 @@ function normalizeResultFromJolpica(jolpicaResult: JolpicaResult): RaceResultEnt
 // ==================== API Fetchers ====================
 
 async function fetchJolpicaRaces(season: number): Promise<JolpicaRace[]> {
-  const response = await axios.get(`${JOLPICA_BASE_URL}/${season}.json`, {
-    timeout: 10000,
-    headers: { 'Accept': 'application/json' },
-  });
-  return response.data.MRData.RaceTable.Races;
+  const data = await fetchJolpicaJson<{ MRData?: { RaceTable?: { Races?: JolpicaRace[] } } }>(`/${season}.json`);
+  return data.MRData?.RaceTable?.Races ?? [];
 }
 
 async function fetchJolpicaRaceResults(season: number, round: number): Promise<JolpicaResult[]> {
-  const response = await axios.get<JolpicaRaceResultsResponse>(
-    `${JOLPICA_BASE_URL}/${season}/${round}/results.json`,
-    {
-      timeout: 10000,
-      headers: { 'Accept': 'application/json' },
-    }
-  );
-  const races = response.data.MRData.RaceTable.Races;
+  const data = await fetchJolpicaJson<JolpicaRaceResultsResponse>(`/${season}/${round}/results.json`);
+  const races = data.MRData?.RaceTable?.Races ?? [];
   return races.length > 0 ? races[0].Results : [];
 }
 

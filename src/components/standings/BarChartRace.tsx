@@ -291,11 +291,6 @@ export function BarChartRace({
             {Math.min(idx, last)}/{last}
           </span>
         </div>
-
-        <p className="mt-3 text-xs text-gray-400">
-          Cumulative points race by race. The final frame switches to the official standings, which also count points that are
-          not in the per-race results (such as sprints).
-        </p>
       </CardContent>
     </Card>
   );

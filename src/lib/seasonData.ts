@@ -1,8 +1,8 @@
-import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { fetchStaticJson } from '@/hooks/useCachedData';
 import type { GrandPrixCalendar, RaceResults } from '@/models/grandPrix';
 import { circuitSlug } from '@/lib/trackPaths';
+import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 import {
   normalizeJolpicaCalendar,
   normalizeJolpicaFastestLaps,
@@ -55,37 +55,10 @@ interface JolpicaEnvelope {
   };
 }
 
-// ---- Jolpica Network Client (Proxy-first + Paginated) -----------------------
-
-const JOLPICA_PROXY = '/api/jolpica';
-const JOLPICA_DIRECT = 'https://api.jolpi.ca/ergast/f1';
-let jolpicaProxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
+// ---- Jolpica Network Client (Shared Rate-Limited + Paginated) -------------
 
 async function fetchJolpicaEndpoint(pathAndQuery: string): Promise<JolpicaEnvelope> {
-  const path = pathAndQuery.startsWith('/') ? pathAndQuery : `/${pathAndQuery}`;
-  if (jolpicaProxyState !== 'unavailable') {
-    try {
-      const res = await axios.get<JolpicaEnvelope>(`${JOLPICA_PROXY}${path}`, {
-        timeout: 15000,
-        headers: { Accept: 'application/json' },
-      });
-      const contentType = String(res.headers?.['content-type'] ?? '');
-      if (contentType.includes('text/html') || typeof res.data === 'string' || !res.data?.MRData) {
-        jolpicaProxyState = 'unavailable';
-      } else {
-        jolpicaProxyState = 'ok';
-        return res.data;
-      }
-    } catch {
-      jolpicaProxyState = 'unavailable';
-    }
-  }
-
-  const res = await axios.get<JolpicaEnvelope>(`${JOLPICA_DIRECT}${path}`, {
-    timeout: 15000,
-    headers: { Accept: 'application/json' },
-  });
-  return res.data;
+  return fetchJolpicaJson<JolpicaEnvelope>(pathAndQuery);
 }
 
 function mergePaginatedRaces(pages: JolpicaRaceWithResults[][]): JolpicaRaceWithResults[] {
@@ -124,6 +97,7 @@ async function fetchAllJolpicaRaces(basePath: string, pageSize = 100): Promise<J
   for (let offset = pageSize; offset < total && offset < 1200; offset += pageSize) {
     offsets.push(offset);
   }
+  // All offset calls go through jolpicaClient's shared concurrency/rate limiter
   const rest = await Promise.all(
     offsets.map(async (offset) => {
       const page = await fetchJolpicaEndpoint(`${basePath}?limit=${pageSize}&offset=${offset}`);
@@ -136,17 +110,31 @@ async function fetchAllJolpicaRaces(basePath: string, pageSize = 100): Promise<J
 // ---- Unified Season Bundle & Cache ------------------------------------------
 
 const BUNDLE_CACHE_PREFIX = 'f1_season_bundle_v1_';
-const HISTORICAL_TTL_MS = 24 * 60 * 60 * 1000;
+const HISTORICAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const inflightBundles = new Map<number, Promise<SeasonBundle>>();
 
-function readStoredBundle(season: number): SeasonBundle | null {
+function isValidBundle(data: SeasonBundle | null | undefined): data is SeasonBundle {
+  return Boolean(
+    data &&
+      Array.isArray(data.calendar?.races) &&
+      data.calendar.races.length > 0 &&
+      Array.isArray(data.standings?.drivers) &&
+      data.standings.drivers.length > 0,
+  );
+}
+
+function readStoredBundle(season: number, allowStale = false): SeasonBundle | null {
   if (typeof localStorage === 'undefined') return null;
   try {
     const raw = localStorage.getItem(`${BUNDLE_CACHE_PREFIX}${season}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { timestamp: number; data: SeasonBundle };
-    if (!parsed?.data || Date.now() - parsed.timestamp > HISTORICAL_TTL_MS) {
+    if (!isValidBundle(parsed?.data)) {
       localStorage.removeItem(`${BUNDLE_CACHE_PREFIX}${season}`);
+      return null;
+    }
+    const isExpired = Date.now() - parsed.timestamp > HISTORICAL_TTL_MS;
+    if (isExpired && !allowStale) {
       return null;
     }
     return parsed.data;
@@ -156,7 +144,7 @@ function readStoredBundle(season: number): SeasonBundle | null {
 }
 
 function writeStoredBundle(season: number, data: SeasonBundle): void {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined' || !isValidBundle(data)) return;
   try {
     localStorage.setItem(`${BUNDLE_CACHE_PREFIX}${season}`, JSON.stringify({ timestamp: Date.now(), data }));
   } catch {
@@ -186,42 +174,49 @@ async function load2026Bundle(): Promise<SeasonBundle> {
 }
 
 async function loadHistoricalBundle(season: number): Promise<SeasonBundle> {
-  const cached = readStoredBundle(season);
+  const cached = readStoredBundle(season, false);
   if (cached) return cached;
 
-  const [scheduleEnv, driverStandingsEnv, constructorStandingsEnv, resultRaces, sprintRaces, fastestEnv] =
-    await Promise.all([
-      fetchJolpicaEndpoint(`/${season}.json?limit=100`),
-      fetchJolpicaEndpoint(`/${season}/driverStandings.json?limit=100`),
-      fetchJolpicaEndpoint(`/${season}/constructorStandings.json?limit=100`),
-      fetchAllJolpicaRaces(`/${season}/results.json`, 100),
-      fetchAllJolpicaRaces(`/${season}/sprint.json`, 100).catch(() => [] as JolpicaRaceWithResults[]),
-      fetchJolpicaEndpoint(`/${season}/fastest/1/results.json?limit=100`).catch(() => ({} as JolpicaEnvelope)),
-    ]);
+  try {
+    const [scheduleEnv, driverStandingsEnv, constructorStandingsEnv, resultRaces, sprintRaces, fastestEnv] =
+      await Promise.all([
+        fetchJolpicaEndpoint(`/${season}.json?limit=100`),
+        fetchJolpicaEndpoint(`/${season}/driverStandings.json?limit=100`),
+        fetchJolpicaEndpoint(`/${season}/constructorStandings.json?limit=100`),
+        fetchAllJolpicaRaces(`/${season}/results.json`, 100),
+        fetchAllJolpicaRaces(`/${season}/sprint.json`, 100).catch(() => [] as JolpicaRaceWithResults[]),
+        fetchJolpicaEndpoint(`/${season}/fastest/1/results.json?limit=100`).catch(() => ({} as JolpicaEnvelope)),
+      ]);
 
-  const scheduleRaces = scheduleEnv.MRData?.RaceTable?.Races ?? [];
-  const driverStandings = driverStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? [];
-  const constructorStandings =
-    constructorStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
-  const fastestRaces = fastestEnv.MRData?.RaceTable?.Races ?? [];
+    const scheduleRaces = scheduleEnv.MRData?.RaceTable?.Races ?? [];
+    const driverStandings = driverStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? [];
+    const constructorStandings =
+      constructorStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
+    const fastestRaces = fastestEnv.MRData?.RaceTable?.Races ?? [];
 
-  if (scheduleRaces.length === 0 && driverStandings.length === 0) {
-    throw new Error(`No Formula 1 data returned for ${season}.`);
+    if (scheduleRaces.length === 0 && driverStandings.length === 0) {
+      throw new Error(`No Formula 1 data returned for ${season}.`);
+    }
+
+    const results = normalizeJolpicaResults(season, resultRaces, sprintRaces);
+    const calendar = normalizeJolpicaCalendar(season, scheduleRaces, results);
+    const standings = normalizeJolpicaStandings(season, driverStandings, constructorStandings, calendar, results);
+    const fastestLaps = normalizeJolpicaFastestLaps(
+      season,
+      fastestRaces.length > 0 ? fastestRaces : resultRaces,
+      calendar,
+      circuitSlug,
+    );
+
+    const bundle: SeasonBundle = { season, calendar, standings, results, fastestLaps };
+    writeStoredBundle(season, bundle);
+    return bundle;
+  } catch (err) {
+    // Serve stale cached snapshot if the upstream API is temporarily unavailable or rate-limited
+    const staleFallback = readStoredBundle(season, true);
+    if (staleFallback) return staleFallback;
+    throw err;
   }
-
-  const results = normalizeJolpicaResults(season, resultRaces, sprintRaces);
-  const calendar = normalizeJolpicaCalendar(season, scheduleRaces, results);
-  const standings = normalizeJolpicaStandings(season, driverStandings, constructorStandings, calendar, results);
-  const fastestLaps = normalizeJolpicaFastestLaps(
-    season,
-    fastestRaces.length > 0 ? fastestRaces : resultRaces,
-    calendar,
-    circuitSlug,
-  );
-
-  const bundle: SeasonBundle = { season, calendar, standings, results, fastestLaps };
-  writeStoredBundle(season, bundle);
-  return bundle;
 }
 
 export async function getSeasonBundle(season: number): Promise<SeasonBundle> {
@@ -239,8 +234,10 @@ export function useSeasonBundle(season: number) {
   return useQuery({
     queryKey: ['season-bundle', season],
     queryFn: () => getSeasonBundle(season),
-    staleTime: season === 2026 ? 1000 * 60 * 5 : 1000 * 60 * 60,
-    gcTime: 1000 * 60 * 60,
-    retry: 1,
+    staleTime: season === 2026 ? 1000 * 60 * 5 : 1000 * 60 * 60 * 24,
+    gcTime: 1000 * 60 * 60 * 24,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 6000),
+    refetchOnWindowFocus: false,
   });
 }

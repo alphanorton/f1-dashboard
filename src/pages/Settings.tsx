@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Card, CardHeader, CardTitle, CardDescription, CardContent,
+  Card, CardHeader, CardTitle, CardContent,
 } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Switch } from '@/components/ui/switch';
@@ -51,7 +51,6 @@ export function Settings() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        subtitle="Configure your dashboard preferences"
         icon={SettingsIcon}
       />
 
@@ -62,9 +61,6 @@ export function Settings() {
             <Database className="h-5 w-5 text-blue-400" />
             Preferences &amp; data sources
           </CardTitle>
-          <CardDescription>
-            Interface preferences and read-only sources powering the 2020–2026 F1 seasons dashboard.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
@@ -148,9 +144,6 @@ export function Settings() {
             <Trash2 className="h-5 w-5 text-amber-400" />
             Cache
           </CardTitle>
-          <CardDescription>
-            Remove locally stored dashboard data and cached API responses from this browser.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-gray-700/50">

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, GitCompareArrows } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
@@ -719,7 +719,7 @@ export function Dashboard() {
       {/* Form guide (Liquid Glass): real recent results, no prediction. */}
       {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
 
-      {/* Next race (or historical archive comparison prompt when season is finished) */}
+      {/* Next race (or historical archive standings link when season is finished) */}
       {nextRace ? (
         <NextRaceCard race={nextRace} season={season} />
       ) : (
@@ -731,16 +731,13 @@ export function Dashboard() {
             <h2 className="font-f1 text-lg font-black text-white sm:text-xl">
               All {activeRaces.length} Grands Prix completed
             </h2>
-            <p className="text-sm text-gray-400">
-              Compare {season} directly against {season === 2026 ? '2021' : '2026'} or any modern F1 title fight.
-            </p>
           </div>
           <Link
-            to={`/standings?tab=seasons&a=${season}&b=${season === 2026 ? 2021 : 2026}`}
+            to={season === 2026 ? '/standings' : `/standings?season=${season}`}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-f1-red px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-f1-red/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap shrink-0"
           >
-            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
-            Compare {season} Season
+            View {season} Standings
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>
       )}
@@ -749,7 +746,7 @@ export function Dashboard() {
       <div className="mo-reveal dashboard-section dashboard-stagger-champ" {...revealProps(0)}>
         <SectionHeading
           title="Championship"
-          kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : 'World drivers & constructors title fight'}
+          kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : undefined}
           action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
         />
         <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
@@ -781,7 +778,7 @@ export function Dashboard() {
 
       {/* Recent results */}
       <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
-        <SectionHeading title="Recent results" kicker="Podiums from the last three Grands Prix" />
+        <SectionHeading title="Recent results" />
         {recentCompletedRaces.length === 0 ? (
           <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
         ) : (
@@ -797,7 +794,7 @@ export function Dashboard() {
 
       {/* Upcoming */}
       <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
-        <SectionHeading title="Upcoming races" kicker="After this weekend" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
+        <SectionHeading title="Upcoming races" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
         {laterRaces.length === 0 ? (
           <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
         ) : (

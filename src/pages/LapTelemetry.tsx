@@ -852,7 +852,6 @@ export function LapTelemetry() {
     <div className="space-y-6">
       <PageHeader
         title="Lap Telemetry"
-        subtitle="Post-session car telemetry comparison (speed, time delta, throttle, brake, gear) via OpenF1"
         icon={Activity}
       />
 

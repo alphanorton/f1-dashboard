@@ -994,9 +994,6 @@ export function DriverComparison({
         <Card className="border-white/10 bg-white/[0.03]">
           <CardHeader className="pb-3">
             <CardTitle className="text-base text-white">Recent 5 Rounds Form</CardTitle>
-            <p className="text-xs text-gray-400">
-              Latest Grand Prix finishing order between {left.name} and {right.name}.
-            </p>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
@@ -1049,9 +1046,6 @@ export function DriverComparison({
                   ? 'Cumulative championship points'
                   : 'Round-by-round points scored'}
               </CardTitle>
-              <p className="mt-0.5 text-xs text-gray-400">
-                Includes both Grand Prix and Sprint points across all completed rounds.
-              </p>
             </div>
             <div className="inline-flex rounded-lg border border-white/10 bg-gray-950/60 p-1">
               {[
@@ -1075,9 +1069,9 @@ export function DriverComparison({
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="h-72 w-full" role="img" aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}>
-            <ResponsiveContainer width="100%" height="100%">
+        <CardContent className="min-w-0">
+          <div className="h-72 w-full min-w-0" role="img" aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               {chartMode === 'cumulative' ? (
                 <LineChart data={computed.chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" vertical={false} />

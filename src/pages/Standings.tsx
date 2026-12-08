@@ -20,7 +20,6 @@ import type { RaceResults } from '@/models/grandPrix';
 const TeammateBattle = lazy(() => import('@/components/standings/TeammateBattle').then((m) => ({ default: m.TeammateBattle })));
 const ConstructorComparison = lazy(() => import('@/components/standings/ConstructorComparison').then((m) => ({ default: m.ConstructorComparison })));
 const DriverComparison = lazy(() => import('@/components/standings/DriverComparison').then((m) => ({ default: m.DriverComparison })));
-const SeasonComparison = lazy(() => import('@/components/standings/SeasonComparison').then((m) => ({ default: m.SeasonComparison })));
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
 import { revealProps } from '@/lib/reveal';
@@ -149,10 +148,9 @@ function PointsProgressionChart({
         <h3 className="text-sm font-bold text-white">
           Points progression — top {series.length} drivers
         </h3>
-        <p className="text-xs text-gray-400">Cumulative points after each race</p>
       </div>
-      <div className="h-64 w-full" role="img" aria-label={`Points progression chart for ${series.map((s) => s.driver).join(', ')}`}>
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-64 w-full min-w-0" role="img" aria-label={`Points progression chart for ${series.map((s) => s.driver).join(', ')}`}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
             <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" vertical={false} />
             <XAxis
@@ -231,7 +229,7 @@ export function Standings() {
   const rawResults = seasonQuery.data?.results ?? null;
   const calendarData = seasonQuery.data?.calendar ?? null;
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = ['drivers', 'constructors', 'teammates', 'comparison', 'constructor-comparison', 'seasons'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
+  const tab = ['drivers', 'constructors', 'teammates', 'comparison', 'constructor-comparison'].includes(searchParams.get('tab') ?? '') ? (searchParams.get('tab') as string) : 'drivers';
   const searchRef = useRef<HTMLInputElement | null>(null);
   const changeTab = useCallback((value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -321,7 +319,7 @@ export function Standings() {
   if (!loading && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title={`${selectedSeason} Championship Standings`} subtitle="Driver and constructor standings" icon={Trophy} />
+        <PageHeader title={`${selectedSeason} Championship Standings`} icon={Trophy} />
         <ErrorState
           title="Could not load standings"
           message={`The ${selectedSeason} standings data is unavailable right now.`}
@@ -393,7 +391,7 @@ export function Standings() {
       {/* Header */}
       <PageHeader
         title={`${data.season} Championship Standings`}
-        subtitle={`${champion ? `${champion.name} is the ${data.season} World Champion · ` : ''}After Round ${data.asOfRound} — ${data.asOfRace} | ${data.remainingRaces} races remaining`}
+        subtitle={`${champion ? `${champion.name} · ${data.season} World Champion · ` : ''}Round ${data.asOfRound} (${data.asOfRace})`}
         icon={Trophy}
         actions={
           <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
@@ -419,9 +417,6 @@ export function Standings() {
           </TabsTrigger>
           <TabsTrigger value="constructor-comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Team Comparison
-          </TabsTrigger>
-          <TabsTrigger value="seasons" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
-            Season Comparison
           </TabsTrigger>
         </TabsList>
 
@@ -459,7 +454,7 @@ export function Standings() {
                   )}
                 </div>
                 <p className="mt-2 text-xs text-gray-400" role="status" aria-live="polite">
-                  {driverSearch.trim() ? `${filteredDrivers.length} of ${data.drivers.length} drivers` : `${data.drivers.length} drivers · press / to search`}
+                  {driverSearch.trim() ? `${filteredDrivers.length} of ${data.drivers.length} drivers` : `${data.drivers.length} drivers`}
                 </p>
               </div>
               <div className="overflow-x-auto max-h-[70vh]">
@@ -567,9 +562,6 @@ export function Standings() {
               <CardContent className="p-4">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-sm font-bold text-white">Reserve &amp; substitute appearances</h3>
-                  <span className="text-xs text-gray-400">
-                    Points also count toward Constructors&apos; totals
-                  </span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {filteredReserves.map((driver) => (
@@ -847,11 +839,6 @@ export function Standings() {
           ) : (
             <Skeleton className="h-72 w-full rounded-2xl" />
           )}
-        </TabsContent>
-        <TabsContent value="seasons" className="mt-6">
-          <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
-            <SeasonComparison initialSeasonA={data.season} />
-          </Suspense>
         </TabsContent>
       </Tabs>
 

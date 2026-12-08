@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 
 const CACHE_PREFIX = 'f1_data_sync_';
 const CACHE_EXPIRY_MS = 60 * 60 * 1000;
@@ -30,34 +30,8 @@ function setCached<T>(key: string, data: T): void {
   } catch {}
 }
 
-const JOLPICA_PROXY = '/api/jolpica';
-const JOLPICA_DIRECT = 'https://api.jolpi.ca/ergast/f1';
-let jolpicaProxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
-
 async function fetchJson<T>(pathAndQuery: string): Promise<T> {
-  const path = pathAndQuery.startsWith('/') ? pathAndQuery : `/${pathAndQuery}`;
-  if (jolpicaProxyState !== 'unavailable') {
-    try {
-      const res = await axios.get<T>(`${JOLPICA_PROXY}${path}`, {
-        timeout: 15000,
-        headers: { Accept: 'application/json' },
-      });
-      const contentType = String(res.headers?.['content-type'] ?? '');
-      if (contentType.includes('text/html') || typeof res.data === 'string') {
-        jolpicaProxyState = 'unavailable';
-      } else {
-        jolpicaProxyState = 'ok';
-        return res.data;
-      }
-    } catch {
-      jolpicaProxyState = 'unavailable';
-    }
-  }
-  const res = await axios.get<T>(`${JOLPICA_DIRECT}${path}`, {
-    timeout: 15000,
-    headers: { Accept: 'application/json' },
-  });
-  return res.data;
+  return fetchJolpicaJson<T>(pathAndQuery);
 }
 
 async function fetchWithCache<T>(key: string, pathAndQuery: string): Promise<T> {

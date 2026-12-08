@@ -794,9 +794,6 @@ export function ConstructorComparison({
               </div>
             );
           })}
-          <p className="pt-1 text-xs text-gray-500">
-            Championship totals match official standings. Average finish and retirements use Grand Prix classifications; sprint totals use official sprint results.
-          </p>
         </CardContent>
       </Card>
 
@@ -810,9 +807,6 @@ export function ConstructorComparison({
                   ? 'Cumulative constructor points progression'
                   : 'Round-by-round constructor points'}
               </CardTitle>
-              <p className="mt-0.5 text-xs text-gray-400">
-                Combined Grand Prix and Sprint points scored each weekend.
-              </p>
             </div>
             <div className="inline-flex rounded-lg border border-white/10 bg-gray-950/60 p-1">
               {[
@@ -836,18 +830,18 @@ export function ConstructorComparison({
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="min-w-0">
           {comparison.progression.length === 0 ? (
             <p className="py-8 text-center text-sm text-gray-400">
               Race-by-race points data is unavailable.
             </p>
           ) : (
             <div
-              className="h-72 w-full"
+              className="h-72 w-full min-w-0"
               role="img"
               aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}
             >
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 {chartMode === 'cumulative' ? (
                   <LineChart
                     data={comparison.progression}

@@ -1,7 +1,7 @@
 {
   "name": "F1 Dashboard",
   "short_name": "F1",
-  "description": "Formula 1 standings, race results, telemetry and season comparisons (2020–2026)",
+  "description": "Formula 1 standings, race results, telemetry and driver analytics (2020–2026)",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

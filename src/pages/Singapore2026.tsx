@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Trophy, Timer, Flag, Zap, AlertTriangle, CircleSlash,
@@ -247,7 +247,6 @@ export function Singapore2026() {
     <div className="space-y-6">
       <PageHeader
         title={data.name}
-        subtitle={`${data.circuit} — ${data.locality}, ${data.country} · ${data.date}`}
         icon={Trophy}
       />
 
@@ -352,12 +351,10 @@ export function Singapore2026() {
         <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
           <p className="text-xs uppercase tracking-widest text-gray-400">Fastest lap points</p>
           <p className="mt-1 text-lg font-black text-white tabular-nums">{data.fastestLapPoints ?? <Dash />}</p>
-          <p className="mt-1 text-xs text-gray-400">No point available for the fastest lap</p>
         </div>
         <div className="rounded-xl border border-gray-700/50 bg-muted/40 p-4">
           <p className="text-xs uppercase tracking-widest text-gray-400">{data.pole.driver} personal best</p>
           <p className="mt-1 font-mono text-lg font-black text-white tabular-nums">{data.personalBestLap.lap_time}</p>
-          <p className="mt-1 text-xs text-gray-400">Personal best, not the fastest lap of the race</p>
         </div>
       </div>
 
@@ -383,9 +380,6 @@ export function Singapore2026() {
           <Card className="border-gray-700/60">
             <CardHeader className="p-4 sm:p-5">
               <SectionHeading icon={Flag} title="Race classification" meta={`${data.classification.length} entries`} />
-              <CardDescription>
-                {data.source}. Intervals are reproduced exactly as published; drivers who did not finish carry no position.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               {/* Table on desktop, cards on phones. */}
@@ -466,10 +460,6 @@ export function Singapore2026() {
           <Card className="border-gray-700/60">
             <CardHeader className="p-4 sm:p-5">
               <SectionHeading icon={Trophy} title="Driver standings after Singapore" meta={`${data.driverStandings.length} drivers`} />
-              <CardDescription>
-                Championship totals as supplied. Win, podium and sprint counts were not part of the supplied table and are
-                shown as unavailable.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -581,9 +571,6 @@ export function Singapore2026() {
           <Card className="border-gray-700/60">
             <CardHeader className="p-4 sm:p-5">
               <SectionHeading icon={Timer} title="Fastest laps of the weekend" />
-              <CardDescription>
-                No point was available for any of these laps, so the points column stays empty.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -639,10 +626,6 @@ export function Singapore2026() {
                 title="Sector times by driver"
                 meta={`${knownSectorCount} of ${sectorDrivers.length * 3} cells available`}
               />
-              <CardDescription>
-                Values are sprint qualifying sector times in seconds. A sector marked with a driver name but no time is a
-                Practice 1 fastest sector whose time was not supplied. Race and qualifying sectors were not available.
-              </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">

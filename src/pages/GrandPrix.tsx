@@ -92,7 +92,7 @@ export function GrandPrix() {
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title={`${selectedSeason} Grand Prix Calendar`} subtitle="Season schedule and results" icon={Flag} />
+        <PageHeader title={`${selectedSeason} Grand Prix Calendar`} icon={Flag} />
         <ErrorState
           title="Failed to load Grand Prix calendar"
           message={error || `The ${selectedSeason} calendar is unavailable right now.`}
@@ -129,7 +129,7 @@ export function GrandPrix() {
       {/* Header */}
       <PageHeader
         title={`${data.season} Grand Prix Calendar`}
-        subtitle={`${data.source} · ${data.totalRounds} rounds · Last updated: ${data.asOfDate}`}
+        subtitle={`${data.totalRounds} rounds`}
         icon={Flag}
         actions={
           <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">

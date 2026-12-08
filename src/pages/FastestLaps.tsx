@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -285,12 +285,12 @@ export function FastestLaps() {
       <div className="space-y-6">
         <PageHeader
           title="Fastest Laps"
-          subtitle="Race fastest lap telemetry, sector splits, and average speeds"
           icon={Zap}
         />
         <ErrorState
           title="Could not load fastest laps"
           message={error ?? 'The fastest laps data is unavailable right now.'}
+          onRetry={() => void seasonQuery.refetch()}
         />
       </div>
     );
@@ -310,7 +310,6 @@ export function FastestLaps() {
     <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
       <PageHeader
         title={`${data.season} Fastest Laps`}
-        subtitle="Official fastest race lap telemetry, sector splits, track speed averages, and driver awards."
         icon={Zap}
         actions={
           <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
@@ -484,9 +483,6 @@ export function FastestLaps() {
         <Card className="min-w-0 overflow-hidden">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl">Race fastest lap by Grand Prix</CardTitle>
-            <CardDescription>
-              Tap any race row to inspect sector proportions, track length speed calculations, and circuit record comparisons.
-            </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
             {filteredRaces.length === 0 ? (
@@ -916,11 +912,10 @@ export function FastestLaps() {
                 <Award className="h-5 w-5 shrink-0 text-purple-400" />
                 2026 Fastest Laps by Driver
               </CardTitle>
-              <CardDescription>Total Grand Prix fastest laps recorded across completed 2026 rounds</CardDescription>
             </CardHeader>
             <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
               <div className="h-[300px] w-full min-w-0 sm:h-[320px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                   <BarChart data={driverStats} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} stroke="#9ca3af" fontSize={12} />
@@ -959,7 +954,6 @@ export function FastestLaps() {
           <Card className="min-w-0 overflow-hidden">
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="text-lg sm:text-xl">Constructor Breakdown</CardTitle>
-              <CardDescription>Share of 2026 race fastest laps by constructor</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
               {teamStats.map((entry) => {
@@ -997,9 +991,6 @@ export function FastestLaps() {
               <AlertTriangle className="h-5 w-5 shrink-0" />
               Telemetry Notes ({data.needs_review.length})
             </CardTitle>
-            <CardDescription>
-              Verification notes for lap counter offsets and rounds where FIA/OpenF1 sector splits were not published.
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 p-4 pt-0 sm:p-6 sm:pt-0">
             {data.needs_review.map((item, idx) => (

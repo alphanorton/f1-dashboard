@@ -72,7 +72,6 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
           <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
         </div>
-        <p className="mt-1 text-[11px] text-gray-500">Lead as a share of the points still on offer ({gap} of {maxLeft})</p>
       </section>
     );
   }

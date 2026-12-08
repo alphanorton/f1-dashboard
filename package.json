@@ -12,7 +12,7 @@
     "audit": "node audit-data.cjs",
     "test:data": "node audit-data.cjs",
     "test:helpers": "node --experimental-strip-types src/pages/TireStrategy.helpers.test.ts",
-    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry && npm run test:openf1 && npm run test:constructors && npm run test:prediction && npm run test:timeline && npm run test:sprint && npm run test:corner && npm run test:weather && npm run test:seasons && npm run test:season-comparison",
+    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry && npm run test:openf1 && npm run test:jolpica && npm run test:constructors && npm run test:prediction && npm run test:timeline && npm run test:sprint && npm run test:corner && npm run test:weather && npm run test:seasons",
     "test:presets": "node --experimental-strip-types src/lib/tyrePresets.test.ts",
     "tyre:add": "node tyre-preset.cjs",
     "test:allocations": "node --experimental-strip-types src/lib/tyreAllocations2026.test.ts",
@@ -24,14 +24,14 @@
     "test:telemetry": "node --experimental-strip-types src/lib/telemetry.test.ts",
     "stats:derive": "node tools/derive-standings-stats.cjs --write",
     "test:openf1": "node --experimental-strip-types src/lib/openf1Client.test.ts",
+    "test:jolpica": "node --experimental-strip-types src/lib/jolpicaClient.test.ts",
     "test:constructors": "node --experimental-strip-types src/lib/constructorSeason.test.ts",
     "test:prediction": "node --experimental-strip-types src/lib/racePrediction.test.ts",
     "test:timeline": "node --experimental-strip-types src/lib/seasonTimeline.test.ts",
     "test:sprint": "node --experimental-strip-types src/lib/sprintData.test.ts",
     "test:corner": "node --experimental-strip-types src/lib/cornerTelemetry.test.ts",
     "test:weather": "node --experimental-strip-types src/lib/trackWeather.test.ts",
-    "test:seasons": "node --experimental-strip-types src/lib/seasonData.test.ts",
-    "test:season-comparison": "node --experimental-strip-types src/lib/seasonComparison.test.ts"
+    "test:seasons": "node --experimental-strip-types src/lib/seasonData.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.0.5",

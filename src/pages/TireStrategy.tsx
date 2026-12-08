@@ -1129,7 +1129,6 @@ export function TireStrategy() {
     <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
       <PageHeader
         title="Tyre Strategy"
-        subtitle="Pirelli compound allocations, stint timelines, and official race pit-stop telemetry."
         icon={TrendingUp}
         actions={
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
@@ -1741,7 +1740,6 @@ export function TireStrategy() {
               <BarChart3 className="h-4 w-4 shrink-0 text-f1-red" />
               <div className="min-w-0">
                 <h2 className="font-f1 text-sm font-bold uppercase tracking-widest text-white">Race compound usage</h2>
-                <p className="mt-1 text-xs text-gray-400">Verified stint segments and laps recorded for this race</p>
               </div>
             </div>
             <div className="flex gap-5 text-left sm:text-right">
