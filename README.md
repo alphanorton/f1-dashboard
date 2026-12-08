@@ -1,4 +1,4 @@
-# F1 Dashboard (2021–2026)
+# F1 Dashboard (2020–2026)
 
 [![Live dashboard](https://img.shields.io/badge/Live%20dashboard-Open-DC0000?style=for-the-badge)](https://f1-dashboard-taupe.vercel.app/)
 [![Dashboard CI](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml)
@@ -8,11 +8,11 @@
 
 ![F1 Dashboard preview](public/og-image.png)
 
-An interactive **multi-season Formula 1 analytics dashboard** covering **2021–2026**: race calendars, championship standings, **Season vs Season comparisons**, head-to-head driver & constructor telemetry, shareable 1080×1350 social cards, circuit maps, fastest laps, and OpenF1 tyre strategy.
+An interactive **multi-season Formula 1 analytics dashboard** covering **2020–2026**: race calendars, championship standings, **Season vs Season comparisons**, head-to-head driver & constructor telemetry, shareable 1080×1350 social cards, circuit maps, fastest laps, and OpenF1 tyre strategy.
 
 ## Key Features
 
-- **Global Multi-Season Switcher (2021–2026)**: Switch between the bundled 2026 season snapshot and historical 2021–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
+- **Global Multi-Season Switcher (2020–2026)**: Switch between the bundled 2026 season snapshot and historical 2020–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
 - **Season Comparison Engine**: Compare any two Formula 1 seasons side by side (`/standings?tab=seasons&a=2026&b=2021`) with normalized 0%–100% title-fight trajectories, lead-over-P2 charts, parity metrics, and classic rivalry presets.
 - **Driver & Constructor Analytics**: Bar chart race, championship progression, teammate battles, qualifying/race head-to-head breakdowns, and URL-shareable comparisons (`?d1=ANT&d2=RUS`).
 - **1080×1350 Social Share Cards**: Export custom champion cards, season-vs-season cards, and driver head-to-head graphics directly to PNG or Web Share.

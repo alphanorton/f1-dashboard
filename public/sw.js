@@ -3,7 +3,7 @@
    - /assets/* (hashed build files): cache first
    - images, fonts, other static files: show cached copy, refresh in the background
    Bump VERSION to force every phone to drop old caches. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `ehi-f1-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 

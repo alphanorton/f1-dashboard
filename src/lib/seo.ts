@@ -8,7 +8,54 @@ interface RouteSeoMeta {
   description: string;
 }
 
-function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta {
+const KNOWN_PATHS = new Set([
+  '/',
+  '/grand-prix',
+  '/standings',
+  '/track-map',
+  '/tyres',
+  '/fastest-laps',
+  '/telemetry',
+  '/singapore-2026',
+  '/settings',
+]);
+
+function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): string {
+  const clean = new URLSearchParams();
+  const seasonParam = searchParams.get('season');
+  if (seasonParam && isSupportedSeason(Number.parseInt(seasonParam, 10)) && seasonParam !== '2026') {
+    clean.set('season', seasonParam);
+  }
+  if (pathname === '/standings') {
+    const tab = searchParams.get('tab');
+    if (tab && ['constructors', 'teammates', 'comparison', 'constructor-comparison', 'seasons'].includes(tab)) {
+      clean.set('tab', tab);
+    }
+    if (tab === 'seasons') {
+      const a = searchParams.get('a');
+      const b = searchParams.get('b');
+      if (a && isSupportedSeason(Number.parseInt(a, 10))) clean.set('a', a);
+      if (b && isSupportedSeason(Number.parseInt(b, 10))) clean.set('b', b);
+    } else if (tab === 'comparison') {
+      const d1 = searchParams.get('d1')?.toUpperCase();
+      const d2 = searchParams.get('d2')?.toUpperCase();
+      if (d1) clean.set('d1', d1);
+      if (d2) clean.set('d2', d2);
+    }
+  }
+  const qs = clean.toString();
+  return `${window.location.origin}${pathname}${qs ? `?${qs}` : ''}`;
+}
+
+function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta & { isNotFound?: boolean } {
+  if (!KNOWN_PATHS.has(pathname)) {
+    return {
+      title: 'Page Not Found | F1 Dashboard',
+      description: 'The requested Formula 1 Dashboard page could not be found.',
+      isNotFound: true,
+    };
+  }
+
   const tab = searchParams.get('tab');
 
   if (pathname === '/standings') {
@@ -124,10 +171,11 @@ export function SeoManager() {
 
   useEffect(() => {
     const meta = getRouteSeo(pathname, activeSeason, searchParams);
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const canonicalUrl = buildCanonicalUrl(pathname, searchParams);
 
     document.title = meta.title;
     upsertLink('canonical', canonicalUrl);
+    upsertMeta('meta[name="robots"]', { name: 'robots' }, meta.isNotFound ? 'noindex, nofollow' : 'index, follow');
     upsertMeta('meta[name="description"]', { name: 'description' }, meta.description);
     upsertMeta('meta[property="og:title"]', { property: 'og:title' }, meta.title);
     upsertMeta('meta[property="og:description"]', { property: 'og:description' }, meta.description);

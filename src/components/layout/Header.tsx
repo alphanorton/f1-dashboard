@@ -68,9 +68,9 @@ export function Header() {
           <Trophy className="h-5 w-5 text-white" />
         </div>
         <div className="min-w-0">
-          <h1 className="font-f1 text-base font-black uppercase tracking-tight text-white truncate whitespace-nowrap sm:text-xl">
+          <p className="font-f1 text-base font-black uppercase tracking-tight text-white truncate whitespace-nowrap sm:text-xl">
             F1 Dashboard {selectedSeason}
-          </h1>
+          </p>
           <p className="hidden sm:flex items-center gap-1.5 text-xs uppercase tracking-[0.25em] text-gray-400 whitespace-nowrap">
             <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span>{meta.label}</span>

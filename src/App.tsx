@@ -1,5 +1,5 @@
 import React, { Component, lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { RacingBackground } from '@/components/motion/RacingBackground';
@@ -15,6 +15,7 @@ import { useSpotlight } from '@/hooks/useSpotlight';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { applyMotionAttributes } from '@/lib/motionPrefs';
 import { SeoManager } from '@/lib/seo';
+import { Flag } from 'lucide-react';
 
 function lazyWithRetry<T extends React.ComponentType<unknown>>(
   importer: () => Promise<{ default: T }>
@@ -90,6 +91,26 @@ function PageFallback() {
   );
 }
 
+function NotFound() {
+  return (
+    <div className="mx-auto my-12 max-w-md rounded-2xl border border-white/10 bg-surface/80 p-8 text-center">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-f1-red/30 bg-f1-red/10 text-f1-red">
+        <Flag className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <h1 className="font-f1 text-2xl font-black uppercase text-white">Page not found</h1>
+      <p className="mt-2 text-sm text-gray-400">
+        The route you opened does not exist in this Formula 1 dashboard.
+      </p>
+      <Link
+        to="/"
+        className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-f1-red px-5 text-sm font-bold text-white transition-colors hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        Back to Season Overview
+      </Link>
+    </div>
+  );
+}
+
 function App() {
   const sidebarOpen = useAppStore((state) => state.sidebarOpen);
   const motionMode = useAppStore((state) => state.motionMode);
@@ -135,6 +156,7 @@ function App() {
                       <Route path="/fastest-laps" element={<FastestLaps />} />
                       <Route path="/telemetry" element={<LapTelemetry />} />
                       <Route path="/settings" element={<Settings />} />
+                      <Route path="*" element={<NotFound />} />
                     </Routes>
                     </PageTransition>
                   </Suspense>
