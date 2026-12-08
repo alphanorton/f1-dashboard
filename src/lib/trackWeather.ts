@@ -11,7 +11,16 @@ export interface HourlyForecastPoint {
   visualKind: WeatherVisualKind;
 }
 
+export type WeatherSource = 'open-meteo' | 'met-no';
+
 export interface CircuitLiveWeather {
+  /** Which provider produced this forecast. */
+  source: WeatherSource;
+  /**
+   * True when `rainProbabilityPct` / `peakRainNext6hPct` are derived from forecast precipitation
+   * amounts (MET Norway does not publish a probability) rather than a provider-supplied probability.
+   */
+  rainProbabilityIsEstimate: boolean;
   latitude: number;
   longitude: number;
   timezone: string;
@@ -53,16 +62,59 @@ export function describeWeatherCode(code: number): {
   label: string;
   kind: WeatherVisualKind;
 } {
-  if (code === 0) return { label: 'Clear sky', kind: 'clear' };
-  if (code === 1 || code === 2) return { label: 'Partly cloudy', kind: 'partly_cloudy' };
-  if (code === 3) return { label: 'Overcast', kind: 'cloudy' };
-  if (code === 45 || code === 48) return { label: 'Fog / mist', kind: 'fog' };
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-    return { label: code >= 63 || code >= 81 ? 'Heavy rain' : 'Light rain / drizzle', kind: 'rain' };
+  // WMO weather interpretation codes as used by Open-Meteo.
+  switch (code) {
+    case 0:
+      return { label: 'Clear sky', kind: 'clear' };
+    case 1:
+      return { label: 'Mainly clear', kind: 'partly_cloudy' };
+    case 2:
+      return { label: 'Partly cloudy', kind: 'partly_cloudy' };
+    case 3:
+      return { label: 'Overcast', kind: 'cloudy' };
+    case 45:
+    case 48:
+      return { label: 'Fog / mist', kind: 'fog' };
+    case 51:
+      return { label: 'Light drizzle', kind: 'rain' };
+    case 53:
+      return { label: 'Drizzle', kind: 'rain' };
+    case 55:
+      return { label: 'Dense drizzle', kind: 'rain' };
+    case 56:
+    case 57:
+      return { label: 'Freezing drizzle', kind: 'rain' };
+    case 61:
+      return { label: 'Light rain', kind: 'rain' };
+    case 63:
+      return { label: 'Moderate rain', kind: 'rain' };
+    case 65:
+      return { label: 'Heavy rain', kind: 'rain' };
+    case 66:
+    case 67:
+      return { label: 'Freezing rain', kind: 'rain' };
+    case 71:
+    case 73:
+    case 75:
+    case 77:
+      return { label: 'Snow / wintry', kind: 'cloudy' };
+    case 80:
+      return { label: 'Light rain showers', kind: 'rain' };
+    case 81:
+      return { label: 'Rain showers', kind: 'rain' };
+    case 82:
+      return { label: 'Violent rain showers', kind: 'rain' };
+    case 85:
+    case 86:
+      return { label: 'Snow showers', kind: 'cloudy' };
+    case 95:
+      return { label: 'Thunderstorm', kind: 'storm' };
+    case 96:
+    case 99:
+      return { label: 'Thunderstorm with hail', kind: 'storm' };
+    default:
+      return { label: 'Variable conditions', kind: 'partly_cloudy' };
   }
-  if (code >= 71 && code <= 77) return { label: 'Sleet / wintry', kind: 'cloudy' };
-  if (code >= 95) return { label: 'Thunderstorm', kind: 'storm' };
-  return { label: 'Variable conditions', kind: 'partly_cloudy' };
 }
 
 /**
@@ -261,6 +313,8 @@ export function parseOpenMeteoResponse(raw: OpenMeteoResponse): CircuitLiveWeath
   const cond = describeWeatherCode(cur.weather_code);
 
   return {
+    source: 'open-meteo',
+    rainProbabilityIsEstimate: false,
     latitude: raw.latitude,
     longitude: raw.longitude,
     timezone: raw.timezone || 'UTC',
@@ -296,8 +350,17 @@ function metNoSymbolToInfo(symbol: string): {
   if (s.includes('heavyrain')) {
     return { code: 65, label: 'Heavy rain', kind: 'rain', rainProbHint: 90 };
   }
-  if (s.includes('rain') || s.includes('sleet')) {
-    return { code: 61, label: 'Light rain / showers', kind: 'rain', rainProbHint: 65 };
+  if (s.includes('sleet')) {
+    return { code: 67, label: 'Sleet', kind: 'rain', rainProbHint: 65 };
+  }
+  if (s.includes('snow')) {
+    return { code: 73, label: 'Snow / wintry', kind: 'cloudy', rainProbHint: 20 };
+  }
+  if (s.includes('lightrain')) {
+    return { code: 61, label: 'Light rain', kind: 'rain', rainProbHint: 55 };
+  }
+  if (s.includes('rain')) {
+    return { code: 63, label: 'Rain', kind: 'rain', rainProbHint: 65 };
   }
   if (s.includes('fog')) {
     return { code: 45, label: 'Fog / mist', kind: 'fog', rainProbHint: 10 };
@@ -383,6 +446,8 @@ export function parseMetNoResponse(raw: MetNoResponse, latitude: number, longitu
   const peakRainNext6hPct = Math.max(cur.rainProbabilityPct, ...hourlyNext6h.map((h) => h.rainProbabilityPct));
 
   return {
+    source: 'met-no',
+    rainProbabilityIsEstimate: true,
     latitude: raw.geometry?.coordinates?.[1] ?? latitude,
     longitude: raw.geometry?.coordinates?.[0] ?? longitude,
     timezone: 'UTC',

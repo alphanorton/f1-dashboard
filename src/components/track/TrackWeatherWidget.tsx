@@ -202,7 +202,7 @@ export function TrackWeatherWidget({
 
   return (
     <section
-      aria-label={`Live weather forecast and tyre strategy impact for ${circuitName}`}
+      aria-label={`Weather forecast and tyre strategy impact for ${circuitName}`}
       className="overflow-hidden rounded-xl border border-gray-800 bg-[#0d1015]"
     >
       {/* Header Strip */}
@@ -210,9 +210,13 @@ export function TrackWeatherWidget({
         <div className="flex min-w-0 items-center gap-2.5">
           <WeatherConditionIcon kind={weather.visualKind} isDay={weather.isDay} className="h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white">Live circuit weather forecast</h3>
+            <h3 className="text-sm font-bold text-white">Circuit weather forecast</h3>
             <p className="truncate text-xs text-gray-400">
-              {city}, {country} · Local {weather.observedHourLabel} ({weather.timezone}) · {weather.conditionLabel}
+              {city}, {country} · Now at the circuit ·{' '}
+              {weather.source === 'met-no'
+                ? weather.observedHourLabel
+                : `Local ${weather.observedHourLabel} (${weather.timezone})`}{' '}
+              · {weather.conditionLabel}
             </p>
           </div>
         </div>
@@ -247,7 +251,7 @@ export function TrackWeatherWidget({
         <div className="px-4 py-3.5">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             <Umbrella className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
-            Chance of rain
+            {weather.rainProbabilityIsEstimate ? 'Rain outlook (est.)' : 'Chance of rain'}
           </p>
           <div className="mt-1 flex items-baseline gap-2">
             <span
@@ -256,11 +260,12 @@ export function TrackWeatherWidget({
                 rainDisplayPct >= 50 ? 'text-sky-300' : rainDisplayPct >= 25 ? 'text-amber-300' : 'text-white',
               )}
             >
+              {weather.rainProbabilityIsEstimate ? '~' : ''}
               {rainDisplayPct}%
             </span>
             <span className="font-mono text-xs text-gray-400 tabular-nums">
               {weather.precipitationMm > 0
-                ? `${weather.precipitationMm.toFixed(1)} mm/h now`
+                ? `${weather.precipitationMm.toFixed(1)} mm precip. now`
                 : `6h peak ${weather.peakRainNext6hPct}%`}
             </span>
           </div>
@@ -336,7 +341,7 @@ export function TrackWeatherWidget({
         {weather.hourlyNext6h.length > 0 && (
           <div className="lg:col-span-6">
             <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-              Next 6-hour track progression
+              Next 6-hour track progression{weather.source === 'met-no' ? ' (UTC)' : ''}
             </p>
             <div className="grid grid-cols-6 gap-1.5">
               {weather.hourlyNext6h.map((h) => (
@@ -355,7 +360,7 @@ export function TrackWeatherWidget({
                       h.rainProbabilityPct >= 40 ? 'text-sky-300' : 'text-gray-400',
                     )}
                   >
-                    {h.rainProbabilityPct}% rain
+                    {weather.rainProbabilityIsEstimate ? '~' : ''}{h.rainProbabilityPct}% rain
                   </span>
                 </div>
               ))}
@@ -363,6 +368,14 @@ export function TrackWeatherWidget({
           </div>
         )}
       </div>
+
+      <p className="border-t border-gray-800 px-4 py-2 text-[11px] leading-relaxed text-gray-500">
+        {weather.source === 'met-no'
+          ? 'Source: MET Norway (fallback). Rain outlook is estimated from forecast precipitation, not a model probability. '
+          : 'Source: Open-Meteo. '}
+        Track temperature is a model estimate from air temperature, sunshine, cloud, wind and rain, not a sensor
+        reading. This shows conditions at the circuit now, not the race-weekend forecast.
+      </p>
     </section>
   );
 }

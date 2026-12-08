@@ -7,6 +7,7 @@ import {
   estimateTrackTemperatureC,
   fetchCircuitLiveWeather,
   parseMetNoResponse,
+  parseOpenMeteoResponse,
 } from './trackWeather.ts';
 
 test('estimateTrackTemperatureC reflects solar heating and wet surface cooling realistically', () => {
@@ -77,6 +78,71 @@ test('describeWeatherCode classifies WMO weather codes cleanly', () => {
   assert.equal(describeWeatherCode(0).kind, 'clear');
   assert.equal(describeWeatherCode(61).kind, 'rain');
   assert.equal(describeWeatherCode(95).kind, 'storm');
+});
+
+test('describeWeatherCode names rain intensity and snow correctly', () => {
+  assert.equal(describeWeatherCode(61).label, 'Light rain');
+  assert.equal(describeWeatherCode(63).label, 'Moderate rain');
+  assert.equal(describeWeatherCode(65).label, 'Heavy rain');
+  assert.equal(describeWeatherCode(81).label, 'Rain showers');
+  assert.equal(describeWeatherCode(82).label, 'Violent rain showers');
+  assert.equal(describeWeatherCode(85).label, 'Snow showers');
+  assert.equal(describeWeatherCode(96).kind, 'storm');
+  assert.equal(describeWeatherCode(1).label, 'Mainly clear');
+  assert.equal(describeWeatherCode(999).label, 'Variable conditions');
+});
+
+test('parseOpenMeteoResponse reports a real probability, parseMetNoResponse flags an estimate', () => {
+  const om = parseOpenMeteoResponse({
+    latitude: -37.85,
+    longitude: 144.97,
+    timezone: 'Australia/Melbourne',
+    current: {
+      time: '2026-12-08T10:00',
+      temperature_2m: 20,
+      relative_humidity_2m: 50,
+      precipitation: 0,
+      weather_code: 63,
+      cloud_cover: 40,
+      wind_speed_10m: 12,
+      shortwave_radiation: 500,
+      is_day: 1,
+    },
+    hourly: {
+      time: ['2026-12-08T10:00', '2026-12-08T11:00'],
+      temperature_2m: [20, 21],
+      relative_humidity_2m: [50, 48],
+      precipitation_probability: [30, 35],
+      shortwave_radiation: [500, 600],
+      wind_speed_10m: [12, 13],
+      weather_code: [63, 63],
+    },
+  });
+  assert.equal(om.source, 'open-meteo');
+  assert.equal(om.rainProbabilityIsEstimate, false);
+  assert.equal(om.conditionLabel, 'Moderate rain');
+  assert.equal(om.rainProbabilityPct, 30);
+
+  const met = parseMetNoResponse(
+    {
+      properties: {
+        timeseries: [
+          {
+            time: '2026-12-07T21:00:00Z',
+            data: {
+              instant: { details: { air_temperature: 15, relative_humidity: 70, cloud_area_fraction: 80, wind_speed: 3 } },
+              next_1_hours: { summary: { symbol_code: 'rain_day' }, details: { precipitation_amount: 0.4 } },
+            },
+          },
+        ],
+      },
+    },
+    0,
+    0,
+  );
+  assert.equal(met.source, 'met-no');
+  assert.equal(met.rainProbabilityIsEstimate, true);
+  assert.equal(met.conditionLabel, 'Rain');
 });
 
 test('parseMetNoResponse normalizes fallback provider metrics cleanly', () => {
