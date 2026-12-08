@@ -100,6 +100,7 @@ const SHORT_MONTH_FMT = new Intl.DateTimeFormat('en', { month: 'short' });
 /** The three days of the weekend, ending on race day. */
 function weekendDays(race: Race) {
   const raceDay = new Date(`${race.date}T12:00:00`);
+  if (Number.isNaN(raceDay.getTime())) return [];
   const today = localDateKey(new Date());
   return [2, 1, 0].map((back) => {
     const d = new Date(raceDay);
@@ -167,7 +168,7 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
 const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: Race; season: number }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
-  const dateLabel = LONG_DATE_FMT.format(raceDate);
+  const dateLabel = Number.isNaN(raceDate.getTime()) ? (race.weekendDates || 'TBA') : LONG_DATE_FMT.format(raceDate);
   const days = weekendDays(race);
 
   return (
@@ -344,8 +345,9 @@ const ResultCard = React.memo(function ResultCard({ race, season }: { race: Race
 
 const UpcomingTile = React.memo(function UpcomingTile({ race, season }: { race: Race; season: number }) {
   const d = new Date(`${race.date}T12:00:00`);
-  const day = d.getDate();
-  const month = SHORT_MONTH_FMT.format(d);
+  const validDate = !Number.isNaN(d.getTime());
+  const day = validDate ? d.getDate() : '--';
+  const month = validDate ? SHORT_MONTH_FMT.format(d) : '';
   const photo = getCircuitPhotoForRace(race, season);
   const gpPath = season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`;
   return (
@@ -409,6 +411,7 @@ function DashboardSkeleton() {
 
 export function Dashboard() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const calendarData = seasonQuery.data?.calendar ?? null;
   const standingsData = seasonQuery.data?.standings ?? null;
@@ -515,8 +518,19 @@ export function Dashboard() {
 
   if (error && !calendarData) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         <ErrorState title="Could not load the dashboard" message={`The ${selectedSeason} calendar is unavailable right now.`} onRetry={refetchCalendar} />
+        {selectedSeason !== 2026 && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setSelectedSeason(2026)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-white/15 bg-surface px-4 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-white/30 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            >
+              Switch to 2026 Season
+            </button>
+          </div>
+        )}
       </div>
     );
   }

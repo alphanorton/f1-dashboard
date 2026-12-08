@@ -39,6 +39,16 @@ export const useAppStore = create<AppState>()(
         motionMode: state.motionMode,
         selectedSeason: state.selectedSeason,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<AppState>;
+        return {
+          ...currentState,
+          ...persisted,
+          selectedSeason: isSupportedSeason(Number(persisted.selectedSeason))
+            ? Number(persisted.selectedSeason)
+            : DEFAULT_SEASON,
+        };
+      },
       onRehydrateStorage: () => (state) => {
         applyMotionAttributes(state?.motionMode ?? 'auto');
       },

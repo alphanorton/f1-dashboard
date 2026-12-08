@@ -3,7 +3,7 @@
    - /assets/* (hashed build files): cache first
    - images, fonts, other static files: show cached copy, refresh in the background
    Bump VERSION to force every phone to drop old caches. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `ehi-f1-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
@@ -23,29 +23,56 @@ self.addEventListener('activate', (event) => {
 
 async function put(req, res) {
   if (res && res.ok && (res.type === 'basic' || res.type === 'cors')) {
-    const c = await caches.open(CACHE);
-    await c.put(req, res.clone());
+    try {
+      const c = await caches.open(CACHE);
+      await c.put(req, res.clone());
+    } catch {
+      // Ignore mobile quota / private-browsing cache errors; never discard a good network response
+    }
   }
   return res;
 }
 
+async function safeMatch(key) {
+  try {
+    return await caches.match(key);
+  } catch {
+    return undefined;
+  }
+}
+
+async function fetchNetworkFresh(req) {
+  // Using req.url avoids Safari/WebKit TypeError when passing RequestInit alongside navigate Requests
+  try {
+    return await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+  } catch {
+    return await fetch(req);
+  }
+}
+
 async function networkFirst(req, fallbackKey) {
   try {
-    return await put(req, await fetch(req, { cache: 'no-cache' }));
+    const res = await fetchNetworkFresh(req);
+    if (res && res.ok) {
+      return await put(req, res);
+    }
+    const hit = (await safeMatch(req)) || (fallbackKey && (await safeMatch(fallbackKey)));
+    return hit || res;
   } catch (err) {
-    const hit = (await caches.match(req)) || (fallbackKey && (await caches.match(fallbackKey)));
+    const hit = (await safeMatch(req)) || (fallbackKey && (await safeMatch(fallbackKey)));
     if (hit) return hit;
     throw err;
   }
 }
 
 async function cacheFirst(req) {
-  const hit = await caches.match(req);
-  return hit || put(req, await fetch(req));
+  const hit = await safeMatch(req);
+  if (hit) return hit;
+  return put(req, await fetch(req));
 }
 
 async function staleWhileRevalidate(req) {
-  const hit = await caches.match(req);
+  const hit = await safeMatch(req);
   const refresh = fetch(req).then((res) => put(req, res));
   if (hit) {
     refresh.catch(() => {});

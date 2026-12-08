@@ -163,14 +163,69 @@ export function clearSeasonBundleCache(): void {
   }
 }
 
+function emptyStandings(season: number, calendar: GrandPrixCalendar): SeasonStandingsData {
+  return {
+    season,
+    asOfRound: 0,
+    asOfRace: '',
+    lastUpdated: calendar.asOfDate ?? '',
+    remainingRaces: calendar.races.filter((r) => r.status === 'upcoming' || r.status === 'next').length,
+    drivers: [],
+    constructors: [],
+  };
+}
+
+function emptyResults(season: number): RaceResults {
+  return {
+    season,
+    asOfRound: 0,
+    asOfDate: '',
+    source: '',
+    pointsSystem: '25-18-15-12-10-8-6-4-2-1',
+    races: {},
+  };
+}
+
+function emptyFastestLaps(season: number): SeasonFastestLapsData {
+  return {
+    season,
+    source: '',
+    asOfDate: '',
+    races: [],
+    needs_review: [],
+  };
+}
+
 async function load2026Bundle(): Promise<SeasonBundle> {
-  const [calendar, standings, results, fastestLaps] = await Promise.all([
-    fetchStaticJson<GrandPrixCalendar>('/data/calendar.json'),
-    fetchStaticJson<SeasonStandingsData>('/data/standings.json'),
-    fetchStaticJson<RaceResults>('/data/results.json'),
-    fetchStaticJson<SeasonFastestLapsData>('/data/fastest_laps_2026.json'),
-  ]);
-  return { season: 2026, calendar, standings, results, fastestLaps };
+  try {
+    const [calendarRes, standingsRes, resultsRes, fastestRes] = await Promise.allSettled([
+      fetchStaticJson<GrandPrixCalendar>('/data/calendar.json'),
+      fetchStaticJson<SeasonStandingsData>('/data/standings.json'),
+      fetchStaticJson<RaceResults>('/data/results.json'),
+      fetchStaticJson<SeasonFastestLapsData>('/data/fastest_laps_2026.json'),
+    ]);
+
+    if (calendarRes.status !== 'fulfilled' || !Array.isArray(calendarRes.value?.races)) {
+      throw calendarRes.status === 'rejected'
+        ? calendarRes.reason
+        : new Error('Invalid 2026 calendar payload.');
+    }
+
+    const calendar = calendarRes.value;
+    const standings = standingsRes.status === 'fulfilled' ? standingsRes.value : emptyStandings(2026, calendar);
+    const results = resultsRes.status === 'fulfilled' ? resultsRes.value : emptyResults(2026);
+    const fastestLaps = fastestRes.status === 'fulfilled' ? fastestRes.value : emptyFastestLaps(2026);
+
+    const bundle: SeasonBundle = { season: 2026, calendar, standings, results, fastestLaps };
+    if (standingsRes.status === 'fulfilled' && resultsRes.status === 'fulfilled') {
+      writeStoredBundle(2026, bundle);
+    }
+    return bundle;
+  } catch (err) {
+    const staleFallback = readStoredBundle(2026, true);
+    if (staleFallback) return staleFallback;
+    throw err;
+  }
 }
 
 async function loadHistoricalBundle(season: number): Promise<SeasonBundle> {
@@ -178,23 +233,33 @@ async function loadHistoricalBundle(season: number): Promise<SeasonBundle> {
   if (cached) return cached;
 
   try {
-    const [scheduleEnv, driverStandingsEnv, constructorStandingsEnv, resultRaces, sprintRaces, fastestEnv] =
-      await Promise.all([
+    const [scheduleRes, driverStandingsRes, constructorStandingsRes, resultRacesRes, sprintRacesRes, fastestRes] =
+      await Promise.allSettled([
         fetchJolpicaEndpoint(`/${season}.json?limit=100`),
         fetchJolpicaEndpoint(`/${season}/driverStandings.json?limit=100`),
         fetchJolpicaEndpoint(`/${season}/constructorStandings.json?limit=100`),
         fetchAllJolpicaRaces(`/${season}/results.json`, 100),
-        fetchAllJolpicaRaces(`/${season}/sprint.json`, 100).catch(() => [] as JolpicaRaceWithResults[]),
-        fetchJolpicaEndpoint(`/${season}/fastest/1/results.json?limit=100`).catch(() => ({} as JolpicaEnvelope)),
+        fetchAllJolpicaRaces(`/${season}/sprint.json`, 100),
+        fetchJolpicaEndpoint(`/${season}/fastest/1/results.json?limit=100`),
       ]);
 
-    const scheduleRaces = scheduleEnv.MRData?.RaceTable?.Races ?? [];
-    const driverStandings = driverStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? [];
+    const scheduleRaces =
+      scheduleRes.status === 'fulfilled' ? (scheduleRes.value.MRData?.RaceTable?.Races ?? []) : [];
+    const driverStandings =
+      driverStandingsRes.status === 'fulfilled'
+        ? (driverStandingsRes.value.MRData?.StandingsTable?.StandingsLists?.[0]?.DriverStandings ?? [])
+        : [];
     const constructorStandings =
-      constructorStandingsEnv.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [];
-    const fastestRaces = fastestEnv.MRData?.RaceTable?.Races ?? [];
+      constructorStandingsRes.status === 'fulfilled'
+        ? (constructorStandingsRes.value.MRData?.StandingsTable?.StandingsLists?.[0]?.ConstructorStandings ?? [])
+        : [];
+    const resultRaces = resultRacesRes.status === 'fulfilled' ? resultRacesRes.value : [];
+    const sprintRaces = sprintRacesRes.status === 'fulfilled' ? sprintRacesRes.value : [];
+    const fastestRaces =
+      fastestRes.status === 'fulfilled' ? (fastestRes.value.MRData?.RaceTable?.Races ?? []) : [];
 
     if (scheduleRaces.length === 0 && driverStandings.length === 0) {
+      if (scheduleRes.status === 'rejected') throw scheduleRes.reason;
       throw new Error(`No Formula 1 data returned for ${season}.`);
     }
 
@@ -209,7 +274,13 @@ async function loadHistoricalBundle(season: number): Promise<SeasonBundle> {
     );
 
     const bundle: SeasonBundle = { season, calendar, standings, results, fastestLaps };
-    writeStoredBundle(season, bundle);
+    if (
+      scheduleRes.status === 'fulfilled' &&
+      driverStandingsRes.status === 'fulfilled' &&
+      resultRacesRes.status === 'fulfilled'
+    ) {
+      writeStoredBundle(season, bundle);
+    }
     return bundle;
   } catch (err) {
     // Serve stale cached snapshot if the upstream API is temporarily unavailable or rate-limited
@@ -220,13 +291,14 @@ async function loadHistoricalBundle(season: number): Promise<SeasonBundle> {
 }
 
 export async function getSeasonBundle(season: number): Promise<SeasonBundle> {
-  const existing = inflightBundles.get(season);
+  const safeSeason = Number.isFinite(season) ? season : 2026;
+  const existing = inflightBundles.get(safeSeason);
   if (existing) return existing;
 
-  const promise = (season === 2026 ? load2026Bundle() : loadHistoricalBundle(season)).finally(() => {
-    inflightBundles.delete(season);
+  const promise = (safeSeason === 2026 ? load2026Bundle() : loadHistoricalBundle(safeSeason)).finally(() => {
+    inflightBundles.delete(safeSeason);
   });
-  inflightBundles.set(season, promise);
+  inflightBundles.set(safeSeason, promise);
   return promise;
 }
 

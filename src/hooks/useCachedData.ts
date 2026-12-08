@@ -7,10 +7,34 @@ interface CacheEntry {
 }
 
 const CACHE_TTL_MS = 60_000;
+const STATIC_FETCH_TIMEOUT_MS = 12_000;
 const staticJsonCache = new Map<string, CacheEntry>();
 
 export function clearStaticJsonCache(): void {
   staticJsonCache.clear();
+}
+
+async function fetchJsonAttempt<T>(path: string): Promise<T> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), STATIC_FETCH_TIMEOUT_MS) : null;
+  try {
+    const res = await fetch(path, {
+      headers: { Accept: 'application/json' },
+      signal: controller?.signal,
+    });
+    if (!res.ok) throw new Error(`Failed to fetch ${path} (${res.status})`);
+    const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+    if (contentType.includes('text/html')) {
+      throw new Error(`Unexpected HTML response for ${path}`);
+    }
+    const text = await res.text();
+    if (!text || text.trimStart().startsWith('<')) {
+      throw new Error(`Invalid JSON payload for ${path}`);
+    }
+    return JSON.parse(text) as T;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function fetchStaticJson<T>(path: string): Promise<T> {
@@ -18,11 +42,14 @@ export async function fetchStaticJson<T>(path: string): Promise<T> {
   if (cached?.data !== undefined && cached.expiresAt > Date.now()) return cached.data as T;
   if (cached?.request) return cached.request as Promise<T>;
 
-  const request = fetch(path)
-    .then((res) => {
-      if (!res.ok) throw new Error(`Failed to fetch ${path}`);
-      return res.json() as Promise<T>;
-    })
+  const request = (async () => {
+    try {
+      return await fetchJsonAttempt<T>(path);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      return await fetchJsonAttempt<T>(path);
+    }
+  })()
     .then((data) => {
       staticJsonCache.set(path, { data, expiresAt: Date.now() + CACHE_TTL_MS });
       return data;
@@ -83,4 +110,3 @@ export function useCachedData<T>(
 
   return { ...state, refetch };
 }
-
