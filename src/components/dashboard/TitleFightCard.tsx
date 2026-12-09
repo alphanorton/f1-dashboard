@@ -106,8 +106,10 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                 </p>
                 <p className="mt-2 text-xs font-medium text-gray-300">
                   {remainingCount > 0
-                    ? `Clinched with ${spare} to spare | ${gapToSecond} points clear of ${second.name}`
-                    : `Champion by ${gapToSecond} points over ${second.name}`}
+                    ? `Clinched with ${spare} to spare | ${gapToSecond > 0 ? `${gapToSecond} ${gapToSecond === 1 ? 'point' : 'points'} clear of ${second.name}` : `Ahead of ${second.name} on countback`}`
+                    : gapToSecond > 0
+                      ? `Champion by ${gapToSecond} ${gapToSecond === 1 ? 'point' : 'points'} over ${second.name}`
+                      : `Champion on countback over ${second.name}`}
                 </p>
               </div>
               <Trophy className="hidden sm:block ml-auto h-9 w-9 shrink-0 text-yellow-300 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]" aria-hidden="true" />
@@ -130,7 +132,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           <h2 className="font-f1 text-base font-black uppercase tracking-wide text-white">Championship Title Fight</h2>
         </div>
         <span className="text-xs font-semibold text-gray-300 bg-white/10 px-3 py-1 rounded-full border border-white/10">
-          {remainingCount} races left | {maxLeft} points available
+          {remainingCount} {remainingCount === 1 ? 'race' : 'races'} left | {maxLeft} {maxLeft === 1 ? 'point' : 'points'} available
         </span>
       </div>
 

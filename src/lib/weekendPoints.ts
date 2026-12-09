@@ -2,7 +2,7 @@
  * Race-weekend points: Grand Prix points plus sprint points (sprint weekends only).
  * One place for the rule so the progression chart, the form guide and the data audit agree.
  */
-export interface ScoringRow { code: string; points: number | null }
+export interface ScoringRow { code: string; points?: number | null }
 export interface WeekendBlock { results: ScoringRow[]; sprint?: ScoringRow[] }
 
 export const gpPoints = (block: WeekendBlock, code: string): number =>

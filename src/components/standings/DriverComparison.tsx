@@ -8,6 +8,7 @@ import { getQualifying, getSprint } from '@/api/dataSync';
 import { renderDriverComparisonCard } from '@/lib/championCard';
 import { assetUrl } from '@/lib/teamAssets';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
 import { cn } from '@/lib/utils';
 import { ArrowLeftRight, Check, Copy, Flag, Gauge, Image as ImageIcon, Sparkles, Trophy, Zap } from 'lucide-react';
@@ -1077,6 +1078,8 @@ export function DriverComparison({
                   <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" vertical={false} />
                   <XAxis
                     dataKey="round"
+                    ticks={buildRoundAxisTicks(computed.chartData.map((p) => p.round))}
+                    interval={0}
                     tick={{ fill: '#9ca3af', fontSize: 11 }}
                     tickLine={false}
                     axisLine={{ stroke: 'rgba(255,255,255,0.15)' }}
@@ -1123,6 +1126,8 @@ export function DriverComparison({
                   <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" vertical={false} />
                   <XAxis
                     dataKey="round"
+                    ticks={buildRoundAxisTicks(computed.chartData.map((p) => p.round))}
+                    interval={0}
                     tick={{ fill: '#9ca3af', fontSize: 11 }}
                     tickLine={false}
                     axisLine={{ stroke: 'rgba(255,255,255,0.15)' }}

@@ -10,7 +10,8 @@ import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Target, Searc
 import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
-import { usePointsProgression } from '@/lib/pointsProgression';
+import { buildRoundAxisTicks, usePointsProgression } from '@/lib/pointsProgression';
+import { findClinchRound } from '@/lib/titleClinch';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
@@ -69,6 +70,7 @@ interface ProgressionTooltipPayload {
   name: string;
   value: number | null;
   color: string;
+  payload?: ProgressionPoint;
 }
 
 function ProgressionTooltip({
@@ -81,11 +83,13 @@ function ProgressionTooltip({
   label?: number;
 }): React.ReactElement | null {
   if (!active || !payload || payload.length === 0) return null;
+  const raceName = payload[0]?.payload?.race;
   const sorted = [...payload].sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
   return (
     <div className="rounded-lg border border-gray-700/60 bg-surface px-3 py-2 text-xs shadow-xl">
       <p className="mb-1 font-bold text-gray-300 tabular-nums">
         {label != null ? `Round ${label}` : ''}
+        {raceName ? ` · ${raceName}` : ''}
       </p>
       {sorted.map((item) => (
         <div key={item.name} className="flex items-center gap-2 py-0.5">
@@ -108,6 +112,7 @@ function PointsProgressionChart({
   officialOrder,
   championCode,
   clinchRound,
+  cancelledRounds = [],
   season = 2026,
   resultsData,
 }: {
@@ -116,6 +121,8 @@ function PointsProgressionChart({
   championCode?: string | null;
   /** Round where the title was decided; drawn as a dashed gold marker. */
   clinchRound?: number | null;
+  /** Calendar round numbers that were cancelled so the header can explain skipped R-numbers. */
+  cancelledRounds?: number[];
   season?: number;
   resultsData?: RaceResults | null;
 }): React.ReactElement {
@@ -138,6 +145,12 @@ function PointsProgressionChart({
     for (const s of series) row[s.key] = s.points[i]?.value ?? null;
     return row;
   });
+  const xTicks = buildRoundAxisTicks(rounds.map((r) => r.round));
+  const lastRoundInfo = rounds[rounds.length - 1];
+  const cancelledNote =
+    cancelledRounds.length > 0
+      ? ` (${cancelledRounds.map((r) => `R${r}`).join(', ')} cancelled)`
+      : '';
 
   // Champion is drawn last so its line sits on top of the others.
   const drawOrder = championCode ? [...series.filter((s) => s.key !== championCode), ...series.filter((s) => s.key === championCode)] : series;
@@ -148,6 +161,10 @@ function PointsProgressionChart({
         <h3 className="text-sm font-bold text-white">
           Points progression — top {series.length} drivers
         </h3>
+        <span className="text-xs text-gray-400 tabular-nums">
+          {rounds.length} {rounds.length === 1 ? 'race' : 'races'} run{cancelledNote}
+          {lastRoundInfo ? ` · Final: R${lastRoundInfo.round} ${lastRoundInfo.race}` : ''}
+        </span>
       </div>
       <div className="h-64 w-full min-w-0" role="img" aria-label={`Points progression chart for ${series.map((s) => s.driver).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -155,6 +172,8 @@ function PointsProgressionChart({
             <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="4 4" vertical={false} />
             <XAxis
               dataKey="round"
+              ticks={xTicks}
+              interval={0}
               tick={{ fill: '#9ca3af', fontSize: 11 }}
               tickLine={false}
               axisLine={{ stroke: 'rgba(255,255,255,0.15)' }}
@@ -335,8 +354,10 @@ export function Standings() {
 
   const title = calendarData ? computeTitleFight(data.drivers, calendarData.races) : null;
   const champion = title?.clinched ? title.leader : null;
-  // The calendar notes say which race decided the title; no match means no marker rather than a guess.
-  const clinchRound = champion ? (calendarData?.races.find((r) => r.status === 'completed' && /clinch/i.test(r.notes ?? ''))?.round ?? null) : null;
+  const clinchInfo = champion && resultsData && calendarData ? findClinchRound(Object.values(resultsData.races), calendarData.races) : null;
+  const clinchRound = clinchInfo?.round ?? null;
+  const cancelledRounds = (calendarData?.races ?? []).filter((r) => r.status === 'cancelled').map((r) => r.round);
+  const championSpare = clinchInfo && clinchInfo.racesLeft > 0 ? clinchInfo.racesLeft : title && title.remainingCount > 0 ? title.remainingCount : 0;
   const ctorTitle = calendarData ? computeConstructorTitle(data.constructors, calendarData.races) : null;
   const ctorChampion = ctorTitle?.clinched ? ctorTitle.leader : null;
   const mostWins = leaderBy(data.drivers, (d) => d.wins);
@@ -599,7 +620,14 @@ export function Standings() {
                   <span className="text-xs font-medium">{champion ? 'World Champion' : 'Championship leader'}</span>
                 </div>
                 <p className="text-lg font-black text-white">{data.drivers[0].name}</p>
-                <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{data.drivers[0].points} points{champion && title ? ` · ${title.remainingCount} races to spare` : ''}</p>
+                <p className="text-xs text-gray-400 mt-0.5 tabular-nums">
+                  {data.drivers[0].points} points
+                  {championSpare > 0
+                    ? ` · ${championSpare} ${championSpare === 1 ? 'race' : 'races'} to spare`
+                    : champion && title && title.gapToSecond > 0
+                      ? ` · +${title.gapToSecond} pts ahead`
+                      : ''}
+                </p>
               </div>
             </div>
 
@@ -660,6 +688,7 @@ export function Standings() {
               <PointsProgressionChart
                 championCode={champion?.code ?? null}
                 clinchRound={clinchRound}
+                cancelledRounds={cancelledRounds}
                 season={data.season}
                 resultsData={rawResults}
                 officialOrder={data.drivers.map((d) => ({ code: d.code, driver: d.name, team: d.team }))}

@@ -65,6 +65,24 @@ test('sentence: never says 0 races to spare or repeats the margin', () => {
   eq(clinchSentence({ clinch: { ...clinch, racesLeft: 0 }, remainingCount: 0, gap: 5, second: 'X', maxLeft: 0 }),
     'Champion by 5 points over X, decided at the final round.');
 });
+test('sentence: singular point remaining and zero-point countback wording', () => {
+  eq(
+    clinchSentence({ clinch: null, remainingCount: 1, gap: 2, second: 'X', maxLeft: 1 }),
+    'Title clinched with 1 race to spare: 2 points clear of X, while only 1 point is still on offer.',
+  );
+  eq(
+    clinchSentence({ clinch: null, remainingCount: 0, gap: 0, second: 'X', maxLeft: 0 }),
+    'Champion on countback over X.',
+  );
+  eq(
+    clinchSentence({ clinch: { ...clinch, racesLeft: 0 }, remainingCount: 0, gap: 0, second: 'X', maxLeft: 0 }),
+    'Champion on countback over X, decided at the final round.',
+  );
+  eq(
+    clinchSentence({ clinch, remainingCount: 0, gap: 0, second: 'X', maxLeft: 0 }),
+    'Title clinched at Round 21 (Mexico City Grand Prix) with 4 races to spare. Finished ahead of X on countback.',
+  );
+});
 test('headline', () => {
   eq(clinchHeadline({ clinch, remainingCount: 0 }), 'Title clinched at Round 21 · 4 races to spare');
   eq(clinchHeadline({ clinch: null, remainingCount: 3 }), 'Title clinched with 3 races to spare');

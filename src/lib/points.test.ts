@@ -16,6 +16,7 @@
 //   5. the countback that orders the four drivers tied on 7 points
 
 import { pointsForPosition, isPointsPosition, constructorPoints } from './points.ts';
+import { buildRoundAxisTicks } from './roundAxisTicks.ts';
 
 interface TinyAssert {
   equal(actual: unknown, expected: unknown, message?: string): void;
@@ -187,6 +188,21 @@ test('countback orders the four drivers tied on 7 points', () => {
   const withEighth = tied.filter((code) => eighths[code] > 0);
   assert.equal(withEighth.length, 3);
   assert.equal(tied.filter((code) => eighths[code] === 0).join(','), 'SAI', 'Sainz is the one without an eighth');
+});
+
+test('buildRoundAxisTicks keeps all ticks for short seasons and anchors 2026 23-race season at R1 and R25', () => {
+  const short = [1, 2, 3, 6, 7, 8, 9, 10];
+  assert.equal(buildRoundAxisTicks(short).join(','), short.join(','));
+
+  // 2026 season: 23 completed races (R4 Bahrain and R5 Saudi Arabia cancelled, final round is R25)
+  const season2026 = [1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
+  const ticks = buildRoundAxisTicks(season2026, 8);
+  assert.equal(ticks[0], 1, 'starts at Round 1');
+  assert.equal(ticks[ticks.length - 1], 25, 'ends at final Round 25');
+  assert.ok(ticks.length <= 8, `expected <= 8 ticks, got ${ticks.length}`);
+  for (let i = 1; i < ticks.length; i++) {
+    assert.ok(ticks[i] > ticks[i - 1], 'ticks are strictly increasing');
+  }
 });
 
 let passed = 0;

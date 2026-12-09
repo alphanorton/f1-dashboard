@@ -179,17 +179,17 @@ export function getTireCompoundColor(compound: string): string {
   return getCompoundColor(compound);
 }
 
-export function debounce<T extends (...args: any[]) => any>(fn: T, ms: number): T {
+export function debounce<T extends (...args: unknown[]) => void>(fn: T, ms: number): T {
   let timeoutId: ReturnType<typeof setTimeout>;
-  return ((...args: any[]) => {
+  return ((...args: unknown[]) => {
     clearTimeout(timeoutId);
     timeoutId = setTimeout(() => fn(...args), ms);
   }) as T;
 }
 
-export function throttle<T extends (...args: any[]) => any>(fn: T, ms: number): T {
+export function throttle<T extends (...args: unknown[]) => void>(fn: T, ms: number): T {
   let lastCall = 0;
-  return ((...args: any[]) => {
+  return ((...args: unknown[]) => {
     const now = Date.now();
     if (now - lastCall >= ms) {
       lastCall = now;

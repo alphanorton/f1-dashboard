@@ -28,6 +28,8 @@ interface PointsSeries {
   points: Array<{ round: number; race: string; value: number | null }>;
 }
 
+export { buildRoundAxisTicks } from './roundAxisTicks';
+
 /**
  * Builds a cumulative points-progression series for the top-N drivers, from
  * per-round results (Grand Prix plus sprint points). Drivers not classified in a round carry a null value so

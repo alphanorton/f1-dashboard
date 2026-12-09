@@ -211,7 +211,7 @@ async function performJolpicaRequest<T>(
         } finally {
           releaseSlot();
         }
-      } catch (err) {
+      } catch {
         if (timer) clearTimeout(timer);
         options.signal?.removeEventListener('abort', onExternalAbort);
 

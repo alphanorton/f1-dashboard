@@ -1047,7 +1047,7 @@ export function TireStrategy() {
     staleTime: 15 * 60 * 1000,
   });
 
-  const pitStops = pitStopsQuery.data ?? [];
+  const pitStops = useMemo(() => pitStopsQuery.data ?? [], [pitStopsQuery.data]);
   const filteredPitStops = useMemo(() => {
     const q = pitSearch.trim().toLowerCase();
     if (!q) return pitStops;

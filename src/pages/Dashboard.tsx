@@ -424,7 +424,7 @@ export function Dashboard() {
   };
   const { data: circuitsData } = useCachedData<{ circuits: Array<FormCircuitFacts & { id: string }> }>('circuits', '/data/circuits.json');
 
-  const calendar = calendarData?.races ?? [];
+  const calendar = useMemo(() => calendarData?.races ?? [], [calendarData?.races]);
   const activeRaces = useMemo(() => calendar.filter((r) => r.status !== 'cancelled'), [calendar]);
   const completedRaces = useMemo(() => calendar.filter((r) => r.status === 'completed'), [calendar]);
   const upcomingRaces = useMemo(

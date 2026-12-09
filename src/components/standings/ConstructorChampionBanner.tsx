@@ -64,7 +64,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
           <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.2em] text-gray-300">Constructors' title still open</h3>
-          <span className="ml-auto text-xs text-gray-400">{remainingCount} races | up to {maxLeft} points</span>
+          <span className="ml-auto text-xs text-gray-400">{remainingCount} {remainingCount === 1 ? 'race' : 'races'} | up to {maxLeft} {maxLeft === 1 ? 'point' : 'points'}</span>
         </div>
         <p className="mt-3 text-sm text-gray-300">
           {leader.shortName} lead {second.shortName} by <span className="font-bold tabular-nums text-white">{gap}</span> points. The title is decided once the gap is bigger than the points still available.
@@ -97,8 +97,10 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         </div>
         <p className="mt-3 text-sm leading-relaxed text-gray-300 sm:mt-2">
           {remainingCount > 0
-            ? `Title decided with ${remainingCount} ${remainingCount === 1 ? 'race' : 'races'} to spare, ${gap} points clear of ${second.shortName}.`
-            : `Champions by ${gap} points over ${second.shortName}.`}
+            ? `Title decided with ${remainingCount} ${remainingCount === 1 ? 'race' : 'races'} to spare, ${gap > 0 ? `${gap} ${gap === 1 ? 'point' : 'points'} clear of ${second.shortName}` : `ahead of ${second.shortName} on countback`}.`
+            : gap > 0
+              ? `Champions by ${gap} ${gap === 1 ? 'point' : 'points'} over ${second.shortName}.`
+              : `Champions on countback over ${second.shortName}.`}
         </p>
       </div>
       {card && (

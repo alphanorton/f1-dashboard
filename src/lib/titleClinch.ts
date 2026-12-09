@@ -28,7 +28,7 @@ export function findClinchRound(blocks: ClinchBlock[], calendar: ClinchRace[]): 
     .filter((b) => Array.isArray(b.results) && b.results.length > 0)
     .sort((a, b) => a.round - b.round);
   const totals = new Map<string, number>();
-  const add = (code: string, pts: number | null) => totals.set(code, (totals.get(code) ?? 0) + (pts ?? 0));
+  const add = (code: string, pts?: number | null) => totals.set(code, (totals.get(code) ?? 0) + (pts ?? 0));
 
   for (const block of played) {
     for (const r of block.results) add(r.code, r.points);
@@ -59,15 +59,20 @@ interface SentenceInput {
 
 /** The sentence under the champion's name. Never says "0 races to spare" and never repeats the margin. */
 export function clinchSentence({ clinch, remainingCount, gap, second, maxLeft }: SentenceInput): string {
+  const marginText = gap > 0 ? `${points(gap)} clear of ${second}` : `ahead of ${second} on countback`;
   if (clinch && clinch.racesLeft > 0) {
     const where = `Round ${clinch.round}${clinch.name ? ` (${clinch.name})` : ''}`;
-    return `Title clinched at ${where} with ${races(clinch.racesLeft)} to spare. ${remainingCount === 0 ? 'Finished' : 'Now'} ${points(gap)} clear of ${second}.`;
+    return `Title clinched at ${where} with ${races(clinch.racesLeft)} to spare. ${remainingCount === 0 ? 'Finished' : 'Now'} ${marginText}.`;
   }
   if (!clinch && remainingCount > 0) {
-    return `Title clinched with ${races(remainingCount)} to spare: ${points(gap)} clear of ${second}, while only ${points(maxLeft)} are still on offer.`;
+    return `Title clinched with ${races(remainingCount)} to spare: ${marginText}, while only ${points(maxLeft)} ${maxLeft === 1 ? 'is' : 'are'} still on offer.`;
   }
-  if (clinch) return `Champion by ${points(gap)} over ${second}, decided at the final round.`;
-  return `Champion by ${points(gap)} over ${second}.`;
+  if (clinch) {
+    return gap > 0
+      ? `Champion by ${points(gap)} over ${second}, decided at the final round.`
+      : `Champion on countback over ${second}, decided at the final round.`;
+  }
+  return gap > 0 ? `Champion by ${points(gap)} over ${second}.` : `Champion on countback over ${second}.`;
 }
 
 /** Short line for the share card. */

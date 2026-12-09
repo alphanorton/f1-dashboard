@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
 import { cn } from '@/lib/utils';
 import { ArrowLeftRight, Award, Flame, Layers, Sparkles, Trophy, Users } from 'lucide-react';
@@ -854,6 +855,8 @@ export function ConstructorComparison({
                     />
                     <XAxis
                       dataKey="round"
+                      ticks={buildRoundAxisTicks(comparison.progression.map((p) => p.round))}
+                      interval={0}
                       tick={{ fill: '#9ca3af', fontSize: 11 }}
                       tickLine={false}
                       axisLine={{ stroke: 'rgba(255,255,255,0.15)' }}
@@ -906,6 +909,8 @@ export function ConstructorComparison({
                     />
                     <XAxis
                       dataKey="round"
+                      ticks={buildRoundAxisTicks(comparison.progression.map((p) => p.round))}
+                      interval={0}
                       tick={{ fill: '#9ca3af', fontSize: 11 }}
                       tickLine={false}
                       axisLine={{ stroke: 'rgba(255,255,255,0.15)' }}

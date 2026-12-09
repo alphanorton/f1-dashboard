@@ -370,7 +370,13 @@ export async function renderConstructorCard(canvas: HTMLCanvasElement, d: Constr
   ctx.fillText('POINTS', 84 + pw + 24, 720);
   ctx.fillStyle = GOLD;
   ctx.font = f(BODY, 28, 500);
-  ctx.fillText(`Title decided with ${d.remaining} ${d.remaining === 1 ? 'race' : 'races'} to spare  ·  ${d.margin} points clear of ${d.second}`, 84, 774, CARD_W - 168);
+  const ctorHeadline =
+    d.remaining > 0
+      ? `Title decided with ${d.remaining} ${d.remaining === 1 ? 'race' : 'races'} to spare  ·  ${d.margin} ${d.margin === 1 ? 'point' : 'points'} clear of ${d.second}`
+      : d.margin > 0
+        ? `Champions by ${d.margin} ${d.margin === 1 ? 'point' : 'points'} over ${d.second}`
+        : `Champions on countback over ${d.second}`;
+  ctx.fillText(ctorHeadline, 84, 774, CARD_W - 168);
 
   // stat tiles
   const tiles: Array<[string, number]> = [['GP WINS', d.wins], ['PODIUMS', d.podiums], ['1-2 FINISHES', d.oneTwos], ['POINTS CLEAR', d.margin]];
