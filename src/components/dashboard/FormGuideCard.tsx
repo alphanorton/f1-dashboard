@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Flag, Info, Ruler, Repeat, CornerUpRight, Timer } from 'lucide-react';
+import { Activity, Flag, Ruler, Repeat, CornerUpRight, Timer } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { getTeamColor2026 } from '@/lib/teamColors';
@@ -85,10 +85,6 @@ export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide;
                 </p>
               </div>
             </div>
-            <span className="lgp-pill" title="Taken from the Grand Prix results in this project's data">
-              <Info className="h-3 w-3" aria-hidden="true" />
-              Race results | no prediction
-            </span>
           </div>
 
           <ol className="mt-4 grid gap-1.5" aria-label="Form of the top six in the championship">

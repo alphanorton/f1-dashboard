@@ -1067,16 +1067,9 @@ export function LapTelemetry() {
 
           {/* Axis control: what the horizontal axis of every chart means */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-800 bg-surface px-4 py-3">
-            <p className="max-w-xl text-xs text-gray-400">
-              {byDistance ? (
-                <>
-                  <span className="font-semibold text-gray-200">Horizontal axis: lap distance.</span> Both laps are lined up at the same point on track (0% start line, 100% finish line). Distance is estimated by integrating speed, as OpenF1 has no position channel.
-                </>
-              ) : (
-                <>
-                  <span className="font-semibold text-gray-200">Horizontal axis: share of lap time.</span> A faster lap reaches each corner earlier, so the same % is not the same spot on track.
-                </>
-              )}
+            <p className="text-xs text-gray-400">
+              <span className="font-semibold text-gray-200">Horizontal axis:</span>{' '}
+              {byDistance ? 'Estimated lap distance' : 'Share of lap time'}
             </p>
             <SegmentedControl<TelemetryAlignment>
               ariaLabel="Chart alignment"

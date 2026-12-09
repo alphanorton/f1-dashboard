@@ -724,9 +724,6 @@ export function TrackMapPage() {
                     }}
                   />
                   <div className="absolute bottom-3 left-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">
-                      Verified circuit photograph
-                    </p>
                     <p className="text-sm font-bold text-white">{selectedCircuit.name}</p>
                   </div>
                 </div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
@@ -144,7 +144,24 @@ export function ConstructorComparison({
   const [chartMode, setChartMode] = useState<'cumulative' | 'round'>('cumulative');
 
   const left = constructors.find((team) => team.shortName === leftKey) ?? constructors[0];
-  const right = constructors.find((team) => team.shortName === rightKey) ?? constructors[1];
+  const rightCandidate = constructors.find((team) => team.shortName === rightKey);
+  const right =
+    rightCandidate && rightCandidate.shortName !== left?.shortName
+      ? rightCandidate
+      : (constructors.find((team) => team.shortName !== left?.shortName) ?? constructors[1]);
+
+  useEffect(() => {
+    if (constructors.length < 2) return;
+    const nextLeft = constructors.some((team) => team.shortName === leftKey)
+      ? leftKey
+      : constructors[0].shortName;
+    const nextRight =
+      constructors.some((team) => team.shortName === rightKey) && rightKey !== nextLeft
+        ? rightKey
+        : (constructors.find((team) => team.shortName !== nextLeft)?.shortName ?? constructors[1].shortName);
+    if (nextLeft !== leftKey) setLeftKey(nextLeft);
+    if (nextRight !== rightKey) setRightKey(nextRight);
+  }, [constructors, leftKey, rightKey]);
 
   const races = useMemo(
     () => Object.values(results?.races ?? {}).sort((a, b) => a.round - b.round),
@@ -237,7 +254,7 @@ export function ConstructorComparison({
 
         const weekendPts =
           gpTeamRows.reduce((s, r) => s + (r.points ?? 0), 0) +
-          sprintTeamRows.reduce((s, r) => s + r.points, 0);
+          sprintTeamRows.reduce((s, r) => s + (r.points ?? 0), 0);
         if (weekendPts > bestWeekendPoints) bestWeekendPoints = weekendPts;
 
         for (const r of gpTeamRows) {
@@ -247,7 +264,7 @@ export function ConstructorComparison({
         }
         for (const r of sprintTeamRows) {
           const prev = driverTotals.get(r.code) ?? { code: r.code, name: r.driver, points: 0 };
-          prev.points += r.points;
+          prev.points += r.points ?? 0;
           driverTotals.set(r.code, prev);
         }
       }
@@ -271,7 +288,7 @@ export function ConstructorComparison({
             row.pos == null
         ).length,
         sprintPoints: sprintAvailable
-          ? sprintRows.reduce((sum, row) => sum + row.points, 0)
+          ? sprintRows.reduce((sum, row) => sum + (row.points ?? 0), 0)
           : null,
         sprintWins: sprintAvailable
           ? sprintRows.filter((row) => row.pos === 1).length
@@ -296,14 +313,14 @@ export function ConstructorComparison({
           .reduce((sum, row) => sum + (row.points ?? 0), 0) +
         (race.sprint ?? [])
           .filter((row) => row.team === left.shortName)
-          .reduce((sum, row) => sum + row.points, 0);
+          .reduce((sum, row) => sum + (row.points ?? 0), 0);
       const rightRound =
         race.results
           .filter((row) => row.team === right.shortName)
           .reduce((sum, row) => sum + (row.points ?? 0), 0) +
         (race.sprint ?? [])
           .filter((row) => row.team === right.shortName)
-          .reduce((sum, row) => sum + row.points, 0);
+          .reduce((sum, row) => sum + (row.points ?? 0), 0);
 
       if (leftRound > rightRound) leftWeekendWins += 1;
       else if (rightRound > leftRound) rightWeekendWins += 1;

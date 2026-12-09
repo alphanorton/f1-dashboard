@@ -1693,9 +1693,6 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
               {season} Championship Map
             </p>
             <h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">F1 World Tour</h2>
-            <p className="mt-0.5 text-xs text-gray-400">
-              Spin the globe, filter race states, or step chronologically through every Grand Prix stop.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1947,11 +1944,6 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             >
               <ChevronRight className="h-4 w-4" />
             </button>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[11px] text-gray-500">
-            <p>Drag to spin with inertia · Scroll or zoom buttons · Left/Right arrows switch rounds</p>
-            <p>{reducedMotion ? 'Reduced motion active' : autoRotate ? 'Auto-rotation resumes after interaction' : 'Auto-rotation paused'}</p>
           </div>
         </div>
 

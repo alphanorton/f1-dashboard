@@ -51,6 +51,17 @@ export function GrandPrix() {
   }, [selectedSeason]);
 
   useEffect(() => {
+    if (!selectedRace) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedRace(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedRace]);
+
+  useEffect(() => {
     let cancelled = false;
 
     async function loadData() {
@@ -256,7 +267,6 @@ export function GrandPrix() {
             <div>
               <p className="text-xs font-medium text-gray-300">Total Grand Prix</p>
               <p className="text-2xl lg:text-3xl font-black text-white mt-1 tabular-nums">{data.totalRounds}</p>
-              <p className="text-xs text-gray-400 mt-0.5">FIA approved calendar</p>
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-gray-200">
               <Flag className="h-6 w-6 text-red-400" />
@@ -269,7 +279,6 @@ export function GrandPrix() {
             <div>
               <p className="text-xs font-medium text-gray-300">Completed</p>
               <p className="text-2xl lg:text-3xl font-black text-emerald-400 mt-1 tabular-nums">{completedCount}</p>
-              <p className="text-xs text-emerald-400/70 mt-0.5">{completedCount} races finished</p>
             </div>
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
               <CheckCircle2 className="h-6 w-6" />
@@ -282,7 +291,6 @@ export function GrandPrix() {
             <div>
               <p className="text-xs font-medium text-gray-300">Remaining</p>
               <p className="text-2xl lg:text-3xl font-black text-blue-400 mt-1 tabular-nums">{upcomingCount}</p>
-              <p className="text-xs text-blue-400/70 mt-0.5">Races to go</p>
             </div>
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300">
               <Clock className="h-6 w-6" />
@@ -295,7 +303,6 @@ export function GrandPrix() {
             <div>
               <p className="text-xs font-medium text-gray-300">Sprint Races</p>
               <p className="text-2xl lg:text-3xl font-black text-amber-400 mt-1 tabular-nums">{sprintCount}</p>
-              <p className="text-xs text-amber-400/70 mt-0.5">Sprint weekends</p>
             </div>
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300">
               <Zap className="h-6 w-6" />
@@ -551,6 +558,9 @@ export function GrandPrix() {
           onClick={() => setSelectedRace(null)}
         >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedRace.name}
             className="bg-gray-900 border border-gray-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
@@ -610,7 +620,7 @@ export function GrandPrix() {
                     style={{ background: 'linear-gradient(180deg, transparent 20%, rgba(9,11,16,0.92) 100%)' }}
                   />
                   <p className="absolute bottom-2 left-3 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-300">
-                    Verified circuit photograph · {selectedRace.circuit}
+                    {selectedRace.circuit}
                   </p>
                 </div>
               );

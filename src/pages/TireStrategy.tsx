@@ -1745,11 +1745,11 @@ export function TireStrategy() {
             <div className="flex gap-5 text-left sm:text-right">
               <div>
                 <p className="font-f1 text-lg font-bold text-white tabular-nums">{verifiedStintCount}</p>
-                <p className="text-[10px] uppercase tracking-wider text-gray-400">Verified stints</p>
+                <p className="text-[10px] uppercase tracking-wider text-gray-400">Stints</p>
               </div>
               <div>
                 <p className="font-f1 text-lg font-bold text-white tabular-nums">{totalVerifiedLaps}</p>
-                <p className="text-[10px] uppercase tracking-wider text-gray-400">Verified laps</p>
+                <p className="text-[10px] uppercase tracking-wider text-gray-400">Laps</p>
               </div>
             </div>
           </div>

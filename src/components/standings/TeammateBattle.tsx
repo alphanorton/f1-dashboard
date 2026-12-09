@@ -52,7 +52,6 @@ function PairCard({ pair }: { pair: TeammatePair }) {
         <div style={{ width: `${aShare}%`, background: color }} />
         <div className="flex-1 bg-white/25" />
       </div>
-      <p className="mt-1 text-center text-[11px] text-gray-500">Finished ahead of teammate</p>
 
       <dl className="mt-3 grid min-w-0 grid-cols-[minmax(2.25rem,1fr)_minmax(0,1.4fr)_minmax(2.25rem,1fr)] items-center gap-1.5 text-center text-sm tabular-nums sm:gap-2">
         <dd className={cn('min-w-0 font-semibold', aBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.aAvg)}</dd>
@@ -81,7 +80,7 @@ export function TeammateBattle({ results, teamOrder }: TeammateBattleProps) {
   return (
     <div className="w-full min-w-0 space-y-6">
       <p className="text-sm text-gray-400">
-        Who finishes ahead of their teammate more often. Based on race finishing order only: races where both cars retired, or one did not start, are not counted.
+        Head-to-head race finishes (excludes double DNFs and DNS).
       </p>
       <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {current.map((p) => <PairCard key={`${p.team}-${p.a.code}-${p.b.code}`} pair={p} />)}

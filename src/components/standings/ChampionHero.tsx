@@ -7,7 +7,7 @@ import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import type { ResultsFile } from '@/lib/teammates';
-import { findClinchRound, clinchSentence, clinchHeadline } from '@/lib/titleClinch';
+import { findClinchRound, clinchHeadline } from '@/lib/titleClinch';
 
 interface DriverRow { code: string; name: string; team: string; points: number; driverNumber?: number | null; nationality?: string | null; sprintPoints?: number | null }
 interface RaceRow { round?: number; status?: string; isSprint?: boolean }
@@ -31,18 +31,22 @@ export function seasonLine(results: ResultsFile | null, code: string) {
       if (row) chips.push({ round: race.round, name: race.name, pos: row.pos, status: row.status });
     }
   }
-  const classified = chips.filter((c) => c.pos != null && c.status !== 'DNF' && c.status !== 'DNS');
+  const classified = chips.filter((c) => c.pos != null && c.status !== 'DNF' && c.status !== 'DNS' && c.status !== 'DSQ' && c.status !== 'NC');
   return {
     chips,
     wins: chips.filter((c) => c.pos === 1).length,
-    podiums: chips.filter((c) => c.pos != null && c.pos <= 3 && c.status !== 'DNF').length,
+    podiums: chips.filter((c) => c.pos != null && c.pos <= 3 && c.status !== 'DNF' && c.status !== 'DSQ').length,
     pointsFinishes: classified.filter((c) => (c.pos as number) <= 10).length,
     dnfs: chips.filter((c) => c.status === 'DNF').length,
   };
 }
 
+function isNonFinish(c: RaceChip): boolean {
+  return c.pos == null || c.status === 'DNF' || c.status === 'DNS' || c.status === 'DSQ' || c.status === 'NC';
+}
+
 function chipClass(c: RaceChip): string {
-  if (c.status === 'DNF' || c.status === 'DNS') return 'champ-chip champ-chip-dnf';
+  if (isNonFinish(c)) return 'champ-chip champ-chip-dnf';
   if (c.pos === 1) return 'champ-chip champ-chip-p1';
   if (c.pos === 2) return 'champ-chip champ-chip-p2';
   if (c.pos === 3) return 'champ-chip champ-chip-p3';
@@ -73,9 +77,9 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
       pointsFinishes: line.pointsFinishes,
       dnfs: line.dnfs,
       chips: line.chips.map((c) => {
-        const out = c.status === 'DNF' || c.status === 'DNS';
+        const out = isNonFinish(c);
         const kind = out ? 'dnf' : c.pos === 1 ? 'p1' : c.pos === 2 ? 'p2' : c.pos === 3 ? 'p3' : c.pos != null && c.pos <= 10 ? 'pts' : 'other';
-        return { round: c.round, label: out ? c.status : `P${c.pos}`, kind } as const;
+        return { round: c.round, label: out ? (c.status || 'DNF') : `P${c.pos}`, kind } as const;
       }),
       headline: clinchHeadline({ clinch, remainingCount }),
       sprintPoints: drivers.find((d) => d.code === leader.code)?.sprintPoints ?? null,
@@ -83,7 +87,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
   }, [info, line, drivers, clinch]);
   if (!info || !info.clinched || !card) return null;
 
-  const { leader, second, gapToSecond, maxLeft, remainingCount } = info;
+  const { leader } = info;
   const fullLeader = drivers.find((d) => d.code === leader.code);
   const color = getTeamColor2026(leader.team);
   const stats = [
@@ -120,10 +124,6 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           </div>
         </div>
 
-        <p className="mt-5 text-sm text-gray-300">
-          {clinchSentence({ clinch, remainingCount, gap: gapToSecond, second: second.name, maxLeft })}
-        </p>
-
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(({ icon: Icon, label, value }) => (
             <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
@@ -147,14 +147,19 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           <div className="mt-5">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Season run · Grand Prix finishes</p>
             <ol className="flex flex-wrap gap-1.5">
-              {line.chips.map((c) => (
-                <li key={c.round} className={chipClass(c)} title={`R${c.round} ${c.name}: ${c.status === 'DNF' || c.status === 'DNS' ? c.status : `P${c.pos}`}`}>
-                  <span className="champ-chip-r">R{c.round}</span>
-                  <span className="champ-chip-p">{c.status === 'DNF' || c.status === 'DNS' ? c.status : `P${c.pos}`}</span>
-                </li>
-              ))}
+              {line.chips.map((c) => {
+                const label = isNonFinish(c) ? (c.status || 'DNF') : `P${c.pos}`;
+                return (
+                  <li key={c.round} className={chipClass(c)} title={`R${c.round} ${c.name}: ${label}`}>
+                    <span className="champ-chip-r">R{c.round}</span>
+                    <span className="champ-chip-p">{label}</span>
+                  </li>
+                );
+              })}
             </ol>
-            <p className="mt-2 text-[11px] text-gray-500">Gold, silver and bronze mark podium places. {sprintPts ? `The ${leader.points} points include ${sprintPts} from sprints.` : ''}</p>
+            {sprintPts ? (
+              <p className="mt-2 text-[11px] text-gray-500">Includes {sprintPts} sprint points.</p>
+            ) : null}
           </div>
         )}
       </div>

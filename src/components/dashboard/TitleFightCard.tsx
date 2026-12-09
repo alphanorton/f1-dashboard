@@ -50,7 +50,6 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
 
   // ---- The title is decided: World Champion Banner ----
   if (clinched) {
-    const spare = remainingCount === 1 ? '1 race' : `${remainingCount} races`;
     const heroArtwork = season === 2026 ? CHAMPION_HERO[leader.code] : undefined;
     return (
       <section
@@ -103,13 +102,6 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                 <p className="mt-0.5 text-xs font-semibold text-gray-200 flex items-center gap-1.5">
                   <span className="inline-block h-2 w-2 rounded-full" style={{ background: lc }} />
                   {leader.team} | <span className="font-mono text-yellow-300 font-bold">{leader.points} points</span>
-                </p>
-                <p className="mt-2 text-xs font-medium text-gray-300">
-                  {remainingCount > 0
-                    ? `Clinched with ${spare} to spare | ${gapToSecond > 0 ? `${gapToSecond} ${gapToSecond === 1 ? 'point' : 'points'} clear of ${second.name}` : `Ahead of ${second.name} on countback`}`
-                    : gapToSecond > 0
-                      ? `Champion by ${gapToSecond} ${gapToSecond === 1 ? 'point' : 'points'} over ${second.name}`
-                      : `Champion on countback over ${second.name}`}
                 </p>
               </div>
               <Trophy className="hidden sm:block ml-auto h-9 w-9 shrink-0 text-yellow-300 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)]" aria-hidden="true" />

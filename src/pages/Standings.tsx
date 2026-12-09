@@ -357,7 +357,6 @@ export function Standings() {
   const clinchInfo = champion && resultsData && calendarData ? findClinchRound(Object.values(resultsData.races), calendarData.races) : null;
   const clinchRound = clinchInfo?.round ?? null;
   const cancelledRounds = (calendarData?.races ?? []).filter((r) => r.status === 'cancelled').map((r) => r.round);
-  const championSpare = clinchInfo && clinchInfo.racesLeft > 0 ? clinchInfo.racesLeft : title && title.remainingCount > 0 ? title.remainingCount : 0;
   const ctorTitle = calendarData ? computeConstructorTitle(data.constructors, calendarData.races) : null;
   const ctorChampion = ctorTitle?.clinched ? ctorTitle.leader : null;
   const mostWins = leaderBy(data.drivers, (d) => d.wins);
@@ -412,7 +411,7 @@ export function Standings() {
       {/* Header */}
       <PageHeader
         title={`${data.season} Championship Standings`}
-        subtitle={`${champion ? `${champion.name} · ${data.season} World Champion · ` : ''}Round ${data.asOfRound} (${data.asOfRace})`}
+        subtitle={`Round ${data.asOfRound} (${data.asOfRace})`}
         icon={Trophy}
         actions={
           <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
@@ -612,7 +611,7 @@ export function Standings() {
             </Card>
           )}
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+          <div className={`grid grid-cols-2 gap-4 mt-6 ${driversHavePodiums ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
             <div className="standings-stat-card liquid-glass">
               <div className="p-4">
                 <div className="flex items-center gap-2 text-amber-400 mb-1">
@@ -620,14 +619,7 @@ export function Standings() {
                   <span className="text-xs font-medium">{champion ? 'World Champion' : 'Championship leader'}</span>
                 </div>
                 <p className="text-lg font-black text-white">{data.drivers[0].name}</p>
-                <p className="text-xs text-gray-400 mt-0.5 tabular-nums">
-                  {data.drivers[0].points} points
-                  {championSpare > 0
-                    ? ` · ${championSpare} ${championSpare === 1 ? 'race' : 'races'} to spare`
-                    : champion && title && title.gapToSecond > 0
-                      ? ` · +${title.gapToSecond} pts ahead`
-                      : ''}
-                </p>
+                <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{data.drivers[0].points} points</p>
               </div>
             </div>
 
@@ -649,7 +641,7 @@ export function Standings() {
             </div>
 
             {driversHavePodiums ? (
-              <div className="liquid-glass">
+              <div className="standings-stat-card liquid-glass">
                 <div className="p-4">
                   <div className="flex items-center gap-2 text-blue-400 mb-1">
                     <Medal className="h-4 w-4" />
@@ -773,7 +765,7 @@ export function Standings() {
                               aria-label={`View details for ${team.name}`}
                               className="inline-flex items-center justify-center rounded-lg p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                             >
-                              <ChevronRight className="h-4 w-4 rotate-180" />
+                              <ChevronRight className="h-4 w-4" />
                             </button>
                           </td>
                         </tr>
