@@ -1,28 +1,40 @@
-import { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
-import { SprintClassification } from '@/components/grandprix/SprintClassification';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  Calendar as CalendarIcon,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Flag,
+  Globe2,
+  MapPin,
+  RotateCcw,
+  Search,
+  Trophy,
+  X,
+  Zap,
+} from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { FlagImage } from '@/components/ui/FlagImage';
+import { StartLights } from '@/components/dashboard/StartLights';
+import { TrackLoop } from '@/components/track/TrackLoop';
+import { TrackGhost } from '@/components/track/TrackGhost';
+import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { logger } from '@/lib/logger';
-import { 
-  Trophy, Flag, Calendar as CalendarIcon, MapPin, 
-  Search, Zap, CheckCircle2, Clock, 
-  ChevronRight, Award, Sparkles, X, Globe2, RotateCcw
-} from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
 import { getFlagUrl } from '@/lib/flags';
-import { FlagImage } from '@/components/ui/FlagImage';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
-import { TrackLoop } from '@/components/track/TrackLoop';
-import { TrackGhost } from '@/components/track/TrackGhost';
-import { StartLights } from '@/components/dashboard/StartLights';
 import { useTilt } from '@/hooks/useTilt';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useDialogA11y } from '@/hooks/useDialogA11y';
 
-const WorldTourGlobe = lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })));
+const WorldTourGlobe = lazy(() =>
+  import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })),
+);
 
 function daysUntil(dateStr: string): number | null {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -30,6 +42,13 @@ function daysUntil(dateStr: string): number | null {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return Math.round((new Date(y, m - 1, d).getTime() - today) / 86400000);
+}
+
+function formatCountdownBadge(days: number | null): string | null {
+  if (days === null || days < 0) return null;
+  if (days === 0) return 'Race Day!';
+  if (days <= 3) return `${days}d away`;
+  return `In ${days}d`;
 }
 
 type RaceFilter = 'all' | 'upcoming' | 'completed' | 'sprint' | 'cancelled';
@@ -98,6 +117,27 @@ export function GrandPrix() {
     };
   }, [selectedSeason, reloadTick]);
 
+  const races = useMemo(() => data?.races ?? [], [data]);
+  const query = search.trim().toLowerCase();
+
+  const filteredRaces = useMemo(() => {
+    return races.filter((race) => {
+      const matchesSearch =
+        !query ||
+        race.name.toLowerCase().includes(query) ||
+        race.circuit.toLowerCase().includes(query) ||
+        race.country.toLowerCase().includes(query) ||
+        race.locality.toLowerCase().includes(query);
+
+      if (!matchesSearch) return false;
+      if (filter === 'upcoming') return race.status === 'upcoming' || race.status === 'next';
+      if (filter === 'completed') return race.status === 'completed';
+      if (filter === 'sprint') return race.isSprint;
+      if (filter === 'cancelled') return race.status === 'cancelled';
+      return true;
+    });
+  }, [races, query, filter]);
+
   if (loading) {
     return <PageLoader message={`Loading ${selectedSeason} Grand Prix Calendar...`} />;
   }
@@ -115,15 +155,14 @@ export function GrandPrix() {
     );
   }
 
-  const completedCount = data.races.filter(r => r.status === 'completed').length;
-  const upcomingCount = data.races.filter(r => r.status === 'upcoming' || r.status === 'next').length;
-  const cancelledCount = data.races.filter(r => r.status === 'cancelled').length;
-  const sprintCount = data.races.filter(r => r.isSprint).length;
-  const nextRace = data.races.find(r => r.status === 'next');
+  const completedCount = races.filter((r) => r.status === 'completed').length;
+  const upcomingCount = races.filter((r) => r.status === 'upcoming' || r.status === 'next').length;
+  const cancelledCount = races.filter((r) => r.status === 'cancelled').length;
+  const sprintCount = races.filter((r) => r.isSprint).length;
+  const nextRace = races.find((r) => r.status === 'next');
 
-  const query = search.trim().toLowerCase();
   const filterOptions: Array<{ id: RaceFilter; label: string; count: number }> = [
-    { id: 'all', label: 'All', count: data.races.length },
+    { id: 'all', label: 'All', count: races.length },
     { id: 'upcoming', label: 'Upcoming', count: upcomingCount },
     { id: 'completed', label: 'Completed', count: completedCount },
     { id: 'sprint', label: 'Sprint', count: sprintCount },
@@ -140,41 +179,36 @@ export function GrandPrix() {
     requestAnimationFrame(() => document.getElementById(`gp-filter-${next.id}`)?.focus());
   };
 
-  const filteredRaces = data.races.filter(race => {
-    const matchesSearch =
-      race.name.toLowerCase().includes(query) ||
-      race.circuit.toLowerCase().includes(query) ||
-      race.country.toLowerCase().includes(query) ||
-      race.locality.toLowerCase().includes(query);
-
-    if (!matchesSearch) return false;
-
-    if (filter === 'upcoming') return race.status === 'upcoming' || race.status === 'next';
-    if (filter === 'completed') return race.status === 'completed';
-    if (filter === 'sprint') return race.isSprint;
-    if (filter === 'cancelled') return race.status === 'cancelled';
-    return true;
-  });
+  const selectedRaceResult = selectedRace ? results?.races?.[String(selectedRace.round)] : undefined;
+  const selectedRacePhoto = selectedRace ? getCircuitPhotoForRace(selectedRace, data.season) : null;
 
   return (
-    <div className="grand-prix-page space-y-6">
-      {/* Header */}
+    <div className="grand-prix-page min-w-0 space-y-6 overflow-x-clip">
       <PageHeader
         title={`${data.season} Grand Prix Calendar`}
-        subtitle={`${data.totalRounds} rounds`}
+        subtitle={`${data.totalRounds} Grand Prix across the globe`}
         icon={Flag}
       />
 
-      <div role="tablist" aria-label="Grand Prix views" className="grid w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-gray-700/60 bg-gray-950/60 p-1">
+      {/* View Switcher */}
+      <div
+        role="tablist"
+        aria-label="Grand Prix views"
+        className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-gray-700/60 bg-gray-900/75 p-1 sm:inline-grid sm:w-auto sm:min-w-[290px]"
+      >
         <button
           type="button"
           role="tab"
           aria-selected={activeView === 'calendar'}
           onClick={() => setActiveView('calendar')}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${activeView === 'calendar' ? 'bg-f1-red text-white shadow-lg shadow-red-950/30' : 'text-gray-300 hover:bg-white/[0.06]'}`}
+          className={`flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+            activeView === 'calendar'
+              ? 'bg-f1-red text-white shadow-lg shadow-red-950/30'
+              : 'text-gray-300 hover:bg-white/[0.06] hover:text-white'
+          }`}
         >
-          <CalendarIcon className="h-4 w-4" />
-          Calendar View
+          <CalendarIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Calendar View</span>
         </button>
         <button
           type="button"
@@ -184,608 +218,654 @@ export function GrandPrix() {
             setSelectedRace(null);
             setActiveView('world');
           }}
-          className={`flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${activeView === 'world' ? 'bg-f1-red text-white shadow-lg shadow-red-950/30' : 'text-gray-300 hover:bg-white/[0.06]'}`}
+          className={`flex min-h-[42px] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+            activeView === 'world'
+              ? 'bg-f1-red text-white shadow-lg shadow-red-950/30'
+              : 'text-gray-300 hover:bg-white/[0.06] hover:text-white'
+          }`}
         >
-          <Globe2 className="h-4 w-4" />
-          World Map
+          <Globe2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>World Map</span>
         </button>
       </div>
 
       {activeView === 'calendar' ? (
         <>
+          {/* Hero Next Race Card */}
+          {nextRace &&
+            (() => {
+              const heroPhoto = getCircuitPhotoForRace(nextRace, data.season);
+              const nextDays = daysUntil(nextRace.date);
+              return (
+                <div className="gp-hero relative overflow-hidden rounded-2xl border border-f1-red/30 bg-gradient-to-br from-red-950/45 via-gray-900 to-gray-950 p-5 shadow-2xl sm:p-6">
+                  {heroPhoto && (
+                    <>
+                      <img
+                        src={heroPhoto.src}
+                        alt={`${nextRace.circuit} photo`}
+                        className="gp-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
+                        loading="eager"
+                        decoding="async"
+                      />
+                      <div aria-hidden="true" className="gp-hero-photo-scrim pointer-events-none absolute inset-0" />
+                    </>
+                  )}
+                  <div className="gp-hero-glow pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-red-600/15 blur-3xl" />
+                  <span className="fx-hero-flash" aria-hidden="true" />
 
-      {/* Hero Next Race Card */}
-      {nextRace && (() => {
-        const heroPhoto = getCircuitPhotoForRace(nextRace, data.season);
-        return (
-          <div className="gp-hero relative overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-950/50 via-gray-900 to-gray-950 p-6 shadow-2xl">
-            {heroPhoto && (
-              <>
-                <img
-                  src={heroPhoto.src}
-                  alt={`${nextRace.circuit} photo`}
-                  className="gp-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  loading="eager"
-                  decoding="async"
-                />
-                <div aria-hidden="true" className="gp-hero-photo-scrim pointer-events-none absolute inset-0" />
-              </>
-            )}
-            <div className="gp-hero-glow absolute top-0 right-0 h-96 w-96 rounded-full bg-red-600/15 blur-3xl pointer-events-none" />
-            <span className="fx-hero-flash" aria-hidden="true" />
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-600 text-white shadow-lg shadow-red-600/30">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Next Grand Prix — Round {nextRace.round}
-                  </span>
-                  <span className="text-xs text-gray-300 bg-gray-900/80 px-2.5 py-1 rounded-full border border-gray-700 backdrop-blur-sm">
-                    {nextRace.weekendDates}
-                  </span>
-                </div>
+                  <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+                    <div className="min-w-0 space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-f1-red px-3 py-1 font-f1 text-xs font-bold uppercase tracking-wider text-white">
+                          Next Grand Prix
+                        </span>
+                        <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">
+                          Round {nextRace.round}
+                        </span>
+                        <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-gray-200 backdrop-blur-sm">
+                          {nextRace.weekendDates}
+                        </span>
+                        {nextRace.isSprint && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200 backdrop-blur-sm">
+                            <Zap className="h-3 w-3" aria-hidden="true" />
+                            Sprint
+                          </span>
+                        )}
+                      </div>
 
-                <div>
-                  <h2 className="text-3xl lg:text-4xl font-black text-white flex items-center gap-3">
-                    {getFlagUrl(nextRace.country) ? (
-                      <FlagImage country={nextRace.country} className="w-10 h-7 object-cover rounded-sm shadow-md" />
-                    ) : (
-                      <span className="text-4xl">🏁</span>
-                    )}
-                    <span>{nextRace.name}</span>
-                  </h2>
-                  <p className="text-gray-300 flex items-center gap-2 mt-2 text-sm sm:text-base">
-                    <MapPin className="h-4 w-4 text-red-400 shrink-0" />
-                    <span>{nextRace.circuit} — {nextRace.locality}, {nextRace.country}</span>
-                  </p>
-                </div>
+                      <div>
+                        <h2 className="flex items-center gap-3 text-2xl font-black text-white sm:text-3xl lg:text-4xl">
+                          {getFlagUrl(nextRace.country) ? (
+                            <FlagImage
+                              country={nextRace.country}
+                              className="h-7 w-10 shrink-0 rounded-sm object-cover shadow-md"
+                            />
+                          ) : (
+                            <span className="flex h-7 w-10 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
+                              <Flag className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                          )}
+                          <span className="text-balance">{nextRace.name}</span>
+                        </h2>
+                        <p className="mt-2 flex items-center gap-2 text-sm text-gray-300 sm:text-base">
+                          <MapPin className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                          <span className="truncate">
+                            {nextRace.circuit} — {nextRace.locality}, {nextRace.country}
+                          </span>
+                        </p>
+                      </div>
 
-                {nextRace.notes && (
-                  <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-md inline-block backdrop-blur-sm">
-                    ⚡ {nextRace.notes}
-                  </p>
-                )}
+                      {nextRace.notes && (
+                        <p className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-sm">
+                          <span>📌 {nextRace.notes}</span>
+                        </p>
+                      )}
 
-                {(() => {
-                  const days = daysUntil(nextRace.date);
-                  if (days === null || days < 0) return null;
-                  return (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <StartLights />
-                      <span className="dx-time font-f1 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A5A]">
-                        {days === 0 ? 'Race day' : `${days} day${days === 1 ? '' : 's'} to lights out`}
-                      </span>
+                      {nextDays !== null && nextDays >= 0 && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <StartLights />
+                          <span className="dx-time font-f1 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A5A] tabular-nums">
+                            {nextDays === 0 ? 'Race day' : `${nextDays} day${nextDays === 1 ? '' : 's'} to lights out`}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRace(nextRace)}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                          <span>View Details &amp; Circuit</span>
+                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
-                  );
-                })()}
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                    <TrackLoop
+                      circuit={nextRace.circuit}
+                      className="fx-hero-track h-auto w-full max-w-[260px] shrink-0 self-center sm:max-w-[300px] lg:max-w-[280px]"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+          {/* KPI Stats Overview */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <div className="gp-stat-card liquid-glass">
+              <div className="flex items-center justify-between p-4 sm:p-5">
+                <div>
+                  <p className="text-xs font-medium text-gray-300">Total Grand Prix</p>
+                  <p className="mt-1 text-2xl font-black text-white tabular-nums lg:text-3xl">{data.totalRounds}</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-gray-200 sm:p-3">
+                  <Flag className="h-5 w-5 text-red-400 sm:h-6 sm:w-6" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            <div className="gp-stat-card liquid-glass">
+              <div className="flex items-center justify-between p-4 sm:p-5">
+                <div>
+                  <p className="text-xs font-medium text-gray-300">Completed</p>
+                  <p className="mt-1 text-2xl font-black text-emerald-400 tabular-nums lg:text-3xl">
+                    {completedCount}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-300 sm:p-3">
+                  <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            <div className="gp-stat-card liquid-glass">
+              <div className="flex items-center justify-between p-4 sm:p-5">
+                <div>
+                  <p className="text-xs font-medium text-gray-300">Upcoming</p>
+                  <p className="mt-1 text-2xl font-black text-sky-400 tabular-nums lg:text-3xl">{upcomingCount}</p>
+                </div>
+                <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-2.5 text-sky-300 sm:p-3">
+                  <Clock className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+
+            <div className="gp-stat-card liquid-glass">
+              <div className="flex items-center justify-between p-4 sm:p-5">
+                <div>
+                  <p className="text-xs font-medium text-gray-300">Sprint Races</p>
+                  <p className="mt-1 text-2xl font-black text-amber-400 tabular-nums lg:text-3xl">{sprintCount}</p>
+                </div>
+                <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-amber-300 sm:p-3">
+                  <Zap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Filters & Search */}
+          <div className="flex flex-col gap-3 rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative min-w-0 flex-1 lg:max-w-md">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                aria-label="Search Grand Prix, country or circuit"
+                placeholder="Search Grand Prix, country or circuit..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="border-gray-700 bg-gray-800/80 pl-9 pr-10 text-sm text-white placeholder:text-gray-400 focus-visible:ring-red-500 [&::-webkit-search-cancel-button]:hidden"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Filter races"
+              onKeyDown={onFilterKeyDown}
+              className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+            >
+              {filterOptions.map((option) => {
+                const active = filter === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    id={`gp-filter-${option.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setFilter(option.id)}
+                    className={`min-h-[44px] whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+                      active
+                        ? 'bg-f1-red text-white shadow-sm shadow-f1-red/30'
+                        : 'border border-gray-700/60 bg-surface text-gray-300 hover:border-gray-600 hover:text-white'
+                    }`}
+                  >
+                    {option.label} ({option.count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p role="status" aria-live="polite" className="-mt-2 text-xs text-gray-400 tabular-nums">
+            {filteredRaces.length === races.length
+              ? `Showing all ${races.length} Grand Prix`
+              : `Showing ${filteredRaces.length} of ${races.length} Grand Prix`}
+          </p>
+
+          {/* Race Cards Grid */}
+          <div className="gp-race-grid grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {filteredRaces.map((race) => {
+              const isNext = race.status === 'next';
+              const isDone = race.status === 'completed';
+              const isCancel = race.status === 'cancelled';
+              const cardPhoto = getCircuitPhotoForRace(race, data.season);
+              const countdown = isNext || race.status === 'upcoming' ? formatCountdownBadge(daysUntil(race.date)) : null;
+
+              return (
+                <div
+                  key={race.round}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Open ${race.name} details`}
+                  onClick={() => setSelectedRace(race)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedRace(race);
+                    }
+                  }}
+                  className={`gp-race-card fx-tilt group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
+                    isNext
+                      ? 'border-f1-red/75 bg-gray-900 shadow-xl shadow-red-950/35 ring-1 ring-f1-red/35'
+                      : isCancel
+                        ? 'border-gray-800/60 bg-gray-900/45 opacity-70'
+                        : 'border-gray-800 bg-gray-900/85 hover:border-gray-700'
+                  }`}
+                >
+                  <span className="fx-glare" aria-hidden="true" />
+
+                  {cardPhoto && !isCancel && (
+                    <div className="relative h-28 w-full shrink-0 overflow-hidden">
+                      <img
+                        src={cardPhoto.src}
+                        alt={`${race.circuit} photo`}
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/60 to-[#090B10]"
+                      />
+                      <div className="absolute left-3 right-3 top-3 z-10 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full border border-white/20 bg-black/75 px-2.5 py-0.5 font-mono text-xs font-black text-white shadow-md backdrop-blur-md tabular-nums">
+                            R{race.round.toString().padStart(2, '0')}
+                          </span>
+                          {race.isSprint && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-200 backdrop-blur-md">
+                              <Zap className="h-3 w-3" aria-hidden="true" />
+                              Sprint
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold backdrop-blur-md ${
+                            isNext
+                              ? 'bg-f1-red text-white shadow-lg shadow-red-600/30'
+                              : isDone
+                                ? 'border border-emerald-500/40 bg-emerald-950/80 text-emerald-300'
+                                : 'border border-sky-500/40 bg-sky-950/80 text-sky-200'
+                          }`}
+                        >
+                          {isNext ? '🔥 Next Race' : isDone ? '✅ Completed' : countdown ?? '⏳ Upcoming'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="relative flex flex-1 flex-col justify-between p-4 sm:p-5">
+                    {!isCancel && <TrackGhost circuit={race.circuit} className="fx-ghost-track" />}
+
+                    {(!cardPhoto || isCancel) && (
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-full border border-gray-700 bg-gray-800 px-2.5 py-0.5 font-mono text-xs font-bold text-gray-200 tabular-nums">
+                            R{race.round.toString().padStart(2, '0')}
+                          </span>
+                          {race.isSprint && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                              <Zap className="h-3 w-3" aria-hidden="true" />
+                              Sprint
+                            </span>
+                          )}
+                        </div>
+                        {isCancel ? (
+                          <span className="rounded-full border border-rose-800/50 bg-rose-950/60 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
+                            Cancelled
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-sky-300">
+                            {isNext ? '🔥 Next Race' : isDone ? '✅ Completed' : countdown ?? '⏳ Upcoming'}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="relative z-10 flex items-start gap-3">
+                      {getFlagUrl(race.country) ? (
+                        <FlagImage
+                          country={race.country}
+                          className="h-6 w-9 shrink-0 select-none rounded-sm object-cover shadow-md ring-1 ring-white/10"
+                        />
+                      ) : (
+                        <span className="flex h-6 w-9 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
+                          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-red-400">
+                          {race.name}
+                        </h3>
+                        <p className="mt-0.5 truncate text-xs font-medium text-gray-300">{race.circuit}</p>
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-gray-800/80 pt-3 text-xs text-gray-300">
+                      <div className="flex items-center gap-1.5 tabular-nums">
+                        <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
+                        <span>{race.weekendDates}</span>
+                      </div>
+                      <div className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-gray-400">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+                        <span className="truncate">{race.locality}</span>
+                      </div>
+                    </div>
+
+                    {isDone && race.winner && (
+                      <div className="relative z-10 mt-2.5 flex items-center gap-1.5 border-t border-gray-800/60 pt-2.5 text-xs text-emerald-400">
+                        <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                        <span className="text-gray-400">Winner:</span>
+                        <span className="truncate font-semibold text-emerald-300">{race.winner}</span>
+                      </div>
+                    )}
+
+                    {isCancel && (
+                      <div className="relative z-10 mt-2.5 flex items-center gap-1.5 border-t border-gray-800/60 pt-2 text-xs text-rose-300/90">
+                        <span className="truncate">⚠️ {race.notes || 'Race cancelled'}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {filteredRaces.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+              <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
+              <p className="mt-3 text-base font-semibold text-white">No Grand Prix match your search</p>
+              <p className="mt-1 text-sm text-gray-400">
+                Try another name, country or circuit, or clear the filters.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          {/* Race Detail Modal */}
+          {selectedRace && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in"
+              onClick={closeDetail}
+            >
+              <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="gp-dialog-title"
+                tabIndex={-1}
+                className="relative max-h-[90vh] max-h-[90dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-2xl border border-gray-700/80 bg-gray-900 p-6 shadow-2xl focus:outline-none"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-start justify-between gap-3 border-b border-gray-800 bg-gray-900/95 px-6 pb-4 pt-6 backdrop-blur">
+                  <div className="flex min-w-0 items-center gap-3">
+                    {getFlagUrl(selectedRace.country) ? (
+                      <FlagImage
+                        country={selectedRace.country}
+                        className="h-7 w-10 shrink-0 rounded-sm object-cover shadow-md"
+                      />
+                    ) : (
+                      <span className="flex h-7 w-10 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
+                        <Flag className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded bg-f1-red px-2 py-0.5 font-mono font-bold text-white tabular-nums">
+                          Round {selectedRace.round}
+                        </span>
+                        {selectedRace.isSprint && (
+                          <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-300">
+                            <Zap className="h-3 w-3" aria-hidden="true" />
+                            Sprint Weekend
+                          </span>
+                        )}
+                      </div>
+                      <h2 id="gp-dialog-title" className="mt-1 break-words text-xl font-black text-white sm:text-2xl">
+                        {selectedRace.name}
+                      </h2>
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedRace(nextRace)}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white transition-all shadow-lg shadow-f1-red/20 hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    onClick={closeDetail}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                    aria-label="Close"
                   >
-                    <span>View Details & Circuit</span>
-                    <ChevronRight className="h-4 w-4" />
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                {selectedRacePhoto && (
+                  <div className="relative overflow-hidden rounded-xl border border-gray-700/60 shadow-lg">
+                    <img
+                      src={selectedRacePhoto.src}
+                      alt={`${selectedRace.circuit} photo`}
+                      className="h-44 w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-b from-transparent via-black/35 to-[#090B10]/95"
+                    />
+                    <p className="absolute bottom-2.5 left-3 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-200">
+                      {selectedRace.circuit}
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <div className="rounded-lg border border-gray-700/60 bg-gray-800/60 p-3">
+                    <span className="block text-xs text-gray-400">Circuit</span>
+                    <span className="font-medium text-white">{selectedRace.circuit}</span>
+                  </div>
+                  <div className="rounded-lg border border-gray-700/60 bg-gray-800/60 p-3">
+                    <span className="block text-xs text-gray-400">Location</span>
+                    <span className="font-medium text-white">{selectedRace.locality}</span>
+                    <span className="block text-xs text-gray-400">{selectedRace.country}</span>
+                  </div>
+                  <div className="rounded-lg border border-gray-700/60 bg-gray-800/60 p-3">
+                    <span className="block text-xs text-gray-400">Weekend Dates</span>
+                    <span className="font-medium text-white tabular-nums">
+                      {selectedRace.weekendDates} {data.season}
+                    </span>
+                  </div>
+                  <div className="rounded-lg border border-gray-700/60 bg-gray-800/60 p-3">
+                    <span className="block text-xs text-gray-400">Race Status</span>
+                    <span className="font-medium text-white">
+                      {selectedRace.status === 'completed'
+                        ? '✅ Completed'
+                        : selectedRace.status === 'next'
+                          ? '🔥 Next Race'
+                          : selectedRace.status === 'cancelled'
+                            ? '❌ Cancelled'
+                            : '⏳ Upcoming'}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedRace.status === 'completed' && selectedRace.podium && selectedRace.podium.length > 0 && (
+                  <div className="rounded-xl border border-gray-800 bg-gray-800/40 p-4">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                      Race Podium
+                    </h4>
+                    <div className="space-y-2">
+                      {selectedRace.podium.map((p, idx) => {
+                        const roundResults = selectedRaceResult?.results ?? [];
+                        const fallbackPts = [25, 18, 15];
+                        const matched = roundResults.find((entry) => entry.pos === idx + 1);
+                        const pts = matched ? matched.points : (fallbackPts[idx] ?? 0);
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-900/60 px-3 py-2"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                                  idx === 0
+                                    ? 'bg-amber-500 text-black'
+                                    : idx === 1
+                                      ? 'bg-gray-300 text-black'
+                                      : 'bg-amber-700 text-white'
+                                }`}
+                              >
+                                {idx + 1}
+                              </span>
+                              <span className="truncate text-sm font-medium text-white">{p}</span>
+                            </div>
+                            <span className="shrink-0 font-mono text-xs text-gray-400 tabular-nums">
+                              +{pts} {pts === 1 ? 'pt' : 'pts'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {selectedRace.status === 'completed' && selectedRaceResult && selectedRaceResult.results.length > 0 && (
+                  <div className="rounded-xl border border-gray-800 bg-gray-800/40 p-4">
+                    <h4 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      <Award className="h-4 w-4 text-red-400" aria-hidden="true" />
+                      Full Classification · {selectedRaceResult.results.length} Entries
+                    </h4>
+                    <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
+                      {selectedRaceResult.results.map((r, idx) => {
+                        const isDNF = r.status === 'DNF';
+                        const isNC = r.status === 'NC' || r.status === 'NC/DNS';
+                        const isDNS = r.status === 'DNS';
+                        return (
+                          <div
+                            key={`${r.code}-${idx}`}
+                            className={`flex items-center justify-between rounded-md border px-3 py-1.5 ${
+                              isDNF
+                                ? 'border-red-900/40 bg-red-950/30'
+                                : isNC
+                                  ? 'border-gray-800/40 bg-gray-900/20 opacity-60'
+                                  : isDNS
+                                    ? 'border-gray-800/40 bg-gray-900/20 opacity-50'
+                                    : r.pos === 1
+                                      ? 'border-amber-500/30 bg-amber-500/10'
+                                      : r.pos !== null && r.pos <= 3
+                                        ? 'border-gray-700 bg-gray-900/70'
+                                        : 'border-gray-800/60 bg-gray-900/40'
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold tabular-nums ${
+                                  isDNF
+                                    ? 'bg-red-900/60 text-red-400'
+                                    : isNC || isDNS
+                                      ? 'bg-gray-800/60 text-gray-400'
+                                      : r.pos === 1
+                                        ? 'bg-amber-500 text-black'
+                                        : r.pos === 2
+                                          ? 'bg-gray-300 text-black'
+                                          : r.pos === 3
+                                            ? 'bg-amber-700 text-white'
+                                            : 'bg-gray-800 text-gray-300'
+                                }`}
+                              >
+                                {r.pos ?? '—'}
+                              </span>
+                              <div className="min-w-0">
+                                <span
+                                  className={`block truncate text-sm font-medium ${
+                                    isDNS || isNC ? 'text-gray-400' : 'text-white'
+                                  }`}
+                                >
+                                  {r.driver}
+                                </span>
+                                <span className="block truncate text-xs text-gray-400">{r.team}</span>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              {(isDNF || isNC || isDNS) && (
+                                <span
+                                  className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
+                                    isDNF
+                                      ? 'border-red-800/50 bg-red-900/50 text-red-400'
+                                      : 'border-gray-700 bg-gray-800 text-gray-400'
+                                  }`}
+                                >
+                                  {r.status}
+                                </span>
+                              )}
+                              <div className="text-right font-mono tabular-nums">
+                                {r.gap && <p className="text-xs text-gray-300">{r.gap}</p>}
+                                <p className="text-xs text-gray-400">
+                                  {r.points > 0 ? `+${r.points} pts` : '—'}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {selectedRace.status === 'completed' && (
+                  <SprintClassification
+                    raceName={selectedRace.name}
+                    sprint={selectedRaceResult?.sprint}
+                  />
+                )}
+
+                {selectedRace.notes && (
+                  <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
+                    📌 {selectedRace.notes}
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={closeDetail}
+                    className="min-h-11 rounded-lg bg-f1-red px-5 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    Close
                   </button>
                 </div>
               </div>
-
-              <TrackLoop circuit={nextRace.circuit} className="fx-hero-track h-auto w-full max-w-[300px] shrink-0 self-center sm:max-w-[360px] lg:max-w-[340px]" />
             </div>
-          </div>
-        );
-      })()}
-
-      {/* KPI Stats Overview — Liquid Glass */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="gp-stat-card liquid-glass">
-          <div className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-300">Total Grand Prix</p>
-              <p className="text-2xl lg:text-3xl font-black text-white mt-1 tabular-nums">{data.totalRounds}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-gray-200">
-              <Flag className="h-6 w-6 text-red-400" />
-            </div>
-          </div>
-        </div>
-
-        <div className="gp-stat-card liquid-glass">
-          <div className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-300">Completed</p>
-              <p className="text-2xl lg:text-3xl font-black text-emerald-400 mt-1 tabular-nums">{completedCount}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-              <CheckCircle2 className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="gp-stat-card liquid-glass">
-          <div className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-300">Upcoming</p>
-              <p className="text-2xl lg:text-3xl font-black text-blue-400 mt-1 tabular-nums">{upcomingCount}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300">
-              <Clock className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
-
-        <div className="gp-stat-card liquid-glass">
-          <div className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-gray-300">Sprint Races</p>
-              <p className="text-2xl lg:text-3xl font-black text-amber-400 mt-1 tabular-nums">{sprintCount}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300">
-              <Zap className="h-6 w-6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters & Search */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-muted/40 p-4 rounded-xl border border-gray-700/50">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input
-            type="search"
-            aria-label="Search Grand Prix, country or circuit"
-            placeholder="Search Grand Prix, country or circuit..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="pl-9 pr-10 bg-gray-800/80 border-gray-700 text-white placeholder:text-gray-400 focus-visible:ring-red-500 text-sm [&::-webkit-search-cancel-button]:hidden"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
-            >
-              <X className="h-4 w-4" />
-            </button>
           )}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Filter races"
-          onKeyDown={onFilterKeyDown}
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0"
-        >
-          {filterOptions.map((option) => {
-            const active = filter === option.id;
-            return (
-              <button
-                key={option.id}
-                id={`gp-filter-${option.id}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                tabIndex={active ? 0 : -1}
-                onClick={() => setFilter(option.id)}
-                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-                  active
-                    ? 'bg-f1-red text-white shadow-sm shadow-f1-red/30'
-                    : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-                }`}
-              >
-                {option.label} ({option.count})
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <p role="status" aria-live="polite" className="-mt-2 text-xs text-gray-400">
-        {filteredRaces.length === data.races.length
-          ? `Showing all ${data.races.length} Grand Prix`
-          : `Showing ${filteredRaces.length} of ${data.races.length} Grand Prix`}
-      </p>
-
-      {/* Grid of Grand Prix Cards with Circuit Aerial View Headers */}
-      <div className="gp-race-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredRaces.map((race) => {
-          const isNext = race.status === 'next';
-          const isDone = race.status === 'completed';
-          const isCancel = race.status === 'cancelled';
-          const cardPhoto = getCircuitPhotoForRace(race, data.season);
-
-          return (
-            <div
-              key={race.round}
-              role="button"
-              tabIndex={0}
-              aria-label={`Open ${race.name} details`}
-              onClick={() => setSelectedRace(race)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  setSelectedRace(race);
-                }
-              }}
-              className={`gp-race-card fx-tilt group cursor-pointer relative overflow-hidden rounded-2xl border transition-all duration-300 motion-reduce:transition-none flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 ${
-                isNext
-                  ? 'bg-gray-900 border-red-500/80 shadow-xl shadow-red-950/40 ring-1 ring-red-500/40'
-                  : isCancel
-                  ? 'bg-gray-900/40 border-gray-800/60 opacity-60'
-                  : 'bg-gray-900/80 border-gray-800 hover:border-gray-700 hover:bg-gray-850'
-              }`}
-            >
-              <span className="fx-glare" aria-hidden="true" />
-              
-              {/* Circuit Header Photograph */}
-              {cardPhoto && !isCancel && (
-                <div className="relative h-28 w-full overflow-hidden shrink-0">
-                  <img
-                    src={cardPhoto.src}
-                    alt={`${race.circuit} photo`}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0"
-                    style={{
-                      background: 'linear-gradient(180deg, rgba(9,11,16,0.20) 0%, rgba(9,11,16,0.65) 60%, rgba(9,11,16,0.95) 100%)',
-                    }}
-                  />
-                  {/* Floating Liquid-Glass Badges over header photo */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-md text-xs font-black bg-black/70 text-white border border-white/20 backdrop-blur-md font-mono shadow-md">
-                        R{race.round.toString().padStart(2, '0')}
-                      </span>
-                      {race.isSprint && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 backdrop-blur-md shadow-md">
-                          <Zap className="h-3 w-3" />
-                          Sprint
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      {isNext && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white shadow-lg shadow-red-600/40">
-                          Next Race
-                        </span>
-                      )}
-                      {isDone && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-700/50 backdrop-blur-md">
-                          Completed
-                        </span>
-                      )}
-                      {race.status === 'upcoming' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-950/80 text-blue-300 border border-blue-700/50 backdrop-blur-md">
-                          Upcoming
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Card Body */}
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between relative">
-                {!isCancel && <TrackGhost circuit={race.circuit} className="fx-ghost-track" />}
-
-                {(!cardPhoto || isCancel) && (
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700 font-mono">
-                        R{race.round.toString().padStart(2, '0')}
-                      </span>
-                      {race.isSprint && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                          <Zap className="h-3 w-3" />
-                          Sprint
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      {isCancel && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-rose-950/60 text-rose-400 border border-rose-800/40">
-                          Cancelled
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Race Title & Country */}
-                <div className="flex items-start gap-3 relative z-10">
-                  {getFlagUrl(race.country) ? (
-                    <FlagImage country={race.country} className="w-9 h-6 object-cover rounded-sm shrink-0 select-none shadow-md ring-1 ring-white/10" />
-                  ) : (
-                    <span className="text-3xl shrink-0 select-none">🏁</span>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-base font-bold text-white truncate group-hover:text-red-400 transition-colors">
-                      {race.name}
-                    </h3>
-                    <p className="text-xs text-gray-300 truncate mt-0.5 font-medium">{race.circuit}</p>
-                  </div>
-                </div>
-
-                {/* Circuit Info & Date */}
-                <div className="mt-4 pt-3 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-300 relative z-10">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarIcon className="h-3.5 w-3.5 text-red-400" />
-                    <span>{race.weekendDates}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 font-mono text-xs text-gray-400">
-                    <MapPin className="h-3.5 w-3.5 text-gray-400" />
-                    <span>{race.locality}</span>
-                  </div>
-                </div>
-
-                {/* Winner or Notes if available */}
-                {isDone && race.winner && (
-                  <div className="mt-2.5 pt-2 border-t border-gray-800/60 flex items-center gap-1.5 text-xs text-emerald-400 relative z-10">
-                    <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                    <span className="text-gray-400 text-xs">Winner:</span>
-                    <span className="font-semibold text-emerald-300 truncate">{race.winner}</span>
-                  </div>
-                )}
-
-                {isCancel && (
-                  <div className="mt-2.5 pt-2 border-t border-gray-800/60 text-xs text-rose-400/90 truncate relative z-10">
-                    ⚠️ {race.notes || 'Race cancelled'}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {filteredRaces.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
-          <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
-          <p className="mt-3 text-base font-semibold text-white">No Grand Prix match your search</p>
-          <p className="mt-1 text-sm text-gray-400">Try another name, country or circuit, or clear the filters.</p>
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <RotateCcw className="h-4 w-4" />
-            Clear filters
-          </button>
-        </div>
-      )}
-
-      {/* Selected Race Modal/Detail Drawer */}
-      {selectedRace && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in"
-          onClick={() => setSelectedRace(null)}
-        >
-          <div 
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="gp-dialog-title"
-            tabIndex={-1}
-            className="bg-gray-900 border border-gray-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] max-h-[90dvh] overflow-y-auto focus:outline-none"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Header (sticky so Close is always reachable) */}
-            <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-start justify-between gap-3 border-b border-gray-800 bg-gray-900/95 px-6 pb-4 pt-6 backdrop-blur">
-              <div className="flex min-w-0 items-center gap-3">
-                {getFlagUrl(selectedRace.country) ? (
-                  <FlagImage country={selectedRace.country} className="w-10 h-7 object-cover rounded-sm shadow-md" />
-                ) : (
-                  <span className="text-4xl">🏁</span>
-                )}
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-600 text-white font-mono">
-                      Round {selectedRace.round}
-                    </span>
-                    {selectedRace.isSprint && (
-                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                        ⚡ Sprint Weekend
-                      </span>
-                    )}
-                  </div>
-                  <h2 id="gp-dialog-title" className="text-2xl font-black text-white mt-1">{selectedRace.name}</h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRace(null)}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {(() => {
-              const photo = getCircuitPhotoForRace(selectedRace, data.season);
-              if (!photo) return null;
-              return (
-                <div className="relative overflow-hidden rounded-xl border border-gray-700/60 shadow-lg">
-                  <img
-                    src={photo.src}
-                    alt={`${selectedRace.circuit} photo`}
-                    className="h-44 w-full object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0"
-                    style={{ background: 'linear-gradient(180deg, transparent 20%, rgba(9,11,16,0.92) 100%)' }}
-                  />
-                  <p className="absolute bottom-2 left-3 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-300">
-                    {selectedRace.circuit}
-                  </p>
-                </div>
-              );
-            })()}
-
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
-                <span className="text-xs text-gray-400 block">Circuit</span>
-                <span className="text-white font-medium">{selectedRace.circuit}</span>
-              </div>
-              <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
-                <span className="text-xs text-gray-400 block">Location</span>
-                <span className="text-white font-medium">{selectedRace.locality}</span>
-                <span className="text-xs text-gray-400 block">{selectedRace.country}</span>
-              </div>
-              <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
-                <span className="text-xs text-gray-400 block">Weekend Dates</span>
-                <span className="text-white font-medium">{selectedRace.weekendDates} {data.season}</span>
-              </div>
-              <div className="bg-gray-800/60 p-3 rounded-lg border border-gray-700/60">
-                <span className="text-xs text-gray-400 block">Race Status</span>
-                <span className="text-white font-medium">
-                  {selectedRace.status === 'completed' && '✅ Completed'}
-                  {selectedRace.status === 'next' && '🔥 Next Race'}
-                  {selectedRace.status === 'upcoming' && '⏳ Upcoming'}
-                  {selectedRace.status === 'cancelled' && '❌ Cancelled'}
-                </span>
-              </div>
-            </div>
-
-            {selectedRace.status === 'completed' && selectedRace.podium && selectedRace.podium.length > 0 && (() => {
-              const roundResults = results?.races?.[String(selectedRace.round)]?.results ?? [];
-              const fallbackPts = [25, 18, 15];
-              return (
-              <div className="bg-gray-800/40 border border-gray-800 p-4 rounded-xl">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
-                  <Trophy className="h-4 w-4 text-amber-400" />
-                  Race Podium
-                </h4>
-                <div className="space-y-2">
-                  {selectedRace.podium.map((p, idx) => {
-                    const matched = roundResults.find((entry) => entry.pos === idx + 1);
-                    const pts = matched ? matched.points : (fallbackPts[idx] ?? 0);
-                    return (
-                    <div key={idx} className="flex items-center justify-between bg-gray-900/60 px-3 py-2 rounded-lg border border-gray-800">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
-                          idx === 0 ? 'bg-amber-500 text-black' :
-                          idx === 1 ? 'bg-gray-300 text-black' :
-                          'bg-amber-700 text-white'
-                        }`}>
-                          {idx + 1}
-                        </span>
-                        <span className="text-sm font-medium text-white">{p}</span>
-                      </div>
-                      <span className="text-xs text-gray-400 font-mono">
-                        +{pts} {pts === 1 ? 'point' : 'points'}
-                      </span>
-                    </div>
-                    );
-                  })}
-                </div>
-              </div>
-              );
-            })()}
-
-            {selectedRace.status === 'completed' && (() => {
-              const raceResult = results?.races?.[String(selectedRace.round)];
-              if (!raceResult || raceResult.results.length === 0) return null;
-              return (
-                <div className="bg-gray-800/40 border border-gray-800 p-4 rounded-xl">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
-                    <Award className="h-4 w-4 text-red-400" />
-                    Full Classification — {raceResult.results.length} Entries
-                  </h4>
-                  <div className="max-h-72 overflow-y-auto space-y-1 pr-1">
-                    {raceResult.results.map((r, idx) => {
-                      const isDNF = r.status === 'DNF';
-                      const isNC = r.status === 'NC' || r.status === 'NC/DNS';
-                      const isDNS = r.status === 'DNS';
-                      return (
-                        <div
-                          key={`${r.code}-${idx}`}
-                          className={`flex items-center justify-between px-3 py-1.5 rounded-md border ${
-                            isDNF ? 'bg-red-950/30 border-red-900/40' :
-                            isNC ? 'bg-gray-900/20 border-gray-800/40 opacity-60' :
-                            isDNS ? 'bg-gray-900/20 border-gray-800/40 opacity-50' :
-                            r.pos === 1
-                              ? 'bg-amber-500/10 border-amber-500/30'
-                              : r.pos !== null && r.pos <= 3
-                              ? 'bg-gray-900/70 border-gray-700'
-                              : 'bg-gray-900/40 border-gray-800/60'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold font-mono shrink-0 ${
-                              isDNF ? 'bg-red-900/60 text-red-400' :
-                              isNC ? 'bg-gray-800/60 text-gray-400' :
-                              isDNS ? 'bg-gray-800/60 text-gray-400' :
-                              r.pos === 1 ? 'bg-amber-500 text-black' :
-                              r.pos === 2 ? 'bg-gray-300 text-black' :
-                              r.pos === 3 ? 'bg-amber-700 text-white' :
-                              'bg-gray-800 text-gray-300'
-                            }`}>
-                              {r.pos ?? '—'}
-                            </span>
-                            <div className="min-w-0">
-                              <span className={`text-sm font-medium truncate block ${isDNS ? 'text-gray-400' : isNC ? 'text-gray-400' : 'text-white'}`}>{r.driver}</span>
-                              <span className="text-xs text-gray-400 truncate block">{r.team}</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {(isDNF || isNC || isDNS) && (
-                              <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${
-                                isDNF ? 'bg-red-900/50 text-red-400 border border-red-800/50' :
-                                isDNS ? 'bg-gray-800 text-gray-400 border border-gray-700' :
-                                'bg-gray-800/60 text-gray-400 border border-gray-700/60'
-                              }`}>
-                                {r.status}
-                              </span>
-                            )}
-                            <div className="text-right">
-                              {r.gap && (
-                                <p className="text-xs font-mono text-gray-300">{r.gap}</p>
-                              )}
-                              <p className="text-xs text-gray-400 font-mono">
-                                {r.points > 0 ? `+${r.points} points` : '—'}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
-
-            {selectedRace.status === 'completed' && (
-              <SprintClassification raceName={selectedRace.name} sprint={results?.races?.[String(selectedRace.round)]?.sprint} />
-            )}
-
-            {selectedRace.notes && (
-              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300">
-                📌 {selectedRace.notes}
-              </div>
-            )}
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setSelectedRace(null)}
-                className="min-h-11 rounded-lg bg-red-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
         </>
       ) : (
         <Suspense fallback={<PageLoader message="Loading F1 World Tour..." />}>
@@ -795,4 +875,3 @@ export function GrandPrix() {
     </div>
   );
 }
-

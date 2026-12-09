@@ -49,6 +49,7 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0',
     allowedHosts: true,
+    hmr: false,
     proxy: {
       '/api/openf1': {
         target: 'https://api.openf1.org',
