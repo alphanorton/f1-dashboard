@@ -15,6 +15,7 @@
 //   4. the countback that separates Norris from Verstappen on 188 points
 //   5. the countback that orders the four drivers tied on 7 points
 
+import { test } from 'vitest';
 import { pointsForPosition, isPointsPosition, constructorPoints } from './points.ts';
 import { buildRoundAxisTicks } from './roundAxisTicks.ts';
 
@@ -33,13 +34,6 @@ const assert: TinyAssert = {
     if (!value) throw new Error(message ?? 'expected truthy value');
   },
 };
-
-declare const process: { exit(code: number): void };
-
-const tests: Array<[string, () => void]> = [];
-function test(name: string, fn: () => void) {
-  tests.push([name, fn]);
-}
 
 interface RaceResult {
   pos: number | null;
@@ -204,19 +198,3 @@ test('buildRoundAxisTicks keeps all ticks for short seasons and anchors 2026 23-
     assert.ok(ticks[i] > ticks[i - 1], 'ticks are strictly increasing');
   }
 });
-
-let passed = 0;
-const failures: string[] = [];
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    passed += 1;
-  } catch (err) {
-    failures.push(`${name}: ${(err as Error).message}`);
-  }
-}
-
-console.log(failures.length === 0 ? `ok ${passed} passed` : `FAIL ${failures.length} failed\n${failures.join('\n')}`);
-if (failures.length > 0) {
-  process.exit(1);
-}

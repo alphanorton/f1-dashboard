@@ -10,24 +10,37 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 800,
+    chunkSizeWarningLimit: 450,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-query': ['@tanstack/react-query', 'zustand'],
-          'vendor-ui': [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-select',
-            '@radix-ui/react-separator',
-            '@radix-ui/react-slot',
-            '@radix-ui/react-switch',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-toast',
-            '@radix-ui/react-tooltip',
-          ],
-          'vendor-icons': ['lucide-react'],
-          'recharts': ['recharts'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (
+            id.includes('/node_modules/react/') ||
+            id.includes('/node_modules/react-dom/') ||
+            id.includes('/node_modules/react-router') ||
+            id.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('/@tanstack/react-query') || id.includes('/zustand/')) {
+            return 'vendor-query';
+          }
+          if (id.includes('/@radix-ui/')) {
+            return 'vendor-ui';
+          }
+          if (id.includes('/lucide-react/')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('/lodash/')) {
+            return 'vendor-lodash';
+          }
+          if (id.includes('/victory-vendor/') || id.includes('/d3-')) {
+            return 'vendor-d3';
+          }
+          if (id.includes('/recharts/') || id.includes('/recharts-scale/') || id.includes('/react-smooth/')) {
+            return 'vendor-recharts';
+          }
         },
       },
     },

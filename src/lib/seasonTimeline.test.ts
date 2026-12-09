@@ -1,9 +1,7 @@
+import { test } from 'vitest';
 import { buildSeasonTimeline, timelineSummary, titleDecisions } from './seasonTimeline.ts';
 import type { TimelineCalendarRace, TimelineResults } from './seasonTimeline.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 
 const cal: TimelineCalendarRace[] = [
@@ -56,8 +54,3 @@ test('without results nothing is marked', () => {
   const s = buildSeasonTimeline(cal, null);
   eq(s.some((x) => x.driversTitle || x.constructorsTitle), false);
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);

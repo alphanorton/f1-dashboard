@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
@@ -33,8 +33,6 @@ test('sampleSvgPathUniform returns uniform samples along closed cubic Bezier tra
 });
 
 test('alignLocationsToTrack recovers rotated & Y-flipped coordinates with tiny RMSE', () => {
-  const track = circlePath(500, 400, 200);
-  const trackPts = sampleSvgPathUniform(track.d, 200);
   // Create rotated OpenF1-like coordinates for an ellipse/oval with slight asymmetry
   const trackRaw = JSON.parse(fs.readFileSync(new URL('../../public/data/track-paths.json', import.meta.url), 'utf8'));
   const tp = trackRaw.albert_park as TrackPath;

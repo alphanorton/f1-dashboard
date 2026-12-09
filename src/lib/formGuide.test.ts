@@ -1,9 +1,7 @@
+import { test } from 'vitest';
 import { computeFormGuide } from './formGuide.ts';
 import type { FormResultsData, FormStandingDriver, FormCalendarRace } from './formGuide.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 
 const DRIVERS: FormStandingDriver[] = [
@@ -82,8 +80,3 @@ test('a driver with no classified finish has no average', () => {
   });
   eq(g.rows[0].avgFinish, null); eq(g.nextRace, null);
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);

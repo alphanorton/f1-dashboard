@@ -3,6 +3,7 @@
 // Zero-dependency test suite run via:
 //   node --experimental-strip-types src/pages/DashboardAndGrandPrix.test.ts
 
+import { test } from 'vitest';
 import {
   LEGACY_STORE_KEY,
   STORE_KEY,
@@ -33,13 +34,6 @@ const assert: TinyAssert = {
     if (!value) throw new Error(message ?? 'expected truthy value');
   },
 };
-
-declare const process: { exit(code: number): void };
-
-const tests: Array<[string, () => void]> = [];
-function test(name: string, fn: () => void) {
-  tests.push([name, fn]);
-}
 
 // ------------------------------------------------------------------ 1. Countdown logic
 interface CountdownState {
@@ -205,20 +199,3 @@ test('clearAppStoreKeys and prefix clear remove UI store and f1_gp_cache_ keys w
   assert.equal('f1_gp_cache_results_2026' in storage.data, false);
   assert.equal(storage.data['unrelated_key'], 'preserve_me');
 });
-
-// ------------------------------------------------------------------ Test Runner
-let passed = 0;
-const failures: string[] = [];
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    passed += 1;
-  } catch (err) {
-    failures.push(`${name}: ${(err as Error).message}`);
-  }
-}
-
-console.log(failures.length === 0 ? `ok ${passed} passed` : `FAIL ${failures.length} failed\n${failures.join('\n')}`);
-if (failures.length > 0) {
-  process.exit(1);
-}

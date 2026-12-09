@@ -1,9 +1,7 @@
+import { test } from 'vitest';
 import { gpPoints, sprintPoints, weekendPoints, seasonTotals } from './weekendPoints.ts';
 import type { WeekendBlock } from './weekendPoints.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 
 const sprintWeekend: WeekendBlock = {
@@ -28,8 +26,3 @@ test('season totals split grand prix and sprint points', () => {
   eq(t.get('BBB')?.total, 18 + 8 + 25);
   eq(t.get('CCC')?.total, 0);
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);

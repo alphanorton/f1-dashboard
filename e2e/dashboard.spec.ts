@@ -36,7 +36,8 @@ test.describe('Dashboard', () => {
   });
 
   test('touch targets are at least 44px on mobile viewports', async ({ page }) => {
-    const isMobile = page.viewportSize()?.width! < 768;
+    const viewportWidth = page.viewportSize()?.width ?? 1280;
+    const isMobile = viewportWidth < 768;
     if (!isMobile) return;
 
     await page.goto('/');

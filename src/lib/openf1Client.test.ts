@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { configureOpenF1Client, fetchOpenF1, OpenF1Error } from './openf1Client.ts';
 

@@ -1,9 +1,7 @@
+import { test } from 'vitest';
 import { findClinchRound, clinchSentence, clinchHeadline } from './titleClinch.ts';
 import type { ClinchBlock, ClinchRace } from './titleClinch.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 
 // A wins every round, B is second. 25 points per round for A, 18 for B.
@@ -88,10 +86,3 @@ test('headline', () => {
   eq(clinchHeadline({ clinch: null, remainingCount: 3 }), 'Title clinched with 3 races to spare');
   eq(clinchHeadline({ clinch: null, remainingCount: 0 }), 'World Champion');
 });
-
-let failed = 0;
-for (const [name, fn] of tests) {
-  try { fn(); console.log(`ok   ${name}`); } catch (e) { failed++; console.error(`FAIL ${name}: ${(e as Error).message}`); }
-}
-if (failed) process.exit(1);
-console.log(`${tests.length - failed}/${tests.length} passed`);

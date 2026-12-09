@@ -18,10 +18,14 @@ test.describe('Standings statistics', () => {
   });
 
   test('data files agree: GP + sprint points equal the standings', async ({ request }) => {
-    const results = await (await request.get('/data/results.json')).json();
-    const standings = await (await request.get('/data/standings.json')).json();
+    const results = (await (await request.get('/data/results.json')).json()) as {
+      races: Record<string, { results: Array<{ code: string; points?: number }>; sprint?: Array<{ code: string; points: number }> }>;
+    };
+    const standings = (await (await request.get('/data/standings.json')).json()) as {
+      drivers: Array<{ code: string; points: number }>;
+    };
     const total: Record<string, number> = {};
-    for (const race of Object.values<any>(results.races)) {
+    for (const race of Object.values(results.races)) {
       for (const r of race.results) total[r.code] = (total[r.code] ?? 0) + (r.points ?? 0);
       for (const r of race.sprint ?? []) total[r.code] = (total[r.code] ?? 0) + r.points;
     }
@@ -51,14 +55,18 @@ test.describe('Constructors title (Mercedes, decided at the São Paulo Grand Pri
   });
 
   test('race data: São Paulo and closing rounds are complete', async ({ request }) => {
-    const results = await (await request.get('/data/results.json')).json();
+    const results = (await (await request.get('/data/results.json')).json()) as {
+      races: Record<string, { results: Array<{ code: string; pos: number | null; points?: number }> }>;
+    };
     const race = results.races['22'];
     expect(race.results).toHaveLength(22);
     expect(race.results[0]).toMatchObject({ code: 'NOR', points: 25 });
-    expect(race.results.find((r: any) => r.code === 'LAW').pos).toBe(7); // final classification, after the Leclerc penalty
-    expect(race.results.find((r: any) => r.code === 'LEC').pos).toBe(8);
-    const cal = await (await request.get('/data/calendar.json')).json();
-    expect(cal.races.find((r: any) => r.round === 23).status).toBe('completed');
-    expect(cal.races.find((r: any) => r.round === 25).status).toBe('completed');
+    expect(race.results.find((r) => r.code === 'LAW')?.pos).toBe(7); // final classification, after the Leclerc penalty
+    expect(race.results.find((r) => r.code === 'LEC')?.pos).toBe(8);
+    const cal = (await (await request.get('/data/calendar.json')).json()) as {
+      races: Array<{ round: number; status: string }>;
+    };
+    expect(cal.races.find((r) => r.round === 23)?.status).toBe('completed');
+    expect(cal.races.find((r) => r.round === 25)?.status).toBe('completed');
   });
 });

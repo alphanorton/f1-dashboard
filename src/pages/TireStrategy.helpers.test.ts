@@ -1,3 +1,5 @@
+import { test } from 'vitest';
+
 interface TinyAssert {
   equal(actual: unknown, expected: unknown, message?: string): void;
   deepEqual(actual: unknown, expected: unknown, message?: string): void;
@@ -18,13 +20,6 @@ const assert: TinyAssert = {
     if (!value) throw new Error(message ?? 'expected truthy value');
   },
 };
-
-declare const process: { exit(code: number): void };
-
-const tests: Array<[string, () => void]> = [];
-function test(name: string, fn: () => void) {
-  tests.push([name, fn]);
-}
 
 import {
   TYRE_COMPOUND_ORDER,
@@ -186,19 +181,3 @@ test('race-like detection covers type race and name race or sprint', () => {
   assert.equal(tyreIsRaceLikeSession({ session_type: 'Qualifying', session_name: 'Sprint' }), true);
   assert.equal(tyreIsRaceLikeSession({ session_type: 'Qualifying', session_name: 'Qualifying' }), false);
 });
-
-let passed = 0;
-const failures: string[] = [];
-for (const [name, fn] of tests) {
-  try {
-    fn();
-    passed += 1;
-  } catch (err) {
-    failures.push(`${name}: ${(err as Error).message}`);
-  }
-}
-
-console.log(failures.length === 0 ? `ok ${passed} passed` : `FAIL ${failures.length} failed\n${failures.join('\n')}`);
-if (failures.length > 0) {
-  process.exit(1);
-}

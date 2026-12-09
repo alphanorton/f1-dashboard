@@ -1,12 +1,9 @@
-// @ts-ignore
 import { readFileSync } from 'node:fs';
+import { test } from 'vitest';
 import {
   parsePreset, presetDrivers, presetMeeting, presetSession, presetStints, mergeMeetings,
 } from './tyrePresets.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const ok = (v: unknown, m: string) => { if (!v) throw new Error(m); };
 
 const raw = JSON.parse(readFileSync('public/data/tyres/2026_r16.json', 'utf8'));
@@ -42,8 +39,3 @@ test('local meetings replace remote ones with the same key', () => {
   const m = mergeMeetings([{ meeting_key: 1, n: 'remote' }, { meeting_key: 2, n: 'r2' }], [{ meeting_key: 1, n: 'local' }]);
   ok(m.length === 2 && m.find((x) => x.meeting_key === 1)!.n === 'local', 'merge');
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);

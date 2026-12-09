@@ -1,3 +1,4 @@
+import { test } from 'vitest';
 import {
   DEFAULT_SEASON,
   isSupportedSeason,
@@ -13,9 +14,6 @@ import {
   type JolpicaRaceWithResults,
 } from './jolpicaNormalize.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (name: string, fn: () => void) => tests.push([name, fn]);
 const eq = (actual: unknown, expected: unknown, msg = '') => {
   if (actual !== expected) {
     throw new Error(`${msg ? `${msg}: ` : ''}expected ${String(expected)}, got ${String(actual)}`);
@@ -195,15 +193,3 @@ test('normalizeJolpicaFastestLaps extracts rank-1 fastest lap and parses seconds
   eq(fl.races[0].circuit, 'bahrain');
   eq(fl.races[0].verified, true);
 });
-
-let failed = 0;
-for (const [name, fn] of tests) {
-  try {
-    fn();
-  } catch (err) {
-    failed += 1;
-    console.log(`FAIL ${name}: ${(err as Error).message}`);
-  }
-}
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed > 0) process.exit(1);

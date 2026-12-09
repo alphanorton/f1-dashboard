@@ -1,8 +1,6 @@
+import { test } from 'vitest';
 import { countUpValue, decimalPlaces, easeOutExpo, easeOutCubic, formatCount, formatLapTime, clamp01, revealDelayMs, MOTION_STAGGER_MS, REVEAL_MAX_ORDER } from './motion.ts';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 
 test('easing is 0 at start, 1 at end, monotonic, clamped', () => {
@@ -56,8 +54,3 @@ test('reveal delay is capped and robust', () => {
   eq(revealDelayMs(Number.NaN, 0), 0, 'NaN');
   eq(revealDelayMs(2.9, 0), 2 * MOTION_STAGGER_MS, 'fraction');
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);

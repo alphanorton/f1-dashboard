@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { test } from 'vitest';
 
-declare const process: { exit(code: number): void };
-const tests: Array<[string, () => void]> = [];
-const test = (n: string, f: () => void) => tests.push([n, f]);
 const eq = (a: unknown, b: unknown, m = '') => { if (a !== b) throw new Error(`${m} expected ${String(b)}, got ${String(a)}`); };
 const json = (name: string) => JSON.parse(readFileSync(new URL(`../../public/data/${name}`, import.meta.url), 'utf8'));
 
@@ -42,31 +40,35 @@ test('each sprint is attached to its own Grand Prix', () => {
   }
 });
 
+type RaceRow = { code: string; points?: number | null };
+type RaceEntry = { results: RaceRow[]; sprint?: Array<{ pos: number; code: string; driver: string; points: number }> };
+const raceEntries = Object.entries(results.races as Record<string, RaceEntry>);
+
 test('only the six sprint weekends have sprint data, and every completed sprint weekend has it', () => {
-  const withSprint = Object.entries(results.races).filter(([, r]: any) => r.sprint).map(([k]) => Number(k)).sort((a, b) => a - b);
+  const withSprint = raceEntries.filter(([, r]) => r.sprint).map(([k]) => Number(k)).sort((a, b) => a - b);
   eq(withSprint.join(','), Object.keys(OFFICIAL).map(Number).sort((a, b) => a - b).join(','));
   const calendarSprints = calendar.filter((c) => c.isSprint && c.status === 'completed').map((c) => c.round).sort((a, b) => a - b);
   eq(calendarSprints.join(','), withSprint.join(','));
 });
 
 test('only the top eight score sprint points (8 down to 1, no one else)', () => {
-  for (const [round, race] of Object.entries<any>(results.races)) {
+  for (const [round, race] of raceEntries) {
     if (!race.sprint) continue;
-    eq(race.sprint.map((r: any) => r.points).join(','), '8,7,6,5,4,3,2,1', `round ${round}`);
-    eq(new Set(race.sprint.map((r: any) => r.code)).size, 8, `round ${round} unique drivers`);
+    eq(race.sprint.map((r) => r.points).join(','), '8,7,6,5,4,3,2,1', `round ${round}`);
+    eq(new Set(race.sprint.map((r) => r.code)).size, 8, `round ${round} unique drivers`);
   }
 });
 
 test('sprint points are kept apart from the Grand Prix points (race points are untouched)', () => {
-  for (const [round, race] of Object.entries<any>(results.races)) {
-    const gp = race.results.map((r: any) => r.points ?? 0).filter((p: number) => p > 0).sort((a: number, b: number) => b - a);
+  for (const [round, race] of raceEntries) {
+    const gp = race.results.map((r) => r.points ?? 0).filter((p) => p > 0).sort((a, b) => b - a);
     eq(gp.slice(0, 10).join(','), '25,18,15,12,10,8,6,4,2,1', `round ${round} Grand Prix points`);
   }
 });
 
 test("each driver's season total = Grand Prix points + sprint points = the championship points", () => {
   const gp = new Map<string, number>(), sp = new Map<string, number>();
-  for (const race of Object.values<any>(results.races)) {
+  for (const [, race] of raceEntries) {
     for (const r of race.results) gp.set(r.code, (gp.get(r.code) ?? 0) + (r.points ?? 0));
     for (const r of race.sprint ?? []) sp.set(r.code, (sp.get(r.code) ?? 0) + r.points);
   }
@@ -78,11 +80,6 @@ test("each driver's season total = Grand Prix points + sprint points = the champ
 
 test('the six sprints award 216 points in total (6 x 36)', () => {
   let total = 0;
-  for (const race of Object.values<any>(results.races)) for (const r of race.sprint ?? []) total += r.points;
+  for (const [, race] of raceEntries) for (const r of race.sprint ?? []) total += r.points;
   eq(total, 216);
 });
-
-let failed = 0;
-for (const [n, f] of tests) { try { f(); } catch (e) { failed++; console.log(`FAIL ${n}: ${(e as Error).message}`); } }
-console.log(failed === 0 ? `ok ${tests.length} passed` : `FAIL ${failed} failed`);
-if (failed) process.exit(1);
