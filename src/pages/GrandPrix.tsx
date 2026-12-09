@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
 import { 
   Trophy, Flag, Calendar as CalendarIcon, MapPin, 
   Search, Zap, CheckCircle2, Clock, 
-  ChevronRight, ChevronLeft, Award, Sparkles, X, Globe2
+  ChevronRight, Award, Sparkles, X, Globe2, RotateCcw
 } from 'lucide-react';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
@@ -20,6 +20,7 @@ import { TrackGhost } from '@/components/track/TrackGhost';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { useTilt } from '@/hooks/useTilt';
 import { useAppStore } from '@/hooks/useAppStore';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 
 const WorldTourGlobe = lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })));
 
@@ -31,6 +32,8 @@ function daysUntil(dateStr: string): number | null {
   return Math.round((new Date(y, m - 1, d).getTime() - today) / 86400000);
 }
 
+type RaceFilter = 'all' | 'upcoming' | 'completed' | 'sprint' | 'cancelled';
+
 export function GrandPrix() {
   useTilt();
   const selectedSeason = useAppStore((s) => s.selectedSeason);
@@ -39,27 +42,27 @@ export function GrandPrix() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'upcoming' | 'completed' | 'sprint' | 'cancelled'>('all');
+  const [filter, setFilter] = useState<RaceFilter>('all');
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
 
   const [reloadTick, setReloadTick] = useState(0);
   const retryLoad = useCallback(() => setReloadTick((t) => t + 1), []);
 
-  useEffect(() => {
-    setSelectedRace(null);
-  }, [selectedSeason]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeDetail = useCallback(() => setSelectedRace(null), []);
+  useDialogA11y(selectedRace !== null, dialogRef, closeDetail);
 
   useEffect(() => {
-    if (!selectedRace) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedRace(null);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [selectedRace]);
+    setSelectedRace(null);
+    setFilter('all');
+    setSearch('');
+  }, [selectedSeason]);
+
+  const resetFilters = useCallback(() => {
+    setSearch('');
+    setFilter('all');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,12 +121,31 @@ export function GrandPrix() {
   const sprintCount = data.races.filter(r => r.isSprint).length;
   const nextRace = data.races.find(r => r.status === 'next');
 
+  const query = search.trim().toLowerCase();
+  const filterOptions: Array<{ id: RaceFilter; label: string; count: number }> = [
+    { id: 'all', label: 'All', count: data.races.length },
+    { id: 'upcoming', label: 'Upcoming', count: upcomingCount },
+    { id: 'completed', label: 'Completed', count: completedCount },
+    { id: 'sprint', label: 'Sprint', count: sprintCount },
+    ...(cancelledCount > 0 ? [{ id: 'cancelled' as const, label: 'Cancelled', count: cancelledCount }] : []),
+  ];
+
+  const onFilterKeyDown = (event: React.KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = filterOptions.findIndex((o) => o.id === filter);
+    const next = filterOptions[(index + step + filterOptions.length) % filterOptions.length];
+    setFilter(next.id);
+    requestAnimationFrame(() => document.getElementById(`gp-filter-${next.id}`)?.focus());
+  };
+
   const filteredRaces = data.races.filter(race => {
-    const matchesSearch = 
-      race.name.toLowerCase().includes(search.toLowerCase()) ||
-      race.circuit.toLowerCase().includes(search.toLowerCase()) ||
-      race.country.toLowerCase().includes(search.toLowerCase()) ||
-      race.locality.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch =
+      race.name.toLowerCase().includes(query) ||
+      race.circuit.toLowerCase().includes(query) ||
+      race.country.toLowerCase().includes(query) ||
+      race.locality.toLowerCase().includes(query);
 
     if (!matchesSearch) return false;
 
@@ -238,7 +260,8 @@ export function GrandPrix() {
                 })()}
 
                 <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => setSelectedRace(nextRace)}
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white transition-all shadow-lg shadow-f1-red/20 hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
@@ -283,7 +306,7 @@ export function GrandPrix() {
         <div className="gp-stat-card liquid-glass">
           <div className="p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-gray-300">Remaining</p>
+              <p className="text-xs font-medium text-gray-300">Upcoming</p>
               <p className="text-2xl lg:text-3xl font-black text-blue-400 mt-1 tabular-nums">{upcomingCount}</p>
             </div>
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300">
@@ -308,86 +331,62 @@ export function GrandPrix() {
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-muted/40 p-4 rounded-xl border border-gray-700/50">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <Input 
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            type="search"
             aria-label="Search Grand Prix, country or circuit"
-            placeholder="Search Grand Prix, country or circuit..." 
+            placeholder="Search Grand Prix, country or circuit..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="pr-9 bg-gray-800/80 border-gray-700 text-white placeholder:text-gray-400 focus-visible:ring-red-500 text-sm"
+            className="pl-9 pr-10 bg-gray-800/80 border-gray-700 text-white placeholder:text-gray-400 focus-visible:ring-red-500 text-sm [&::-webkit-search-cancel-button]:hidden"
           />
-        </div>
-
-        <div role="tablist" aria-label="Filter races" className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'all'}
-            onClick={() => setFilter('all')}
-            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-              filter === 'all' 
-                ? 'bg-f1-red text-white shadow-sm shadow-f1-red/30' 
-                : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-            }`}
-          >
-            All ({data.races.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'upcoming'}
-            onClick={() => setFilter('upcoming')}
-            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-              filter === 'upcoming' 
-                ? 'bg-f1-red text-white' 
-                : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-            }`}
-          >
-            Upcoming ({upcomingCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'completed'}
-            onClick={() => setFilter('completed')}
-            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-              filter === 'completed' 
-                ? 'bg-f1-red text-white' 
-                : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-            }`}
-          >
-            Completed ({completedCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filter === 'sprint'}
-            onClick={() => setFilter('sprint')}
-            className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-              filter === 'sprint' 
-                ? 'bg-f1-red text-white' 
-                : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-            }`}
-          >
-            Sprint ({sprintCount})
-          </button>
-          {cancelledCount > 0 && (
+          {search && (
             <button
               type="button"
-              role="tab"
-              aria-selected={filter === 'cancelled'}
-              onClick={() => setFilter('cancelled')}
-              className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
-                filter === 'cancelled' 
-                  ? 'bg-f1-red text-white' 
-                  : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
-              }`}
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
             >
-              Cancelled ({cancelledCount})
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
+
+        <div
+          role="tablist"
+          aria-label="Filter races"
+          onKeyDown={onFilterKeyDown}
+          className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0"
+        >
+          {filterOptions.map((option) => {
+            const active = filter === option.id;
+            return (
+              <button
+                key={option.id}
+                id={`gp-filter-${option.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setFilter(option.id)}
+                className={`min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+                  active
+                    ? 'bg-f1-red text-white shadow-sm shadow-f1-red/30'
+                    : 'bg-surface text-gray-300 hover:bg-muted/60 border border-gray-700/50'
+                }`}
+              >
+                {option.label} ({option.count})
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      <p role="status" aria-live="polite" className="-mt-2 text-xs text-gray-400">
+        {filteredRaces.length === data.races.length
+          ? `Showing all ${data.races.length} Grand Prix`
+          : `Showing ${filteredRaces.length} of ${data.races.length} Grand Prix`}
+      </p>
 
       {/* Grid of Grand Prix Cards with Circuit Aerial View Headers */}
       <div className="gp-race-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -410,7 +409,7 @@ export function GrandPrix() {
                   setSelectedRace(race);
                 }
               }}
-              className={`gp-race-card fx-tilt group cursor-pointer relative overflow-hidden rounded-2xl border transition-all duration-300 flex flex-col ${
+              className={`gp-race-card fx-tilt group cursor-pointer relative overflow-hidden rounded-2xl border transition-all duration-300 motion-reduce:transition-none flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 ${
                 isNext
                   ? 'bg-gray-900 border-red-500/80 shadow-xl shadow-red-950/40 ring-1 ring-red-500/40'
                   : isCancel
@@ -426,7 +425,7 @@ export function GrandPrix() {
                   <img
                     src={cardPhoto.src}
                     alt={`${race.circuit} photo`}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none"
                     loading="lazy"
                     decoding="async"
                   />
@@ -475,7 +474,7 @@ export function GrandPrix() {
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between relative">
                 {!isCancel && <TrackGhost circuit={race.circuit} className="fx-ghost-track" />}
 
-                {!cardPhoto && (
+                {(!cardPhoto || isCancel) && (
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 rounded text-xs font-bold bg-gray-800 text-gray-300 border border-gray-700 font-mono">
@@ -545,6 +544,22 @@ export function GrandPrix() {
         })}
       </div>
 
+      {filteredRaces.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+          <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
+          <p className="mt-3 text-base font-semibold text-white">No Grand Prix match your search</p>
+          <p className="mt-1 text-sm text-gray-400">Try another name, country or circuit, or clear the filters.</p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {/* Selected Race Modal/Detail Drawer */}
       {selectedRace && (
         <div 
@@ -552,22 +567,17 @@ export function GrandPrix() {
           onClick={() => setSelectedRace(null)}
         >
           <div 
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={selectedRace.name}
-            className="bg-gray-900 border border-gray-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto"
+            aria-labelledby="gp-dialog-title"
+            tabIndex={-1}
+            className="bg-gray-900 border border-gray-700/80 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl relative max-h-[90vh] max-h-[90dvh] overflow-y-auto focus:outline-none"
             onClick={e => e.stopPropagation()}
           >
-            {/* Header with Back Button */}
-            <div className="flex items-start justify-between border-b border-gray-800 pb-4">
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setSelectedRace(null)}
-                  className="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
-                  aria-label="Back to Grand Prix list"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
+            {/* Header (sticky so Close is always reachable) */}
+            <div className="sticky top-0 z-10 -mx-6 -mt-6 flex items-start justify-between gap-3 border-b border-gray-800 bg-gray-900/95 px-6 pb-4 pt-6 backdrop-blur">
+              <div className="flex min-w-0 items-center gap-3">
                 {getFlagUrl(selectedRace.country) ? (
                   <FlagImage country={selectedRace.country} className="w-10 h-7 object-cover rounded-sm shadow-md" />
                 ) : (
@@ -584,12 +594,13 @@ export function GrandPrix() {
                       </span>
                     )}
                   </div>
-                  <h2 className="text-2xl font-black text-white mt-1">{selectedRace.name}</h2>
+                  <h2 id="gp-dialog-title" className="text-2xl font-black text-white mt-1">{selectedRace.name}</h2>
                 </div>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setSelectedRace(null)}
-                className="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-gray-800 transition-colors shrink-0"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -763,17 +774,11 @@ export function GrandPrix() {
               </div>
             )}
 
-            <div className="flex justify-between pt-2">
+            <div className="flex justify-end pt-2">
               <button
+                type="button"
                 onClick={() => setSelectedRace(null)}
-                className="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold transition-colors flex items-center gap-2"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back to Grand Prix List
-              </button>
-              <button
-                onClick={() => setSelectedRace(null)}
-                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition-colors"
+                className="min-h-11 rounded-lg bg-red-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Close
               </button>
