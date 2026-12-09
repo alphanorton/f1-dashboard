@@ -96,7 +96,9 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
           <Trophy className="ml-auto hidden h-14 w-14 shrink-0 text-yellow-300/90 sm:block" aria-hidden="true" />
         </div>
         <p className="mt-3 text-sm leading-relaxed text-gray-300 sm:mt-2">
-          Title decided with {remainingCount} {remainingCount === 1 ? 'race' : 'races'} to spare, {gap} points clear of {second.shortName}.
+          {remainingCount > 0
+            ? `Title decided with ${remainingCount} ${remainingCount === 1 ? 'race' : 'races'} to spare, ${gap} points clear of ${second.shortName}.`
+            : `Champions by ${gap} points over ${second.shortName}.`}
         </p>
       </div>
       {card && (

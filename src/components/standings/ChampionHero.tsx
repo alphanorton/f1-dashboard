@@ -7,9 +7,10 @@ import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import type { ResultsFile } from '@/lib/teammates';
+import { findClinchRound, clinchSentence, clinchHeadline } from '@/lib/titleClinch';
 
 interface DriverRow { code: string; name: string; team: string; points: number; driverNumber?: number | null; nationality?: string | null; sprintPoints?: number | null }
-interface RaceRow { status?: string; isSprint?: boolean }
+interface RaceRow { round?: number; status?: string; isSprint?: boolean }
 
 interface Props {
   drivers: DriverRow[];
@@ -52,6 +53,8 @@ function chipClass(c: RaceChip): string {
 export function ChampionHero({ drivers, races, results, season = 2026 }: Props) {
   const info = useMemo(() => computeTitleFight(drivers, races), [drivers, races]);
   const line = useMemo(() => seasonLine(results, info?.leader.code ?? ''), [results, info]);
+  // the round that really decided the title, worked out from the points
+  const clinch = useMemo(() => (results ? findClinchRound(Object.values(results.races), races) : null), [results, races]);
   const [shareOpen, setShareOpen] = useState(false);
   const card = useMemo(() => {
     if (!info) return null;
@@ -74,10 +77,10 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
         const kind = out ? 'dnf' : c.pos === 1 ? 'p1' : c.pos === 2 ? 'p2' : c.pos === 3 ? 'p3' : c.pos != null && c.pos <= 10 ? 'pts' : 'other';
         return { round: c.round, label: out ? c.status : `P${c.pos}`, kind } as const;
       }),
-      headline: `Title clinched with ${remainingCount} ${remainingCount === 1 ? 'race' : 'races'} to spare`,
+      headline: clinchHeadline({ clinch, remainingCount }),
       sprintPoints: drivers.find((d) => d.code === leader.code)?.sprintPoints ?? null,
     };
-  }, [info, line, drivers]);
+  }, [info, line, drivers, clinch]);
   if (!info || !info.clinched || !card) return null;
 
   const { leader, second, gapToSecond, maxLeft, remainingCount } = info;
@@ -89,7 +92,6 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
     { icon: Target, label: 'Points finishes', value: line.pointsFinishes },
     { icon: AlertTriangle, label: 'Retirements', value: line.dnfs },
   ];
-  const margin = gapToSecond - maxLeft;
   const sprintPts = drivers.find((d) => d.code === leader.code)?.sprintPoints ?? null;
 
   return (
@@ -119,8 +121,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
         </div>
 
         <p className="mt-5 text-sm text-gray-300">
-          Title clinched with {remainingCount} {remainingCount === 1 ? 'race' : 'races'} to spare: {gapToSecond} points clear of {second.name},
-          while only {maxLeft} are still on offer{margin > 0 ? ` (${margin} to spare)` : ''}.
+          {clinchSentence({ clinch, remainingCount, gap: gapToSecond, second: second.name, maxLeft })}
         </p>
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
