@@ -1,4 +1,4 @@
-import { test } from 'vitest';
+import { beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   configureJolpicaClient,
@@ -26,7 +26,7 @@ function scripted(responses: Array<Response | Error>) {
   return { impl, calls };
 }
 
-test.beforeEach(() => configureJolpicaClient({ minGapMs: 0, timeoutMs: 2000, tryProxy: true }));
+beforeEach(() => configureJolpicaClient({ minGapMs: 0, timeoutMs: 2000, tryProxy: true }));
 
 test('uses proxy first when tryProxy is enabled and learns if proxy is unavailable', async () => {
   const first = scripted([res(200, '<html>spa fallback</html>'), res(200, { MRData: { total: '1' } })]);

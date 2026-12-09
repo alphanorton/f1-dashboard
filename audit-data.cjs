@@ -144,7 +144,7 @@ console.log(`\nCompleted events: ${completed.length}; cancelled schedule slots: 
   try {
     require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'tools', 'derive-standings-stats.cjs')], { stdio: 'pipe' });
     pass('standings wins, podiums and sprintPoints match results.json');
-  } catch (e) {
+  } catch {
     fail('standings wins/podiums/sprintPoints are out of date: run `node tools/derive-standings-stats.cjs --write`');
   }
 }
@@ -164,7 +164,7 @@ console.log(`\nCompleted events: ${completed.length}; cancelled schedule slots: 
 try {
   require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, 'tools', 'orient-track-paths.cjs')], { stdio: 'pipe' });
   pass('traced track outlines run in the real lap direction');
-} catch (e) {
+} catch {
   fail('some traced outlines run against the real lap direction: run `node tools/orient-track-paths.cjs --write`');
 }
 

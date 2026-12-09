@@ -1,4 +1,4 @@
-import { test } from 'vitest';
+import { beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { configureOpenF1Client, fetchOpenF1, OpenF1Error } from './openf1Client.ts';
 
@@ -22,7 +22,7 @@ function scripted(responses: Array<Response | Error>) {
   return { impl, calls };
 }
 
-test.beforeEach(() => configureOpenF1Client({ minGapMs: 0 }));
+beforeEach(() => configureOpenF1Client({ minGapMs: 0 }));
 
 test('returns the list from the first working base', async () => {
   const { impl, calls } = scripted([res(200, [{ a: 1 }])]);
