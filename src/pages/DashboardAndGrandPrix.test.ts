@@ -1,7 +1,14 @@
 // Tests for high-risk behaviors across Dashboard, GrandPrix, and Settings.
 //
 // Zero-dependency test suite run via:
-//   node src/pages/DashboardAndGrandPrix.test.ts
+//   node --experimental-strip-types src/pages/DashboardAndGrandPrix.test.ts
+
+import {
+  LEGACY_STORE_KEY,
+  STORE_KEY,
+  clearAppStoreKeys,
+  migrateAppStoreStorage,
+} from '../lib/storeMigration.ts';
 
 interface TinyAssert {
   equal(actual: unknown, expected: unknown, message?: string): void;
@@ -136,32 +143,67 @@ test('GrandPrix filter mode segregates upcoming, completed, sprint, and cancelle
   assert.equal(filterRaces(mockRaces, '', 'cancelled').length, 1);
 });
 
-// ------------------------------------------------------------------ 3. Cache clearing verification
-const mockLocalStorage: Record<string, string> = {};
-
-function simulateClearCache() {
-  const CACHE_PREFIX = 'f1_gp_cache_';
-  mockLocalStorage['f1-test-2026-store'] = '{"theme":"dark"}';
-  mockLocalStorage['f1_gp_cache_calendar_2026'] = '{"season":2026}';
-  mockLocalStorage['f1_gp_cache_results_2026'] = '{"season":2026}';
-  mockLocalStorage['unrelated_key'] = 'preserve_me';
-
-  // Perform clear
-  delete mockLocalStorage['f1-test-2026-store'];
-  const keys = Object.keys(mockLocalStorage);
-  for (const key of keys) {
-    if (key.startsWith(CACHE_PREFIX)) {
-      delete mockLocalStorage[key];
-    }
-  }
+// ------------------------------------------------------------------ 3. Store migration & cache clearing
+function createMemoryStorage(initial: Record<string, string> = {}) {
+  const data: Record<string, string> = { ...initial };
+  return {
+    data,
+    getItem: (key: string) => (key in data ? data[key] : null),
+    setItem: (key: string, value: string) => {
+      data[key] = value;
+    },
+    removeItem: (key: string) => {
+      delete data[key];
+    },
+  };
 }
 
-test('clearCache removes both UI store and f1_gp_cache_ data keys without touching unrelated keys', () => {
-  simulateClearCache();
-  assert.equal('f1-test-2026-store' in mockLocalStorage, false);
-  assert.equal('f1_gp_cache_calendar_2026' in mockLocalStorage, false);
-  assert.equal('f1_gp_cache_results_2026' in mockLocalStorage, false);
-  assert.equal(mockLocalStorage['unrelated_key'], 'preserve_me');
+test('migrateAppStoreStorage moves legacy store key to f1-dashboard-store', () => {
+  const storage = createMemoryStorage({
+    [LEGACY_STORE_KEY]: '{"state":{"motionMode":"lite","selectedSeason":2025}}',
+  });
+  const migrated = migrateAppStoreStorage(storage);
+  assert.equal(migrated, true);
+  assert.equal(storage.getItem(LEGACY_STORE_KEY), null);
+  assert.equal(
+    storage.getItem(STORE_KEY),
+    '{"state":{"motionMode":"lite","selectedSeason":2025}}',
+  );
+});
+
+test('migrateAppStoreStorage preserves existing f1-dashboard-store and cleans leftover legacy key', () => {
+  const storage = createMemoryStorage({
+    [STORE_KEY]: '{"state":{"selectedSeason":2026}}',
+    [LEGACY_STORE_KEY]: '{"state":{"selectedSeason":2024}}',
+  });
+  const migrated = migrateAppStoreStorage(storage);
+  assert.equal(migrated, false);
+  assert.equal(storage.getItem(STORE_KEY), '{"state":{"selectedSeason":2026}}');
+  assert.equal(storage.getItem(LEGACY_STORE_KEY), null);
+});
+
+test('clearAppStoreKeys and prefix clear remove UI store and f1_gp_cache_ keys without touching unrelated keys', () => {
+  const CACHE_PREFIX = 'f1_gp_cache_';
+  const storage = createMemoryStorage({
+    [STORE_KEY]: '{"motionMode":"full"}',
+    [LEGACY_STORE_KEY]: '{"motionMode":"lite"}',
+    f1_gp_cache_calendar_2026: '{"season":2026}',
+    f1_gp_cache_results_2026: '{"season":2026}',
+    unrelated_key: 'preserve_me',
+  });
+
+  clearAppStoreKeys(storage);
+  for (const key of Object.keys(storage.data)) {
+    if (key.startsWith(CACHE_PREFIX)) {
+      delete storage.data[key];
+    }
+  }
+
+  assert.equal(STORE_KEY in storage.data, false);
+  assert.equal(LEGACY_STORE_KEY in storage.data, false);
+  assert.equal('f1_gp_cache_calendar_2026' in storage.data, false);
+  assert.equal('f1_gp_cache_results_2026' in storage.data, false);
+  assert.equal(storage.data['unrelated_key'], 'preserve_me');
 });
 
 // ------------------------------------------------------------------ Test Runner

@@ -1,0 +1,192 @@
+import { useQuery } from '@tanstack/react-query';
+import { formatLapTime } from '@/lib/motion';
+import { fetchOpenF1, OpenF1Error, type OpenF1ErrorKind } from '@/lib/openf1Client';
+import {
+  isValidTimedLap,
+  type TelemetryCarSample,
+  type TelemetryLap,
+  type TelemetryWindow,
+} from '@/lib/telemetry';
+
+export const FIRST_YEAR = 2023; // OpenF1 history starts in 2023
+const CURRENT_YEAR = new Date().getFullYear();
+export const YEARS: number[] = Array.from(
+  { length: Math.max(1, CURRENT_YEAR - FIRST_YEAR + 1) },
+  (_, i) => CURRENT_YEAR - i,
+);
+export const STALE_MS = 10 * 60 * 1000;
+export const IMMUTABLE_STALE_MS = 60 * 60 * 1000;
+export const X_TICKS = [0, 25, 50, 75, 100];
+const EMPTY: never[] = [];
+
+export const SELECT_CLASS =
+  'min-h-[44px] w-full min-w-0 rounded-lg border border-gray-700 bg-gray-900 px-3 text-sm text-white focus:border-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 disabled:cursor-not-allowed disabled:opacity-50';
+export const LABEL_CLASS = 'mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-gray-400';
+export const ICON_BUTTON_CLASS =
+  'flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 disabled:cursor-not-allowed disabled:opacity-40';
+
+export interface OpenF1Meeting {
+  meeting_key: number;
+  meeting_name: string;
+  meeting_official_name?: string | null;
+  location?: string | null;
+  country_name?: string | null;
+  date_start?: string | null;
+  is_cancelled?: boolean | null;
+}
+
+export interface OpenF1Session {
+  session_key: number;
+  meeting_key: number;
+  session_name: string;
+  session_type: string;
+  date_start?: string | null;
+  date_end?: string | null;
+}
+
+export interface OpenF1Driver {
+  driver_number: number;
+  full_name?: string | null;
+  broadcast_name?: string | null;
+  name_acronym?: string | null;
+  team_name?: string | null;
+  team_colour?: string | null;
+}
+
+export type TooltipMode = 'speed' | 'delta' | 'time' | 'inputs' | 'gear';
+
+/** Locked access is permanent until the live session ends; a network blip deserves one retry. */
+export const retryPolicy = (failureCount: number, error: unknown) =>
+  error instanceof OpenF1Error && error.kind === 'network' && failureCount < 1;
+
+export const orEmpty = <T,>(list: T[] | undefined): T[] => list ?? (EMPTY as T[]);
+
+export function useLaps(sessionKey: number | null, driverNumber: number | null) {
+  return useQuery({
+    queryKey: ['telemetry', 'laps', sessionKey, driverNumber],
+    enabled: sessionKey != null && driverNumber != null,
+    staleTime: IMMUTABLE_STALE_MS,
+    gcTime: IMMUTABLE_STALE_MS,
+    retry: retryPolicy,
+    queryFn: async ({ signal }) => {
+      const list = await fetchOpenF1<TelemetryLap>(
+        `/laps?session_key=${sessionKey}&driver_number=${driverNumber}`,
+        { signal },
+      );
+      return list.filter(isValidTimedLap).sort((a, b) => a.lap_number - b.lap_number);
+    },
+  });
+}
+
+export function useCarData(
+  sessionKey: number | null,
+  driverNumber: number | null,
+  lapNumber: number | null,
+  win: TelemetryWindow | null,
+) {
+  return useQuery({
+    queryKey: ['telemetry', 'car_data', sessionKey, driverNumber, lapNumber],
+    enabled: sessionKey != null && driverNumber != null && win != null,
+    staleTime: IMMUTABLE_STALE_MS,
+    gcTime: IMMUTABLE_STALE_MS,
+    retry: retryPolicy,
+    queryFn: ({ signal }) =>
+      // A single lap window is about 350 samples per driver.
+      fetchOpenF1<TelemetryCarSample>(
+        `/car_data?session_key=${sessionKey}&driver_number=${driverNumber}` +
+          `&date>=${encodeURIComponent(win!.startIso)}&date<=${encodeURIComponent(win!.endIso)}`,
+        { signal },
+      ),
+  });
+}
+
+export function normalizeTeamColor(hex: string | null | undefined, fallback = '#E10600'): string {
+  if (!hex) return fallback;
+  const cleaned = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return fallback;
+  // Avoid ultra-dark colors disappearing into dark chart background
+  const r = parseInt(cleaned.slice(0, 2), 16);
+  const g = parseInt(cleaned.slice(2, 4), 16);
+  const b = parseInt(cleaned.slice(4, 6), 16);
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (luminance < 48) return '#60A5FA';
+  return `#${cleaned.toUpperCase()}`;
+}
+
+export function pickSecondaryColor(colorA: string, rawColorB: string | null | undefined): string {
+  const candidate = normalizeTeamColor(rawColorB, '#38BDF8');
+  if (candidate.toUpperCase() === colorA.toUpperCase()) {
+    return colorA.toUpperCase() === '#38BDF8' ? '#FBBF24' : '#38BDF8';
+  }
+  return candidate;
+}
+
+export function sessionPriority(session: OpenF1Session): number {
+  const name = `${session.session_name} ${session.session_type}`.toLowerCase();
+  const isSprint = name.includes('sprint');
+  if (name.includes('qualifying') && !isSprint) return 0;
+  if (name.includes('race') && !isSprint) return 1;
+  if (name.includes('sprint qualifying') || name.includes('shootout')) return 2;
+  if (isSprint) return 3;
+  if (name.includes('practice 3')) return 4;
+  if (name.includes('practice 2')) return 5;
+  return 6;
+}
+
+export function formatDriverLabel(driver: OpenF1Driver): string {
+  const code = driver.name_acronym || `#${driver.driver_number}`;
+  const name = driver.full_name || driver.broadcast_name || `Driver #${driver.driver_number}`;
+  return `${code} — ${name}`;
+}
+
+export function formatShortDriver(driver: OpenF1Driver | null, fallback: string): string {
+  if (!driver) return fallback;
+  return driver.name_acronym || driver.broadcast_name || `#${driver.driver_number}`;
+}
+
+export function lapOptionLabel(lap: TelemetryLap, bestLapNumber: number | undefined): string {
+  const flags = [lap.is_pit_out_lap ? 'out lap' : null, lap.lap_number === bestLapNumber ? '★ best' : null]
+    .filter(Boolean)
+    .join(' · ');
+  return `L${lap.lap_number} · ${formatLapTime(lap.lap_duration)}${flags ? ` · ${flags}` : ''}`;
+}
+
+export function formatSector(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(3)}s` : '—';
+}
+
+export function signedSeconds(value: number, digits = 3): string {
+  return `${value > 0 ? '+' : ''}${value.toFixed(digits)}s`;
+}
+
+export function errorCopy(kind: OpenF1ErrorKind): { title: string; message: string } {
+  switch (kind) {
+    case 'locked':
+      return {
+        title: 'Live session locked by OpenF1',
+        message:
+          'OpenF1 restricts access while a live session is running. Try again after the session ends, or pick an older season for free post-session telemetry.',
+      };
+    case 'rate_limited':
+      return {
+        title: 'OpenF1 rate limit reached',
+        message: 'Requests are already paced automatically, but the free limit was still hit. Wait a few seconds, then retry.',
+      };
+    default:
+      return {
+        title: 'Could not reach OpenF1',
+        message: 'Check your connection and retry. OpenF1 is a community service and can be briefly unavailable.',
+      };
+  }
+}
+
+export function worstKind(errors: unknown[]): OpenF1ErrorKind {
+  const kinds = errors.map((e) => (e instanceof OpenF1Error ? e.kind : 'network'));
+  if (kinds.includes('locked')) return 'locked';
+  if (kinds.includes('rate_limited')) return 'rate_limited';
+  return 'network';
+}
+
+export function sectorTone(mine: number | null | undefined, other: number | null | undefined): 'faster' | 'neutral' {
+  return typeof mine === 'number' && typeof other === 'number' && mine < other ? 'faster' : 'neutral';
+}

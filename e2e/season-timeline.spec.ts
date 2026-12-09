@@ -6,15 +6,15 @@ test.describe('Season timeline', () => {
     const tl = page.getByRole('region', { name: /Season timeline/i });
     await expect(tl).toBeVisible();
     await expect(tl.locator('.st-seg')).toHaveCount(25);
-    await expect(tl.locator('.st-completed')).toHaveCount(20);
-    await expect(tl.locator('.st-next')).toHaveCount(1);
+    await expect(tl.locator('.st-completed')).toHaveCount(23);
+    await expect(tl.locator('.st-next')).toHaveCount(0);
     await expect(tl.locator('.st-cancelled')).toHaveCount(2);
     await expect(tl.locator('.st-seg:has(.st-sprint)')).toHaveCount(6);
     // the drivers' title was decided at round 21, the constructors' at round 22
     await expect(tl.locator('.st-seg:has(.st-crown)')).toHaveCount(2);
     await expect(tl.locator('.st-seg[data-round="21"] .st-crown')).toHaveCount(1);
     await expect(tl.locator('.st-seg[data-round="22"] .st-crown')).toHaveCount(1);
-    await expect(tl).toContainText('20 of 23 races run');
+    await expect(tl).toContainText('23 of 23 races run');
   });
 
   test('selecting a segment shows its race and winner; the arrows step through rounds', async ({ page }) => {

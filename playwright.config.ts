@@ -1,4 +1,5 @@
-import { defineConfig, devices } from '@playwright/test';
+import fs from 'node:fs';
+import { defineConfig, devices, chromium } from '@playwright/test';
 
 // Playwright configuration for the F1 Dashboard visual + keyboard e2e suite.
 //
@@ -15,6 +16,16 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.PORT ?? 4173);
 const baseURL = `http://127.0.0.1:${port}`;
 
+const fallbackExecutable = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+const defaultExecutable = chromium.executablePath();
+const resolvedExecutablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
+  (fs.existsSync(defaultExecutable)
+    ? undefined
+    : fs.existsSync(fallbackExecutable)
+      ? fallbackExecutable
+      : undefined);
+
 const viewports = [
   { name: '375px', width: 375, height: 667, isMobile: true },
   { name: '768px', width: 768, height: 1024, isMobile: true },
@@ -30,6 +41,7 @@ export default defineConfig({
     trace: 'on-first-failure',
     screenshot: 'only-on-failure',
     video: 'off',
+    ...(resolvedExecutablePath ? { launchOptions: { executablePath: resolvedExecutablePath } } : {}),
   },
   projects: viewports.map((v) => ({
     name: v.name,

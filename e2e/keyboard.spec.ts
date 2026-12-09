@@ -61,7 +61,9 @@ test.describe('Keyboard & accessibility', () => {
       page.getByRole('heading', { name: /2026 Grand Prix Calendar/i })
     ).toBeVisible();
 
-    // The GrandPrix page auto-opens the next-race detail modal on load.
+    const firstCard = page.getByRole('button', { name: /^Open .* details$/i }).first();
+    await firstCard.click();
+
     const closeBtn = page.getByRole('button', { name: /^Close$/i });
     await expect(closeBtn.first()).toBeVisible();
 

@@ -15,8 +15,10 @@ test.describe('Dashboard', () => {
     await expect(page.getByText('Remaining', { exact: true })).toBeVisible();
     await expect(page.getByText('Sprints', { exact: true })).toBeVisible();
 
-    // Next Race card.
-    await expect(page.getByText('Next Race')).toBeVisible();
+    // Completed-season archive card.
+    await expect(page.getByText('2026 Season Archive')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /All 23 Grands Prix completed/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /View 2026 Standings/i })).toBeVisible();
   });
 
   test('no horizontal overflow at narrow widths', async ({ page }) => {

@@ -5,7 +5,7 @@ test.describe('Form guide (replaces the old race prediction)', () => {
     await page.goto('/');
     const guide = page.getByRole('region', { name: /Form guide/i });
     await expect(guide).toBeVisible();
-    await expect(guide.getByText(/Race results · no prediction/i)).toBeVisible();
+    await expect(guide.getByText(/Last 5 Grands Prix/i)).toBeVisible();
     await expect(page.getByText(/Predicted winner|Race Prediction|Model output/i)).toHaveCount(0);
 
     const rows = guide.getByRole('list', { name: /Form of the top six/i }).locator(':scope > li');
@@ -15,11 +15,12 @@ test.describe('Form guide (replaces the old race prediction)', () => {
     await expect(first).toHaveCount(5);
   });
 
-  test('lists the next circuit facts from circuits.json', async ({ page }) => {
+  test('displays average finish and form points stats', async ({ page, isMobile }) => {
+    test.skip(!!isMobile, 'average finish and form points columns are shown at >= 900px');
     await page.goto('/');
     const guide = page.getByRole('region', { name: /Form guide/i });
-    await expect(guide.getByText('Length')).toBeVisible();
-    await expect(guide.getByText('Lap record')).toBeVisible();
+    await expect(guide.getByText('Average finishing position').first()).toBeVisible();
+    await expect(guide.getByText('Points', { exact: true }).first()).toBeVisible();
   });
 
   test('glass is limited to bars, the next-race text block and dialogs (tables stay opaque)', async ({ page }) => {

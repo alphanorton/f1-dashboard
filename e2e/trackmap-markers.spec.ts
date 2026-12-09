@@ -1,19 +1,21 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Track map markers and lap direction', () => {
-  test('bend markers carry no turn numbers and the page says so', async ({ page }) => {
+  test('measured corner telemetry markers render and Clean Layout hides them', async ({ page }) => {
     await page.goto('/track-map?circuit=spa');
-    const map = page.getByRole('img', { name: /Interactive circuit map of .*Spa-Francorchamps/i });
+    const map = page.getByRole('img', { name: /Interactive circuit telemetry map of .*Spa-Francorchamps/i });
     await expect(map).toBeVisible();
     expect(await page.locator('.tmx-corner').count()).toBeGreaterThan(3);
     await expect(page.locator('.tmx-chiptxt')).toHaveCount(0);
-    await expect(page.getByText(/dots are detected bends, not official turn numbers/i)).toBeVisible();
-    await expect(page.getByText(/of 19 turns documented/i)).toBeVisible();
+    await expect(page.getByText(/Corner-by-corner speeds & gears/i)).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Clean Layout' }).click();
+    await expect(page.locator('.tmx-corner')).toHaveCount(0);
   });
 
   test('no start/finish label is drawn at the arbitrary start of the traced line', async ({ page }) => {
     await page.goto('/track-map?circuit=spa');
-    await expect(page.getByRole('img', { name: /Interactive circuit map/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Interactive circuit telemetry map/i })).toBeVisible();
     await expect(page.locator('.tmx-sflabel')).toHaveCount(0);
   });
 

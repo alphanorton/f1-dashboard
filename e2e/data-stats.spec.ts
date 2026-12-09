@@ -6,15 +6,15 @@ test.describe('Standings statistics', () => {
     await page.goto('/standings');
     const wins = page.locator('.standings-stat-card', { hasText: 'Most wins' });
     await expect(wins).toContainText('Kimi Antonelli');
-    await expect(wins).toContainText('9 wins');
+    await expect(wins).toContainText('10 wins');
     const podiums = page.locator('.standings-stat-card', { hasText: 'Most podiums' });
     await expect(podiums).toContainText('Kimi Antonelli');
-    await expect(podiums).toContainText('16');
+    await expect(podiums).toContainText('18');
   });
 
   test('the champion banner mentions the sprint points inside the total', async ({ page }) => {
     await page.goto('/standings');
-    await expect(page.getByRole('region', { name: /2026 World Champion/i })).toContainText('390 points include 31 from sprints');
+    await expect(page.getByRole('region', { name: /2026 World Champion/i })).toContainText('Includes 31 sprint points.');
   });
 
   test('data files agree: GP + sprint points equal the standings', async ({ request }) => {
@@ -34,7 +34,8 @@ test.describe('Constructors title (Mercedes, decided at the São Paulo Grand Pri
     await page.goto('/standings?tab=constructors');
     const banner = page.getByRole('region', { name: /Mercedes.*Constructors' Champion/i });
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText('3 races to spare');
+    await expect(banner).toContainText("Constructors' Champion 2026");
+    await expect(banner).toContainText('points');
     await banner.getByRole('button', { name: /Share constructors' card/i }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('canvas')).toBeVisible();
@@ -49,7 +50,7 @@ test.describe('Constructors title (Mercedes, decided at the São Paulo Grand Pri
     await expect(page.getByRole('region', { name: /Mercedes.*Constructors' Champion/i })).toBeVisible();
   });
 
-  test('race data: São Paulo is complete and Las Vegas is next', async ({ request }) => {
+  test('race data: São Paulo and closing rounds are complete', async ({ request }) => {
     const results = await (await request.get('/data/results.json')).json();
     const race = results.races['22'];
     expect(race.results).toHaveLength(22);
@@ -57,6 +58,7 @@ test.describe('Constructors title (Mercedes, decided at the São Paulo Grand Pri
     expect(race.results.find((r: any) => r.code === 'LAW').pos).toBe(7); // final classification, after the Leclerc penalty
     expect(race.results.find((r: any) => r.code === 'LEC').pos).toBe(8);
     const cal = await (await request.get('/data/calendar.json')).json();
-    expect(cal.races.find((r: any) => r.round === 23).status).toBe('next');
+    expect(cal.races.find((r: any) => r.round === 23).status).toBe('completed');
+    expect(cal.races.find((r: any) => r.round === 25).status).toBe('completed');
   });
 });

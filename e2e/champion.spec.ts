@@ -12,7 +12,8 @@ test.describe('Champion on Standings', () => {
     await expect(hero.getByRole('heading', { level: 2, name: /Kimi Antonelli/i })).toBeVisible();
     await expect(hero.getByText('GP wins')).toBeVisible();
     await expect(hero.getByText('Podiums')).toBeVisible();
-    await expect(hero.getByText(/races to spare/i)).toBeVisible();
+    await expect(hero.getByText('World Champion 2026')).toBeVisible();
+    await expect(hero.getByText('442')).toBeVisible();
   });
 
   test('podium and table mark the leader as Champion', async ({ page }) => {
@@ -80,7 +81,7 @@ test.describe('Belgium track map', () => {
   test('deep link shows Spa and draws its traced layout', async ({ page }) => {
     await page.goto('/track-map?circuit=spa');
     await expect(page.locator('#circuit-select')).toHaveValue('spa');
-    const map = page.getByRole('img', { name: /Interactive circuit map of .*Spa-Francorchamps/i });
+    const map = page.getByRole('img', { name: /Interactive circuit (?:telemetry )?map of .*Spa-Francorchamps/i });
     await expect(map).toBeVisible();
     // the traced layout is drawn: the SVG must contain a real, non-empty path
     const len = await map.locator('path').first().evaluate((el: SVGPathElement) => el.getTotalLength());
@@ -110,11 +111,9 @@ test.describe('Share card, constructors banner and track crowns', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('constructors tab shows the title status (open now, banner once decided)', async ({ page }) => {
+  test('constructors tab shows the title status or decided champion banner', async ({ page }) => {
     await page.goto('/standings?tab=constructors');
-    // Mercedes lead by 126 with up to 172 still on offer, so the title is open; this flips to the
-    // gold "Constructors' Champion" banner by itself once the gap exceeds the points available.
-    const status = page.getByRole('region', { name: /Constructors' title status|Constructors' Champion/i });
+    const status = page.getByRole('region', { name: /Constructors' title status|Mercedes.*Constructors' Champion/i });
     await expect(status).toBeVisible();
   });
 
@@ -122,12 +121,12 @@ test.describe('Share card, constructors banner and track crowns', () => {
     await page.goto('/track-map?circuit=spa');
     await expect(page.getByText(/Antonelli won here · R12/)).toBeVisible();
     await page.goto('/track-map?circuit=silverstone');
-    await expect(page.getByRole('img', { name: /Interactive circuit map of .*Silverstone/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Interactive circuit (?:telemetry )?map of .*Silverstone/i })).toBeVisible();
     await expect(page.getByText(/won here · R/)).toHaveCount(0);
   });
 
   test('crown legend counts the champion wins', async ({ page }) => {
     await page.goto('/track-map');
-    await expect(page.getByText(/Crown marks circuits where Kimi Antonelli won in 2026 \(9\)/)).toBeVisible();
+    await expect(page.getByText(/Crown marks circuits where Kimi Antonelli won in 2026 \(10\)/)).toBeVisible();
   });
 });

@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useAppStore } from '@/hooks/useAppStore';
+import { clearAppStoreKeys } from '@/lib/storeMigration';
 import type { MotionMode } from '@/lib/motionPrefs';
 import { clearCache as clearDataServiceCache } from '@/services/f1DataService';
 import { clearDataSyncCache } from '@/api/dataSync';
@@ -33,7 +34,7 @@ export function Settings() {
 
   const handleClearCache = () => {
     setMotionMode('auto');
-    localStorage.removeItem('f1-test-2026-store');
+    clearAppStoreKeys(localStorage);
     clearDataServiceCache();
     clearDataSyncCache();
     clearStaticJsonCache();

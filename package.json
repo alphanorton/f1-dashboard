@@ -17,7 +17,7 @@
     "audit": "node audit-data.cjs",
     "test:data": "node audit-data.cjs",
     "test:helpers": "node --experimental-strip-types src/pages/TireStrategy.helpers.test.ts",
-    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry && npm run test:openf1 && npm run test:jolpica && npm run test:constructors && npm run test:prediction && npm run test:timeline && npm run test:sprint && npm run test:corner && npm run test:weather && npm run test:api && npm run test:seasons && npm run test:clinch",
+    "test": "npm run test:helpers && npm run test:presets && npm run test:data && npm run test:allocations && npm run test:motion && npm run test:points && npm run test:dashboard && npm run test:formguide && npm run test:weekend && npm run test:telemetry && npm run test:openf1 && npm run test:jolpica && npm run test:constructors && npm run test:prediction && npm run test:timeline && npm run test:sprint && npm run test:corner && npm run test:weather && npm run test:api && npm run test:seasons && npm run test:clinch && npm run test:circuit-map && npm run test:comparison",
     "test:presets": "node --experimental-strip-types src/lib/tyrePresets.test.ts",
     "tyre:add": "node tyre-preset.cjs",
     "test:allocations": "node --experimental-strip-types src/lib/tyreAllocations2026.test.ts",
@@ -38,7 +38,9 @@
     "test:weather": "node --experimental-strip-types src/lib/trackWeather.test.ts",
     "test:api": "node tools/api-proxy.test.mjs",
     "test:seasons": "node --experimental-strip-types src/lib/seasonData.test.ts",
-    "test:clinch": "node --experimental-strip-types src/lib/titleClinch.test.ts"
+    "test:clinch": "node --experimental-strip-types src/lib/titleClinch.test.ts",
+    "test:circuit-map": "node --experimental-strip-types src/components/track/circuitMapGeometry.test.ts",
+    "test:comparison": "node --experimental-strip-types src/components/standings/driverComparisonStats.test.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.0.5",
@@ -50,7 +52,6 @@
     "@radix-ui/react-toast": "^1.1.5",
     "@radix-ui/react-tooltip": "^1.0.7",
     "@tanstack/react-query": "^5.28.0",
-    "axios": "^1.6.8",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.0",
     "lucide-react": "^0.363.0",

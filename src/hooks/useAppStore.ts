@@ -2,6 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { applyMotionAttributes, type MotionMode } from '@/lib/motionPrefs';
 import { DEFAULT_SEASON, isSupportedSeason } from '@/lib/seasonData';
+import { STORE_KEY, migrateAppStoreStorage } from '@/lib/storeMigration';
+
+if (typeof window !== 'undefined') {
+  migrateAppStoreStorage(window.localStorage);
+}
 
 interface AppState {
   sidebarOpen: boolean;
@@ -33,7 +38,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'f1-test-2026-store',
+      name: STORE_KEY,
       partialize: (state) => ({
         sidebarOpen: state.sidebarOpen,
         motionMode: state.motionMode,
