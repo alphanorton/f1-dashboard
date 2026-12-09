@@ -20,11 +20,9 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
-  AlertTriangle,
   ArrowUpRight,
   Award,
   BarChart3,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Gauge,
@@ -296,7 +294,6 @@ export function FastestLaps() {
     );
   }
 
-  const verifiedCount = enrichedRaces.filter((r) => r.verified).length;
   const sectorCompleteCount = enrichedRaces.filter((r) => r.hasSectors).length;
   const latestRound = enrichedRaces.reduce((acc, r) => (r.lap_time !== null && r.round > acc ? r.round : acc), 0);
   const topDriver = driverStats[0] ?? null;
@@ -315,7 +312,7 @@ export function FastestLaps() {
           <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
             <Timer className="h-4 w-4 shrink-0 text-f1-red" />
             <span className="min-w-0 break-words">
-              {verifiedCount}/{enrichedRaces.length} races verified · updated {data.asOfDate}
+              {enrichedRaces.length} {enrichedRaces.length === 1 ? 'race' : 'races'} · Updated {data.asOfDate}
             </span>
           </div>
         }
@@ -382,15 +379,15 @@ export function FastestLaps() {
           <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
               <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-              Telemetry Coverage
+              Sector Splits
             </p>
             <div className="mt-2 min-w-0">
               <p className="font-f1 text-2xl font-black text-white tabular-nums">
                 {sectorCompleteCount}/{enrichedRaces.length}
-                <span className="ml-1.5 text-xs font-semibold text-gray-400">full S1–S3</span>
+                <span className="ml-1.5 text-xs font-semibold text-gray-400">rounds</span>
               </p>
               <p className="mt-0.5 text-xs text-gray-400 tabular-nums">
-                {verifiedCount}/{enrichedRaces.length} official lap classifications
+                {enrichedRaces.length} fastest {enrichedRaces.length === 1 ? 'lap' : 'laps'} recorded
               </p>
             </div>
           </div>
@@ -616,49 +613,40 @@ export function FastestLaps() {
                                 </div>
                               ) : (
                                 <p className="text-xs leading-relaxed text-gray-400">
-                                  Official classification verified lap time and lap number; FIA/OpenF1 did not publish S1/S2/S3 splits for this round.
+                                  Sector splits unavailable for this round.
                                 </p>
                               )}
                             </div>
 
-                            <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                Circuit &amp; Benchmark
-                              </p>
-                              <p className="text-xs text-gray-300 tabular-nums">
-                                Track length:{' '}
-                                <span className="font-semibold text-white">
-                                  {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
-                                </span>
-                                {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(2)} km/h` : ''}
-                              </p>
-                              {race.circuitMeta?.lapRecord && (
-                                <p className="break-words text-xs text-gray-400">
-                                  All-time record:{' '}
-                                  <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
-                                </p>
-                              )}
-                              {race.vsRecordSec !== null && (
-                                <p className="font-mono text-xs tabular-nums">
-                                  {isRecordMatch ? (
-                                    <span className="font-bold text-amber-300">Matches official 2026 lap record</span>
-                                  ) : (
-                                    <span className="text-gray-300">
-                                      Delta to record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
-                                    </span>
-                                  )}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="flex flex-col gap-2.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                              <div className="min-w-0">
+                            <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
+                              <div className="space-y-1.5">
                                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                  Source &amp; Verification
+                                  Circuit &amp; Benchmark
                                 </p>
-                                <p className="mt-1 break-words text-xs leading-relaxed text-gray-300">
-                                  {race.source ?? 'Official classification'}
+                                <p className="text-xs text-gray-300 tabular-nums">
+                                  Track length:{' '}
+                                  <span className="font-semibold text-white">
+                                    {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
+                                  </span>
+                                  {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(2)} km/h` : ''}
                                 </p>
+                                {race.circuitMeta?.lapRecord && (
+                                  <p className="break-words text-xs text-gray-400">
+                                    All-time record:{' '}
+                                    <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
+                                  </p>
+                                )}
+                                {race.vsRecordSec !== null && (
+                                  <p className="font-mono text-xs tabular-nums">
+                                    {isRecordMatch ? (
+                                      <span className="font-bold text-amber-300">Matches official lap record</span>
+                                    ) : (
+                                      <span className="text-gray-300">
+                                        Delta to record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
+                                      </span>
+                                    )}
+                                  </p>
+                                )}
                               </div>
                               {race.circuitMeta && (
                                 <Link
@@ -793,7 +781,7 @@ export function FastestLaps() {
                                     <span className="bg-emerald-400" style={{ width: `${race.s3Pct}%` }} />
                                   </div>
                                 ) : (
-                                  <span className="text-[11px] text-gray-500">Lap-only FIA</span>
+                                  <span className="text-xs text-gray-500" aria-label="No sector splits">—</span>
                                 )}
                               </td>
                               <td className="px-3 py-3 text-center text-gray-400">
@@ -804,7 +792,7 @@ export function FastestLaps() {
                             {isExpanded && (
                               <tr className="bg-black/25">
                                 <td colSpan={12} className="px-4 py-4">
-                                  <div className="grid gap-4 md:grid-cols-3">
+                                  <div className="grid gap-4 md:grid-cols-2">
                                     <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
                                       <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
                                         Sector Breakdown
@@ -836,54 +824,45 @@ export function FastestLaps() {
                                         </div>
                                       ) : (
                                         <p className="text-xs text-gray-400">
-                                          Official classification verified lap time and lap number; FIA/OpenF1 did not publish S1/S2/S3 splits for this round.
+                                          Sector splits unavailable for this round.
                                         </p>
                                       )}
                                     </div>
 
-                                    <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                        Circuit &amp; Benchmark
-                                      </p>
-                                      <p className="text-xs text-gray-300 tabular-nums">
-                                        Track length:{' '}
-                                        <span className="font-semibold text-white">
-                                          {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
-                                        </span>
-                                        {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(3)} km/h` : ''}
-                                      </p>
-                                      {race.circuitMeta?.lapRecord && (
-                                        <p className="text-xs text-gray-400">
-                                          All-time record:{' '}
-                                          <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
-                                        </p>
-                                      )}
-                                      {race.vsRecordSec !== null && (
-                                        <p className="font-mono text-xs tabular-nums">
-                                          {isRecordMatch ? (
-                                            <span className="font-bold text-amber-300">Matches official 2026 lap record</span>
-                                          ) : (
-                                            <span className="text-gray-300">
-                                              Delta to lap record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
-                                            </span>
-                                          )}
-                                        </p>
-                                      )}
-                                    </div>
-
-                                    <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                      <div>
+                                    <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-surface/80 p-3 sm:flex-row sm:items-end">
+                                      <div className="space-y-1.5">
                                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                          Source &amp; Verification
+                                          Circuit &amp; Benchmark
                                         </p>
-                                        <p className="mt-1 text-xs leading-relaxed text-gray-300">
-                                          {race.source ?? 'Official classification'}
+                                        <p className="text-xs text-gray-300 tabular-nums">
+                                          Track length:{' '}
+                                          <span className="font-semibold text-white">
+                                            {race.circuitMeta?.length ? `${race.circuitMeta.length.toFixed(3)} km` : '—'}
+                                          </span>
+                                          {race.speedKph != null ? ` · Avg ${race.speedKph.toFixed(3)} km/h` : ''}
                                         </p>
+                                        {race.circuitMeta?.lapRecord && (
+                                          <p className="text-xs text-gray-400">
+                                            All-time record:{' '}
+                                            <span className="text-gray-200">{race.circuitMeta.lapRecord}</span>
+                                          </p>
+                                        )}
+                                        {race.vsRecordSec !== null && (
+                                          <p className="font-mono text-xs tabular-nums">
+                                            {isRecordMatch ? (
+                                              <span className="font-bold text-amber-300">Matches official lap record</span>
+                                            ) : (
+                                              <span className="text-gray-300">
+                                                Delta to lap record: {race.vsRecordSec > 0 ? `+${race.vsRecordSec.toFixed(3)}s` : `${race.vsRecordSec.toFixed(3)}s`}
+                                              </span>
+                                            )}
+                                          </p>
+                                        )}
                                       </div>
                                       {race.circuitMeta && (
                                         <Link
                                           to={`/track-map?circuit=${encodeURIComponent(race.circuitMeta.id)}`}
-                                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-f1-red hover:bg-f1-red/15"
+                                          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-f1-red hover:bg-f1-red/15"
                                         >
                                           Open Circuit Map
                                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -910,7 +889,7 @@ export function FastestLaps() {
             <CardHeader className="p-4 sm:p-6">
               <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <Award className="h-5 w-5 shrink-0 text-purple-400" />
-                2026 Fastest Laps by Driver
+                {data.season} Fastest Laps by Driver
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
@@ -980,37 +959,6 @@ export function FastestLaps() {
               })}
             </CardContent>
           </Card>
-        </div>
-      )}
-
-      {/* Data quality & provenance */}
-      {data.needs_review.length > 0 ? (
-        <Card className="min-w-0 overflow-hidden">
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-lg text-amber-400 sm:text-xl">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              Telemetry Notes ({data.needs_review.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 p-4 pt-0 sm:p-6 sm:pt-0">
-            {data.needs_review.map((item, idx) => (
-              <div
-                key={`${item.round}-${idx}`}
-                className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-amber-700/30 bg-surface px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3"
-              >
-                <span className="shrink-0 font-mono text-xs font-bold text-amber-400 tabular-nums">
-                  R{String(item.round).padStart(2, '0')}
-                </span>
-                <span className="min-w-0 break-words text-sm font-semibold text-gray-200">{item.grand_prix}</span>
-                <span className="min-w-0 break-words text-xs text-gray-400">{item.reason.replace(/_/g, ' ')}</span>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-800/40 bg-emerald-950/10 px-4 py-3 text-sm text-emerald-400">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>All races verified across sources.</span>
         </div>
       )}
     </div>

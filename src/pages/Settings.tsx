@@ -113,21 +113,21 @@ export function Settings() {
 
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">Season snapshots</p>
+              <p className="text-sm font-medium text-white">Season archives</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Bundled 2026 calendar, standings, results, and track maps alongside 2020–2025 archives
+                2026 calendar, standings, results, and track maps alongside 2020–2025 archives
               </p>
             </div>
             <span className="text-xs font-medium text-gray-300">
-              Local JSON
+              Bundled
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">Session &amp; stint APIs</p>
+              <p className="text-sm font-medium text-white">Live timing &amp; telemetry</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                OpenF1 &amp; Jolpica (used on Tyre Strategy and Driver Comparison)
+                Race results, pit stops, and stint telemetry across OpenF1 &amp; Jolpica
               </p>
             </div>
             <span className="text-xs font-medium text-gray-300">

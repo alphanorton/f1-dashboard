@@ -229,7 +229,7 @@ export function TrackWeatherWidget({
               disabled={sensorLoading}
               className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-gray-700 bg-[#07090c] px-2.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
             >
-              {sensorLoading ? 'Loading FIA sensor…' : '2026 GP sensor (OpenF1)'}
+              {sensorLoading ? 'Loading sensor…' : 'Qualifying sensor'}
             </button>
           )}
           <button
@@ -296,13 +296,13 @@ export function TrackWeatherWidget({
           </div>
           {sessionSensor && (
             <p className="mt-1 font-mono text-[11px] text-amber-300 tabular-nums">
-              2026 Qualifying sensor: {sessionSensor.track_temperature.toFixed(1)}°C track ·{' '}
+              Qualifying sensor: {sessionSensor.track_temperature.toFixed(1)}°C track ·{' '}
               {sessionSensor.air_temperature.toFixed(1)}°C air
             </p>
           )}
           {sessionSensor === null && (
             <p className="mt-1 text-[11px] text-gray-500">
-              No recorded OpenF1 track sensor returned for this session.
+              No track sensor data recorded for this session.
             </p>
           )}
         </div>

@@ -38,7 +38,7 @@ const sections: Array<{ label: string; items: NavItem[] }> = [
 ];
 
 export function Sidebar() {
-  const { sidebarOpen, toggleSidebar } = useAppStore();
+  const { sidebarOpen, toggleSidebar, selectedSeason } = useAppStore();
 
   const linkClasses = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -56,7 +56,7 @@ export function Sidebar() {
       )}
     >
       <div className="hidden lg:flex items-center justify-between h-16 px-3 border-b border-gray-800">
-        {sidebarOpen && <span className="font-f1 font-bold text-xl text-white">F1 / 2026</span>}
+        {sidebarOpen && <span className="font-f1 font-bold text-xl text-white tabular-nums">F1 / {selectedSeason}</span>}
         <button
           onClick={toggleSidebar}
           aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}

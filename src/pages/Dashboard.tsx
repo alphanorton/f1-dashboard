@@ -601,7 +601,7 @@ export function Dashboard() {
                       Latest: <span className="font-semibold text-white">{lastCompletedRace.name}</span>
                     </span>
                   )}
-                  {lastCompletedRace && nextRace && <span aria-hidden="true" className="text-white/30">·</span>}
+                  {lastCompletedRace && <span aria-hidden="true" className="text-white/30">·</span>}
                   {nextRace ? (
                     <span>
                       Up next: <span className="font-semibold text-white">{nextRace.name}</span> ({formatShortDate(nextRace.date)})

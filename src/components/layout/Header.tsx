@@ -80,10 +80,7 @@ export function Header() {
       <div className="flex items-center gap-3 shrink-0">
         {isWeekend && (
           <span className="hidden md:inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 whitespace-nowrap">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
+            <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
             Race Weekend
           </span>
         )}

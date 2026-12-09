@@ -151,7 +151,7 @@ export function RacePredictionCard({ prediction, className }: RacePredictionCard
               </div>
 
               {topThree.length === 0 ? (
-                <p className="mt-4 text-sm text-gray-400">Not enough verified results to project a podium.</p>
+                <p className="mt-4 text-sm text-gray-400">Not enough results to project a podium.</p>
               ) : (
                 <ol className="mt-2 space-y-1.5">
                   {topThree.map((d, i) => (

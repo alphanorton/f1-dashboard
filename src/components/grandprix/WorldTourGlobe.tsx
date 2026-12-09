@@ -715,8 +715,8 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
           <h3 className="mt-2 break-words font-f1 text-xs font-black uppercase leading-snug text-white sm:text-sm">{race.circuit}</h3>
           <p className="mt-1 break-words text-[11px] leading-snug text-slate-300 sm:text-xs">{locationText}</p>
           <p className="mt-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-[10px]">Round {race.round} · {season}</p>
-          {!locationLoaded && <span className="sr-only">Loading verified venue coordinates</span>}
-          {locationLoaded && !location && <p className="mt-2 text-[10px] leading-snug text-amber-300/80">Verified coordinates are unavailable for this venue.</p>}
+          {!locationLoaded && <span className="sr-only">Loading venue coordinates</span>}
+          {locationLoaded && !location && <p className="mt-2 text-[10px] leading-snug text-amber-300/80">Coordinates unavailable for this venue.</p>}
         </div>
       </div>
 

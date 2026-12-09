@@ -342,7 +342,7 @@ export function TrackMapPage() {
   if (!loading && !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="2026 circuit maps" icon={MapIcon} />
+        <PageHeader title="Circuit maps" icon={MapIcon} />
         <ErrorState
           title="Could not load circuits"
           message="The circuit data is unavailable right now."
@@ -361,7 +361,7 @@ export function TrackMapPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="2026 circuit maps"
+        title="Circuit maps"
         subtitle={`${data.circuits.length} circuits`}
         icon={MapIcon}
       />
@@ -476,7 +476,7 @@ export function TrackMapPage() {
                 baselineTelemetry ? (
                   <div className="flex items-center gap-2">
                     <span className="hidden xl:inline text-[11px] font-mono text-gray-400 tabular-nums">
-                      2026 {baselineTelemetry.sessionName} ·{' '}
+                      {baselineTelemetry.season} {baselineTelemetry.sessionName} ·{' '}
                       <strong className="text-gray-200">{activeTelemetry?.driverCode}</strong> L
                       {activeTelemetry?.lapNumber} (
                       {activeTelemetry ? formatLapTime(activeTelemetry.lapDurationSec) : '—'})
@@ -510,7 +510,7 @@ export function TrackMapPage() {
                         ) : (
                           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
-                        Switch driver (OpenF1)
+                        Switch driver
                       </button>
                     )}
                   </div>
@@ -551,7 +551,7 @@ export function TrackMapPage() {
             {activeTelemetry && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 px-4 py-2.5 text-xs text-gray-400">
                 <span>
-                  2026 Qualifying ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
+                  {activeTelemetry.season} Qualifying ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
                 </span>
                 <span className="font-mono text-[11px] text-gray-400 tabular-nums">
                   {activeTelemetry.corners.length} measured zones
@@ -799,7 +799,7 @@ export function TrackMapPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Flag className="h-5 w-5 text-green-400" />
-            All 2026 circuits
+            All circuits
           </CardTitle>
           {champion && (
             <p className="flex items-center gap-1.5 pt-1 text-xs text-gray-400">

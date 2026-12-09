@@ -141,12 +141,6 @@ export function GrandPrix() {
         title={`${data.season} Grand Prix Calendar`}
         subtitle={`${data.totalRounds} rounds`}
         icon={Flag}
-        actions={
-          <div className="flex items-center gap-2 self-start md:self-auto bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
-            <Clock className="h-4 w-4 text-red-500" />
-            <span>{data.source?.includes('Jolpica') ? 'Live data from Jolpica F1 API' : '2026 Official Calendar & Results'}</span>
-          </div>
-        }
       />
 
       <div role="tablist" aria-label="Grand Prix views" className="grid w-full max-w-md grid-cols-2 gap-1 rounded-xl border border-gray-700/60 bg-gray-950/60 p-1">
@@ -200,7 +194,7 @@ export function GrandPrix() {
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-600 text-white shadow-lg shadow-red-600/30 animate-pulse">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-red-600 text-white shadow-lg shadow-red-600/30">
                     <Sparkles className="h-3.5 w-3.5" />
                     Next Grand Prix — Round {nextRace.round}
                   </span>
@@ -458,7 +452,7 @@ export function GrandPrix() {
                     </div>
                     <div>
                       {isNext && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white shadow-lg shadow-red-600/40 animate-pulse">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white shadow-lg shadow-red-600/40">
                           Next Race
                         </span>
                       )}

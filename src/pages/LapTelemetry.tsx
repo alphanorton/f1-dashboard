@@ -985,14 +985,14 @@ export function LapTelemetry() {
       {/* States */}
       {isLoading ? (
         <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-gray-800 bg-surface">
-          <PageLoader message="Loading OpenF1 telemetry..." className="min-h-[200px]" />
+          <PageLoader message="Loading lap telemetry..." className="min-h-[200px]" />
         </div>
       ) : blockingFailed.length > 0 ? (
         errorBlock(worstKind(blockingFailed.map((q) => q.error)), blockingFailed)
       ) : meetings.length === 0 ? (
         <EmptyState
-          title={`No completed OpenF1 sessions found for ${year}`}
-          message="OpenF1 returned no finished Grand Prix weekends for this season."
+          title={`No completed telemetry sessions found for ${year}`}
+          message="No finished Grand Prix sessions have telemetry for this season."
           action={
             year > FIRST_YEAR ? (
               <button
@@ -1008,7 +1008,7 @@ export function LapTelemetry() {
                 onClick={() => meetingsQuery.refetch()}
                 className="min-h-[40px] rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:border-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60"
               >
-                Retry OpenF1
+                Retry
               </button>
             )
           }

@@ -1159,7 +1159,7 @@ export function TireStrategy() {
         >
           <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <p className="min-w-0 break-words">
-            OpenF1 live session restriction active: compound telemetry feed pauses during live track sessions. Showing verified local stints and official Jolpica pit-stop stint windows where available.
+            Live session in progress — showing available pit-stop and stint data.
           </p>
         </div>
       )}
@@ -1382,7 +1382,7 @@ export function TireStrategy() {
           )}
 
           <p className="mt-4 border-t border-gray-700/50 pt-3 text-[11px] leading-relaxed text-gray-500">
-            Official 2026 Pirelli dry-compound range spans C1 (hardest) to C5 (softest). Nominations indicate compounds supplied for the race weekend.
+            Pirelli dry-compound nominations range from C1 (hardest) to C5 (softest).
           </p>
         </section>
       )}
@@ -1400,12 +1400,12 @@ export function TireStrategy() {
                   2026 season tyre allocations ({TYRE_ALLOCATIONS_2026.filter((a) => a.status === 'confirmed').length}/23 active confirmed)
                 </span>
                 <span className="mt-0.5 block text-xs text-gray-400">
-                  Tap any Grand Prix card to inspect its weekend strategy and pit telemetry
+                  Select a Grand Prix to view its dry-compound nomination
                 </span>
               </span>
             </span>
             <span className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 group-open:text-white">
-              Browse all slots <span className="ml-1 inline-block transition-transform group-open:rotate-180">⌄</span>
+              Browse rounds <span className="ml-1 inline-block transition-transform group-open:rotate-180">⌄</span>
             </span>
           </summary>
 
@@ -1413,7 +1413,7 @@ export function TireStrategy() {
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  { id: 'all', label: 'All 25 slots' },
+                  { id: 'all', label: 'All rounds' },
                   { id: 'hardest', label: 'Hardest (C1–C3)' },
                   { id: 'balanced', label: 'Balanced (C2–C4)' },
                   { id: 'softest', label: 'Softest (C3–C5)' },
@@ -1511,12 +1511,12 @@ export function TireStrategy() {
       {(status === 'loading' || status === 'error') && (
         <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
           {status === 'loading' && (
-            <PageLoader message="Loading local race calendar and verified tyre records" />
+            <PageLoader message="Loading tyre strategy data..." />
           )}
           {status === 'error' && (
             <ErrorState
               title="Could not load tyre data"
-              message={`${firstError?.message ?? 'OpenF1 request failed'}${firstError?.status ? ` (HTTP ${firstError.status})` : ''}`}
+              message={`${firstError?.message ?? 'Request failed'}${firstError?.status ? ` (HTTP ${firstError.status})` : ''}`}
               onRetry={retryAll}
               className="mx-auto max-w-md"
             />
@@ -1528,7 +1528,7 @@ export function TireStrategy() {
         <>
           {shouldFetchPitStops && pitStopsQuery.isLoading && (
             <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
-              <PageLoader message="Fetching official pit-stop timing from Jolpica F1 API..." />
+              <PageLoader message="Loading pit-stop timing..." />
             </section>
           )}
 
@@ -1540,17 +1540,14 @@ export function TireStrategy() {
                     <Wrench className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">
-                      Jolpica F1 API · Official Stint Windows &amp; Pit Telemetry
-                    </p>
-                    <h2 className="mt-0.5 break-words font-f1 text-base font-bold text-white">
+                    <h2 className="break-words font-f1 text-base font-bold text-white">
                       {activeMeeting?.meeting_name ?? 'Grand Prix'} — Pit Stop &amp; Stint Windows
                     </h2>
                     <p className="mt-1 text-xs leading-relaxed text-gray-400">
-                      Reconstructed stint lap periods and pit-lane stop times from official race timing.
+                      Reconstructed stint windows and pit-lane stop times from race timing.
                       {year === 2026 && tyreAllocation?.status === 'confirmed'
-                        ? ` Dry compounds available this weekend: Hard ${tyreAllocation.hard}, Medium ${tyreAllocation.medium}, Soft ${tyreAllocation.soft}.`
-                        : ' OpenF1 per-stint compound labels are currently unavailable for this round.'}
+                        ? ` Dry compounds: ${tyreAllocation.hard} / ${tyreAllocation.medium} / ${tyreAllocation.soft}.`
+                        : ''}
                     </p>
                   </div>
                 </div>
@@ -1678,7 +1675,7 @@ export function TireStrategy() {
               </div>
 
               <p className="text-[11px] leading-relaxed text-gray-500">
-                Source: Jolpica-Ergast F1 API pit-stop timing (`/{year}/{officialJolpicaRound}/pitstops.json`). Exact per-stint compound labels (Soft/Medium/Hard) are omitted rather than guessed when OpenF1 session compound data is restricted or unpublished.
+                Pit-stop timing from race classification; per-stint tyre compounds are unavailable for this session.
               </p>
             </section>
           )}
@@ -1699,7 +1696,7 @@ export function TireStrategy() {
                     ? 'No race stints or pit stops took place because this round was cancelled.'
                     : isFutureMeeting
                       ? 'Tyre strategy and pit-stop records become available once the race weekend is complete.'
-                      : 'Neither OpenF1 tyre compound stints nor Jolpica pit-stop records are available for this session right now. No data was guessed.'
+                      : 'No stint or pit-stop data available for this session yet.'
                 }
                 className="mx-auto max-w-xl py-12"
                 action={
@@ -1790,7 +1787,7 @@ export function TireStrategy() {
             </div>
           ) : (
             <p className="rounded-lg border border-gray-700/60 bg-surface p-4 text-sm text-gray-400">
-              No verified tyre compound records are available for this session yet.
+              No tyre compound records available for this session yet.
             </p>
           )}
 
@@ -1798,7 +1795,7 @@ export function TireStrategy() {
             <p className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-100/80">
               <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span>
-                {omittedStintCount} stint segments show confirmed lap ranges whose tyre compound label was not published by the timing feed (marked Unconfirmed instead of guessed).
+                {omittedStintCount} stint(s) are missing tyre compound labels from the timing feed.
               </span>
             </p>
           )}
@@ -2235,7 +2232,7 @@ export function TireStrategy() {
                             <span className="font-semibold text-white tabular-nums">{stint.stintNumber || '—'}</span>
                           </span>
                           <span>
-                            <span className="block text-xs uppercase tracking-wide text-gray-400">Compound (raw)</span>
+                            <span className="block text-xs uppercase tracking-wide text-gray-400">Compound code</span>
                             <span className="font-semibold text-white">{stint.compound || '—'}</span>
                           </span>
                           <span>
@@ -2245,7 +2242,7 @@ export function TireStrategy() {
                           <span>
                             <span className="block text-xs uppercase tracking-wide text-gray-400">Lap end</span>
                             <span className="font-semibold text-white tabular-nums">
-                              {stint.lapEnd ?? 'null (in progress)'}
+                              {stint.lapEnd ?? 'In progress'}
                             </span>
                           </span>
                         </span>
