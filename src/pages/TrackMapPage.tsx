@@ -1,14 +1,18 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { CircuitImage } from '@/components/track/CircuitImage';
 import {
   CircuitInteractiveMap,
   type CornerDemandFilter,
   type OverlayMode,
 } from '@/components/track/CircuitInteractiveMap';
-import { TrackWeatherWidget } from '@/components/track/TrackWeatherWidget';
 import { Map as MapIcon, MapPin, Flag, ChevronLeft, ChevronRight, Crown, Gauge, Loader2, RefreshCw } from 'lucide-react';
+
+const TrackWeatherWidget = lazy(() =>
+  import('@/components/track/TrackWeatherWidget').then((m) => ({ default: m.TrackWeatherWidget })),
+);
 import { useChampion } from '@/hooks/useChampion';
 import { circuitSlug, getTrackPath } from '@/lib/trackPaths';
 import { getCircuitPhoto } from '@/lib/circuitPhotos';
@@ -393,15 +397,17 @@ export function TrackMapPage() {
 
       {/* Live Weather & Tyre Strategy Widget */}
       {selectedCircuit && activeCoords && (
-        <TrackWeatherWidget
-          circuitId={selectedCircuit.id}
-          circuitName={selectedCircuit.name}
-          city={selectedCircuit.city}
-          country={selectedCircuit.country}
-          latitude={activeCoords.latitude}
-          longitude={activeCoords.longitude}
-          sessionKey={baselineTelemetry?.sessionKey ?? null}
-        />
+        <Suspense fallback={<Skeleton className="h-36 w-full rounded-xl" />}>
+          <TrackWeatherWidget
+            circuitId={selectedCircuit.id}
+            circuitName={selectedCircuit.name}
+            city={selectedCircuit.city}
+            country={selectedCircuit.country}
+            latitude={activeCoords.latitude}
+            longitude={activeCoords.longitude}
+            sessionKey={baselineTelemetry?.sessionKey ?? null}
+          />
+        </Suspense>
       )}
 
       {/* Track Map Display */}

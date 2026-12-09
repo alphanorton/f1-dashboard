@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -166,8 +166,10 @@ export function TireStrategy() {
     [stintsQuery.data, driversQuery.data],
   );
 
+  const deferredDriverSearch = useDeferredValue(driverSearch);
+
   const filteredDriverRows = useMemo(() => {
-    const q = driverSearch.trim().toLowerCase();
+    const q = deferredDriverSearch.trim().toLowerCase();
     return driverRows.filter((row) => {
       const matchesCompound =
         compoundFilter === 'ALL' || row.stints.some((s) => s.compoundKey === compoundFilter);
@@ -179,7 +181,7 @@ export function TireStrategy() {
         row.team.toLowerCase().includes(q)
       );
     });
-  }, [driverRows, driverSearch, compoundFilter]);
+  }, [driverRows, deferredDriverSearch, compoundFilter]);
 
   const selectedDriverRow = useMemo(
     () => driverRows.find((r) => r.driverNumber === selectedDriverNumber) ?? null,

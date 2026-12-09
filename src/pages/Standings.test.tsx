@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { Standings } from './Standings';
+import { useAppStore } from '@/hooks/useAppStore';
+
+const mockUseSeasonBundle = vi.fn();
+
+vi.mock('@/lib/seasonData', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/seasonData')>('@/lib/seasonData');
+  return {
+    ...actual,
+    useSeasonBundle: (...args: unknown[]) => mockUseSeasonBundle(...args),
+  };
+});
+
+vi.mock('@/components/standings/BarChartRace', () => ({
+  BarChartRace: () => <div data-testid="mock-bar-chart-race" />,
+}));
+vi.mock('@/components/standings/PointsProgressionChart', () => ({
+  PointsProgressionChart: () => <div data-testid="mock-points-progression" />,
+}));
+vi.mock('@/components/standings/TeammateBattle', () => ({
+  TeammateBattle: () => <div data-testid="mock-teammate-battle" />,
+}));
+vi.mock('@/components/standings/DriverComparison', () => ({
+  DriverComparison: () => <div data-testid="mock-driver-comparison" />,
+}));
+vi.mock('@/components/standings/ConstructorComparison', () => ({
+  ConstructorComparison: () => <div data-testid="mock-constructor-comparison" />,
+}));
+
+const sampleBundle = {
+  season: 2026,
+  calendar: {
+    season: 2026,
+    source: 'test',
+    asOfDate: '2026-04-01',
+    totalRounds: 2,
+    races: [
+      { round: 1, name: 'Bahrain GP', circuit: 'Bahrain', country: 'Bahrain', flag: '', date: '2026-03-08', weekendDates: '6-8 Mar', isSprint: false, status: 'completed' as const },
+      { round: 2, name: 'Saudi GP', circuit: 'Jeddah', country: 'Saudi Arabia', flag: '', date: '2099-03-15', weekendDates: '13-15 Mar', isSprint: false, status: 'next' as const },
+    ],
+  },
+  standings: {
+    season: 2026,
+    asOfRound: 1,
+    asOfRace: 'Bahrain GP',
+    lastUpdated: '2026-03-08',
+    remainingRaces: 1,
+    drivers: [
+      { position: 1, code: 'VER', name: 'Max Verstappen', team: 'Red Bull Racing', driverNumber: 1, points: 25, wins: 1, podiums: 1, gap: 0 },
+      { position: 2, code: 'NOR', name: 'Lando Norris', team: 'McLaren', driverNumber: 4, points: 18, wins: 0, podiums: 1, gap: 7 },
+    ],
+    constructors: [
+      { position: 1, name: 'Red Bull Racing', shortName: 'Red Bull Racing', carName: 'RB22', engine: 'RBPT', powerUnit: 'RBPT', drivers: ['VER', 'LAW'], points: 25, wins: 1, podiums: 1, gap: 0, updates: ['Floor upgrade'] },
+      { position: 2, name: 'McLaren', shortName: 'McLaren', carName: 'MCL40', engine: 'Mercedes', powerUnit: 'Mercedes', drivers: ['NOR', 'PIA'], points: 18, wins: 0, podiums: 1, gap: 7, updates: [] },
+    ],
+  },
+  results: {
+    season: 2026,
+    asOfRound: 1,
+    asOfDate: '2026-03-08',
+    source: 'test',
+    pointsSystem: '25-18-15',
+    races: {
+      1: {
+        round: 1,
+        name: 'Bahrain GP',
+        date: '2026-03-08',
+        circuit: 'Bahrain',
+        results: [
+          { pos: 1, driver: 'Max Verstappen', code: 'VER', team: 'Red Bull Racing', points: 25, status: 'Finished' },
+          { pos: 2, driver: 'Lando Norris', code: 'NOR', team: 'McLaren', points: 18, status: 'Finished' },
+          { pos: 10, driver: 'Oliver Bearman', code: 'BEA', team: 'Ferrari', points: 1, status: 'Finished' },
+        ],
+      },
+    },
+  },
+  fastestLaps: { season: 2026, source: 'test', asOfDate: '2026-03-08', races: [], needs_review: [] },
+};
+
+describe('Standings page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAppStore.setState({ selectedSeason: 2026 });
+  });
+
+  it('renders drivers table, filters by search, and supports / keyboard shortcut', () => {
+    mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter initialEntries={['/standings']}>
+        <Standings />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: /2026 championship standings/i })).toBeInTheDocument();
+    expect(screen.getByText(/Oliver Bearman/i)).toBeInTheDocument();
+
+    const search = screen.getByLabelText(/search drivers/i) as HTMLInputElement;
+    fireEvent.keyDown(document, { key: '/' });
+    expect(document.activeElement).toBe(search);
+
+    fireEvent.change(search, { target: { value: 'Norris' } });
+    expect(screen.getByText('1 of 2 drivers')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /clear driver search/i }));
+    expect(search.value).toBe('');
+  });
+
+  it('renders error state when standings fail to load', () => {
+    const refetch = vi.fn();
+    mockUseSeasonBundle.mockReturnValue({ data: undefined, isLoading: false, error: new Error('fail'), refetch });
+
+    render(
+      <MemoryRouter initialEntries={['/standings']}>
+        <Standings />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/could not load standings/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});

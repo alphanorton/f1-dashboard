@@ -1,16 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Cell,
-  CartesianGrid,
-} from 'recharts';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,9 +9,9 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Skeleton } from '@/components/ui/Skeleton';
 import {
   ArrowUpRight,
-  Award,
   BarChart3,
   ChevronDown,
   ChevronUp,
@@ -37,6 +27,10 @@ import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { formatLapTime } from '@/lib/motion';
 import { getTeamColor2026 } from '@/lib/teamColors';
+
+const FastestLapsBreakdown = lazy(() =>
+  import('@/components/charts/FastestLapsBreakdown').then((m) => ({ default: m.FastestLapsBreakdown })),
+);
 
 const CIRCUIT_LABELS: Record<string, string> = {
   albert_park: 'Albert Park',
@@ -257,8 +251,10 @@ export function FastestLaps() {
     return Array.from(counts.values()).sort((a, b) => b.count - a.count || a.team.localeCompare(b.team));
   }, [enrichedRaces]);
 
+  const deferredSearch = useDeferredValue(search);
+
   const filteredRaces = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return enrichedRaces.filter((r) => {
       if (teamFilter !== 'ALL' && r.team !== teamFilter) return false;
       if (driverFilter !== 'ALL' && r.driver_code !== driverFilter) return false;
@@ -272,7 +268,7 @@ export function FastestLaps() {
         (r.team ?? '').toLowerCase().includes(q)
       );
     });
-  }, [enrichedRaces, search, teamFilter, driverFilter]);
+  }, [enrichedRaces, deferredSearch, teamFilter, driverFilter]);
 
   if (loading) {
     return <PageLoader message="Loading fastest laps..." />;
@@ -884,82 +880,21 @@ export function FastestLaps() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-          <Card className="min-w-0 overflow-hidden">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
-                <Award className="h-5 w-5 shrink-0 text-purple-400" />
-                {data.season} Fastest Laps by Driver
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
-              <div className="h-[300px] w-full min-w-0 sm:h-[320px]">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                  <BarChart data={driverStats} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
-                    <XAxis type="number" allowDecimals={false} stroke="#9ca3af" fontSize={12} />
-                    <YAxis
-                      type="category"
-                      dataKey="code"
-                      stroke="#e5e7eb"
-                      fontSize={12}
-                      width={42}
-                    />
-                    <Tooltip
-                      cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                      contentStyle={{
-                        backgroundColor: '#0f172a',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '0.75rem',
-                        color: '#f8fafc',
-                        fontSize: '12px',
-                      }}
-                      formatter={(value: unknown, _name: unknown, entry: { payload?: { name?: string; team?: string } }) => [
-                        `${String(value)} fastest lap(s)`,
-                        `${entry?.payload?.name ?? ''} (${entry?.payload?.team ?? ''})`,
-                      ]}
-                    />
-                    <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
-                      {driverStats.map((entry) => (
-                        <Cell key={entry.code} fill={getTeamColor2026(entry.team)} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="min-w-0 overflow-hidden">
-            <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-lg sm:text-xl">Constructor Breakdown</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
-              {teamStats.map((entry) => {
-                const pct = enrichedRaces.length > 0 ? Math.round((entry.count / enrichedRaces.length) * 100) : 0;
-                return (
-                  <div key={entry.team} className="min-w-0 rounded-xl border border-white/[0.08] bg-surface/80 p-3">
-                    <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <TeamLogo team={entry.team} size={24} />
-                        <span className="truncate text-sm font-bold text-white">{entry.team}</span>
-                      </div>
-                      <span className="shrink-0 font-mono text-xs font-bold text-gray-200 tabular-nums">
-                        {entry.count} ({pct}%)
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-gray-800">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: entry.color }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
+        <Suspense
+          fallback={
+            <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+              <Skeleton className="h-[380px] w-full rounded-xl" />
+              <Skeleton className="h-[380px] w-full rounded-xl" />
+            </div>
+          }
+        >
+          <FastestLapsBreakdown
+            season={data.season}
+            driverStats={driverStats}
+            teamStats={teamStats}
+            totalRaces={enrichedRaces.length}
+          />
+        </Suspense>
       )}
     </div>
   );

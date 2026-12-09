@@ -72,7 +72,7 @@ export function Sidebar() {
           <div className="hidden lg:flex lg:flex-col lg:flex-1">
             {sections.map((section) => (
               <div key={section.label} className="mb-3">
-                <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-widest text-gray-500">
+                <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-widest text-gray-400">
                   {section.label}
                 </p>
                 <ul className="space-y-1">

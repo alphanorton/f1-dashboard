@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown } from 'lucide-react';
-import { useCachedData } from '@/hooks/useCachedData';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 import { useAppStore } from '@/hooks/useAppStore';
-import { DEFAULT_SEASON, SUPPORTED_SEASONS, isSupportedSeason } from '@/lib/seasonData';
+import { DEFAULT_SEASON, SUPPORTED_SEASONS, isSupportedSeason, useSeasonBundle } from '@/lib/seasonData';
 
 const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
   '/': { label: 'Season Overview', icon: LayoutDashboard },
@@ -57,7 +56,8 @@ export function Header() {
     setSearchParams(next, { replace: true });
   };
 
-  const { data: calendar } = useCachedData<GrandPrixCalendar>('calendar', '/data/calendar.json');
+  const defaultSeasonBundle = useSeasonBundle(DEFAULT_SEASON);
+  const calendar = defaultSeasonBundle.data?.calendar ?? null;
   const isWeekend = selectedSeason === DEFAULT_SEASON && isRaceWeekend(calendar);
 
   return (

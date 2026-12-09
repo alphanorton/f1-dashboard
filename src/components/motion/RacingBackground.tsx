@@ -105,8 +105,8 @@ export function RacingBackground() {
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 720px)').matches),
   );
   const rootRef = useRef<HTMLDivElement>(null);
-  const paths = useMemo(() => RIBBONS.map(ribbonPaths), []);
-  const ribbons = mode === 'lite' ? RIBBONS.filter((r) => r.id !== 'c') : RIBBONS;
+  const paths = useMemo(() => (reduced ? [] : RIBBONS.map(ribbonPaths)), [reduced]);
+  const ribbons = reduced ? [] : mode === 'lite' ? RIBBONS.filter((r) => r.id !== 'c') : RIBBONS;
   const bundles =
     (narrow && motionMode !== 'full') || reduced
       ? []
@@ -134,23 +134,29 @@ export function RacingBackground() {
     document.addEventListener('visibilitychange', onVis);
     // freeze the background while the page scrolls (and for a moment after): the glass would otherwise re-blur moving lines every frame
     let timer = 0;
+    let raf = 0;
     const onScroll = () => {
-      const el = rootRef.current;
-      if (!el) return;
-      if (el.dataset.scrolling !== '1') {
-        el.dataset.scrolling = '1';
-        document.documentElement.dataset.scrolling = '1';
-      }
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (rootRef.current) delete rootRef.current.dataset.scrolling;
-        delete document.documentElement.dataset.scrolling;
-      }, 160);
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const el = rootRef.current;
+        if (!el) return;
+        if (el.dataset.scrolling !== '1') {
+          el.dataset.scrolling = '1';
+          document.documentElement.dataset.scrolling = '1';
+        }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          if (rootRef.current) delete rootRef.current.dataset.scrolling;
+          delete document.documentElement.dataset.scrolling;
+        }, 160);
+      });
     };
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions);
+      if (raf) window.cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       delete document.documentElement.dataset.scrolling;
     };

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, useDeferredValue, useMemo, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -65,6 +65,7 @@ export function Standings() {
   };
   const [selectedConstructor, setSelectedConstructor] = useState<Constructor | null>(null);
   const [driverSearch, setDriverSearch] = useState('');
+  const deferredDriverSearch = useDeferredValue(driverSearch);
   const resultsData = (seasonQuery.data?.results ?? null) as unknown as ResultsFile | null;
   const rawResults = seasonQuery.data?.results ?? null;
   const calendarData = seasonQuery.data?.calendar ?? null;
@@ -94,28 +95,6 @@ export function Standings() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
-  const lastFocusedRef = useRef<HTMLElement | null>(null);
-
-  // Focus trap + Escape handling for the constructor detail dialog.
-  useEffect(() => {
-    if (!selectedConstructor) return;
-    lastFocusedRef.current = document.activeElement as HTMLElement | null;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedConstructor(null);
-      }
-    };
-    document.addEventListener('keydown', handleKey);
-    const timer = setTimeout(() => {
-      const first = document.querySelector<HTMLElement>('[data-standings-dialog] button');
-      first?.focus();
-    }, 0);
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-      clearTimeout(timer);
-      lastFocusedRef.current?.focus();
-    };
-  }, [selectedConstructor]);
 
   const reserveDrivers = useMemo(() => {
     if (!data || !resultsData?.races) return [];
@@ -184,21 +163,22 @@ export function Standings() {
   const mostPodiums = leaderBy(data.drivers, (d) => d.podiums);
   const mostTeamWins = leaderBy(data.constructors, (c) => c.wins);
 
+  const searchQuery = deferredDriverSearch.trim().toLowerCase();
   const driversHaveWins = data.drivers.some((d) => d.wins != null);
   const driversHavePodiums = data.drivers.some((d) => d.podiums != null);
-  const filteredDrivers = driverSearch.trim()
+  const filteredDrivers = searchQuery
     ? data.drivers.filter((d) =>
-        d.name.toLowerCase().includes(driverSearch.toLowerCase()) ||
-        d.team.toLowerCase().includes(driverSearch.toLowerCase()) ||
-        d.code.toLowerCase().includes(driverSearch.toLowerCase())
+        d.name.toLowerCase().includes(searchQuery) ||
+        d.team.toLowerCase().includes(searchQuery) ||
+        d.code.toLowerCase().includes(searchQuery)
       )
     : data.drivers;
 
-  const filteredReserves = driverSearch.trim()
+  const filteredReserves = searchQuery
     ? reserveDrivers.filter((d) =>
-        d.name.toLowerCase().includes(driverSearch.toLowerCase()) ||
-        d.team.toLowerCase().includes(driverSearch.toLowerCase()) ||
-        d.code.toLowerCase().includes(driverSearch.toLowerCase())
+        d.name.toLowerCase().includes(searchQuery) ||
+        d.team.toLowerCase().includes(searchQuery) ||
+        d.code.toLowerCase().includes(searchQuery)
       )
     : reserveDrivers;
 
