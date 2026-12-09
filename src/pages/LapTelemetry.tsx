@@ -10,7 +10,6 @@ import {
   Flame,
   Gauge,
   Info,
-  Play,
   Timer,
   Zap,
 } from 'lucide-react';
@@ -73,7 +72,6 @@ import {
   SegmentedControl,
   TelemetryChartTooltip,
 } from '@/components/telemetry/TelemetryWidgets';
-import { TelemetryIntro } from '@/components/telemetry/TelemetryIntro';
 
 export function LapTelemetry() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
@@ -88,7 +86,6 @@ export function LapTelemetry() {
   const [inputChannel, setInputChannel] = useState<'throttle' | 'brake'>('throttle');
   const [alignBy, setAlignBy] = useState<TelemetryAlignment>('distance');
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
-  const [introReplayNonce, setIntroReplayNonce] = useState(0);
 
   useEffect(() => {
     const clamped = Math.max(FIRST_YEAR, Math.min(YEARS[0], selectedSeason));
@@ -348,21 +345,7 @@ export function LapTelemetry() {
 
   return (
     <div className="space-y-6">
-      <TelemetryIntro reducedMotion={reducedMotion} replayNonce={introReplayNonce} />
-      <PageHeader
-        title="Lap Telemetry"
-        icon={Activity}
-        actions={
-          <button
-            type="button"
-            onClick={() => setIntroReplayNonce((n) => n + 1)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-900 px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 whitespace-nowrap shrink-0"
-          >
-            <Play className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" />
-            <span>Replay intro</span>
-          </button>
-        }
-      />
+      <PageHeader title="Lap Telemetry" icon={Activity} />
 
       <section aria-label="Session and driver selectors" className="space-y-4 rounded-xl border border-gray-800 bg-surface p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
