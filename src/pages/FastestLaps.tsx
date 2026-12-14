@@ -302,29 +302,29 @@ export function FastestLaps() {
 
   return (
     <div className="fastest-laps-page fastest-laps-workspace min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
-      <PageHeader
-        title={`${data.season} Fastest Laps`}
-        icon={Zap}
-        actions={
-          <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
-            <Timer className="h-4 w-4 shrink-0 text-f1-red" />
-            <span className="min-w-0 break-words">
-              {enrichedRaces.length} {enrichedRaces.length === 1 ? 'race' : 'races'} · Updated {data.asOfDate}
-            </span>
+      <div className="fastest-overview-layout">
+        <PageHeader
+          title={`${data.season} Fastest Laps`}
+          icon={Zap}
+          actions={
+            <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
+              <Timer className="h-4 w-4 shrink-0 text-f1-red" />
+              <span className="min-w-0 break-words">
+                {enrichedRaces.length} {enrichedRaces.length === 1 ? 'race' : 'races'} · Updated {data.asOfDate}
+              </span>
+            </div>
+          }
+        />
+  
+        <section className="fastest-command" aria-label="Fastest lap analysis overview">
+          <div><span className="gp-control-kicker">Performance index</span><strong>One-lap pace, quantified.</strong><small>Season records with explicit verification and sector-data coverage.</small></div>
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+            <div className="fastest-command-total"><strong>{enrichedRaces.length}</strong><span>RECORDED ROUNDS</span></div>
+            <div className="fastest-command-total"><strong>{verifiedCount}</strong><span>VERIFIED RECORDS</span></div>
+            <div className="fastest-command-total"><strong>{sectorCompleteCount}</strong><span>ROUNDS WITH SECTORS</span></div>
           </div>
-        }
-      />
-
-      <section className="fastest-command" aria-label="Fastest lap analysis overview">
-        <div><span className="gp-control-kicker">Performance index</span><strong>One-lap pace, quantified.</strong><small>Season records with explicit verification and sector-data coverage.</small></div>
-        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-          <div className="fastest-command-total"><strong>{enrichedRaces.length}</strong><span>RECORDED ROUNDS</span></div>
-          <div className="fastest-command-total"><strong>{verifiedCount}</strong><span>VERIFIED RECORDS</span></div>
-          <div className="fastest-command-total"><strong>{sectorCompleteCount}</strong><span>ROUNDS WITH SECTORS</span></div>
-        </div>
-      </section>
-
-      {/* KPI Summary Strip */}
+        </section>
+      </div>      {/* KPI Summary Strip */}
       {enrichedRaces.length > 0 && (
         <section aria-label="Fastest lap season summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">

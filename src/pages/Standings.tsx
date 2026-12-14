@@ -212,31 +212,33 @@ export function Standings() {
 
   return (
     <div className="standings-page space-y-6">
-      {/* Header */}
-      <PageHeader
-        title={`${data.season} Championship Standings`}
-        subtitle={`Round ${data.asOfRound} (${data.asOfRace})`}
-        icon={Trophy}
-        actions={
-          <div className="flex items-center gap-2 bg-muted/40 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs text-gray-400">
-            <Target className="h-4 w-4 text-amber-500" />
-            <span>Last updated: {data.lastUpdated}</span>
+      <div className="standings-overview-layout">
+        <div className="standings-overview-heading">
+          <PageHeader
+            title={`${data.season} Championship Standings`}
+            subtitle={`Round ${data.asOfRound} (${data.asOfRace})`}
+            icon={Trophy}
+            actions={
+              <div className="flex items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-1.5 text-xs text-gray-400">
+                <Target className="h-4 w-4 text-amber-500" />
+                <span>Last updated: {data.lastUpdated}</span>
+              </div>
+            }
+          />
+        </div>
+        <section className="standings-command" aria-label="Championship leaders">
+          <div className="standings-command-copy">
+            <span className="gp-control-kicker">Championship desk</span>
+            <strong>{champion ? 'Title decided' : 'The title fight'}</strong>
+            <small>{champion ? `${champion.name} has secured the championship.` : `Live classification after round ${data.asOfRound}.`}</small>
           </div>
-        }
-      />
-
-      <section className="standings-command" aria-label="Championship leaders">
-        <div className="standings-command-copy">
-          <span className="gp-control-kicker">Championship desk</span>
-          <strong>{champion ? 'Title decided' : 'The title fight'}</strong>
-          <small>{champion ? `${champion.name} has secured the championship.` : `Live classification after round ${data.asOfRound}.`}</small>
-        </div>
-        <div className="standings-command-leaders">
-          {data.drivers[0] && <div className="standings-leader-chip"><span>DRIVER LEADER</span><strong>{data.drivers[0].code}</strong><small>{data.drivers[0].points} PTS</small></div>}
-          {data.constructors[0] && <div className="standings-leader-chip"><span>TEAM LEADER</span><strong>{data.constructors[0].shortName}</strong><small>{data.constructors[0].points} PTS</small></div>}
-          <div className="standings-leader-chip"><span>ROUND</span><strong>{String(data.asOfRound).padStart(2, '0')}</strong><small>{data.asOfRace}</small></div>
-        </div>
-      </section>
+          <div className="standings-command-leaders">
+            {data.drivers[0] && <div className="standings-leader-chip"><span>DRIVER LEADER</span><strong>{data.drivers[0].code}</strong><small>{data.drivers[0].points} PTS</small></div>}
+            {data.constructors[0] && <div className="standings-leader-chip"><span>TEAM LEADER</span><strong>{data.constructors[0].shortName}</strong><small>{data.constructors[0].points} PTS</small></div>}
+            <div className="standings-leader-chip"><span>ROUND</span><strong>{String(data.asOfRound).padStart(2, '0')}</strong><small>{data.asOfRace}</small></div>
+          </div>
+        </section>
+      </div>
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
         <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 lg:w-auto lg:inline-flex">

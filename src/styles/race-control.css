@@ -387,3 +387,396 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   .race-control-shell *:before,
   .race-control-shell *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* ==========================================================================
+   CANVA STRUCTURAL REDESIGN — HOME / PHASE 01
+   Reorganise existing live-data sections into a clear control-room hierarchy.
+   This layer changes composition only; data ownership remains in page modules.
+   ========================================================================== */
+.dashboard-page {
+  --dashboard-column-gap: clamp(1.25rem, 2.2vw, 2rem);
+  --dashboard-section-gap: clamp(1.25rem, 2vw, 1.75rem);
+}
+.dashboard-page > .dashboard-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, .95fr);
+  align-items: start;
+  gap: var(--dashboard-column-gap);
+  min-width: 0;
+}
+.dashboard-page .dashboard-main-column,
+.dashboard-page .dashboard-insight-column {
+  display: grid;
+  align-content: start;
+  gap: var(--dashboard-section-gap);
+  min-width: 0;
+}
+.dashboard-page .dashboard-main-column > *,
+.dashboard-page .dashboard-insight-column > * {
+  min-width: 0;
+  margin-top: 0;
+}
+.dashboard-page .dashboard-insight-column > .dashboard-section {
+  position: relative;
+  padding: clamp(1rem, 1.6vw, 1.35rem);
+  border: 1px solid rgba(184, 199, 219, .12);
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(16, 24, 36, .72), rgba(8, 13, 21, .72));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 14px 34px rgba(0,0,0,.14);
+}
+.dashboard-page .dashboard-insight-column > .dashboard-section > :first-child {
+  margin-top: 0;
+}
+.dashboard-page .dashboard-insight-column .dashboard-section [class*="grid"] {
+  min-width: 0;
+}
+.dashboard-page .dashboard-insight-column .dashboard-section .stagger-group {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-page .dashboard-analytics-grid .dashboard-section h2 {
+  letter-spacing: -.04em;
+}
+@media (max-width: 1100px) {
+  .dashboard-page > .dashboard-analytics-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(270px, .9fr);
+  }
+}
+@media (max-width: 900px) {
+  .dashboard-page > .dashboard-analytics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-page .dashboard-insight-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 640px) {
+  .dashboard-page .dashboard-insight-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-page .dashboard-insight-column > .dashboard-section {
+    padding: 14px;
+    border-radius: 15px;
+  }
+}
+
+
+/* CANVA STRUCTURAL REDESIGN — GRAND PRIX / PHASE 02 */
+.grand-prix-page .gp-featured-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(270px, .78fr);
+  align-items: stretch;
+  gap: clamp(14px, 1.6vw, 22px);
+}
+.grand-prix-page .gp-featured-layout > .gp-hero {
+  min-width: 0;
+  height: 100%;
+}
+.grand-prix-page .gp-featured-layout > .gp-kpi-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: stretch;
+  gap: 12px;
+}
+.grand-prix-page .gp-featured-layout .gp-stat-card {
+  min-width: 0;
+  min-height: 118px;
+  display: flex;
+  align-items: stretch;
+}
+.grand-prix-page .gp-featured-layout .gp-stat-card > div {
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+}
+.grand-prix-page .gp-featured-layout .gp-stat-card p:first-child {
+  max-width: 100%;
+  line-height: 1.35;
+}
+@media (max-width: 1050px) {
+  .grand-prix-page .gp-featured-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grand-prix-page .gp-featured-layout > .gp-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .grand-prix-page .gp-featured-layout .gp-stat-card { min-height: 100px; }
+}
+@media (max-width: 640px) {
+  .grand-prix-page .gp-featured-layout > .gp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .grand-prix-page .gp-featured-layout .gp-stat-card { min-height: 92px; }
+  .grand-prix-page .gp-featured-layout .gp-stat-card > div { padding: 12px; }
+}
+
+
+/* CANVA STRUCTURAL REDESIGN — STANDINGS / PHASE 02 */
+.standings-page .standings-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, .78fr) minmax(0, 1.35fr);
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 24px);
+}
+.standings-page .standings-overview-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+.standings-page .standings-overview-heading > * {
+  width: 100%;
+  margin: 0;
+}
+.standings-page .standings-overview-heading .f1-page-header {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.standings-page .standings-overview-heading .f1-page-header::after { display: none; }
+.standings-page .standings-overview-layout .standings-command {
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(150px, .72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+.standings-page .standings-overview-layout .standings-command-leaders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.standings-page .standings-overview-layout .standings-leader-chip {
+  min-width: 0;
+  padding: 12px 10px;
+}
+.standings-page .standings-overview-layout .standings-leader-chip strong,
+.standings-page .standings-overview-layout .standings-leader-chip small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .standings-page .standings-overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .standings-page .standings-overview-layout .standings-command {
+    grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  }
+}
+@media (max-width: 680px) {
+  .standings-page .standings-overview-layout .standings-command {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .standings-page .standings-overview-layout .standings-command-leaders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .standings-page .standings-overview-layout .standings-leader-chip {
+    padding: 10px 8px;
+  }
+}
+
+
+/* ==========================================================================
+   CANVA STRUCTURAL REDESIGN — ANALYSIS WORKSPACES / PHASE 03
+   Structural composition only. All displayed values remain API/data-derived.
+   ========================================================================== */
+
+/* Tyre strategy: season heading and verified-data command share one overview. */
+.tyre-strategy-page .tyre-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, .72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 24px);
+}
+.tyre-strategy-page .tyre-overview-layout > * { min-width: 0; margin: 0; }
+.tyre-strategy-page .tyre-overview-layout .f1-page-header {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+}
+.tyre-strategy-page .tyre-overview-layout .f1-page-header::after { display: none; }
+.tyre-strategy-page .tyre-data-command {
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(130px, .8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 14px;
+}
+.tyre-strategy-page .tyre-command-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.tyre-strategy-page .tyre-command-metrics > * { min-width: 0; }
+.tyre-strategy-page .tyre-command-metrics strong { overflow-wrap: anywhere; }
+
+/* Fastest laps: the page identity and performance index form one editorial header. */
+.fastest-laps-page .fastest-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, .72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 24px);
+}
+.fastest-laps-page .fastest-overview-layout > * { min-width: 0; margin: 0; }
+.fastest-laps-page .fastest-overview-layout .f1-page-header {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+}
+.fastest-laps-page .fastest-overview-layout .f1-page-header::after { display: none; }
+.fastest-laps-page .fastest-command {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.fastest-laps-page .fastest-command > * { min-width: 0; }
+
+/* Telemetry: comparison context and all session/driver controls become one workspace. */
+.telemetry-page .telemetry-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(230px, .72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: clamp(14px, 1.8vw, 22px);
+}
+.telemetry-page .telemetry-workspace-grid > * { min-width: 0; margin: 0; }
+.telemetry-page .telemetry-command {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 18px;
+}
+.telemetry-page .telemetry-driver-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.telemetry-page .telemetry-driver-pair > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Track explorer: the globe is the primary canvas; selected circuit is its detail rail. */
+.track-map-page .track-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr);
+  align-items: stretch;
+  gap: clamp(14px, 1.8vw, 22px);
+}
+.track-map-page .track-overview-layout > * { min-width: 0; margin: 0; }
+.track-map-page .track-overview-layout .track-command {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 18px;
+}
+.track-map-page .track-overview-layout .track-command-mark {
+  width: 48px;
+  height: 48px;
+}
+.track-map-page .track-overview-layout .track-command-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.track-map-page .track-overview-layout .track-command-stats > div { min-width: 0; }
+.track-map-page .track-overview-layout .track-command-stats strong { overflow-wrap: anywhere; }
+
+@media (max-width: 1050px) {
+  .tyre-strategy-page .tyre-overview-layout,
+  .fastest-laps-page .fastest-overview-layout,
+  .telemetry-page .telemetry-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tyre-strategy-page .tyre-overview-layout .f1-page-header,
+  .fastest-laps-page .fastest-overview-layout .f1-page-header {
+    min-height: 48px;
+  }
+  .track-map-page .track-overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .track-map-page .track-overview-layout .track-command {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .track-map-page .track-overview-layout .track-command-stats {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 680px) {
+  .tyre-strategy-page .tyre-overview-layout .tyre-data-command {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tyre-strategy-page .tyre-command-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fastest-laps-page .fastest-overview-layout .fastest-command {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .fastest-laps-page .fastest-command > div:last-child {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .telemetry-page .telemetry-driver-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .telemetry-page .telemetry-driver-pair > b { text-align: center; }
+  .track-map-page .track-overview-layout .track-command-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+/* CANVA STRUCTURAL REDESIGN — SETTINGS / PHASE 04 */
+.settings-page .settings-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, .75fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 24px);
+}
+.settings-page .settings-main-column,
+.settings-page .settings-side-column {
+  display: grid;
+  align-content: start;
+  gap: clamp(14px, 1.8vw, 20px);
+  min-width: 0;
+}
+.settings-page .settings-workspace-grid > * { min-width: 0; }
+.settings-page .settings-main-column > *,
+.settings-page .settings-side-column > * { margin: 0; }
+.settings-page .settings-main-column [data-slot=card] {
+  border-color: rgba(225, 6, 0, .2) !important;
+}
+.settings-page .settings-side-column [data-slot=card] {
+  background: linear-gradient(150deg, rgba(17, 27, 41, .82), rgba(8, 14, 23, .94)) !important;
+}
+@media (max-width: 950px) {
+  .settings-page .settings-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-page .settings-side-column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .settings-page .settings-side-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -63,7 +63,10 @@ class RouteErrorBoundary extends Component<
           title="Could not load page"
           message={this.state.message}
           onRetry={() => {
-            this.setState({ hasError: false, message: '' });
+            // React.lazy caches a rejected import promise. Resetting the boundary alone
+            // would immediately render the same failed promise; reload to request the
+            // route chunk again after a transient network or deployment issue.
+            window.location.reload();
           }}
           className="mx-auto my-8 max-w-md"
         />

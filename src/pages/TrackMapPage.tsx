@@ -372,23 +372,25 @@ export function TrackMapPage() {
         icon={MapIcon}
       />
 
-      <WorldTourGlobe
-        circuits={data.circuits}
-        locations={locationsFile?.locations ?? []}
-        selectedCircuitId={selectedCircuit?.id}
-        onSelectCircuit={(circuit) => {
-          const match = data.circuits.find((item) => item.id === circuit.id);
-          if (match) pick(match, true);
-        }}
-      />
-
-      {selectedCircuit && (
-        <section className="track-command" aria-label="Selected circuit overview">
-          <div className="track-command-mark"><MapIcon aria-hidden="true" /></div>
-          <div className="track-command-name"><span className="gp-control-kicker">Circuit intelligence</span><strong>{selectedCircuit.name}</strong><small>{selectedCircuit.city}, {selectedCircuit.country}</small></div>
-          <div className="track-command-stats"><div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div><div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div><div><strong>{data.circuits.findIndex((c) => c.id === selectedCircuit.id) + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div></div>
-        </section>
-      )}
+      <div className="track-overview-layout">
+        <WorldTourGlobe
+          circuits={data.circuits}
+          locations={locationsFile?.locations ?? []}
+          selectedCircuitId={selectedCircuit?.id}
+          onSelectCircuit={(circuit) => {
+            const match = data.circuits.find((item) => item.id === circuit.id);
+            if (match) pick(match, true);
+          }}
+        />
+  
+        {selectedCircuit && (
+          <section className="track-command" aria-label="Selected circuit overview">
+            <div className="track-command-mark"><MapIcon aria-hidden="true" /></div>
+            <div className="track-command-name"><span className="gp-control-kicker">Circuit intelligence</span><strong>{selectedCircuit.name}</strong><small>{selectedCircuit.city}, {selectedCircuit.country}</small></div>
+            <div className="track-command-stats"><div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div><div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div><div><strong>{data.circuits.findIndex((c) => c.id === selectedCircuit.id) + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div></div>
+          </section>
+        )}
+      </div>
 
       {/* Circuit Selector */}
       <Card>
