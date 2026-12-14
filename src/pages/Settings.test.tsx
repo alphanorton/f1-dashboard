@@ -11,7 +11,7 @@ describe('Settings page', () => {
     useAppStore.setState({ sidebarOpen: true, motionMode: 'auto', selectedSeason: 2026 });
   });
 
-  it('toggles sidebar preference, switches motion modes, and clears caches', () => {
+  it('toggles navigation density, switches motion modes, and clears caches', () => {
     const queryClient = new QueryClient();
     const clearSpy = vi.spyOn(queryClient, 'clear');
 
@@ -23,8 +23,8 @@ describe('Settings page', () => {
 
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
 
-    const sidebarSwitch = screen.getByRole('switch', { name: /expanded sidebar/i });
-    fireEvent.click(sidebarSwitch);
+    const navigationSwitch = screen.getByRole('switch', { name: /expanded navigation/i });
+    fireEvent.click(navigationSwitch);
     expect(useAppStore.getState().sidebarOpen).toBe(false);
 
     const minimalRadio = screen.getByRole('radio', { name: 'Minimal' });
