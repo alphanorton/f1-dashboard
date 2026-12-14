@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CircuitImage } from '@/components/track/CircuitImage';
-import { WorldTourGlobe } from '@/components/track/WorldTourGlobe';
 import { CircuitComparison } from '@/components/track/CircuitComparison';
 import {
   CircuitInteractiveMap,
@@ -373,16 +372,6 @@ export function TrackMapPage() {
       />
 
       <div className="track-overview-layout">
-        <WorldTourGlobe
-          circuits={data.circuits}
-          locations={locationsFile?.locations ?? []}
-          selectedCircuitId={selectedCircuit?.id}
-          onSelectCircuit={(circuit) => {
-            const match = data.circuits.find((item) => item.id === circuit.id);
-            if (match) pick(match, true);
-          }}
-        />
-  
         {selectedCircuit && (
           <section className="track-command" aria-label="Selected circuit overview">
             <div className="track-command-mark"><MapIcon aria-hidden="true" /></div>
