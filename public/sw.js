@@ -12,8 +12,10 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('install', (event) => {
+  // Do not activate an update over an open dashboard automatically.
+  // Existing clients can review the update and explicitly send SKIP_WAITING.
   event.waitUntil(
-    caches.open(CACHE).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
   );
 });
 
