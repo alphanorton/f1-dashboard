@@ -182,6 +182,9 @@ export function Standings() {
       )
     : reserveDrivers;
 
+  const maxDriverPoints = Math.max(0, ...data.drivers.map((driver) => driver.points));
+  const maxConstructorPoints = Math.max(0, ...data.constructors.map((team) => team.points));
+
   const driverPodium: PodiumEntry[] = data.drivers.slice(0, 3).map((d) => ({
     key: d.code,
     position: d.position,
@@ -221,6 +224,19 @@ export function Standings() {
           </div>
         }
       />
+
+      <section className="standings-command" aria-label="Championship leaders">
+        <div className="standings-command-copy">
+          <span className="gp-control-kicker">Championship desk</span>
+          <strong>{champion ? 'Title decided' : 'The title fight'}</strong>
+          <small>{champion ? `${champion.name} has secured the championship.` : `Live classification after round ${data.asOfRound}.`}</small>
+        </div>
+        <div className="standings-command-leaders">
+          {data.drivers[0] && <div className="standings-leader-chip"><span>DRIVER LEADER</span><strong>{data.drivers[0].code}</strong><small>{data.drivers[0].points} PTS</small></div>}
+          {data.constructors[0] && <div className="standings-leader-chip"><span>TEAM LEADER</span><strong>{data.constructors[0].shortName}</strong><small>{data.constructors[0].points} PTS</small></div>}
+          <div className="standings-leader-chip"><span>ROUND</span><strong>{String(data.asOfRound).padStart(2, '0')}</strong><small>{data.asOfRace}</small></div>
+        </div>
+      </section>
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
         <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 lg:w-auto lg:inline-flex">
@@ -278,7 +294,7 @@ export function Standings() {
                   {driverSearch.trim() ? `${filteredDrivers.length} of ${data.drivers.length} drivers` : `${data.drivers.length} drivers`}
                 </p>
               </div>
-              <div className="overflow-x-auto max-h-[70vh]">
+              <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/95 backdrop-blur-sm text-gray-400 text-xs uppercase sticky top-0 z-10">
                     <tr>
@@ -338,10 +354,26 @@ export function Standings() {
                           <td className="py-3 px-4 hidden md:table-cell">
                             <span className="text-xs" style={{ color: getTeamTextColor2026(driver.team) }}>{driver.team}</span>
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="min-w-[104px] py-3 px-4 text-center">
                             <span className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}>
                               {driver.points}
                             </span>
+                            <div
+                              className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
+                              role="progressbar"
+                              aria-label={`Points relative to championship leader: ${driver.name}`}
+                              aria-valuemin={0}
+                              aria-valuemax={maxDriverPoints}
+                              aria-valuenow={driver.points}
+                            >
+                              <div
+                                className="h-full rounded-full transition-[width] duration-500"
+                                style={{
+                                  width: `${maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0}%`,
+                                  backgroundColor: getTeamColor2026(driver.team),
+                                }}
+                              />
+                            </div>
                           </td>
                           {driversHaveWins && (
                             <td className="py-3 px-4 text-center hidden sm:table-cell">
@@ -374,6 +406,42 @@ export function Standings() {
                     )}
                   </tbody>
                 </table>
+              </div>
+              <div className="standings-mobile-list space-y-2 p-3 sm:hidden">
+                {filteredDrivers.map((driver) => {
+                  const isLeader = driver.position === 1;
+                  const isTop3 = driver.position <= 3;
+                  return (
+                    <article key={driver.code} className={"standings-mobile-card team-row-bar rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
+                          {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
+                        </span>
+                        <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={38} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-bold text-white">{driver.name}</p>
+                            {isLeader && champion && <span className="rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-yellow-300">Champion</span>}
+                          </div>
+                          <p className="truncate text-xs text-gray-400">{driver.team} · {driver.driverNumber ?? driver.code}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{driver.points}</strong>
+                          <span className="ml-1 text-[10px] font-semibold uppercase text-gray-500">pts</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + driver.name} aria-valuemin={0} aria-valuemax={maxDriverPoints} aria-valuenow={driver.points}>
+                        <div className="h-full rounded-full" style={{ width: (maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(driver.team) }} />
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-gray-400">
+                        {driversHaveWins && <span>{driver.wins ?? "—"} wins</span>}
+                        {driversHavePodiums && <span>{driver.podiums ?? "—"} podiums</span>}
+                        <span className="ml-auto tabular-nums">{driver.gap === null ? "—" : driver.gap === 0 ? (champion ? "Champion" : "Leader") : "−" + driver.gap + " pts"}</span>
+                      </div>
+                    </article>
+                  );
+                })}
+                {filteredDrivers.length === 0 && <p className="px-2 py-8 text-center text-sm text-gray-400">No drivers match “{driverSearch}”.</p>}
               </div>
             </CardContent>
           </Card>
@@ -498,7 +566,7 @@ export function Standings() {
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel={ctorChampion ? 'Champion' : 'Leader'} />
           <Card>
             <CardContent className="p-0">
-              <div className="overflow-x-auto max-h-[70vh]">
+              <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/95 backdrop-blur-sm text-gray-400 text-xs uppercase sticky top-0 z-10">
                     <tr>
@@ -547,10 +615,26 @@ export function Standings() {
                           <td className="py-3 px-4 hidden lg:table-cell">
                             <span className="text-gray-300 text-xs font-mono">{team.carName ?? '—'}</span>
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="min-w-[104px] py-3 px-4 text-center">
                             <span className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}>
                               {team.points}
                             </span>
+                            <div
+                              className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
+                              role="progressbar"
+                              aria-label={`Points relative to championship leader: ${team.name}`}
+                              aria-valuemin={0}
+                              aria-valuemax={maxConstructorPoints}
+                              aria-valuenow={team.points}
+                            >
+                              <div
+                                className="h-full rounded-full transition-[width] duration-500"
+                                style={{
+                                  width: `${maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0}%`,
+                                  backgroundColor: getTeamColor2026(team.shortName),
+                                }}
+                              />
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-center hidden sm:table-cell">
                             {team.gap === null ? (
@@ -576,6 +660,37 @@ export function Standings() {
                     })}
                   </tbody>
                 </table>
+              </div>
+              <div className="standings-mobile-list space-y-2 p-3 sm:hidden">
+                {data.constructors.map((team) => {
+                  const isLeader = team.position === 1;
+                  const isTop3 = team.position <= 3;
+                  return (
+                    <article key={team.shortName} className={"standings-mobile-card rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15" : "")}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>{team.position}</span>
+                        <TeamLogo team={team.shortName} size={34} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold" style={{ color: getTeamTextColor2026(team.shortName) }}>{team.name}</p>
+                          <p className="truncate text-xs text-gray-400">{team.shortName} · {team.drivers.join(" / ")}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{team.points}</strong>
+                          <span className="ml-1 text-[10px] font-semibold uppercase text-gray-500">pts</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + team.name} aria-valuemin={0} aria-valuemax={maxConstructorPoints} aria-valuenow={team.points}>
+                        <div className="h-full rounded-full" style={{ width: (maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(team.shortName) }} />
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-3">
+                        <span className="text-[10px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? (ctorChampion ? "Champion" : "Leader") : "−" + team.gap + " pts"}</span>
+                        <button type="button" onClick={() => openConstructorDialog(team)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-xs font-semibold text-gray-200 hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red" aria-label={"View details for " + team.name}>
+                          Details <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
