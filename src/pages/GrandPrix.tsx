@@ -179,6 +179,17 @@ export function GrandPrix() {
     requestAnimationFrame(() => document.getElementById(`gp-filter-${next.id}`)?.focus());
   };
 
+  const monthGroups = filteredRaces.reduce<Array<{ key: string; label: string; races: GrandPrixRace[] }>>((groups, race) => {
+    const date = new Date(`${race.date}T00:00:00Z`);
+    const valid = !Number.isNaN(date.getTime());
+    const key = valid ? `${date.getUTCFullYear()}-${String(date.getUTCMonth()).padStart(2, '0')}` : 'tbc';
+    const label = valid ? date.toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }) : 'Date to be confirmed';
+    const group = groups.find((g) => g.key === key);
+    if (group) group.races.push(race);
+    else groups.push({ key, label, races: [race] });
+    return groups;
+  }, []);
+
   const selectedRaceResult = selectedRace ? results?.races?.[String(selectedRace.round)] : undefined;
   const selectedRacePhoto = selectedRace ? getCircuitPhotoForRace(selectedRace, data.season) : null;
 
@@ -196,13 +207,7 @@ export function GrandPrix() {
           <strong>{data.season} <span>·</span> Race calendar</strong>
           <small>{nextRace ? `Next stop: ${nextRace.name}` : 'Season archive and race history'}</small>
         </div>
-        <div className="gp-season-metrics">
-          <div><strong>{data.totalRounds}</strong><span>Rounds</span></div>
-          <div><strong>{completedCount}</strong><span>Completed</span></div>
-          <div><strong>{upcomingCount}</strong><span>Upcoming</span></div>
-          <div><strong>{sprintCount}</strong><span>Sprint weekends</span></div>
-        </div>
-        <div className="mt-4 w-full" aria-label={`Season completion: ${completedCount} of ${data.totalRounds} rounds`}>
+        <div className="gp-season-progress" aria-label={`Season completion: ${completedCount} of ${data.totalRounds} rounds`}>
           <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             <span>Season progress</span>
             <span className="font-mono tabular-nums">{completedCount}/{data.totalRounds} completed</span>
@@ -485,8 +490,15 @@ export function GrandPrix() {
           </p>
 
           {/* Race Cards Grid */}
-          <div className="gp-race-grid grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredRaces.map((race) => {
+          <div className="gp-calendar space-y-8">
+            {monthGroups.map((group) => (
+              <section key={group.key} aria-label={`${group.label} Grand Prix`}>
+                <div className="gp-month-heading">
+                  <h2>{group.label}</h2>
+                  <span>{group.races.length} {group.races.length === 1 ? 'race' : 'races'}</span>
+                </div>
+                <div className="gp-race-grid grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {group.races.map((race) => {
               const isNext = race.status === 'next';
               const isDone = race.status === 'completed';
               const isCancel = race.status === 'cancelled';
@@ -631,6 +643,9 @@ export function GrandPrix() {
                 </div>
               );
             })}
+                </div>
+              </section>
+            ))}
           </div>
 
           {filteredRaces.length === 0 && (
