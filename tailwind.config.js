@@ -35,7 +35,9 @@ export default {
         textMuted: '#A0A0B0',
       },
       fontFamily: {
+        sans: ['Inter', 'Vazirmatn', 'system-ui', 'sans-serif'],
         f1: ['Orbitron', 'system-ui', 'sans-serif'],
+        persian: ['Vazirmatn', 'system-ui', 'sans-serif'],
       },
       animation: {
         'pulse-fast': 'pulse 1.5s ease-in-out infinite',

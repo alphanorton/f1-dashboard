@@ -12,31 +12,27 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, icon: Icon, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('flex min-w-0 flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-6', className)}>
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-start gap-3 sm:items-center">
+    <header className={cn('f1-page-header', className)}>
+      <div className="f1-page-heading">
+        <div className="f1-page-kicker">
+          <span className="f1-page-kicker-line" />
+          <span>F1 / Race intelligence</span>
+          <span className="f1-page-kicker-divider">—</span>
+          <span className="f1-page-kicker-context">Data workspace</span>
+        </div>
+        <div className="flex min-w-0 items-start gap-4">
           {Icon && (
-            <span className="shrink-0 p-2 sm:p-2.5 rounded-xl bg-f1-red/10 border border-f1-red/30 text-f1-red">
-              <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
+            <span className="f1-page-icon shrink-0">
+              <Icon className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="mo-head text-2xl sm:text-3xl font-black text-white tracking-tight font-f1 break-words">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-sm text-gray-400 mt-0.5 break-words">
-                {subtitle}
-              </p>
-            )}
+            <h1 className="f1-page-title">{title}</h1>
+            {subtitle && <p className="f1-page-subtitle">{subtitle}</p>}
           </div>
         </div>
       </div>
-      {actions && (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {actions}
-        </div>
-      )}
-    </div>
+      {actions && <div className="f1-page-actions">{actions}</div>}
+    </header>
   );
 }

@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown } from 'lucide-react';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 import { useAppStore } from '@/hooks/useAppStore';
+import { AppStatusBar } from '@/components/layout/AppStatusBar';
 import { DEFAULT_SEASON, SUPPORTED_SEASONS, isSupportedSeason, useSeasonBundle } from '@/lib/seasonData';
 
 const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
@@ -61,25 +62,29 @@ export function Header() {
   const isWeekend = selectedSeason === DEFAULT_SEASON && isRaceWeekend(calendar);
 
   return (
-    <header className="lg-bar lg-bar-top sticky top-0 z-10 h-16 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-      <div className="flex items-center gap-3 min-w-0">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-f1-red shadow-lg shadow-f1-red/20">
-          <Trophy className="h-5 w-5 text-white" />
+    <header className="f1-topbar lg-bar lg-bar-top sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="f1-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+          <Trophy className="h-5 w-5 text-white" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <p className="font-f1 text-base font-black uppercase tracking-tight text-white truncate whitespace-nowrap sm:text-xl">
-            F1 Dashboard {selectedSeason}
-          </p>
-          <p className="hidden sm:flex items-center gap-1.5 text-xs uppercase tracking-[0.25em] text-gray-400 whitespace-nowrap">
-            <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <p className="font-f1 truncate whitespace-nowrap text-sm font-black uppercase tracking-[0.08em] text-white sm:text-base">
+              F1 <span className="text-f1-red">/</span> {selectedSeason}
+            </p>
+            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:inline-flex">Analytics</span>
+          </div>
+          <p className="mt-1 hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.19em] text-gray-500 sm:flex">
+            <Icon className="h-3 w-3 shrink-0 text-f1-red" aria-hidden="true" />
             <span>{meta.label}</span>
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <AppStatusBar />
         {isWeekend && (
-          <span className="hidden md:inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 whitespace-nowrap">
+          <span className="f1-weekend-pill hidden md:inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-300">
             <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
             Race Weekend
           </span>
@@ -93,7 +98,7 @@ export function Header() {
             value={selectedSeason}
             onChange={(e) => handleSeasonChange(Number(e.target.value))}
             aria-label="Select Formula 1 season"
-            className="min-h-[40px] appearance-none rounded-lg border border-gray-700 bg-gray-800/90 pl-3 pr-8 text-xs font-bold tabular-nums text-white transition-colors hover:border-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red cursor-pointer"
+            className="f1-season-select min-h-[42px] cursor-pointer appearance-none rounded-xl border border-gray-700/70 bg-gray-900/80 pl-3 pr-9 text-xs font-bold tabular-nums text-white transition-colors hover:border-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
           >
             {SUPPORTED_SEASONS.map((year) => (
               <option key={year} value={year} className="bg-gray-900 text-white">

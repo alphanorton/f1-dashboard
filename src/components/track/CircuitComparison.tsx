@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { ArrowLeftRight, GitCompareArrows } from 'lucide-react';
+
+interface CircuitComparisonItem {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  length: number;
+  laps: number;
+  turns: number;
+  sectors: number;
+  raceDistance?: number;
+  capacity: number;
+}
+
+interface CircuitTelemetrySummary {
+  summary?: {
+    avgCornerSpeedKmh?: number;
+    topSpeedKmh?: number;
+    heavyBrakingZones?: number;
+  };
+}
+
+interface CircuitComparisonProps {
+  circuits: CircuitComparisonItem[];
+  telemetry?: Record<string, CircuitTelemetrySummary | undefined>;
+  selectedCircuitId?: string;
+}
+
+interface MetricRow {
+  label: string;
+  left: number | undefined;
+  right: number | undefined;
+  unit: string;
+  precision?: number;
+}
+
+function display(value: number | undefined, precision = 0) {
+  return value === undefined || !Number.isFinite(value)
+    ? '—'
+    : value.toLocaleString('en-US', { minimumFractionDigits: precision, maximumFractionDigits: precision });
+}
+
+function delta(left: number | undefined, right: number | undefined, precision = 1) {
+  if (left === undefined || right === undefined || !Number.isFinite(left) || !Number.isFinite(right)) return null;
+  const difference = left - right;
+  if (Math.abs(difference) < 0.0001) return 'Equal';
+  const sign = difference > 0 ? '+' : '−';
+  return `${sign}${Math.abs(difference).toFixed(precision)}`;
+}
+
+export function CircuitComparison({
+  circuits,
+  telemetry = {},
+  selectedCircuitId,
+}: CircuitComparisonProps) {
+  const initialLeft = selectedCircuitId && circuits.some((circuit) => circuit.id === selectedCircuitId)
+    ? selectedCircuitId
+    : circuits[0]?.id ?? '';
+  const [leftId, setLeftId] = useState(initialLeft);
+  const [rightId, setRightId] = useState(
+    () => circuits.find((circuit) => circuit.id !== initialLeft)?.id ?? '',
+  );
+
+  const left = circuits.find((circuit) => circuit.id === leftId);
+  const right = circuits.find((circuit) => circuit.id === rightId);
+  if (!left || !right) return null;
+
+  const leftTelemetry = telemetry[left.id]?.summary;
+  const rightTelemetry = telemetry[right.id]?.summary;
+
+  const rows: MetricRow[] = [
+    { label: 'Lap length', left: left.length, right: right.length, unit: 'km', precision: 3 },
+    { label: 'Race distance', left: left.raceDistance, right: right.raceDistance, unit: 'km', precision: 3 },
+    { label: 'Race laps', left: left.laps, right: right.laps, unit: 'laps' },
+    { label: 'Turns', left: left.turns, right: right.turns, unit: 'turns' },
+    { label: 'Sectors', left: left.sectors, right: right.sectors, unit: 'sectors' },
+    { label: 'Spectator capacity', left: left.capacity, right: right.capacity, unit: 'people' },
+    { label: 'Average corner speed', left: leftTelemetry?.avgCornerSpeedKmh, right: rightTelemetry?.avgCornerSpeedKmh, unit: 'km/h' },
+    { label: 'Top speed', left: leftTelemetry?.topSpeedKmh, right: rightTelemetry?.topSpeedKmh, unit: 'km/h' },
+    { label: 'Heavy braking zones', left: leftTelemetry?.heavyBrakingZones, right: rightTelemetry?.heavyBrakingZones, unit: 'zones' },
+  ];
+
+  const handleLeftChange = (id: string) => {
+    setLeftId(id);
+    if (id === rightId) setRightId(circuits.find((circuit) => circuit.id !== id)?.id ?? '');
+  };
+
+  const handleRightChange = (id: string) => {
+    setRightId(id);
+    if (id === leftId) setLeftId(circuits.find((circuit) => circuit.id !== id)?.id ?? '');
+  };
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b1420]/90" aria-labelledby="circuit-comparison-title">
+      <div className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10 text-cyan-200">
+          <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-200">Circuit analytics</p>
+          <h2 id="circuit-comparison-title" className="text-base font-extrabold tracking-tight text-white sm:text-lg">Circuit face-off</h2>
+          <p className="text-xs text-slate-400">Compare verified circuit specifications and available telemetry</p>
+        </div>
+      </div>
+
+      <div className="grid gap-3 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:p-5">
+        <label className="block min-w-0">
+          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Circuit A</span>
+          <select aria-label="First circuit" value={leftId} onChange={(event) => handleLeftChange(event.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-[#101c2a] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+            {circuits.map((circuit) => <option key={circuit.id} value={circuit.id} disabled={circuit.id === rightId}>{circuit.name}</option>)}
+          </select>
+        </label>
+        <span className="hidden h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-slate-400 sm:flex">
+          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <label className="block min-w-0">
+          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Circuit B</span>
+          <select aria-label="Second circuit" value={rightId} onChange={(event) => handleRightChange(event.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-[#101c2a] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+            {circuits.map((circuit) => <option key={circuit.id} value={circuit.id} disabled={circuit.id === leftId}>{circuit.name}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <div className="overflow-x-auto border-t border-white/[0.08]">
+        <table className="w-full min-w-[540px] border-collapse text-left">
+          <thead>
+            <tr className="bg-white/[0.025]">
+              <th scope="col" className="w-[34%] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 sm:px-5">Metric</th>
+              <th scope="col" className="px-3 py-3 text-xs font-bold text-white">{left.name}</th>
+              <th scope="col" className="px-3 py-3 text-xs font-bold text-white">{right.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const difference = delta(row.left, row.right, row.precision ?? 1);
+              return (
+                <tr key={row.label} className="border-t border-white/[0.06]">
+                  <th scope="row" className="px-4 py-3 text-xs font-medium text-slate-400 sm:px-5">
+                    {row.label}
+                    <span className="mt-0.5 block text-[9px] uppercase tracking-wide text-slate-600">{row.unit}</span>
+                    {difference && (
+                      <span className="mt-1 block text-[9px] font-semibold text-cyan-300">
+                        {difference === 'Equal' ? 'Equal' : `A − B: ${difference} ${row.unit}`}
+                      </span>
+                    )}
+                  </th>
+                  <td className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.left, row.precision)}{row.left !== undefined && row.unit === 'km' ? ' km' : ''}</td>
+                  <td className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.right, row.precision)}{row.right !== undefined && row.unit === 'km' ? ' km' : ''}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="px-4 py-3 text-[10px] leading-relaxed text-slate-500 sm:px-5">
+        A dash means the source dataset does not provide that metric for the selected circuit. Telemetry values are shown only when available in the bundled circuit dataset.
+      </p>
+    </section>
+  );
+}

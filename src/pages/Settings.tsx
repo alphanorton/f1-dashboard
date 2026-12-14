@@ -15,7 +15,7 @@ import { clearStaticJsonCache } from '@/hooks/useCachedData';
 import { clearSeasonBundleCache } from '@/lib/seasonData';
 import { toast } from '@/components/ui/toaster';
 import {
-  Settings as SettingsIcon, Database, RefreshCw, Trash2,
+  Settings as SettingsIcon, Database, RefreshCw, Trash2, Share2, Copy, ShieldCheck,
 } from 'lucide-react';
 
 const MOTION_OPTIONS: Array<{ value: MotionMode; label: string; hint: string }> = [
@@ -48,10 +48,30 @@ export function Settings() {
     setTimeout(() => setCacheCleared(false), 4000);
   };
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: document.title || 'F1 Dashboard', url });
+        return;
+      }
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable in this browser.');
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Link copied', description: 'The current dashboard view is ready to share.' });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      toast({
+        title: 'Could not share this view',
+        description: 'Copy the page address from your browser and share it manually.',
+      });
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="settings-page space-y-6">
       <PageHeader
         title="Settings"
+        subtitle="Tune the dashboard experience and manage local data."
         icon={SettingsIcon}
       />
 
@@ -66,15 +86,15 @@ export function Settings() {
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
             <div>
-              <p className="text-sm font-medium text-white">Expanded sidebar</p>
+              <p className="text-sm font-medium text-white">Expanded navigation</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                Show full navigation labels on desktop screens
+                Show page names alongside icons in the top navigation
               </p>
             </div>
             <Switch
               checked={sidebarOpen}
               onCheckedChange={setSidebarOpen}
-              aria-label="Expanded sidebar"
+              aria-label="Expanded navigation"
             />
           </div>
 
@@ -134,6 +154,41 @@ export function Settings() {
             <span className="text-xs font-medium text-gray-300">
               Read-only
             </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sharing and access */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Share2 className="h-5 w-5 text-f1-red" />
+            Share &amp; access
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-col gap-3 rounded-lg border border-gray-700/50 bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg border border-white/10 bg-white/[0.04] p-2">
+                <Copy className="h-4 w-4 text-gray-300" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Share this dashboard view</p>
+                <p className="mt-0.5 text-xs text-gray-400">
+                  Shares the current page and selected season. No account or editing access is granted.
+                </p>
+              </div>
+            </div>
+            <Button type="button" onClick={handleShare} className="shrink-0">
+              <Share2 className="mr-2 h-4 w-4" />
+              Share view
+            </Button>
+          </div>
+          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/15 bg-emerald-500/[0.04] p-3">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-gray-400">
+              Public visitors can browse the dashboard. Race classifications and championship data remain read-only in the visitor interface.
+            </p>
           </div>
         </CardContent>
       </Card>

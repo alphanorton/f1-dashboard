@@ -245,12 +245,12 @@ export function DriverComparison({
   const xTicks = buildRoundAxisTicks(computed.chartData.map((p) => p.round));
 
   return (
-    <div className="mt-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="driver-comparison-workspace mt-6 space-y-5">
+      <div className="comparison-toolbar flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="comparison-matchups flex min-w-0 flex-wrap items-center gap-2">
           {presets.length > 0 && (
             <>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
+              <span className="comparison-matchups-label inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                 Quick matchups:
               </span>
@@ -279,7 +279,7 @@ export function DriverComparison({
             </>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="comparison-share-actions flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={copyShareLink}

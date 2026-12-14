@@ -190,6 +190,39 @@ export function GrandPrix() {
         icon={Flag}
       />
 
+      <section className="gp-season-control" aria-label="Season calendar overview">
+        <div className="gp-season-control-intro">
+          <span className="gp-control-kicker">Season control</span>
+          <strong>{data.season} <span>·</span> Race calendar</strong>
+          <small>{nextRace ? `Next stop: ${nextRace.name}` : 'Season archive and race history'}</small>
+        </div>
+        <div className="gp-season-metrics">
+          <div><strong>{data.totalRounds}</strong><span>Rounds</span></div>
+          <div><strong>{completedCount}</strong><span>Completed</span></div>
+          <div><strong>{upcomingCount}</strong><span>Upcoming</span></div>
+          <div><strong>{sprintCount}</strong><span>Sprint weekends</span></div>
+        </div>
+        <div className="mt-4 w-full" aria-label={`Season completion: ${completedCount} of ${data.totalRounds} rounds`}>
+          <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            <span>Season progress</span>
+            <span className="font-mono tabular-nums">{completedCount}/{data.totalRounds} completed</span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-gray-800"
+            role="progressbar"
+            aria-label="Completed Grand Prix"
+            aria-valuemin={0}
+            aria-valuemax={data.totalRounds}
+            aria-valuenow={completedCount}
+          >
+            <div
+              className="h-full rounded-full bg-f1-red transition-[width] duration-500"
+              style={{ width: `${data.totalRounds > 0 ? (completedCount / data.totalRounds) * 100 : 0}%` }}
+            />
+          </div>
+        </div>
+      </section>
+
       {/* View Switcher */}
       <div
         role="tablist"
@@ -385,7 +418,7 @@ export function GrandPrix() {
           </div>
 
           {/* Filters & Search */}
-          <div className="flex flex-col gap-3 rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="gp-filter-toolbar flex flex-col gap-3 rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative min-w-0 flex-1 lg:max-w-md">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
@@ -415,7 +448,7 @@ export function GrandPrix() {
               role="tablist"
               aria-label="Filter races"
               onKeyDown={onFilterKeyDown}
-              className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+              className="gp-filter-list flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
             >
               {filterOptions.map((option) => {
                 const active = filter === option.id;

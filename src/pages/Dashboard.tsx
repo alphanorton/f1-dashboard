@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
@@ -28,6 +28,38 @@ import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
 import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
+
+const DashboardToolRail = React.memo(function DashboardToolRail() {
+  const tools = [
+    { label: 'Championship', detail: 'Drivers & teams', to: '/standings', icon: Trophy, tone: 'red' },
+    { label: 'Race calendar', detail: 'Rounds & circuits', to: '/grand-prix', icon: CalendarDays, tone: 'cyan' },
+    { label: 'Tyre analysis', detail: 'Stints & compounds', to: '/tyres', icon: CircleDot, tone: 'amber' },
+    { label: 'Telemetry lab', detail: 'Lap-by-lap data', to: '/telemetry', icon: Activity, tone: 'blue' },
+    { label: 'Fastest laps', detail: 'Pace benchmarks', to: '/fastest-laps', icon: Gauge, tone: 'purple' },
+    { label: 'Track explorer', detail: 'Circuits worldwide', to: '/track-map', icon: Map, tone: 'green' },
+  ];
+
+  return (
+    <nav className="dashboard-tool-rail" aria-label="Explore dashboard analysis">
+      <div className="dashboard-tool-rail-heading">
+        <span className="dashboard-tool-rail-kicker">Explore the data</span>
+        <span className="dashboard-tool-rail-caption">Choose an analysis workspace</span>
+      </div>
+      <div className="dashboard-tool-grid">
+        {tools.map(({ label, detail, to, icon: Icon, tone }) => (
+          <Link key={to} to={to} className="dashboard-tool-link" data-tone={tone}>
+            <span className="dashboard-tool-icon"><Icon aria-hidden="true" /></span>
+            <span className="dashboard-tool-copy">
+              <strong>{label}</strong>
+              <small>{detail}</small>
+            </span>
+            <ArrowUpRight aria-hidden="true" className="dashboard-tool-arrow" />
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+});
 
 const NextRaceGlobe = React.lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.NextRaceGlobe })));
 
@@ -173,8 +205,8 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
 
   return (
     <section className="next-race-card dx-next mo-depth spotlight group relative overflow-hidden rounded-2xl border border-white/10">
-      <div className="relative grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="next-race-layout relative grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="next-race-details flex min-w-0 flex-col gap-6">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5 font-f1 font-black uppercase tracking-[0.22em] text-[#FF5A5A]">
               <Flag className="h-3.5 w-3.5" aria-hidden="true" />
@@ -235,7 +267,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
           </ol>
         </div>
 
-        <div className="min-h-[250px] min-w-0 md:min-h-full">
+        <div className="next-race-visual min-h-[250px] min-w-0 md:min-h-full">
           <DeferredNextRaceGlobe race={race} season={season} />
         </div>
       </div>
@@ -552,11 +584,11 @@ export function Dashboard() {
   const lastRound = lastCompletedRace?.round;
 
   return (
-    <div className="mo-stage space-y-8">
+    <div className="dashboard-page mo-stage space-y-8">
       {/* Hero */}
       <section
         aria-labelledby="dashboard-hero-heading"
-        className="dashboard-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10"
+        className="dashboard-hero dashboard-command-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10"
       >
         {heroPhoto && (
           <>
@@ -573,7 +605,7 @@ export function Dashboard() {
         )}
 
         <div className="relative z-10 p-5 sm:p-6">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:items-center lg:gap-7">
+          <div className="dashboard-hero-main grid gap-5 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:items-center lg:gap-7">
             <div className="min-w-0 space-y-3">
               <div className="space-y-1.5">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
@@ -623,7 +655,7 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="flex items-center gap-5 border-t border-white/10 pt-4 lg:border-t-0 lg:border-l lg:border-white/10 lg:pt-0 lg:pl-7">
+            <div className="dashboard-hero-stats flex items-center gap-5 border-t border-white/10 pt-4 lg:border-t-0 lg:border-l lg:border-white/10 lg:pt-0 lg:pl-7">
               <SeasonRing percent={seasonProgress} className="h-[88px] w-[88px] shrink-0 sm:h-[104px] sm:w-[104px]" />
 
               <dl className="grid flex-1 grid-cols-2 gap-x-5 gap-y-3">
@@ -727,34 +759,28 @@ export function Dashboard() {
         </div>
       </section>
 
-      {/* Season timeline: every round, coloured by the winning team. */}
-      {calendar.length > 0 && <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />}
+      <DashboardToolRail />
 
-      {/* Form guide (Liquid Glass): real recent results, no prediction. */}
-      {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
-
-      {/* Next race (or historical archive standings link when season is finished) */}
+      {/* The next event is the primary action in the season control room. */}
       {nextRace ? (
         <NextRaceCard race={nextRace} season={season} />
       ) : (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-surface/80 p-5 sm:p-6">
-          <div className="min-w-0 space-y-1">
-            <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-[#FF5A5A]">
-              {season} Season Archive
-            </p>
-            <h2 className="font-f1 text-lg font-black text-white sm:text-xl">
-              All {activeRaces.length} Grands Prix completed
-            </h2>
+        <section className="dashboard-archive-panel">
+          <div>
+            <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-[#FF5A5A]">{season} Season Archive</p>
+            <h2 className="font-f1 text-lg font-black text-white sm:text-xl">All {activeRaces.length} Grands Prix completed</h2>
           </div>
-          <Link
-            to={season === 2026 ? '/standings' : `/standings?season=${season}`}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-f1-red px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-f1-red/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap shrink-0"
-          >
-            View {season} Standings
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          <Link to={season === 2026 ? '/standings' : `/standings?season=${season}`} className="dashboard-archive-link">
+            View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>
       )}
+
+      {/* Every round is kept in the season timeline for historical context. */}
+      {calendar.length > 0 && <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />}
+
+      {/* Recent form is factual: derived only from completed race results. */}
+      {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
 
       {/* Championship leaders */}
       <div className="mo-reveal dashboard-section dashboard-stagger-champ" {...revealProps(0)}>

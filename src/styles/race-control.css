@@ -1,0 +1,389 @@
+/* Race Control redesign: new application shell and page-specific visual language. */
+:root{--rc-bg:#090c12;--rc-panel:rgba(15,23,35,.78);--rc-line:rgba(161,178,202,.14);--rc-muted:#91a0b4;--rc-red:#e10600;--rc-cyan:#00d2be;--rc-radius:18px}
+html,body{background:var(--rc-bg)}
+.race-control-shell{min-height:100vh;background:radial-gradient(ellipse at 76% -18%,rgba(28,66,91,.24),transparent 43%),radial-gradient(ellipse at 0% 35%,rgba(225,6,0,.055),transparent 34%),var(--rc-bg)!important}
+.race-control-workspace{min-height:100vh}
+.f1-topbar{min-height:76px!important;padding-inline:clamp(18px,3vw,54px)!important;border-bottom:1px solid var(--rc-line)!important;background:rgba(6,10,17,.82)!important;backdrop-filter:blur(14px) saturate(150%);box-shadow:0 12px 36px rgba(0,0,0,.18)}
+.f1-brand-mark{border:1px solid rgba(225,6,0,.36)!important;background:linear-gradient(145deg,#f02a24,#8f0908)!important;box-shadow:0 8px 24px rgba(225,6,0,.2),inset 0 1px rgba(255,255,255,.25)}
+.f1-season-select{min-height:44px!important;border-color:rgba(174,190,211,.2)!important;background:rgba(19,29,43,.88)!important;border-radius:12px!important}
+.f1-sidebar{position:sticky!important;top:76px!important;z-index:25!important;display:block!important;width:100%!important;height:auto!important;border:0!important;border-bottom:1px solid var(--rc-line)!important;background:rgba(8,13,21,.84)!important;backdrop-filter:blur(14px) saturate(145%)}
+.f1-nav-inner{display:flex;align-items:center;gap:clamp(12px,2vw,32px);width:min(100%,1760px);margin:0 auto;padding:10px clamp(18px,3vw,54px);overflow-x:auto;scrollbar-width:none}
+.f1-nav-inner::-webkit-scrollbar{display:none}
+.f1-nav-group{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+.f1-nav-group+.f1-nav-group{padding-left:clamp(10px,1.4vw,22px);border-left:1px solid var(--rc-line)}
+.f1-nav-group-label{color:#66768b;font:800 9px/1 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.f1-nav-items{display:flex;align-items:center;gap:4px}
+.f1-nav-link{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid transparent;border-radius:11px;color:#9aa8ba;font-size:12px;font-weight:700;white-space:nowrap;transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease}
+.f1-nav-link:hover{color:#fff;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.07)}
+.f1-nav-link.is-active,.f1-nav-link[aria-current=page]{color:#fff;border-color:rgba(225,6,0,.28);background:linear-gradient(135deg,rgba(225,6,0,.2),rgba(225,6,0,.055));box-shadow:inset 0 1px rgba(255,255,255,.055)}
+.f1-nav-link.is-active svg,.f1-nav-link[aria-current=page] svg{color:#ff5d58}
+.f1-nav-season{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:min(100%,1760px);margin:0 auto;padding:0 clamp(18px,3vw,54px) 9px;color:#718096;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.f1-nav-season-dot{width:6px;height:6px;border-radius:50%;background:var(--rc-cyan);box-shadow:0 0 12px rgba(0,210,190,.7)}
+.race-control-main{width:min(100%,1760px);margin:0 auto;padding:clamp(24px,3vw,48px) clamp(18px,3vw,54px) 64px!important}
+.f1-page-header{border-bottom-color:var(--rc-line)!important;padding-bottom:22px!important;margin-bottom:28px!important}
+.f1-page-header h1{font-family:Inter,sans-serif!important;font-size:clamp(28px,3vw,42px)!important;font-weight:850!important;letter-spacing:-.055em!important;line-height:1.04!important}
+.f1-page-header p{color:var(--rc-muted)!important;max-width:680px}
+.f1-page-icon{border-radius:14px!important;background:linear-gradient(145deg,rgba(225,6,0,.22),rgba(225,6,0,.045))!important;border-color:rgba(225,6,0,.3)!important;box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.dashboard-page,.grand-prix-page,.standings-page,.tyre-strategy-page,.fastest-laps-page,.telemetry-page,.track-map-page,.settings-page{color:#eef3fa}
+.dashboard-page{gap:30px!important}
+.dashboard-page .dashboard-hero{min-height:340px;border-radius:24px!important;border-color:rgba(177,196,221,.2)!important;background:linear-gradient(115deg,rgba(7,12,20,.96) 5%,rgba(10,19,31,.76) 58%,rgba(11,21,33,.38))!important;box-shadow:0 28px 80px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)}
+.dashboard-page .dashboard-hero>.relative{padding:clamp(24px,3.2vw,48px)!important}
+.dashboard-page .dashboard-hero h1{font-size:clamp(30px,4vw,56px)!important;letter-spacing:-.055em!important;line-height:.99!important;max-width:760px}
+.dashboard-page .dashboard-hero dl dd{font-size:clamp(25px,2.6vw,38px)!important}
+.dashboard-page .dashboard-hero dl>div{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.dashboard-page .dashboard-section,.dashboard-page .next-race-card,.dashboard-page .dx-result,.dashboard-page .dx-up,.dashboard-page .liquid-glass,.dashboard-page .card-glass{border-color:var(--rc-line)!important;border-radius:var(--rc-radius)!important}
+.dashboard-page .next-race-card{background:linear-gradient(145deg,rgba(18,30,46,.94),rgba(8,14,23,.92));box-shadow:0 22px 60px rgba(0,0,0,.22)}
+.dashboard-page .dx-up,.dashboard-page .dx-result{background:rgba(16,25,38,.82)!important}
+.grand-prix-page .gp-hero{border-radius:24px!important;border-color:rgba(225,6,0,.3)!important;background:radial-gradient(ellipse at 85% 5%,rgba(225,6,0,.2),transparent 42%),linear-gradient(135deg,#111d2c,#090e17 72%)!important;box-shadow:0 28px 70px rgba(0,0,0,.28)}
+.grand-prix-page .gp-stat-card,.grand-prix-page .gp-race-card{border-radius:17px!important;border-color:var(--rc-line)!important;background-color:rgba(15,24,37,.82)!important}
+.standings-page .standings-stat-card,.standings-page [data-slot=card],.standings-page .rounded-xl.border,.standings-page .rounded-2xl.border{border-color:var(--rc-line)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(20,31,47,.9),rgba(10,16,26,.92));box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.standings-page table{border-collapse:separate;border-spacing:0}.standings-page thead th{background:#111c2b!important;color:#8494a9!important;letter-spacing:.12em}.standings-page tbody tr{background:rgba(13,21,33,.58)}.standings-page tbody tr:hover{background:rgba(255,255,255,.045)!important}.standings-page tbody td{border-bottom:1px solid rgba(161,178,202,.08)}
+.tyre-strategy-page .tyre-event-selector{border-radius:22px!important;border-color:var(--rc-line)!important;background:radial-gradient(ellipse at 90% 0%,rgba(0,210,190,.09),transparent 40%),linear-gradient(145deg,rgba(19,31,47,.96),rgba(8,14,23,.96))!important;box-shadow:0 24px 60px rgba(0,0,0,.2)}
+.tyre-strategy-page .rounded-xl.border,.tyre-strategy-page .rounded-2xl.border,.fastest-laps-page .rounded-xl.border,.fastest-laps-page .rounded-2xl.border,.telemetry-page .rounded-xl.border,.telemetry-page .rounded-2xl.border,.track-map-page .rounded-xl.border,.track-map-page .rounded-2xl.border{border-color:var(--rc-line)!important;border-radius:17px!important}
+.telemetry-page .recharts-cartesian-grid line{stroke:rgba(161,178,202,.1)}.telemetry-page .recharts-text{fill:#8494a9}
+.track-map-page .track-container{border-color:var(--rc-line)!important;border-radius:20px!important}
+input,select,textarea{accent-color:var(--rc-red)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline-offset:3px}
+.f1-mobile-tabbar{border-top:1px solid var(--rc-line)!important;background:rgba(6,10,17,.94)!important;box-shadow:0 -18px 44px rgba(0,0,0,.38)!important;backdrop-filter:blur(14px) saturate(155%)}
+.f1-mobile-tabbar a[aria-current=page]{color:#ff625d!important}
+.f1-mobile-tabbar a[aria-current=page]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;border-radius:0 0 4px 4px;background:#e10600;box-shadow:0 0 14px rgba(225,6,0,.55)}
+@media(max-width:1023px){.f1-sidebar{display:none!important}.race-control-main{padding-top:22px!important}}
+@media(max-width:640px){.f1-topbar{min-height:64px!important;padding-inline:14px!important}.f1-brand-mark{width:36px;height:36px;border-radius:11px}.race-control-main{padding:18px 14px 108px!important}.f1-page-header{gap:12px;margin-bottom:22px!important;padding-bottom:18px!important}.f1-page-header h1{font-size:1.65rem!important}.dashboard-page .dashboard-hero{min-height:auto;border-radius:18px!important}.dashboard-page .dashboard-hero>.relative{padding:18px!important}.dashboard-page .dashboard-hero h1{font-size:clamp(1.8rem,8vw,2.4rem)!important}.dashboard-page .next-race-card{border-radius:17px!important}.f1-mobile-tabbar a,.f1-mobile-tabbar button{min-height:58px}}
+@media(prefers-reduced-motion:reduce){.f1-nav-link,.dashboard-page .dashboard-section,.standings-page tbody tr{transition:none!important;animation:none!important}}
+
+.f1-page-header{display:flex;min-width:0;flex-direction:column;justify-content:space-between;gap:18px;border-bottom:1px solid var(--rc-line);padding-bottom:24px;margin-bottom:30px}
+@media(min-width:768px){.f1-page-header{flex-direction:row;align-items:flex-end}}
+.f1-page-heading{min-width:0}
+.f1-page-kicker{display:flex;align-items:center;gap:9px;margin-bottom:12px;color:#ff6963;font:800 9px/1 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.f1-page-kicker-line{width:22px;height:2px;border-radius:4px;background:var(--rc-red);box-shadow:0 0 10px rgba(225,6,0,.6)}
+.f1-page-kicker-divider{color:#4f5e72}
+.f1-page-kicker-context{color:#6f8096}
+.f1-page-title{margin-top:2px;overflow-wrap:anywhere;color:#f5f7fb;font:850 clamp(28px,3vw,42px)/1.04 Inter,sans-serif;letter-spacing:-.055em}
+.f1-page-subtitle{margin-top:9px;max-width:680px;color:#91a0b4;font-size:14px;line-height:1.65}
+.f1-page-actions{display:flex;min-width:0;max-width:100%;flex-wrap:wrap;align-items:center;gap:8px}
+.f1-page-icon{display:flex;width:50px;height:50px;align-items:center;justify-content:center;border:1px solid rgba(225,6,0,.3);border-radius:15px;color:#ff655f;background:linear-gradient(145deg,rgba(225,6,0,.22),rgba(225,6,0,.045));box-shadow:inset 0 1px rgba(255,255,255,.08)}
+.dashboard-tool-rail{display:grid;gap:14px;padding:20px;border:1px solid var(--rc-line);border-radius:20px;background:linear-gradient(145deg,rgba(17,29,44,.84),rgba(8,14,23,.72));box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.dashboard-tool-rail-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.dashboard-tool-rail-kicker{color:#f1f5f9;font:800 12px/1.3 Inter,sans-serif;letter-spacing:.04em}
+.dashboard-tool-rail-caption{color:#718198;font-size:10px}
+.dashboard-tool-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.dashboard-tool-link{display:flex;min-width:0;align-items:center;gap:10px;padding:12px;border:1px solid rgba(161,178,202,.1);border-radius:13px;background:rgba(255,255,255,.025);transition:background .18s,border-color .18s,transform .18s}
+.dashboard-tool-link:hover{transform:translateY(-2px);border-color:rgba(225,6,0,.28);background:rgba(255,255,255,.055)}
+.dashboard-tool-icon{display:grid;width:34px;height:34px;flex:0 0 auto;place-items:center;border-radius:10px;color:#ff6b66;background:rgba(225,6,0,.12)}
+.dashboard-tool-icon svg{width:16px;height:16px}
+.dashboard-tool-link[data-tone=cyan] .dashboard-tool-icon{color:#00d2be;background:rgba(0,210,190,.1)}
+.dashboard-tool-link[data-tone=amber] .dashboard-tool-icon{color:#f3bd53;background:rgba(243,189,83,.1)}
+.dashboard-tool-link[data-tone=blue] .dashboard-tool-icon{color:#72b7ff;background:rgba(114,183,255,.1)}
+.dashboard-tool-link[data-tone=purple] .dashboard-tool-icon{color:#c3a0ff;background:rgba(195,160,255,.1)}
+.dashboard-tool-link[data-tone=green] .dashboard-tool-icon{color:#64d6a2;background:rgba(100,214,162,.1)}
+.dashboard-tool-copy{display:grid;min-width:0;gap:3px}
+.dashboard-tool-copy strong{overflow:hidden;color:#e8edf5;font-size:11px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-tool-copy small{overflow:hidden;color:#718198;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.dashboard-tool-arrow{width:13px;height:13px;flex:0 0 auto;margin-left:auto;color:#5e6e83}
+.dashboard-archive-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px;border:1px solid var(--rc-line);border-radius:18px;background:linear-gradient(120deg,rgba(225,6,0,.1),rgba(17,29,44,.82))}
+.dashboard-archive-link{display:inline-flex;min-height:42px;align-items:center;gap:8px;padding:0 15px;border-radius:10px;background:#e10600;color:#fff;font-size:12px;font-weight:800}
+@media(max-width:1200px){.dashboard-tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.f1-page-kicker{font-size:8px}.f1-page-icon{width:42px;height:42px}.dashboard-tool-rail{padding:14px}.dashboard-tool-rail-heading{align-items:flex-start;flex-direction:column;gap:4px}.dashboard-tool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dashboard-tool-link{gap:8px;padding:10px}.dashboard-tool-copy strong{font-size:10px}.dashboard-tool-copy small{font-size:8px}}
+
+/* Page-level command panels: each analysis area gets its own hierarchy. */
+.gp-season-control,.standings-command,.tyre-data-command,.telemetry-command,.track-command,.fastest-command{
+ display:flex;min-width:0;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;
+ padding:20px 22px;border:1px solid var(--rc-line);border-radius:19px;
+ background:linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88));
+ box-shadow:inset 0 1px rgba(255,255,255,.045),0 18px 42px rgba(0,0,0,.12)
+}
+.gp-season-control-intro,.standings-command-copy,.tyre-command-heading,.telemetry-command>div:first-child,.track-command-name,.fastest-command>div:first-child{display:grid;min-width:0;gap:5px}
+.gp-control-kicker{color:#ff6963;font:800 9px/1.2 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.gp-season-control-intro>strong,.standings-command-copy>strong,.tyre-command-heading>strong,.telemetry-command>div:first-child>strong,.track-command-name>strong,.fastest-command>div:first-child>strong{color:#f5f7fb;font:800 clamp(16px,1.8vw,21px)/1.2 Inter,sans-serif;letter-spacing:-.035em}
+.gp-season-control-intro>small,.standings-command-copy>small,.tyre-command-heading>small,.telemetry-command>div:first-child>small,.track-command-name>small,.fastest-command>div:first-child>small{color:#8291a5;font-size:11px;line-height:1.5}
+.gp-season-control-intro>strong span{color:#e10600}
+.gp-season-metrics,.tyre-command-metrics,.track-command-stats{display:flex;flex-wrap:wrap;align-items:center;gap:clamp(14px,2.4vw,34px)}
+.gp-season-metrics>div,.tyre-command-metrics>div,.track-command-stats>div{display:grid;gap:4px;min-width:56px}
+.gp-season-metrics strong,.tyre-command-metrics>div>strong,.track-command-stats strong{color:#fff;font:800 clamp(20px,2.3vw,29px)/1 Inter,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.gp-season-metrics span,.tyre-command-metrics>div>span,.track-command-stats span{color:#77879c;font:700 8px/1.2 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.standings-command{background:radial-gradient(ellipse at 95% 10%,rgba(225,6,0,.12),transparent 38%),linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88))}
+.standings-command-leaders{display:flex;flex-wrap:wrap;gap:8px}
+.standings-leader-chip{display:grid;min-width:92px;gap:4px;padding:10px 13px;border:1px solid rgba(161,178,202,.12);border-radius:12px;background:rgba(255,255,255,.035)}
+.standings-leader-chip span{color:#7d8da2;font:800 8px/1.2 Inter,sans-serif;letter-spacing:.13em}
+.standings-leader-chip strong{color:#fff;font:850 17px/1 Inter,sans-serif;letter-spacing:-.035em}
+.standings-leader-chip small{color:#ff7770;font:700 9px/1.2 Inter,sans-serif}
+.tyre-data-command{background:radial-gradient(ellipse at 88% 0%,rgba(0,210,190,.1),transparent 36%),linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88))}
+.tyre-data-state{display:flex!important;align-items:center;gap:8px;padding:9px 11px;border:1px solid rgba(161,178,202,.12);border-radius:10px;color:#aebbd0;font:800 8px/1 Inter,sans-serif;letter-spacing:.12em}
+.tyre-data-state i{width:7px;height:7px;border-radius:50%;background:#7b8797}
+.tyre-data-state[data-state=ready] i{background:#43d39e;box-shadow:0 0 10px rgba(67,211,158,.65)}
+.tyre-data-state[data-state=error] i{background:#ff625d;box-shadow:0 0 10px rgba(255,98,93,.6)}
+.telemetry-command{background:radial-gradient(ellipse at 88% 0%,rgba(80,150,255,.12),transparent 36%),linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88))}
+.telemetry-driver-pair{display:flex;align-items:center;gap:12px}
+.telemetry-driver-pair>span{display:inline-flex;align-items:center;gap:8px;color:#e9eef7;font-size:11px;font-weight:800}
+.telemetry-driver-pair>span i{width:8px;height:8px;border-radius:50%;background:var(--driver-accent);box-shadow:0 0 12px var(--driver-accent)}
+.telemetry-driver-pair>b{color:#69798e;font:800 9px/1 Inter,sans-serif;letter-spacing:.14em}
+.track-command{justify-content:flex-start;background:radial-gradient(ellipse at 0% 50%,rgba(0,210,190,.1),transparent 34%),linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88))}
+.track-command-mark{display:grid;width:48px;height:48px;flex:0 0 auto;place-items:center;border:1px solid rgba(0,210,190,.2);border-radius:14px;background:rgba(0,210,190,.08);color:#00d2be}
+.track-command-mark svg{width:21px;height:21px}
+.track-command-name{flex:1}
+.track-command-stats{margin-left:auto}
+.fastest-command{background:radial-gradient(ellipse at 90% 0%,rgba(164,112,255,.12),transparent 36%),linear-gradient(112deg,rgba(19,31,47,.94),rgba(9,15,24,.88))}
+.fastest-command-total{display:grid;gap:4px;padding:9px 15px;border-left:1px solid var(--rc-line)}
+.fastest-command-total strong{color:#fff;font:850 28px/1 Inter,sans-serif;letter-spacing:-.06em}
+.fastest-command-total span{color:#8494a9;font:800 8px/1.2 Inter,sans-serif;letter-spacing:.13em}
+.grand-prix-page [role=tablist],.standings-tabs [role=tablist]{border-color:var(--rc-line)!important;background:rgba(10,17,27,.86)!important;border-radius:13px!important;padding:5px!important}
+.grand-prix-page [role=tab][aria-selected=true],.standings-tabs [data-state=active]{box-shadow:0 5px 18px rgba(225,6,0,.22)}
+.standings-tabs [role=tab]{min-height:42px;border-radius:9px;font-weight:750}
+.standings-page .standings-table-row{position:relative}
+.standings-page .standings-table-row:hover{background:rgba(255,255,255,.045)!important}
+.standings-page .standings-table-row td:first-child{position:relative}
+.standings-page .standings-table-row td:nth-child(2){min-width:190px}
+.tyre-strategy-page .tyre-event-selector select,.telemetry-page select,.fastest-laps-page select{min-height:44px;border-radius:11px}
+.tyre-strategy-page section,.fastest-laps-page section,.telemetry-page section,.track-map-page section{scroll-margin-top:100px}
+.telemetry-page>section[aria-label="Session and driver selectors"]{padding:clamp(14px,2vw,22px)!important;border-color:var(--rc-line)!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(17,29,44,.94),rgba(8,14,23,.9))!important;box-shadow:inset 0 1px rgba(255,255,255,.04)}
+.track-map-page [data-slot=card]{border-color:var(--rc-line)!important;border-radius:18px!important;background:rgba(13,21,33,.82)!important}
+.fastest-laps-page table{border-collapse:separate;border-spacing:0}
+.fastest-laps-page thead th{position:sticky;top:0;z-index:2;background:#111c2b!important;color:#8494a9!important}
+.fastest-laps-page tbody tr{transition:background .16s ease}
+.fastest-laps-page tbody tr:hover{background:rgba(255,255,255,.045)!important}
+@media(max-width:700px){
+ .gp-season-control,.standings-command,.tyre-data-command,.telemetry-command,.track-command,.fastest-command{padding:15px;border-radius:16px}
+ .gp-season-metrics,.tyre-command-metrics{width:100%;justify-content:space-between;gap:10px}
+ .gp-season-metrics>div,.tyre-command-metrics>div{min-width:0}
+ .standings-command-leaders{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .standings-leader-chip{min-width:0;padding:9px}
+ .standings-leader-chip strong{font-size:14px}
+ .telemetry-driver-pair{width:100%;justify-content:space-between;gap:7px}
+ .telemetry-driver-pair>span{font-size:10px}
+ .track-command{align-items:flex-start}
+ .track-command-mark{width:40px;height:40px}
+ .track-command-stats{width:100%;margin-left:0;justify-content:space-between}
+ .fastest-command-total{padding-left:0;border-left:0}
+}
+
+
+/* Mobile-first race control refinements */
+.standings-mobile-card{position:relative;min-width:0;overflow:hidden;box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.standings-mobile-card:before{position:absolute;inset:0 auto 0 0;width:3px;background:var(--team-color,var(--rc-red));content:""}
+.standings-mobile-list{min-width:0}
+.gp-filter-list{scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.gp-filter-list::-webkit-scrollbar{display:none}
+.gp-filter-list>[role=tab]{scroll-snap-align:start;flex:0 0 auto}
+@media(max-width:639px){
+ .standings-page .standings-command{gap:13px}
+ .standings-page .standings-command-copy{width:100%}
+ .standings-page .standings-command-leaders{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .standings-page .standings-tabs [role=tablist]{width:100%;max-width:100%;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ .standings-page .standings-tabs [role=tablist]::-webkit-scrollbar{display:none}
+ .standings-page .standings-tabs [role=tab]{min-height:40px;padding-inline:11px;font-size:11px}
+ .standings-page .standings-mobile-list{padding:11px}
+ .gp-filter-toolbar{padding:11px;border-radius:14px}
+ .gp-filter-toolbar input{min-height:44px}
+ .gp-filter-list{width:100%;padding-bottom:4px}
+ .gp-filter-list>[role=tab]{min-height:42px;padding-inline:12px}
+ .grand-prix-page .gp-hero{padding:17px}
+ .grand-prix-page .gp-hero h2{font-size:clamp(21px,6vw,28px);line-height:1.15}
+ .grand-prix-page .gp-hero .fx-hero-track{max-width:220px}
+ .grand-prix-page .gp-race-card{border-radius:16px}
+ .grand-prix-page .gp-race-card>div:last-child{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .gp-filter-list{scroll-behavior:auto}
+ .standings-mobile-card *{transition-duration:0ms!important}
+}
+
+
+/* Driver comparison workspace */
+.driver-comparison-workspace{min-width:0}
+.comparison-toolbar{padding:13px 15px;border:1px solid var(--rc-line);border-radius:16px;background:linear-gradient(120deg,rgba(18,29,44,.88),rgba(9,15,24,.82))}
+.comparison-matchups{min-width:0}
+.comparison-matchups-label{flex:0 0 auto}
+.comparison-share-actions{flex:0 0 auto}
+.comparison-faceoff-grid{min-width:0}
+.comparison-faceoff-grid>[data-slot=card]{height:100%;border-radius:17px;background:linear-gradient(145deg,rgba(19,30,45,.9),rgba(9,15,24,.92))}
+.comparison-driver-select{color-scheme:dark}
+@media(max-width:519px){
+ .comparison-toolbar{padding:12px;gap:12px}
+ .comparison-matchups{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+ .comparison-matchups::-webkit-scrollbar{display:none}
+ .comparison-matchups-label{position:sticky;left:0;z-index:1;padding:5px 8px 5px 0;background:linear-gradient(90deg,#101a28 82%,transparent)}
+ .comparison-matchups>button{min-height:40px;flex:0 0 auto}
+ .comparison-share-actions{display:grid;width:100%;grid-template-columns:1fr 1fr}
+ .comparison-share-actions>button{justify-content:center;min-width:0;padding-inline:8px;font-size:11px}
+ .comparison-faceoff-grid{gap:10px}
+ .comparison-faceoff-grid>[data-slot=card] [data-slot=card-content]{padding:13px}
+ .comparison-faceoff-grid .comparison-driver-select{font-size:12px}
+ .comparison-faceoff-grid .driver-avatar{flex:0 0 auto}
+}
+@media(min-width:520px) and (max-width:767px){
+ .comparison-faceoff-grid{align-items:stretch;gap:8px}
+ .comparison-faceoff-grid>[data-slot=card] [data-slot=card-content]{padding:12px}
+ .comparison-faceoff-grid>div:nth-child(2){align-self:center}
+ .comparison-faceoff-grid>div:nth-child(2) button{padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .comparison-faceoff-grid *{scroll-behavior:auto!important;transition-duration:0ms!important}
+}
+
+
+/* Telemetry and tyre strategy responsive controls */
+.telemetry-selector-panel,.tyre-race-control-panel{min-width:0}
+.telemetry-session-grid>div,.telemetry-driver-grid>div{min-width:0}
+.telemetry-selector-panel select,.tyre-race-control-panel select{min-height:44px;max-width:100%;color-scheme:dark}
+.tyre-selected-session{row-gap:6px}
+@media(max-width:639px){
+ .telemetry-selector-panel{padding:12px!important;border-radius:15px!important}
+ .telemetry-session-grid{gap:11px}
+ .telemetry-session-grid>div{grid-column:span 1!important}
+ .telemetry-session-grid>div>div{min-width:0}
+ .telemetry-session-grid select{width:100%;min-width:0}
+ .telemetry-driver-grid{gap:11px;padding-top:12px}
+ .telemetry-driver-grid>div:nth-child(2) button{min-height:42px}
+ .telemetry-page .telemetry-command{align-items:flex-start;gap:12px}
+ .tyre-race-control-panel{padding:13px!important;border-radius:16px!important}
+ .tyre-race-control-panel>div:first-child{gap:14px}
+ .tyre-race-control-panel .grid.grid-cols-2{gap:8px}
+ .tyre-race-control-panel .grid.grid-cols-2>div{padding:10px}
+ .tyre-selected-session{align-items:flex-start;display:grid;grid-template-columns:1fr auto;gap:5px 8px}
+ .tyre-selected-session>span:first-child{grid-column:1/-1}
+ .tyre-selected-session>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+ .tyre-race-control-panel button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+ .telemetry-selector-panel *,.tyre-race-control-panel *{scroll-behavior:auto!important;transition-duration:0ms!important}
+}
+
+
+/* Full-width race control composition and mobile finishing pass */
+.dashboard-command-hero{
+  isolation:isolate;
+  min-height:clamp(250px,30vw,340px);
+  border-color:rgba(161,178,202,.16);
+  background:
+    radial-gradient(ellipse at 92% 8%,rgba(225,6,0,.16),transparent 38%),
+    linear-gradient(125deg,rgba(15,25,39,.98),rgba(7,12,20,.94));
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 28px 70px rgba(0,0,0,.24);
+}
+.dashboard-command-hero:after{
+  position:absolute;inset:0;z-index:0;pointer-events:none;content:"";
+  background:linear-gradient(105deg,rgba(5,9,15,.3),transparent 65%);
+}
+.dashboard-hero-main{position:relative;z-index:1}
+.dashboard-hero-stats{min-width:0}
+.next-race-card{
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(225,6,0,.12),transparent 38%),
+    linear-gradient(145deg,rgba(17,28,43,.97),rgba(7,12,20,.98));
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 26px 65px rgba(0,0,0,.2);
+}
+.next-race-layout{align-items:stretch}
+.next-race-details{justify-content:space-between}
+.next-race-visual{overflow:hidden;border:1px solid rgba(161,178,202,.12);border-radius:16px;background:rgba(255,255,255,.02)}
+.fastest-laps-workspace,.track-explorer-workspace{min-width:0}
+.fastest-mobile-records{background:rgba(7,12,20,.28)}
+.fastest-mobile-record{border-color:rgba(161,178,202,.09)}
+.fastest-mobile-record>button{min-height:68px}
+.fastest-desktop-table{max-width:100%;overscroll-behavior-x:contain}
+.track-circuit-picker{width:100%}
+.track-circuit-picker select{max-width:100%;min-width:0}
+.track-circuit-card{display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:14px!important;background:linear-gradient(145deg,rgba(16,27,42,.9),rgba(9,15,24,.9))!important}
+.track-circuit-card[aria-pressed=true]{box-shadow:inset 3px 0 #e10600,0 10px 26px rgba(0,0,0,.18)}
+@media(max-width:767px){
+  .dashboard-command-hero{min-height:0;border-radius:17px!important}
+  .dashboard-command-hero>.relative{padding:17px!important}
+  .dashboard-hero-main{gap:17px}
+  .dashboard-hero-stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:13px;padding-top:14px}
+  .dashboard-hero-stats dl{gap:9px 12px}
+  .next-race-layout{gap:16px;padding:16px!important}
+  .next-race-details{gap:17px}
+  .next-race-visual{min-height:230px}
+  .track-circuit-picker{gap:10px}
+  .track-circuit-picker select{flex-basis:100%;width:100%;min-height:46px}
+  .track-circuit-grid{gap:9px}
+  .track-circuit-card{min-height:118px;padding:11px!important}
+}
+@media(max-width:380px){
+  .dashboard-hero-stats{grid-template-columns:1fr}
+  .dashboard-hero-stats dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .next-race-layout{padding:13px!important}
+  .next-race-visual{min-height:210px}
+  .track-circuit-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .track-circuit-card,.fastest-mobile-record *{transition:none!important;scroll-behavior:auto!important}
+}
+
+
+/* Cross-page visual consistency and settings workspace */
+.settings-page [data-slot=card]{
+  overflow:hidden;
+  border:1px solid var(--rc-line)!important;
+  border-radius:19px!important;
+  background:linear-gradient(145deg,rgba(17,29,44,.9),rgba(8,14,23,.94))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 16px 42px rgba(0,0,0,.14);
+}
+.settings-page [data-slot=card-header]{
+  border-bottom:1px solid rgba(161,178,202,.08);
+  padding:18px 20px!important;
+}
+.settings-page [data-slot=card-content]{padding:18px 20px!important}
+.settings-page [data-slot=card-title]{
+  color:#f1f5f9;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+.settings-page [data-slot=card-content]>div{
+  min-width:0;
+  border-color:rgba(161,178,202,.12)!important;
+  border-radius:13px!important;
+  background:rgba(255,255,255,.027)!important;
+}
+.settings-page [role=radiogroup]{
+  max-width:100%;
+  border-color:rgba(161,178,202,.16)!important;
+  border-radius:11px!important;
+}
+.settings-page [role=radiogroup] button{
+  min-height:36px;
+  border-radius:8px;
+  font-size:11px;
+  font-weight:750;
+}
+.settings-page button:focus-visible,
+.settings-page [role=switch]:focus-visible{
+  outline:2px solid rgba(225,6,0,.9);
+  outline-offset:3px;
+}
+.grand-prix-page .gp-season-control,
+.standings-page .standings-command,
+.tyre-strategy-page .tyre-data-command,
+.telemetry-page .telemetry-command,
+.track-map-page .track-command,
+.fastest-laps-page .fastest-command{
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 18px 44px rgba(0,0,0,.16);
+}
+.dashboard-page .dashboard-section,
+.grand-prix-page [data-slot=card],
+.standings-page [data-slot=card],
+.tyre-strategy-page [data-slot=card],
+.fastest-laps-page [data-slot=card],
+.telemetry-page [data-slot=card],
+.track-map-page [data-slot=card]{
+  box-shadow:inset 0 1px rgba(255,255,255,.025),0 14px 36px rgba(0,0,0,.12);
+}
+.race-control-main :is(input,select,textarea){
+  color-scheme:dark;
+  border-color:rgba(161,178,202,.2);
+}
+.race-control-main :is(input,select,textarea):focus-visible{
+  outline:2px solid rgba(225,6,0,.8);
+  outline-offset:2px;
+}
+@media(max-width:640px){
+  .settings-page [data-slot=card-header]{padding:15px 15px!important}
+  .settings-page [data-slot=card-content]{padding:14px!important}
+  .settings-page [data-slot=card-content]>div{gap:12px}
+  .settings-page [role=radiogroup]{align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settings-page [role=radiogroup] button{min-width:0;padding-inline:8px}
+  .race-control-main :is(input,select,textarea){max-width:100%;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .race-control-shell *,
+  .race-control-shell *:before,
+  .race-control-shell *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

@@ -453,6 +453,101 @@ export function DriverStintTimelineSection({
   );
 }
 
+
+/** Side-by-side comparison built only from recorded race stint and pit-stop data. */
+export function DriverStrategyComparison({ meetingTitle, driverRows }: { meetingTitle: string; driverRows: DriverRow[] }) {
+  const [pair, setPair] = React.useState<[number | null, number | null]>([null, null]);
+  React.useEffect(() => {
+    const numbers = driverRows.map((row) => row.driverNumber);
+    if (!numbers.length) { setPair([null, null]); return; }
+    setPair(([a, b]) => {
+      const nextA = a != null && numbers.includes(a) ? a : numbers[0];
+      const nextB = b != null && numbers.includes(b) && b !== nextA ? b : numbers.find((n) => n !== nextA) ?? null;
+      return [nextA, nextB];
+    });
+  }, [driverRows]);
+
+  const driverA = driverRows.find((row) => row.driverNumber === pair[0]) ?? null;
+  const driverB = driverRows.find((row) => row.driverNumber === pair[1]) ?? null;
+  const maxLap = Math.max(1, ...driverRows.map((row) => row.maxLap));
+  const changeDriver = (side: 0 | 1, value: string) => {
+    const next = Number(value);
+    if (!Number.isFinite(next)) return;
+    setPair(([a, b]) => side === 0
+      ? [next, b === next ? driverRows.find((row) => row.driverNumber !== next)?.driverNumber ?? null : b]
+      : [a === next ? driverRows.find((row) => row.driverNumber !== next)?.driverNumber ?? null : a, next]);
+  };
+
+  const renderDriver = (driver: DriverRow | null, side: 'A' | 'B') => {
+    if (!driver) return <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-4"><p className="text-sm text-gray-400">Choose a second driver to compare strategies.</p></article>;
+    return (
+      <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3 sm:p-4">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="h-9 w-1.5 shrink-0 rounded-full" style={teamColorStyle(driver.teamColour) || { backgroundColor: '#64748b' }} />
+            <div className="min-w-0"><p className="truncate text-sm font-bold text-white">{driver.name} <span className="font-mono text-gray-400">#{driver.driverNumber}</span></p><p className="truncate text-xs text-gray-400">{driver.team}</p></div>
+          </div>
+          <span className="shrink-0 rounded-md border border-gray-700/70 px-2 py-1 font-mono text-[10px] font-bold text-gray-300">DRIVER {side}</span>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2"><p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.totalStints}</p><p className="text-[9px] uppercase tracking-wider text-gray-500">Stints</p></div>
+          <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2"><p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.pitLaps.length}</p><p className="text-[9px] uppercase tracking-wider text-gray-500">Pit stops</p></div>
+          <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2"><p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.maxLap}</p><p className="text-[9px] uppercase tracking-wider text-gray-500">Laps</p></div>
+        </div>
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-gray-500"><span>Race stint sequence</span><span className="font-mono tabular-nums">0–{maxLap}</span></div>
+          <div className="relative h-9 overflow-hidden rounded-lg border border-gray-700/50 bg-black/35">
+            {driver.stints.map((stint) => {
+              const start = Math.max(stint.lapStart - 1, 0);
+              const end = stint.lapEnd ?? driver.maxLap;
+              const span = Math.max(end - start, 1);
+              const meta = COMPOUND_META[stint.compoundKey];
+              return <span key={stint.key} title={`Stint ${stint.stintNumber}: ${meta.label}, laps ${stint.lapStart}–${stint.lapEnd ?? 'in progress'}`}
+                className={clsx('absolute inset-y-1 flex items-center justify-center overflow-hidden rounded px-1 text-[10px] font-black ring-1 ring-inset ring-black/30', meta.solid, meta.barText, stint.compoundKey === 'UNKNOWN' && 'border border-dashed border-slate-300/60')}
+                style={{ left: (start / maxLap) * 100 + '%', width: Math.max((span / maxLap) * 100, 1.2) + '%' }}><span className="truncate font-mono">{meta.short}</span></span>;
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {driver.stints.map((stint) => {
+              const meta = COMPOUND_META[stint.compoundKey];
+              return <span key={stint.key} className={clsx('inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold tabular-nums', meta.chip)}>
+                <span className={clsx('inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black', meta.badge)}>{meta.short}</span>
+                {meta.label} · L{stint.lapStart}–{stint.lapEnd ?? '—'} ({stint.lapCount}L)
+              </span>;
+            })}
+          </div>
+        </div>
+        <p className="mt-3 border-t border-gray-700/50 pt-3 text-xs text-gray-400">
+          {driver.pitLaps.length ? <>Pit stops: <span className="font-mono font-semibold text-gray-200">{driver.pitLaps.map((lap) => `L${lap}`).join(' · ')}</span></> : 'No pit-stop lap data supplied.'}
+        </p>
+      </article>
+    );
+  };
+
+  return (
+    <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
+      <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3">
+        <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-f1-red">Strategy intelligence</p><h2 className="mt-1 font-f1 text-sm font-bold uppercase tracking-wider text-white">Driver strategy comparison</h2><p className="mt-1 text-xs text-gray-400">{meetingTitle} · compare actual stint sequences side by side</p></div>
+        <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2">
+          <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Driver A
+            <select aria-label="Select first driver for tyre strategy comparison" value={pair[0] == null ? '' : String(pair[0])} onChange={(event) => changeDriver(0, event.target.value)} className="h-10 min-w-0 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white sm:min-w-40">
+              {driverRows.map((row) => <option key={row.driverNumber} value={row.driverNumber}>{row.acronym} · {row.name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Driver B
+            <select aria-label="Select second driver for tyre strategy comparison" value={pair[1] == null ? '' : String(pair[1])} onChange={(event) => changeDriver(1, event.target.value)} className="h-10 min-w-0 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white sm:min-w-40">
+              {driverRows.map((row) => <option key={row.driverNumber} value={row.driverNumber}>{row.acronym} · {row.name}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-2">{renderDriver(driverA, 'A')}{renderDriver(driverB, 'B')}</div>
+      <p className="mt-3 text-[10px] leading-relaxed text-gray-500">Comparison uses recorded stint, compound, lap and pit-stop data only. It does not infer pace, tyre degradation or an optimal strategy.</p>
+    </section>
+  );
+}
+
+
 export function SelectedDriverStintsCard({
   driver,
   expandedStintKey,

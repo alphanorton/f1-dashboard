@@ -290,6 +290,7 @@ export function FastestLaps() {
     );
   }
 
+  const verifiedCount = enrichedRaces.filter((r) => r.verified).length;
   const sectorCompleteCount = enrichedRaces.filter((r) => r.hasSectors).length;
   const latestRound = enrichedRaces.reduce((acc, r) => (r.lap_time !== null && r.round > acc ? r.round : acc), 0);
   const topDriver = driverStats[0] ?? null;
@@ -300,7 +301,7 @@ export function FastestLaps() {
   );
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
+    <div className="fastest-laps-page fastest-laps-workspace min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
       <PageHeader
         title={`${data.season} Fastest Laps`}
         icon={Zap}
@@ -313,6 +314,15 @@ export function FastestLaps() {
           </div>
         }
       />
+
+      <section className="fastest-command" aria-label="Fastest lap analysis overview">
+        <div><span className="gp-control-kicker">Performance index</span><strong>One-lap pace, quantified.</strong><small>Season records with explicit verification and sector-data coverage.</small></div>
+        <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <div className="fastest-command-total"><strong>{enrichedRaces.length}</strong><span>RECORDED ROUNDS</span></div>
+          <div className="fastest-command-total"><strong>{verifiedCount}</strong><span>VERIFIED RECORDS</span></div>
+          <div className="fastest-command-total"><strong>{sectorCompleteCount}</strong><span>ROUNDS WITH SECTORS</span></div>
+        </div>
+      </section>
 
       {/* KPI Summary Strip */}
       {enrichedRaces.length > 0 && (
@@ -489,12 +499,12 @@ export function FastestLaps() {
             ) : (
               <>
                 {/* Mobile-first full-width card list (no horizontal cutoff) */}
-                <div className="divide-y divide-gray-800/70 md:hidden">
+                <div className="fastest-mobile-records divide-y divide-gray-800/70 md:hidden">
                   {filteredRaces.map((race) => {
                     const isExpanded = expandedRound === race.round;
                     const isRecordMatch = race.vsRecordSec !== null && Math.abs(race.vsRecordSec) < 0.002;
                     return (
-                      <div key={race.round} className="min-w-0 bg-surface/60">
+                      <div key={race.round} className="fastest-mobile-record min-w-0 bg-surface/60">
                         <button
                           type="button"
                           aria-expanded={isExpanded}
@@ -662,7 +672,7 @@ export function FastestLaps() {
                 </div>
 
                 {/* Desktop table */}
-                <div className="hidden overflow-x-auto md:block">
+                <div className="fastest-desktop-table hidden overflow-x-auto md:block">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/60 text-xs uppercase text-gray-400">
                       <tr>

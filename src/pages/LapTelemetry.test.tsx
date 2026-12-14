@@ -98,8 +98,9 @@ describe('LapTelemetry page', () => {
     renderTelemetry();
 
     expect(await screen.findByRole('heading', { name: /lap telemetry/i })).toBeInTheDocument();
-    expect(await screen.findByText(/Speed trace/i)).toBeInTheDocument();
-    expect(screen.getByText(/Time delta/i)).toBeInTheDocument();
+    // Wait for the actual chart heading, not the "speed traces" phrase in the page subtitle.
+    expect(await screen.findByRole('heading', { name: /speed trace \(km\/h\)/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /time delta/i })).toBeInTheDocument();
   });
 
   it('renders error state when OpenF1 meetings fail', async () => {

@@ -42,6 +42,7 @@ import { PitStopFallbackSection } from '@/components/tyres/PitStopFallbackSectio
 import {
   CompoundSummarySection,
   DriverStintTimelineSection,
+  DriverStrategyComparison,
   SelectedDriverStintsCard,
 } from '@/components/tyres/StintTimelineSection';
 
@@ -475,7 +476,7 @@ export function TireStrategy() {
   }));
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
+    <div className="tyre-strategy-page min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
       <PageHeader
         title="Tyre Strategy"
         icon={TrendingUp}
@@ -501,6 +502,20 @@ export function TireStrategy() {
         }
       />
 
+      <section className="tyre-data-command" aria-label="Tyre strategy data status">
+        <div className="tyre-command-heading">
+          <span className="gp-control-kicker">Strategy intelligence</span>
+          <strong>{activeMeeting?.meeting_name ?? 'Season tyre analysis'}</strong>
+          <small>{activeMeeting?.country_name ?? `${year} season data workspace`}</small>
+        </div>
+        <div className="tyre-command-metrics">
+          <div><strong>{meetings.length}</strong><span>Meetings</span></div>
+          <div><strong>{verifiedStintCount}</strong><span>Verified stints</span></div>
+          <div><strong>{totalVerifiedLaps.toLocaleString()}</strong><span>Stint laps</span></div>
+          <div className="tyre-data-state" data-state={status}><i />{status === 'ready' ? 'DATA READY' : status === 'loading' ? 'LOADING DATA' : status === 'error' ? 'DATA ISSUE' : 'NO DATA'}</div>
+        </div>
+      </section>
+
       {openF1LiveLocked && (
         <div
           role="status"
@@ -514,7 +529,7 @@ export function TireStrategy() {
       )}
 
       {/* Quick Race Selector */}
-      <section className="tyre-event-selector min-w-0 overflow-hidden rounded-2xl border border-gray-700/60 bg-gradient-to-br from-muted/70 via-muted/40 to-surface p-4 shadow-lg sm:p-5">
+      <section className="tyre-event-selector tyre-race-control-panel min-w-0 overflow-hidden rounded-2xl border border-gray-700/60 bg-gradient-to-br from-muted/70 via-muted/40 to-surface p-4 shadow-lg sm:p-5">
         <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)] lg:items-end">
           <div className="min-w-0">
             <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -601,7 +616,7 @@ export function TireStrategy() {
         </div>
 
         {activeSession && (
-          <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-f1-red/20 bg-f1-red/[0.04] px-3 py-2.5">
+          <div className="tyre-selected-session mt-4 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-f1-red/20 bg-f1-red/[0.04] px-3 py-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Selected session</span>
             <span className="text-sm font-semibold text-white">
               {activeSession.session_name ?? activeSession.session_type ?? 'Race session'}
@@ -760,6 +775,13 @@ export function TireStrategy() {
           compoundLegend={compoundLegend}
           selectedDriverNumber={selectedDriverNumber}
           onSelectDriver={setSelectedDriverNumber}
+        />
+      )}
+
+      {status === 'ready' && filteredDriverRows.length > 1 && (
+        <DriverStrategyComparison
+          meetingTitle={activeMeeting?.meeting_official_name ?? activeMeeting?.meeting_name ?? 'Race'}
+          driverRows={filteredDriverRows}
         />
       )}
 

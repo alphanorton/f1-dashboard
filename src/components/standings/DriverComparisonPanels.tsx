@@ -120,7 +120,7 @@ export function DriverFaceOffCards({
   ];
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4">
+    <div className="comparison-faceoff-grid grid grid-cols-1 items-stretch gap-3 min-[520px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4">
       {sides.map(({ driver, selected, setSelected, other, label, accent, textAccent, align }, idx) => (
         <React.Fragment key={label}>
           {idx === 1 && (
@@ -157,7 +157,7 @@ export function DriverFaceOffCards({
                 aria-label={`Select ${idx === 0 ? 'first' : 'second'} driver`}
                 value={selected}
                 onChange={(event) => setSelected(event.target.value)}
-                className="mt-2 min-h-10 w-full min-w-0 rounded-lg border border-white/15 bg-gray-950/70 px-3 py-2 text-sm font-medium text-white focus:border-white/40 focus:outline-none"
+                className="comparison-driver-select mt-2 min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-gray-950/70 px-3 py-2 text-sm font-medium text-white focus:border-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
                 {drivers.map((option) => (
                   <option key={option.code} value={option.code} disabled={option.code === other}>
