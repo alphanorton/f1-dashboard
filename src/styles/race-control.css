@@ -434,25 +434,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 }
 
 
-/* GRAND PRIX FEATURED LAYOUT */
+/* GRAND PRIX FEATURED LAYOUT: hero and KPI block share one balanced row */
+.grand-prix-page .gp-season-control { gap: 14px 28px; }
+.grand-prix-page .gp-season-progress {
+  flex: 1 1 280px;
+  max-width: 460px;
+  min-width: 0;
+}
 .grand-prix-page .gp-featured-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(270px, .78fr);
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
   align-items: stretch;
   gap: clamp(14px, 1.6vw, 22px);
 }
 .grand-prix-page .gp-featured-layout > .gp-hero {
   min-width: 0;
   height: 100%;
+  min-height: 280px;
 }
 .grand-prix-page .gp-featured-layout > .gp-kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: stretch;
-  gap: 12px;
+  grid-auto-rows: 1fr;
+  gap: clamp(10px, 1.2vw, 16px);
 }
 .grand-prix-page .gp-featured-layout .gp-stat-card {
   min-width: 0;
-  min-height: 118px;
+  min-height: 0;
   display: flex;
   align-items: stretch;
 }
@@ -466,23 +473,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   line-height: 1.35;
 }
 @media (max-width: 1260px) {
-  .grand-prix-page .gp-featured-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .grand-prix-page .gp-featured-layout { grid-template-columns: minmax(0, 1fr); }
+  .grand-prix-page .gp-featured-layout > .gp-hero { min-height: 0; }
   .grand-prix-page .gp-featured-layout > .gp-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: auto;
   }
   .grand-prix-page .gp-featured-layout .gp-stat-card { min-height: 100px; }
 }
 @media (max-width: 640px) {
-  .grand-prix-page .gp-featured-layout > .gp-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
+  .grand-prix-page .gp-featured-layout > .gp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .grand-prix-page .gp-featured-layout .gp-stat-card { min-height: 92px; }
   .grand-prix-page .gp-featured-layout .gp-stat-card > div { padding: 12px; }
 }
 
+/* GRAND PRIX CALENDAR: month groups with equal-height race cards */
+.grand-prix-page .gp-month-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.grand-prix-page .gp-month-heading h2 {
+  color: #f5f7fb;
+  font: 800 13px/1.2 Inter, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.grand-prix-page .gp-month-heading::after {
+  content: '';
+  order: 3;
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,.14), transparent);
+}
+.grand-prix-page .gp-month-heading span {
+  order: 2;
+  padding: 2px 9px;
+  border: 1px solid var(--rc-line);
+  border-radius: 999px;
+  color: #8e9db1;
+  font: 700 10px/1.5 Inter, sans-serif;
+  letter-spacing: .06em;
+}
+.grand-prix-page .gp-race-grid { grid-auto-rows: 1fr; }
+.grand-prix-page .gp-race-grid > .gp-race-card { height: 100%; min-height: 188px; }
 
 /* STANDINGS OVERVIEW: Full-width PageHeader above aligned command bar */
 .standings-page .standings-overview-layout {
