@@ -3,9 +3,13 @@
    - /assets/* (hashed build files): cache first
    - images, fonts, other static files: show cached copy, refresh in the background
    Bump VERSION to force every phone to drop old caches. */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `ehi-f1-${VERSION}`;
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
