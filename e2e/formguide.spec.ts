@@ -27,7 +27,8 @@ test.describe('Form guide (replaces the old race prediction)', () => {
     await page.goto('/');
     await expect(page.locator('header.lg-bar')).toBeVisible();
     await page.goto('/standings');
-    await expect(page.locator('table').first()).toBeVisible();
+    // The desktop table is intentionally hidden below the mobile breakpoint; inspect its style without requiring visibility.
+    await expect(page.locator('table').first()).toBeAttached();
     const tableFilter = await page.locator('table').first().evaluate((el) => getComputedStyle(el).backdropFilter);
     expect(tableFilter === 'none' || tableFilter === '').toBe(true);
   });
