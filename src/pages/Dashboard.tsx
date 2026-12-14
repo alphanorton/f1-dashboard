@@ -761,6 +761,7 @@ export function Dashboard() {
 
       <DashboardToolRail />
 
+      {/* Primary race action: the upcoming event remains the page's visual anchor. */}
       {/* The next event is the primary action in the season control room. */}
       {nextRace ? (
         <NextRaceCard race={nextRace} season={season} />
@@ -776,88 +777,94 @@ export function Dashboard() {
         </section>
       )}
 
+      {/* Season context stays full-width; analysis is grouped into a two-column workspace. */}
       {/* Every round is kept in the season timeline for historical context. */}
       {calendar.length > 0 && <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />}
 
-      {/* Recent form is factual: derived only from completed race results. */}
-      {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
-
-      {/* Championship leaders */}
-      <div className="mo-reveal dashboard-section dashboard-stagger-champ" {...revealProps(0)}>
-        <SectionHeading
-          title="Championship"
-          kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : undefined}
-          action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
-        />
-        <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
-        {standingsData && (
-          <ConstructorChampionBanner
-            constructors={standingsData.constructors}
-            races={calendar}
-            results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
-            onlyWhenDecided
-            season={season}
+      <div className="dashboard-analytics-grid">
+        <div className="dashboard-main-column">
+        {/* Championship leaders */}
+        <div className="mo-reveal dashboard-section dashboard-stagger-champ" {...revealProps(0)}>
+          <SectionHeading
+            title="Championship"
+            kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : undefined}
+            action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
           />
-        )}
-        {standingsLoading ? (
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            <Skeleton className="h-72 w-full rounded-2xl" />
-            <Skeleton className="h-72 w-full rounded-2xl" />
-          </div>
-        ) : driverRows.length === 0 ? (
-          <div className="mt-4">
-            <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
-          </div>
-        ) : (
-          <div className="stagger-group mt-4 grid gap-4 lg:grid-cols-2">
-            <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
-            <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
-          </div>
-        )}
+          <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
+          {standingsData && (
+            <ConstructorChampionBanner
+              constructors={standingsData.constructors}
+              races={calendar}
+              results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
+              onlyWhenDecided
+              season={season}
+            />
+          )}
+          {standingsLoading ? (
+            <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <Skeleton className="h-72 w-full rounded-2xl" />
+              <Skeleton className="h-72 w-full rounded-2xl" />
+            </div>
+          ) : driverRows.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
+            </div>
+          ) : (
+            <div className="stagger-group mt-4 grid gap-4 lg:grid-cols-2">
+              <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
+              <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
+            </div>
+          )}
+        </div>
+
+        {/* Recent results */}
+        <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
+          <SectionHeading title="Recent results" />
+          {recentCompletedRaces.length === 0 ? (
+            <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
+          ) : (
+            <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {recentCompletedRaces.map((race, i) => (
+                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
+                  <ResultCard race={race} season={season} />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        </div>
+        <aside className="dashboard-insight-column" aria-label="Season insights and upcoming events">
+        {/* Recent form is factual: derived only from completed race results. */}
+        {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
+
+        {/* Upcoming */}
+        <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
+          <SectionHeading title="Upcoming races" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
+          {laterRaces.length === 0 ? (
+            <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
+          ) : (
+            <div className="stagger-group grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {laterRaces.slice(0, 5).map((race, i) => (
+                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className="flex [&>a]:w-full">
+                  <UpcomingTile race={race} season={season} />
+                </div>
+              ))}
+              <div style={{ '--i': 5 } as React.CSSProperties} className="flex [&>a]:w-full">
+                <Link
+                  to={season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`}
+                  className="dx-up group flex min-h-[88px] items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 text-sm font-bold text-gray-300 transition-colors hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  Open the full calendar
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
+        </aside>
       </div>
 
-      {/* Recent results */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
-        <SectionHeading title="Recent results" />
-        {recentCompletedRaces.length === 0 ? (
-          <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
-        ) : (
-          <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {recentCompletedRaces.map((race, i) => (
-              <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
-                <ResultCard race={race} season={season} />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Upcoming */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
-        <SectionHeading title="Upcoming races" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
-        {laterRaces.length === 0 ? (
-          <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
-        ) : (
-          <div className="stagger-group grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {laterRaces.slice(0, 5).map((race, i) => (
-              <div key={race.round} style={{ '--i': i } as React.CSSProperties} className="flex [&>a]:w-full">
-                <UpcomingTile race={race} season={season} />
-              </div>
-            ))}
-            <div style={{ '--i': 5 } as React.CSSProperties} className="flex [&>a]:w-full">
-              <Link
-                to={season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`}
-                className="dx-up group flex min-h-[88px] items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 text-sm font-bold text-gray-300 transition-colors hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
-              >
-                Open the full calendar
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Replica parts showcase */}
+            {/* Replica parts showcase */}
       <section className="mo-reveal dashboard-section dashboard-stagger-4 dx-below-fold" {...revealProps(3)}>
         <div className="relative overflow-hidden rounded-2xl border border-white/10">
           <img
