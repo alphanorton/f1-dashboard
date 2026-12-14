@@ -1,37 +1,90 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Trophy, Calendar, Map, CircleDot, Gauge, Activity, Settings } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Trophy,
+  Calendar,
+  Map,
+  CircleDot,
+  Gauge,
+  Activity,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
 
 const sections = [
-  { label: 'Season', items: [
-    { name: 'Overview', href: '/', icon: LayoutDashboard },
-    { name: 'Grand Prix', href: '/grand-prix', icon: Calendar },
-    { name: 'Standings', href: '/standings', icon: Trophy },
-  ]},
-  { label: 'Analysis', items: [
-    { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
-    { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
-    { name: 'Telemetry', href: '/telemetry', icon: Activity },
-    { name: 'Track Map', href: '/track-map', icon: Map },
-  ]},
-  { label: 'System', items: [{ name: 'Settings', href: '/settings', icon: Settings }]},
+  {
+    label: 'Season',
+    items: [
+      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Grand Prix', href: '/grand-prix', icon: Calendar },
+      { name: 'Standings', href: '/standings', icon: Trophy },
+    ],
+  },
+  {
+    label: 'Analysis',
+    items: [
+      { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
+      { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
+      { name: 'Telemetry', href: '/telemetry', icon: Activity },
+    ],
+  },
+  {
+    label: 'Reference',
+    items: [{ name: 'Track Map', href: '/track-map', icon: Map }],
+  },
 ];
 
 export function Sidebar() {
   const navigationExpanded = useAppStore((state) => state.sidebarOpen);
+  const toggleSidebar = useAppStore((state) => state.toggleSidebar);
+  const selectedSeason = useAppStore((state) => state.selectedSeason);
 
   return (
     <nav
       aria-label="Main navigation"
-      className={cn('f1-sidebar', !navigationExpanded && 'f1-sidebar-compact')}
+      className={cn(
+        'f1-sidebar hidden lg:flex lg:flex-col',
+        !navigationExpanded && 'f1-sidebar-compact',
+      )}
     >
+      <div className="f1-sidebar-brand">
+        <NavLink
+          to="/"
+          end
+          className={cn(
+            'font-f1 flex min-w-0 items-center gap-1.5 text-base font-black tracking-[0.06em] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded-lg',
+            !navigationExpanded && 'sr-only',
+          )}
+        >
+          <span>F1</span>
+          <span className="text-f1-red">/</span>
+          <span className="tabular-nums">{selectedSeason}</span>
+        </NavLink>
+
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label={navigationExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-expanded={navigationExpanded}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-gray-400 transition-colors hover:border-white/10 hover:bg-white/[0.05] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+        >
+          {navigationExpanded ? (
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
       <div className="f1-nav-inner">
         {sections.map((section) => (
           <div className="f1-nav-group" key={section.label}>
-            <span className={cn('f1-nav-group-label', !navigationExpanded && 'sr-only')}>
+            <p className={cn('f1-nav-group-label', !navigationExpanded && 'sr-only')}>
               {section.label}
-            </span>
+            </p>
             <div className="f1-nav-items">
               {section.items.map(({ name, href, icon: Icon }) => (
                 <NavLink
@@ -41,10 +94,14 @@ export function Sidebar() {
                   title={name}
                   aria-label={name}
                   className={({ isActive }) =>
-                    cn('f1-nav-link', !navigationExpanded && '!justify-center !px-3', isActive && 'is-active')
+                    cn(
+                      'f1-nav-link',
+                      !navigationExpanded && '!justify-center !px-0',
+                      isActive && 'is-active',
+                    )
                   }
                 >
-                  <Icon aria-hidden="true" className="h-[17px] w-[17px] shrink-0" />
+                  <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
                   <span className={!navigationExpanded ? 'sr-only' : undefined}>{name}</span>
                 </NavLink>
               ))}
@@ -52,9 +109,33 @@ export function Sidebar() {
           </div>
         ))}
       </div>
-      <div className="f1-nav-season" aria-label="Dashboard platform">
-        <span className="f1-nav-season-dot" />
-        <span className={!navigationExpanded ? 'sr-only' : undefined}>Race intelligence platform</span>
+
+      <div className="f1-sidebar-footer">
+        <NavLink
+          to="/settings"
+          title="Settings"
+          aria-label="Settings"
+          className={({ isActive }) =>
+            cn(
+              'f1-nav-link',
+              !navigationExpanded && '!justify-center !px-0',
+              isActive && 'is-active',
+            )
+          }
+        >
+          <Settings aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+          <span className={!navigationExpanded ? 'sr-only' : undefined}>Settings</span>
+        </NavLink>
+
+        <div
+          className={cn('f1-nav-season', !navigationExpanded && 'justify-center px-0')}
+          aria-label="Dashboard platform"
+        >
+          <span className="f1-nav-season-dot shrink-0" aria-hidden="true" />
+          <span className={!navigationExpanded ? 'sr-only' : undefined}>
+            Race intelligence platform
+          </span>
+        </div>
       </div>
     </nav>
   );

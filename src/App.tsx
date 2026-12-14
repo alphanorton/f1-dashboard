@@ -141,28 +141,30 @@ function App() {
           </a>
           <div className="race-control-shell app-backdrop min-h-screen bg-gray-900">
             <RacingBackground />
-            <div className="race-control-workspace min-w-0">
-              <Header />
+            <div className="race-control-workspace flex min-h-screen min-w-0">
               <Sidebar />
-              <main id="main" className="f1-main race-control-main min-w-0 p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
-                <RouteErrorBoundary>
-                  <Suspense fallback={<PageFallback />}>
-                    <PageTransition>
-                    <Routes>
-                      <Route path="/" element={<Dashboard />} />
-                      <Route path="/grand-prix" element={<GrandPrix />} />
-                      <Route path="/standings" element={<Standings />} />
-                      <Route path="/track-map" element={<TrackMapPage />} />
-                      <Route path="/tyres" element={<TireStrategy />} />
-                      <Route path="/fastest-laps" element={<FastestLaps />} />
-                      <Route path="/telemetry" element={<LapTelemetry />} />
-                      <Route path="/settings" element={<Settings />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                    </PageTransition>
-                  </Suspense>
-                </RouteErrorBoundary>
-              </main>
+              <div className="f1-workspace-column flex min-w-0 flex-1 flex-col">
+                <Header />
+                <main id="main" className="f1-main race-control-main min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
+                  <RouteErrorBoundary>
+                    <Suspense fallback={<PageFallback />}>
+                      <PageTransition>
+                      <Routes>
+                        <Route path="/" element={<Dashboard />} />
+                        <Route path="/grand-prix" element={<GrandPrix />} />
+                        <Route path="/standings" element={<Standings />} />
+                        <Route path="/track-map" element={<TrackMapPage />} />
+                        <Route path="/tyres" element={<TireStrategy />} />
+                        <Route path="/fastest-laps" element={<FastestLaps />} />
+                        <Route path="/telemetry" element={<LapTelemetry />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                      </PageTransition>
+                    </Suspense>
+                  </RouteErrorBoundary>
+                </main>
+              </div>
             </div>
             <MobileTabBar />
           </div>

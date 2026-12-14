@@ -90,7 +90,7 @@ export function Settings() {
               <div>
                 <p className="text-sm font-medium text-white">Expanded navigation</p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Show page names alongside icons in the top navigation
+                  Show page names alongside icons in the left sidebar
                 </p>
               </div>
               <Switch
