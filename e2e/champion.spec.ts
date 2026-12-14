@@ -62,7 +62,7 @@ test.describe('Standings URL and keyboard UX', () => {
     const search = page.getByLabel(/search drivers/i);
     await expect(search).toBeFocused();
     await search.fill('hamilton');
-    await expect(page.getByRole('status')).toContainText('of');
+    await expect(page.getByRole('status').filter({ hasText: 'drivers' })).toContainText('of');
     await page.keyboard.press('Escape');
     await expect(search).toHaveValue('');
   });
