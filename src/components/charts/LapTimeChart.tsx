@@ -85,8 +85,8 @@ export function LapTimeChart({
   };
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <div className={cn('w-full min-w-0', className)} style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={validLaps} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
           <XAxis

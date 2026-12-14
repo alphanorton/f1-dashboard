@@ -1,29 +1,20 @@
 import clsx from 'clsx';
 import { BarChart3, Layers } from 'lucide-react';
 import { TYRE_ALLOCATIONS_2026, type TyreAllocation2026 } from '@/lib/tyreAllocations2026';
+import type { StintCompoundKey } from '@/lib/tyreStrategyApi';
+import { PirelliTyreGraphic } from './PirelliTyreGraphic';
 
 export type AllocationTierFilter = 'all' | 'hardest' | 'balanced' | 'softest';
 
-export function TyreRingBadge({ colorHex, code }: { colorHex: string; code: string }) {
-  return (
-    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden="true">
-      <svg viewBox="0 0 44 44" className="h-11 w-11">
-        <circle cx="22" cy="22" r="19" fill="#0f141c" stroke="#273142" strokeWidth="3" />
-        <circle
-          cx="22"
-          cy="22"
-          r="15"
-          fill="none"
-          stroke={colorHex}
-          strokeWidth="2.8"
-          strokeDasharray="34 6 34 6"
-          strokeLinecap="round"
-        />
-        <circle cx="22" cy="22" r="10.5" fill="#161d28" stroke="#334155" strokeWidth="1" />
-      </svg>
-      <span className="absolute font-mono text-[10px] font-black text-white">{code}</span>
-    </div>
-  );
+export function TyreRingBadge({
+  compound = 'SOFT',
+  code,
+}: {
+  colorHex?: string;
+  compound?: StintCompoundKey;
+  code: string;
+}) {
+  return <PirelliTyreGraphic compound={compound} size="lg" codeLabel={code} />;
 }
 
 export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllocation2026 }) {
@@ -48,8 +39,8 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
         <a
           href={allocation.source}
           target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-gray-700 bg-surface/80 px-3 py-1.5 text-xs font-semibold text-gray-300 transition hover:border-f1-red/60 hover:text-white"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-gray-700 bg-surface/80 px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           Pirelli press ↗
         </a>
@@ -65,58 +56,60 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
         </div>
       ) : (
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            {
-              key: 'hard',
-              name: 'Hard',
-              hex: '#f8fafc',
-              bar: 'bg-white',
-              text: 'text-white',
-              description: 'High durability · lowest thermal degradation',
-            },
-            {
-              key: 'medium',
-              name: 'Medium',
-              hex: '#facc15',
-              bar: 'bg-yellow-400',
-              text: 'text-yellow-300',
-              description: 'Balanced pace, warm-up and stint length',
-            },
-            {
-              key: 'soft',
-              name: 'Soft',
-              hex: '#ef4444',
-              bar: 'bg-red-500',
-              text: 'text-red-400',
-              description: 'Peak traction · highest mechanical grip',
-            },
-          ].map((item) => {
-            const compound = allocation[item.key as 'hard' | 'medium' | 'soft'] ?? '—';
+          {(
+            [
+              {
+                key: 'hard',
+                compoundKey: 'HARD',
+                name: 'Hard',
+                bar: 'bg-slate-100',
+                text: 'text-white',
+                description: 'High durability · lowest thermal degradation',
+              },
+              {
+                key: 'medium',
+                compoundKey: 'MEDIUM',
+                name: 'Medium',
+                bar: 'bg-yellow-400',
+                text: 'text-yellow-300',
+                description: 'Balanced pace, warm-up and stint length',
+              },
+              {
+                key: 'soft',
+                compoundKey: 'SOFT',
+                name: 'Soft',
+                bar: 'bg-red-500',
+                text: 'text-red-400',
+                description: 'Peak traction · highest mechanical grip',
+              },
+            ] as const
+          ).map((item) => {
+            const compound = allocation[item.key] ?? '—';
             return (
               <div
                 key={item.key}
                 className="group relative min-w-0 overflow-hidden rounded-xl border border-gray-700/70 bg-surface/90 p-4 transition hover:border-gray-500"
               >
-                <span className={clsx('absolute inset-x-0 top-0 h-1', item.bar)} />
+                <span className={clsx('absolute inset-x-0 top-0 h-[2px]', item.bar)} aria-hidden="true" />
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
                       {item.name}
                     </span>
-                    <p className={clsx('mt-1 font-f1 text-3xl font-black tracking-tight', item.text)}>
+                    <p className={clsx('mt-1 font-f1 text-3xl font-black tracking-tight tabular-nums', item.text)}>
                       {compound}
                     </p>
                   </div>
-                  <TyreRingBadge colorHex={item.hex} code={compound} />
+                  <PirelliTyreGraphic compound={item.compoundKey} size="lg" codeLabel={compound} />
                 </div>
-                <p className="mt-2 text-xs text-gray-400">{item.description}</p>
+                <p className="mt-2.5 text-xs leading-relaxed text-gray-300">{item.description}</p>
               </div>
             );
           })}
         </div>
       )}
 
-      <p className="mt-4 border-t border-gray-700/50 pt-3 text-[11px] leading-relaxed text-gray-500">
+      <p className="mt-4 border-t border-gray-700/50 pt-3 text-[11px] leading-relaxed text-gray-400">
         Pirelli dry-compound nominations range from C1 (hardest) to C5 (softest).
       </p>
     </section>
@@ -138,7 +131,7 @@ export function SeasonAllocationsDrawer({
 }) {
   return (
     <details className="group min-w-0 overflow-hidden rounded-xl border border-gray-700/60 bg-muted/30">
-      <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 transition hover:bg-white/[0.025] sm:px-5">
+      <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 transition hover:bg-white/[0.025] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-5">
         <span className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-f1-red/15 text-f1-red">
             <BarChart3 className="h-4 w-4" />
@@ -148,7 +141,7 @@ export function SeasonAllocationsDrawer({
               2026 season tyre allocations ({TYRE_ALLOCATIONS_2026.filter((a) => a.status === 'confirmed').length}/23 active confirmed)
             </span>
             <span className="mt-0.5 block text-xs text-gray-400">
-              Select a Grand Prix to view its dry-compound nomination
+              Select a Grand Prix to inspect its dry-compound nomination
             </span>
           </span>
         </span>
@@ -173,10 +166,10 @@ export function SeasonAllocationsDrawer({
               onClick={() => onTierFilterChange(tier.id)}
               aria-pressed={tierFilter === tier.id}
               className={clsx(
-                'min-h-10 rounded-lg border px-3 py-1.5 text-xs font-semibold transition',
+                'min-h-10 rounded-lg border px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                 tierFilter === tier.id
                   ? 'border-f1-red bg-f1-red/15 text-white'
-                  : 'border-gray-700/60 bg-surface text-gray-400 hover:border-gray-500 hover:text-gray-200',
+                  : 'border-gray-700/60 bg-surface text-gray-300 hover:border-gray-500 hover:text-white',
               )}
             >
               {tier.label}
@@ -193,10 +186,11 @@ export function SeasonAllocationsDrawer({
                 key={allocation.id}
                 type="button"
                 onClick={() => onSelectAllocation(allocation.label, allocation.aliases)}
+                aria-pressed={isSelected}
                 className={clsx(
-                  'min-w-0 rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
+                  'min-w-0 rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                   isSelected
-                    ? 'border-f1-red bg-f1-red/[0.08]'
+                    ? 'border-f1-red bg-f1-red/[0.08] ring-1 ring-f1-red/40'
                     : 'border-gray-700/60 bg-surface/80 hover:border-gray-500 hover:bg-surface',
                 )}
               >
@@ -225,18 +219,23 @@ export function SeasonAllocationsDrawer({
                   </span>
                 </div>
                 {allocation.status === 'confirmed' ? (
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { name: 'HARD', value: allocation.hard, colour: 'border-white/20 text-white' },
-                      { name: 'MED', value: allocation.medium, colour: 'border-yellow-400/25 text-yellow-300' },
-                      { name: 'SOFT', value: allocation.soft, colour: 'border-red-500/25 text-red-300' },
-                    ].map((compound) => (
-                      <div
-                        key={compound.name}
-                        className={clsx('rounded-lg border bg-black/20 px-2 py-1.5 text-center', compound.colour)}
-                      >
-                        <p className="text-[9px] font-bold tracking-wider opacity-70">{compound.name}</p>
-                        <p className="mt-0.5 font-mono text-sm font-black">{compound.value}</p>
+                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-black/25 px-2.5 py-2">
+                    {(
+                      [
+                        { name: 'HARD', value: allocation.hard, compound: 'HARD' },
+                        { name: 'MED', value: allocation.medium, compound: 'MEDIUM' },
+                        { name: 'SOFT', value: allocation.soft, compound: 'SOFT' },
+                      ] as const
+                    ).map((compound) => (
+                      <div key={compound.name} className="flex items-center justify-center gap-1.5">
+                        <PirelliTyreGraphic
+                          compound={compound.compound}
+                          size="xs"
+                          codeLabel={compound.value ?? '—'}
+                        />
+                        <span className="text-[10px] font-bold tracking-wider text-gray-300">
+                          {compound.name}
+                        </span>
                       </div>
                     ))}
                   </div>

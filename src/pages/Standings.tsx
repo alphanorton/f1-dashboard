@@ -66,6 +66,10 @@ export function Standings() {
   const [selectedConstructor, setSelectedConstructor] = useState<Constructor | null>(null);
   const [driverSearch, setDriverSearch] = useState('');
   const deferredDriverSearch = useDeferredValue(driverSearch);
+
+  useEffect(() => {
+    setSelectedConstructor(null);
+  }, [selectedSeason]);
   const resultsData = (seasonQuery.data?.results ?? null) as unknown as ResultsFile | null;
   const rawResults = seasonQuery.data?.results ?? null;
   const calendarData = seasonQuery.data?.calendar ?? null;

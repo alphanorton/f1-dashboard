@@ -19,7 +19,6 @@ export default defineConfig({
       'react/jsx-dev-runtime',
       'react-router-dom',
       '@tanstack/react-query',
-      '@vercel/analytics/react',
       'zustand',
       'zustand/middleware',
       'lucide-react',

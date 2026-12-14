@@ -64,6 +64,10 @@ export function TireStrategy() {
     setMeetingKey(null);
     setSelectedSessionKey(null);
     setSelectedDriverNumber(null);
+    setExpandedStintKey(null);
+    setDriverSearch('');
+    setCompoundFilter('ALL');
+    setPitSearch('');
   }, [selectedSeason]);
 
   const [driverSearch, setDriverSearch] = useState('');
@@ -184,10 +188,14 @@ export function TireStrategy() {
     });
   }, [driverRows, deferredDriverSearch, compoundFilter]);
 
-  const selectedDriverRow = useMemo(
-    () => driverRows.find((r) => r.driverNumber === selectedDriverNumber) ?? null,
-    [driverRows, selectedDriverNumber],
-  );
+  const selectedDriverRow = useMemo(() => {
+    if (filteredDriverRows.length === 0) return null;
+    return (
+      filteredDriverRows.find((r) => r.driverNumber === selectedDriverNumber) ??
+      filteredDriverRows[0] ??
+      null
+    );
+  }, [filteredDriverRows, selectedDriverNumber]);
 
   const timelineMaxLap = useMemo(
     () => driverRows.reduce((acc, r) => Math.max(acc, r.maxLap), 0),
@@ -299,6 +307,11 @@ export function TireStrategy() {
     if (activeMeetingIndex === -1) return;
     const next = meetings[activeMeetingIndex + delta];
     if (next) changeMeeting(next.meeting_key);
+  };
+
+  const handleInspectStint = (driverNumber: number, stintKey: string) => {
+    setSelectedDriverNumber(driverNumber);
+    setExpandedStintKey((prev) => (prev === stintKey && selectedDriverNumber === driverNumber ? null : stintKey));
   };
 
   const status = useMemo(() => {
@@ -592,13 +605,13 @@ export function TireStrategy() {
 
           <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Location</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Location</p>
               <p className="mt-1 truncate text-sm font-semibold text-white" title={activeMeeting?.location ?? ''}>
                 {activeMeeting?.location ?? '—'}
               </p>
             </div>
             <div className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Country</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Country</p>
               <div className="mt-1 flex min-w-0 items-center gap-2">
                 <FlagImage country={activeMeeting?.country_name} decorative className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />
                 <p className="truncate text-sm font-semibold text-white" title={activeMeeting?.country_name ?? ''}>
@@ -607,7 +620,7 @@ export function TireStrategy() {
               </div>
             </div>
             <div className="col-span-2 min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3 sm:col-span-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Weekend date</p>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Weekend date</p>
               <p className="mt-1 truncate text-sm font-semibold text-white tabular-nums">
                 {formatSessionDate(activeMeeting?.date_start ?? null)}
               </p>
@@ -689,7 +702,18 @@ export function TireStrategy() {
             </section>
           )}
 
-          {shouldFetchPitStops && !pitStopsQuery.isLoading && pitStops.length > 0 && (
+          {shouldFetchPitStops && pitStopsQuery.isError && (
+            <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
+              <ErrorState
+                title="Could not load pit-stop timing"
+                message={pitStopsQuery.error instanceof Error ? pitStopsQuery.error.message : 'Pit-stop request failed'}
+                onRetry={() => void pitStopsQuery.refetch()}
+                className="mx-auto max-w-md"
+              />
+            </section>
+          )}
+
+          {shouldFetchPitStops && !pitStopsQuery.isLoading && !pitStopsQuery.isError && pitStops.length > 0 && (
             <PitStopFallbackSection
               meetingName={activeMeeting?.meeting_name}
               year={year}
@@ -702,7 +726,7 @@ export function TireStrategy() {
             />
           )}
 
-          {(!shouldFetchPitStops || (!pitStopsQuery.isLoading && pitStops.length === 0)) && (
+          {(!shouldFetchPitStops || (!pitStopsQuery.isLoading && !pitStopsQuery.isError && pitStops.length === 0)) && (
             <section aria-live="polite">
               <EmptyState
                 icon={Flag}
@@ -775,6 +799,8 @@ export function TireStrategy() {
           compoundLegend={compoundLegend}
           selectedDriverNumber={selectedDriverNumber}
           onSelectDriver={setSelectedDriverNumber}
+          expandedStintKey={expandedStintKey}
+          onInspectStint={handleInspectStint}
         />
       )}
 

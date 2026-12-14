@@ -17,6 +17,7 @@ export interface TyrePresetStint {
   start_lap: number;
   end_lap: number;
   laps?: number;
+  tyre_age_at_start?: number | null;
   confidence?: 'confirmed' | 'partial' | 'unknown';
   source?: string;
   note?: string;
@@ -27,6 +28,7 @@ export interface TyrePreset {
   grand_prix: string;
   date: string; // YYYY-MM-DD, race day
   circuit?: string;
+  country?: string;
   session_key: number;
   meeting_key: number;
   provisional?: boolean;
@@ -117,7 +119,7 @@ export function presetMeeting(p: TyrePreset): PresetMeeting {
     meeting_name: p.grand_prix,
     meeting_official_name: p.grand_prix,
     location: p.circuit ?? null,
-    country_name: null,
+    country_name: p.country ?? null,
     country_code: null,
     circuit_short_name: p.circuit ?? null,
     date_start: isoDay(p.date),
@@ -162,7 +164,7 @@ export function presetStints(p: TyrePreset): PresetStint[] {
     lap_start: s.start_lap,
     lap_end: s.end_lap,
     compound: s.compound ? s.compound.toUpperCase() : null,
-    tyre_age_at_start: null,
+    tyre_age_at_start: typeof s.tyre_age_at_start === 'number' && Number.isFinite(s.tyre_age_at_start) ? s.tyre_age_at_start : null,
   }));
 }
 

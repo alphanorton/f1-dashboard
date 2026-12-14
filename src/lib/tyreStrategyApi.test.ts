@@ -103,6 +103,7 @@ describe('tyreStrategyApi', () => {
             compound: 'SOFT',
             start_lap: 1,
             end_lap: 15,
+            tyre_age_at_start: 2,
           },
         ],
       },
@@ -120,7 +121,10 @@ describe('tyreStrategyApi', () => {
 
     const res = await fetchMeetings(2026);
     expect(res.openF1LiveLocked).toBe(true);
-    expect(res.meetings.some((m) => m.meeting_key === 8016)).toBe(true);
+    const sgMeeting = res.meetings.find((m) => m.meeting_key === 8016);
+    expect(sgMeeting).toBeDefined();
+    expect(sgMeeting?.country_name).toBe('Singapore');
+    expect(sgMeeting?.location).toBe('Marina Bay');
     expect(res.meetings.some((m) => m.meeting_key === -1)).toBe(true);
 
     const presetSessions = await fetchSessions(8016);
@@ -131,6 +135,7 @@ describe('tyreStrategyApi', () => {
     expect(drivers[0].name_acronym).toBe('VER');
     const stints = await fetchStints(9016);
     expect(stints).toHaveLength(1);
+    expect(stints[0].tyre_age_at_start).toBe(2);
 
     expect(await fetchCalendarRaces(2025)).toEqual([]);
   });
@@ -223,5 +228,14 @@ describe('tyreStrategyApi', () => {
     expect(summaries[0].stints).toHaveLength(2);
     expect(summaries[0].stints[0]).toMatchObject({ lapStart: 1, lapEnd: 18, laps: 18 });
     expect(summaries[0].stints[1]).toMatchObject({ lapStart: 19, lapEnd: 58, laps: 40 });
+  });
+
+  it('throws when pit-stop endpoints only return HTML fallback responses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } })),
+    );
+
+    await expect(fetchJolpicaPitStops(2026, 1, 1, 'Albert Park')).rejects.toThrow(/non-JSON/i);
   });
 });

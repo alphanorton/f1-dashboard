@@ -334,8 +334,19 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
   ]);
 
   const remoteMeetings = Array.isArray(remoteData) ? remoteData : [];
-  const presetKeys = new Set(presetMeetings.map((m) => m.meeting_key));
-  const presetNames = new Set(presetMeetings.map((m) => normalizedRaceName(m.meeting_name)));
+  const enrichedPresetMeetings = presetMeetings.map((pm) => {
+    const calRace = calendarRaces.find((r) => calendarMatchesMeeting(r, pm));
+    if (!calRace) return pm;
+    return {
+      ...pm,
+      country_name: pm.country_name ?? calRace.country ?? null,
+      location: pm.location ?? calRace.locality ?? null,
+      circuit_short_name: pm.circuit_short_name ?? calRace.circuit ?? null,
+    };
+  });
+
+  const presetKeys = new Set(enrichedPresetMeetings.map((m) => m.meeting_key));
+  const presetNames = new Set(enrichedPresetMeetings.map((m) => normalizedRaceName(m.meeting_name)));
 
   const filteredRemote = remoteMeetings.filter(
     (m) =>
@@ -347,13 +358,13 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
     const round = Math.abs(calMeeting.meeting_key);
     const calRace = calendarRaces.find((r) => r.round === round);
     if (!calRace) return true;
-    const matchesPreset = presetMeetings.some((p) => calendarMatchesMeeting(calRace, p));
+    const matchesPreset = enrichedPresetMeetings.some((p) => calendarMatchesMeeting(calRace, p));
     const matchesRemote = filteredRemote.some((r) => calendarMatchesMeeting(calRace, r));
     return !matchesPreset && !matchesRemote;
   });
 
   return {
-    meetings: [...presetMeetings, ...filteredRemote, ...calendarOnly],
+    meetings: [...enrichedPresetMeetings, ...filteredRemote, ...calendarOnly],
     openF1LiveLocked: liveLocked,
   };
 }
@@ -399,21 +410,41 @@ export async function fetchJolpicaPitStops(
   ];
 
   let rawStops: JolpicaPitStop[] = [];
+  let gotValidResponse = false;
+  let lastError: Error | null = null;
+
   for (const url of pitUrls) {
     try {
       const response = await fetch(url);
-      if (!response.ok) continue;
+      if (!response.ok) {
+        lastError = new Error(`Pit stops request failed (HTTP ${response.status})`);
+        continue;
+      }
+      const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+      if (contentType.includes('text/html') || (contentType && !contentType.includes('json'))) {
+        lastError = new Error('Unexpected non-JSON pit stop response');
+        continue;
+      }
       const json = (await response.json()) as {
         MRData?: { RaceTable?: { Races?: Array<{ PitStops?: JolpicaPitStop[] }> } };
       };
-      const stops = json?.MRData?.RaceTable?.Races?.[0]?.PitStops;
+      if (!json || typeof json !== 'object' || !json.MRData) {
+        lastError = new Error('Malformed pit stop payload');
+        continue;
+      }
+      gotValidResponse = true;
+      const stops = json.MRData.RaceTable?.Races?.[0]?.PitStops;
       if (Array.isArray(stops)) {
         rawStops = stops;
-        break;
       }
-    } catch {
-      // Try next URL
+      break;
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error('Failed to fetch pit stops');
     }
+  }
+
+  if (!gotValidResponse && lastError) {
+    throw lastError;
   }
 
   if (rawStops.length === 0) return [];

@@ -1,9 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { Analytics } from '@vercel/analytics/react';
 import App from './App';
 import { Toaster } from './components/ui/toaster';
 import './index.css';
+
+const Analytics = () => null;
 
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD && window.location.protocol === 'https:') {

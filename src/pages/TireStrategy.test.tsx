@@ -108,14 +108,35 @@ describe('TireStrategy page', () => {
     expect(screen.getAllByText(/Max Verstappen/i).length).toBeGreaterThan(0);
 
     const search = screen.getByPlaceholderText(/search driver or team/i);
-    fireEvent.change(search, { target: { value: 'Norris' } });
-    expect(screen.getAllByText(/Lando Norris/i).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Max Verstappen/i)).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'Verstappen' } });
+    expect(screen.getAllByText(/Max Verstappen/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Lando Norris/i)).not.toBeInTheDocument();
+  });
+
+  it('inspects a specific stint when its timeline bar is clicked', async () => {
+    renderTireStrategy();
+
+    const verStintBtns = await screen.findAllByRole('button', {
+      name: /Max Verstappen Stint 1: Soft, laps 1 to 20/i,
+    });
+    expect(verStintBtns.length).toBeGreaterThan(0);
+    fireEvent.click(verStintBtns[0]);
+
+    expect(await screen.findByText(/Compound code/i)).toBeInTheDocument();
+    expect(screen.getAllByText('SOFT').length).toBeGreaterThan(0);
   });
 
   it('renders error state when meetings fail to load', async () => {
     mockFetchMeetings.mockRejectedValue(new Error('OpenF1 down'));
     renderTireStrategy();
     expect(await screen.findByText(/could not load tyre data/i)).toBeInTheDocument();
+  });
+
+  it('renders retryable pit-stop error state when pit stops fail to load', async () => {
+    mockFetchSessions.mockResolvedValue([]);
+    mockFetchJolpicaPitStops.mockRejectedValue(new Error('Unexpected non-JSON pit stop response'));
+    renderTireStrategy();
+    expect(await screen.findByText(/could not load pit-stop timing/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
   });
 });

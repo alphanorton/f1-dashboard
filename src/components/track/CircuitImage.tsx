@@ -77,7 +77,7 @@ export function CircuitImage({ circuitId, name, trackMapUrl, className, badge }:
           <div className="text-center p-4">
             <p className="font-f1 text-lg font-bold text-white">{name}</p>
             <p className="mt-2 text-sm text-gray-400">Track map image is unavailable right now</p>
-            <p className="text-xs text-gray-600 mt-1">
+            <p className="text-xs text-gray-400 mt-1">
               No matching circuit map is available in the local project assets yet.
             </p>
           </div>

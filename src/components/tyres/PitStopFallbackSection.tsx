@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import type { TyreAllocation2026 } from '@/lib/tyreAllocations2026';
 import type { PitStopDriverSummary } from '@/lib/tyreStrategyApi';
+import { PirelliTyreGraphic } from './PirelliTyreGraphic';
 
 export function PitStopFallbackSection({
   meetingName,
@@ -37,10 +38,26 @@ export function PitStopFallbackSection({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-gray-400">
               Reconstructed stint windows and pit-lane stop times from race timing.
-              {year === 2026 && tyreAllocation?.status === 'confirmed'
-                ? ` Dry compounds: ${tyreAllocation.hard} / ${tyreAllocation.medium} / ${tyreAllocation.soft}.`
-                : ''}
             </p>
+            {year === 2026 && tyreAllocation?.status === 'confirmed' && (
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-300">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  Nominated dry range:
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono">
+                  <PirelliTyreGraphic compound="HARD" size="xs" codeLabel={tyreAllocation.hard ?? 'H'} />
+                  {tyreAllocation.hard}
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono">
+                  <PirelliTyreGraphic compound="MEDIUM" size="xs" codeLabel={tyreAllocation.medium ?? 'M'} />
+                  {tyreAllocation.medium}
+                </span>
+                <span className="inline-flex items-center gap-1.5 font-mono">
+                  <PirelliTyreGraphic compound="SOFT" size="xs" codeLabel={tyreAllocation.soft ?? 'S'} />
+                  {tyreAllocation.soft}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -55,7 +72,8 @@ export function PitStopFallbackSection({
                 <Timer className="h-3 w-3 shrink-0" /> Shortest stop
               </p>
               <p className="truncate font-mono text-sm font-black text-white tabular-nums">
-                {fastestPitStop.code} · {fastestPitStop.durationRaw}s <span className="text-xs font-normal text-emerald-200">(L{fastestPitStop.lap})</span>
+                {fastestPitStop.code} · {fastestPitStop.durationRaw}s{' '}
+                <span className="text-xs font-normal text-emerald-200">(L{fastestPitStop.lap})</span>
               </p>
             </div>
           )}
@@ -87,7 +105,7 @@ export function PitStopFallbackSection({
               <div className="flex min-w-0 items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className="h-8 w-1.5 shrink-0 rounded-full"
+                    className="h-8 w-1 shrink-0 rounded-full"
                     style={{ backgroundColor: teamColor }}
                   />
                   <div className="min-w-0">
@@ -116,19 +134,20 @@ export function PitStopFallbackSection({
               </div>
 
               {maxDriverLap > 1 && driver.stints.length > 0 && (
-                <div className="flex h-6 w-full min-w-0 gap-1 overflow-hidden rounded-lg bg-black/25 p-0.5">
+                <div className="flex h-8 w-full min-w-0 gap-1 overflow-hidden rounded-lg bg-black/30 p-0.5">
                   {driver.stints.map((stint) => {
                     const spanLaps = stint.laps ?? Math.max(1, Math.round(maxDriverLap / driver.stints.length));
-                    const pct = Math.max(8, (spanLaps / maxDriverLap) * 100);
+                    const pct = Math.max(10, (spanLaps / maxDriverLap) * 100);
                     return (
                       <div
                         key={`${driver.driverId}-bar-${stint.stintNumber}`}
                         style={{ width: `${pct}%` }}
                         title={`Stint ${stint.stintNumber}: Laps ${stint.lapStart}${stint.lapEnd != null ? `-${stint.lapEnd}` : '+'}`}
-                        className="flex min-w-0 items-center justify-center rounded-md border border-slate-500/40 bg-slate-700/50 px-1 font-mono text-[10px] font-bold text-slate-100 tabular-nums"
+                        className="relative flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-md border border-dashed border-slate-500/50 bg-slate-800/70 px-1.5 font-mono text-[10px] font-bold text-slate-100 tabular-nums"
                       >
+                        <PirelliTyreGraphic compound="UNKNOWN" size="xs" codeLabel={`S${stint.stintNumber}`} />
                         <span className="truncate">
-                          S{stint.stintNumber} · L{stint.lapStart}–{stint.lapEnd ?? '?'}
+                          L{stint.lapStart}–{stint.lapEnd ?? '?'}
                         </span>
                       </div>
                     );
@@ -136,26 +155,21 @@ export function PitStopFallbackSection({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-300 tabular-nums">
                 {driver.stints.map((stint) => (
-                  <React.Fragment key={`${driver.driverId}-chip-${stint.stintNumber}`}>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-600/70 bg-slate-800/70 px-2.5 py-1 font-mono text-[11px] text-slate-200 tabular-nums">
-                      <span className="font-bold text-white">S{stint.stintNumber}</span>
-                      <span>
-                        L{stint.lapStart}
-                        {stint.lapEnd != null ? `–${stint.lapEnd}` : '+'}
+                  <React.Fragment key={`${driver.driverId}-seq-${stint.stintNumber}`}>
+                    <span className="font-mono">
+                      <span className="font-bold text-white">S{stint.stintNumber}</span>{' '}
+                      <span className="text-gray-300">
+                        L{stint.lapStart}–{stint.lapEnd ?? '?'}
                       </span>
-                      {stint.laps != null && (
-                        <span className="text-slate-400">({stint.laps}L)</span>
-                      )}
+                      {stint.laps != null && <span className="text-gray-400"> ({stint.laps}L)</span>}
                     </span>
                     {stint.pitLapAfter != null && (
-                      <span className="inline-flex items-center gap-1 rounded-lg border border-f1-red/30 bg-f1-red/10 px-2 py-1 font-mono text-[11px] text-gray-200 tabular-nums">
-                        <Clock className="h-3 w-3 text-f1-red" />
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-gray-300">
+                        <Clock className="h-3 w-3 text-f1-red" aria-hidden="true" />
                         <span>Pit L{stint.pitLapAfter}</span>
-                        {stint.pitDurationRaw && (
-                          <span className="font-bold text-white">{stint.pitDurationRaw}s</span>
-                        )}
+                        {stint.pitDurationRaw && <span className="font-bold text-white">{stint.pitDurationRaw}s</span>}
                       </span>
                     )}
                   </React.Fragment>
@@ -166,7 +180,7 @@ export function PitStopFallbackSection({
         })}
       </div>
 
-      <p className="text-[11px] leading-relaxed text-gray-500">
+      <p className="text-[11px] leading-relaxed text-gray-400">
         Pit-stop timing from race classification; per-stint tyre compounds are unavailable for this session.
       </p>
     </section>

@@ -78,8 +78,8 @@ export function SectorComparisonChart({
   const sectorLabels = ['S1', 'S2', 'S3'];
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <div className={cn('w-full min-w-0', className)} style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={formattedData} layout="vertical" margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} horizontal={true} />
           <XAxis
@@ -172,8 +172,8 @@ export function SingleDriverSectorComparison({
   };
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <div className={cn('w-full min-w-0', className)} style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={formattedData} layout="vertical" margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} horizontal={true} />
           <XAxis
