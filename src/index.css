@@ -96,7 +96,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .section-title {
-  @apply text-lg font-f1 font-bold tracking-tighter text-white;
+  @apply text-lg font-f1 font-bold tracking-tight text-white;
 }
 
 .section-subtitle {
@@ -2135,7 +2135,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .font-persian, [lang="fa"], [dir="rtl"] { font-family: var(--f1-persian-font); }
-.font-f1 { font-family: var(--f1-display-font); letter-spacing: -.035em; }
+.font-f1 { font-family: var(--f1-display-font); letter-spacing: -.015em; }
 button, input, select, textarea { font: inherit; }
 ::selection { color: #fff; background: rgba(225, 5, 0, .72); }
 
@@ -2239,8 +2239,10 @@ button, input, select, textarea { font: inherit; }
   box-shadow: 0 8px 24px rgba(225,5,0,.08), inset 0 1px 0 rgba(255,255,255,.05);
 }
 .f1-page-header h1 {
-  font-family: var(--f1-body-font) !important;
-  line-height: 1.12;
+  font-family: var(--f1-display-font) !important;
+  line-height: 1.18;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .f1-page-header p { letter-spacing: -.01em; }
 
@@ -2267,11 +2269,13 @@ button, input, select, textarea { font: inherit; }
 }
 .dashboard-page .dashboard-hero h1 {
   max-width: 760px;
-  font-family: var(--f1-body-font) !important;
-  font-size: clamp(2rem, 4vw, 3.35rem) !important;
+  font-family: var(--f1-display-font) !important;
+  font-size: clamp(1.65rem, 2.8vw, 2.5rem) !important;
   font-weight: 900;
-  letter-spacing: -.065em !important;
-  line-height: 1.02;
+  letter-spacing: -.02em !important;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .dashboard-page .dashboard-hero .font-f1:not(h1) { font-family: var(--f1-display-font); }
 .dashboard-page .dashboard-section > :is(.card-glass,.glass,.lg-panel,.liquid-glass),
@@ -2289,17 +2293,17 @@ button, input, select, textarea { font: inherit; }
   background: linear-gradient(145deg, rgba(19,28,41,.92), rgba(10,15,23,.92)) !important;
   box-shadow: 0 16px 38px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.035) !important;
 }
-.dashboard-page .dashboard-section h2,
-.dashboard-page .dashboard-section h3,
-.standings-page h2,
-.grand-prix-page h2,
-.tyre-strategy-page h2,
-.telemetry-page h2,
-.track-map-page h2,
-.fastest-laps-page h2,
-.settings-page h2 {
+.dashboard-page .dashboard-section h2:not(.font-f1),
+.dashboard-page .dashboard-section h3:not(.font-f1),
+.standings-page h2:not(.font-f1),
+.grand-prix-page h2:not(.font-f1),
+.tyre-strategy-page h2:not(.font-f1),
+.telemetry-page h2:not(.font-f1),
+.track-map-page h2:not(.font-f1),
+.fastest-laps-page h2:not(.font-f1),
+.settings-page h2:not(.font-f1) {
   font-family: var(--f1-body-font);
-  letter-spacing: -.035em;
+  letter-spacing: -.02em;
 }
 .dashboard-page .dx-stat,
 .dashboard-page .stat-card,
@@ -2313,7 +2317,7 @@ button, input, select, textarea { font: inherit; }
 .standings-page .standings-stat-card [class*="font-mono"],
 .standings-page .standings-stat-card [class*="font-f1"] {
   font-family: var(--f1-display-font);
-  letter-spacing: -.04em;
+  letter-spacing: -.02em;
 }
 .standings-page [role="tablist"],
 .grand-prix-page [role="tablist"],
@@ -2406,10 +2410,10 @@ button:focus-visible, a:focus-visible {
   .f1-brand-mark { width: 36px; height: 36px; border-radius: 11px; }
   .f1-main { padding: 18px 14px 104px; }
   .f1-page-header { gap: 12px; margin-bottom: 22px; padding-bottom: 18px; }
-  .f1-page-header h1 { font-size: 1.65rem !important; }
+  .f1-page-header h1 { font-size: clamp(1.2rem, 5.2vw, 1.45rem) !important; }
   .dashboard-page .dashboard-hero { min-height: auto; border-radius: 17px !important; }
   .dashboard-page .dashboard-hero > .relative { padding: 18px !important; }
-  .dashboard-page .dashboard-hero h1 { font-size: clamp(1.75rem, 8vw, 2.35rem) !important; }
+  .dashboard-page .dashboard-hero h1 { font-size: clamp(1.4rem, 6.2vw, 1.85rem) !important; }
   .dashboard-page .dashboard-section { margin-top: 22px; }
   .standings-page .liquid-glass,
   .grand-prix-page .gp-stat-card,

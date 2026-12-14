@@ -605,7 +605,7 @@ export function Dashboard() {
         )}
 
         <div className="relative z-10 p-5 sm:p-6">
-          <div className="dashboard-hero-main grid gap-5 lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] lg:items-center lg:gap-7">
+          <div className="dashboard-hero-main grid gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] xl:items-center xl:gap-7">
             <div className="min-w-0 space-y-3">
               <div className="space-y-1.5">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
@@ -655,7 +655,7 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="dashboard-hero-stats flex items-center gap-5 border-t border-white/10 pt-4 lg:border-t-0 lg:border-l lg:border-white/10 lg:pt-0 lg:pl-7">
+            <div className="dashboard-hero-stats flex items-center gap-5 border-t border-white/10 pt-4 xl:border-t-0 xl:border-l xl:border-white/10 xl:pt-0 xl:pl-7">
               <SeasonRing percent={seasonProgress} className="h-[88px] w-[88px] shrink-0 sm:h-[104px] sm:w-[104px]" />
 
               <dl className="grid flex-1 grid-cols-2 gap-x-5 gap-y-3">
@@ -672,9 +672,9 @@ export function Dashboard() {
           </div>
 
           {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
-            <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-2 md:grid-cols-3 md:divide-x md:divide-y-0 md:pt-4">
+            <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4">
               {leadDriver && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 md:py-0 md:pr-5">
+                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:py-0 xl:pr-5">
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -697,7 +697,7 @@ export function Dashboard() {
               )}
 
               {leadConstructor && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 md:px-5 md:py-0">
+                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:px-5 xl:py-0">
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -720,7 +720,7 @@ export function Dashboard() {
               )}
 
               {(lastCompletedRace || nextRace) && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 md:py-0 md:pl-5">
+                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:py-0 xl:pl-5">
                   <FlagImg
                     country={(lastCompletedRace ?? nextRace)!.country}
                     className="h-6 w-9 shrink-0 rounded-sm object-cover ring-1 ring-white/10"
@@ -810,7 +810,7 @@ export function Dashboard() {
               <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
             </div>
           ) : (
-            <div className="stagger-group mt-4 grid gap-4 lg:grid-cols-2">
+            <div className="stagger-group mt-4 grid items-stretch gap-4 lg:grid-cols-2">
               <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
               <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
             </div>

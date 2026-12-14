@@ -27,7 +27,7 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
 
   return (
     <div
-      className="glass spotlight lift mo-tilt overflow-hidden rounded-2xl border"
+      className="glass spotlight lift mo-tilt flex h-full flex-col overflow-hidden rounded-2xl border"
       style={{ '--i': index } as React.CSSProperties}
     >
       <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5 sm:px-5">
@@ -53,13 +53,13 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
               {leader.sub}
             </p>
           )}
-          <div className="mt-4 flex items-end gap-2">
-            <span className="font-f1 text-4xl font-black text-white sm:text-5xl">
+          <div className="mt-4 flex flex-wrap items-end gap-x-2 gap-y-2">
+            <span className="font-f1 text-4xl font-black leading-none text-white sm:text-5xl">
               <AnimatedNumber value={leader.points} />
             </span>
-            <span className="pb-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">points</span>
+            <span className="pb-1 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">points</span>
             {margin !== null && margin > 0 && (
-              <span className="mb-1 ml-auto rounded-full border border-neon-green/30 bg-neon-green/10 px-2.5 py-1 text-xs font-bold tabular-nums text-neon-green">
+              <span className="mb-0.5 ml-auto rounded-full border border-neon-green/30 bg-neon-green/10 px-2.5 py-1 text-xs font-bold tabular-nums text-neon-green">
                 +{margin} ahead of second place
               </span>
             )}
