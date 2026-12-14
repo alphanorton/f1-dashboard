@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CircuitImage } from '@/components/track/CircuitImage';
+import { WorldTourGlobe } from '@/components/track/WorldTourGlobe';
+import { CircuitComparison } from '@/components/track/CircuitComparison';
 import {
   CircuitInteractiveMap,
   type CornerDemandFilter,
@@ -363,17 +365,35 @@ export function TrackMapPage() {
   const activeRoster = baselineTelemetry ? sessionDrivers[baselineTelemetry.sessionKey] : undefined;
 
   return (
-    <div className="space-y-6">
+    <div className="track-map-page track-explorer-workspace space-y-6">
       <PageHeader
         title="Circuit maps"
         subtitle={`${data.circuits.length} circuits`}
         icon={MapIcon}
       />
 
+      <WorldTourGlobe
+        circuits={data.circuits}
+        locations={locationsFile?.locations ?? []}
+        selectedCircuitId={selectedCircuit?.id}
+        onSelectCircuit={(circuit) => {
+          const match = data.circuits.find((item) => item.id === circuit.id);
+          if (match) pick(match, true);
+        }}
+      />
+
+      {selectedCircuit && (
+        <section className="track-command" aria-label="Selected circuit overview">
+          <div className="track-command-mark"><MapIcon aria-hidden="true" /></div>
+          <div className="track-command-name"><span className="gp-control-kicker">Circuit intelligence</span><strong>{selectedCircuit.name}</strong><small>{selectedCircuit.city}, {selectedCircuit.country}</small></div>
+          <div className="track-command-stats"><div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div><div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div><div><strong>{data.circuits.findIndex((c) => c.id === selectedCircuit.id) + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div></div>
+        </section>
+      )}
+
       {/* Circuit Selector */}
       <Card>
         <CardContent className="p-4">
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="track-circuit-picker flex min-w-0 items-center gap-4 flex-wrap">
             <MapPin className="h-5 w-5 text-red-500 shrink-0" />
             <label htmlFor="circuit-select" className="sr-only">Select a circuit</label>
             <select
@@ -383,7 +403,7 @@ export function TrackMapPage() {
                 const circuit = data.circuits.find((c) => c.id === e.target.value);
                 if (circuit) pick(circuit);
               }}
-              className="flex-1 min-w-[250px] h-10 px-3 bg-surface border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+              className="w-full min-w-0 flex-1 h-11 px-3 bg-surface border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-[250px]"
             >
               {data.circuits.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -800,6 +820,15 @@ export function TrackMapPage() {
         </Card>
       )}
 
+      {data.circuits.length > 1 && (
+        <CircuitComparison
+          key={selectedCircuit?.id ?? 'circuit-comparison'}
+          circuits={data.circuits}
+          telemetry={telemetryFile?.circuits}
+          selectedCircuitId={selectedCircuit?.id}
+        />
+      )}
+
       {/* All Circuits Grid */}
       <Card>
         <CardHeader>
@@ -815,7 +844,7 @@ export function TrackMapPage() {
           )}
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="track-circuit-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {data.circuits.map((c) => {
               const ct = telemetryFile?.circuits?.[c.id];
               return (
@@ -823,7 +852,7 @@ export function TrackMapPage() {
                   key={c.id}
                   onClick={() => pick(c, true)}
                   aria-pressed={selectedCircuit?.id === c.id}
-                  className={`p-3 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+                  className={`track-circuit-card min-w-0 min-h-[112px] p-3 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
                     selectedCircuit?.id === c.id
                       ? 'bg-f1-red/15 border-2 border-f1-red/70'
                       : 'bg-surface border border-gray-700/50 hover:border-gray-500'
