@@ -347,144 +347,146 @@ export function LapTelemetry() {
     <div className="telemetry-page space-y-6">
       <PageHeader title="Lap Telemetry" subtitle="Compare driver pace, speed traces and lap performance." icon={Activity} />
 
-      <section className="telemetry-command" aria-label="Telemetry comparison context">
-        <div><span className="gp-control-kicker">Telemetry lab</span><strong>{activeMeeting?.meeting_name ?? 'Select a Grand Prix'}</strong><small>{sessions.length ? `${sessions.length} finished sessions available` : 'Waiting for completed session data'}</small></div>
-        <div className="telemetry-driver-pair">
-          <span style={{'--driver-accent': colorA} as React.CSSProperties}><i />{driverA?.full_name || driverA?.broadcast_name || 'Driver 1'}</span>
-          <b>VS</b>
-          <span style={{'--driver-accent': colorB} as React.CSSProperties}><i />{driverB?.full_name || driverB?.broadcast_name || 'Driver 2'}</span>
-        </div>
-      </section>
-
-      <section aria-label="Session and driver selectors" className="telemetry-selector-panel space-y-4 rounded-xl border border-gray-800 bg-surface p-4">
-        <div className="telemetry-session-grid grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-2">
-            <label htmlFor="tel-year" className={LABEL_CLASS}>Season</label>
-            <select id="tel-year" value={year} onChange={(e) => changeYear(Number(e.target.value))} className={SELECT_CLASS}>
-              {YEARS.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+      <div className="telemetry-workspace-grid">
+        <section className="telemetry-command" aria-label="Telemetry comparison context">
+          <div><span className="gp-control-kicker">Telemetry lab</span><strong>{activeMeeting?.meeting_name ?? 'Select a Grand Prix'}</strong><small>{sessions.length ? `${sessions.length} finished sessions available` : 'Waiting for completed session data'}</small></div>
+          <div className="telemetry-driver-pair">
+            <span style={{'--driver-accent': colorA} as React.CSSProperties}><i />{driverA?.full_name || driverA?.broadcast_name || 'Driver 1'}</span>
+            <b>VS</b>
+            <span style={{'--driver-accent': colorB} as React.CSSProperties}><i />{driverB?.full_name || driverB?.broadcast_name || 'Driver 2'}</span>
           </div>
-
-          <div className="md:col-span-6">
-            <label htmlFor="tel-meeting" className={LABEL_CLASS}>Grand Prix</label>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Previous Grand Prix"
-                disabled={activeMeetingIndex <= 0}
-                onClick={() => activeMeetingIndex > 0 && changeMeeting(meetings[activeMeetingIndex - 1].meeting_key)}
-                className={ICON_BUTTON_CLASS}
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
+        </section>
+  
+        <section aria-label="Session and driver selectors" className="telemetry-selector-panel space-y-4 rounded-xl border border-gray-800 bg-surface p-4">
+          <div className="telemetry-session-grid grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="md:col-span-2">
+              <label htmlFor="tel-year" className={LABEL_CLASS}>Season</label>
+              <select id="tel-year" value={year} onChange={(e) => changeYear(Number(e.target.value))} className={SELECT_CLASS}>
+                {YEARS.map((y) => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
+  
+            <div className="md:col-span-6">
+              <label htmlFor="tel-meeting" className={LABEL_CLASS}>Grand Prix</label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous Grand Prix"
+                  disabled={activeMeetingIndex <= 0}
+                  onClick={() => activeMeetingIndex > 0 && changeMeeting(meetings[activeMeetingIndex - 1].meeting_key)}
+                  className={ICON_BUTTON_CLASS}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <select
+                  id="tel-meeting"
+                  value={effectiveMeetingKey ?? ''}
+                  onChange={(e) => changeMeeting(Number(e.target.value))}
+                  disabled={meetings.length === 0}
+                  className={SELECT_CLASS}
+                >
+                  {meetings.length === 0 ? (
+                    <option value="">No completed sessions</option>
+                  ) : (
+                    meetings.map((m) => {
+                      const isDup = (meetingNameCounts.get(m.meeting_name) ?? 0) > 1;
+                      const suffix = isDup && m.date_start ? ` (${m.date_start.slice(0, 10)})` : '';
+                      return (
+                        <option key={m.meeting_key} value={m.meeting_key}>
+                          {`${m.meeting_name}${suffix}`}
+                        </option>
+                      );
+                    })
+                  )}
+                </select>
+                <button
+                  type="button"
+                  aria-label="Next Grand Prix"
+                  disabled={activeMeetingIndex === -1 || activeMeetingIndex >= meetings.length - 1}
+                  onClick={() =>
+                    activeMeetingIndex >= 0 &&
+                    activeMeetingIndex < meetings.length - 1 &&
+                    changeMeeting(meetings[activeMeetingIndex + 1].meeting_key)
+                  }
+                  className={ICON_BUTTON_CLASS}
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+  
+            <div className="md:col-span-4">
+              <label htmlFor="tel-session" className={LABEL_CLASS}>Session</label>
               <select
-                id="tel-meeting"
-                value={effectiveMeetingKey ?? ''}
-                onChange={(e) => changeMeeting(Number(e.target.value))}
-                disabled={meetings.length === 0}
+                id="tel-session"
+                value={effectiveSessionKey ?? ''}
+                onChange={(e) => changeSession(Number(e.target.value))}
+                disabled={sessions.length === 0}
                 className={SELECT_CLASS}
               >
-                {meetings.length === 0 ? (
-                  <option value="">No completed sessions</option>
+                {sessions.length === 0 ? (
+                  <option value="">{sessionsQuery.isLoading ? 'Loading…' : 'No finished sessions'}</option>
                 ) : (
-                  meetings.map((m) => {
-                    const isDup = (meetingNameCounts.get(m.meeting_name) ?? 0) > 1;
-                    const suffix = isDup && m.date_start ? ` (${m.date_start.slice(0, 10)})` : '';
-                    return (
-                      <option key={m.meeting_key} value={m.meeting_key}>
-                        {`${m.meeting_name}${suffix}`}
-                      </option>
-                    );
-                  })
+                  sessions.map((s) => (
+                    <option key={s.session_key} value={s.session_key}>{s.session_name}</option>
+                  ))
                 )}
               </select>
-              <button
-                type="button"
-                aria-label="Next Grand Prix"
-                disabled={activeMeetingIndex === -1 || activeMeetingIndex >= meetings.length - 1}
-                onClick={() =>
-                  activeMeetingIndex >= 0 &&
-                  activeMeetingIndex < meetings.length - 1 &&
-                  changeMeeting(meetings[activeMeetingIndex + 1].meeting_key)
-                }
-                className={ICON_BUTTON_CLASS}
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
             </div>
           </div>
-
-          <div className="md:col-span-4">
-            <label htmlFor="tel-session" className={LABEL_CLASS}>Session</label>
-            <select
-              id="tel-session"
-              value={effectiveSessionKey ?? ''}
-              onChange={(e) => changeSession(Number(e.target.value))}
-              disabled={sessions.length === 0}
-              className={SELECT_CLASS}
-            >
-              {sessions.length === 0 ? (
-                <option value="">{sessionsQuery.isLoading ? 'Loading…' : 'No finished sessions'}</option>
-              ) : (
-                sessions.map((s) => (
-                  <option key={s.session_key} value={s.session_key}>{s.session_name}</option>
-                ))
-              )}
-            </select>
-          </div>
-        </div>
-
-        {drivers.length > 0 && (
-          <div className="telemetry-driver-grid grid grid-cols-1 gap-3 border-t border-gray-800/80 pt-3 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
-            <DriverLapPicker
-              idPrefix="tel-a"
-              tag="Driver 1"
-              color={colorA}
-              drivers={drivers}
-              driverNumber={effectiveDriverNumA}
-              onDriver={(n) => {
-                setDriverNumA(n);
-                setLapChoiceA('best');
-              }}
-              lapChoice={shownLapChoiceA}
-              onLap={setLapChoiceA}
-              laps={lapsA}
-              bestLap={bestLapA}
-              lapsLoading={lapsAQuery.isLoading}
-            />
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={swapDrivers}
-                aria-label="Swap Driver 1 and Driver 2"
-                title="Swap drivers"
-                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-900 px-3 text-xs font-semibold uppercase tracking-wider text-gray-300 hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 lg:w-[44px] lg:px-0"
-              >
-                <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-                <span className="lg:hidden">Swap</span>
-              </button>
+  
+          {drivers.length > 0 && (
+            <div className="telemetry-driver-grid grid grid-cols-1 gap-3 border-t border-gray-800/80 pt-3 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
+              <DriverLapPicker
+                idPrefix="tel-a"
+                tag="Driver 1"
+                color={colorA}
+                drivers={drivers}
+                driverNumber={effectiveDriverNumA}
+                onDriver={(n) => {
+                  setDriverNumA(n);
+                  setLapChoiceA('best');
+                }}
+                lapChoice={shownLapChoiceA}
+                onLap={setLapChoiceA}
+                laps={lapsA}
+                bestLap={bestLapA}
+                lapsLoading={lapsAQuery.isLoading}
+              />
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={swapDrivers}
+                  aria-label="Swap Driver 1 and Driver 2"
+                  title="Swap drivers"
+                  className="flex h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-900 px-3 text-xs font-semibold uppercase tracking-wider text-gray-300 hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 lg:w-[44px] lg:px-0"
+                >
+                  <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+                  <span className="lg:hidden">Swap</span>
+                </button>
+              </div>
+              <DriverLapPicker
+                idPrefix="tel-b"
+                tag="Driver 2"
+                color={colorB}
+                drivers={drivers}
+                driverNumber={effectiveDriverNumB}
+                onDriver={(n) => {
+                  setDriverNumB(n);
+                  setLapChoiceB('best');
+                }}
+                lapChoice={shownLapChoiceB}
+                onLap={setLapChoiceB}
+                laps={lapsB}
+                bestLap={bestLapB}
+                lapsLoading={lapsBQuery.isLoading}
+              />
             </div>
-            <DriverLapPicker
-              idPrefix="tel-b"
-              tag="Driver 2"
-              color={colorB}
-              drivers={drivers}
-              driverNumber={effectiveDriverNumB}
-              onDriver={(n) => {
-                setDriverNumB(n);
-                setLapChoiceB('best');
-              }}
-              lapChoice={shownLapChoiceB}
-              onLap={setLapChoiceB}
-              laps={lapsB}
-              bestLap={bestLapB}
-              lapsLoading={lapsBQuery.isLoading}
-            />
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
 
       {isLoading ? (
         <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-gray-800 bg-surface">
