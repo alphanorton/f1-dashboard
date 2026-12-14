@@ -613,20 +613,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   word-break: normal;
 }
 
-/* Track explorer: the globe is the primary canvas; selected circuit is its detail rail. */
+/* Track explorer: selected circuit overview strip. */
 .track-map-page .track-overview-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: clamp(14px, 1.8vw, 22px);
 }
 .track-map-page .track-overview-layout > * { min-width: 0; margin: 0; }
 .track-map-page .track-overview-layout .track-command {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(240px, 420px);
+  align-items: center;
   gap: 18px;
 }
 .track-map-page .track-overview-layout .track-command-mark {
@@ -647,9 +645,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     grid-template-columns: minmax(0, 1fr);
   }
   .track-map-page .track-overview-layout .track-command {
-    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
   }
   .track-map-page .track-overview-layout .track-command-stats {
     grid-column: 1 / -1;
