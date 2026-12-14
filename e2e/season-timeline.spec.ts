@@ -56,9 +56,13 @@ test.describe('Champion celebration', () => {
     await page.goto('/standings');
     const layer = page.locator('.cel-layer').first();
     await expect(layer).toBeAttached();
+    // On a narrow viewport the champion banner can begin below the fold; bring it into view before expecting the on-view effect.
+    await layer.scrollIntoViewIfNeeded();
     await expect.poll(async () => page.evaluate(() => window.sessionStorage.getItem('f1dash.celebrated.drivers-2026'))).toBe('1');
     await page.reload();
-    await expect.poll(async () => page.locator('.cel-layer').first().getAttribute('data-celebration')).toBe('done');
+    // Reload may restore the page at the top on mobile; the celebration is intentionally view-triggered.
+    await layer.scrollIntoViewIfNeeded();
+    await expect.poll(async () => layer.getAttribute('data-celebration')).toBe('done');
     expect(await page.locator('.cel-piece').count()).toBe(0);
   });
 
