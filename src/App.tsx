@@ -1,4 +1,5 @@
 import React, { Component, lazy, Suspense, useEffect } from 'react';
+import './styles/race-control.css';
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -111,7 +112,6 @@ function NotFound() {
 }
 
 function App() {
-  const sidebarOpen = useAppStore((state) => state.sidebarOpen);
   const motionMode = useAppStore((state) => state.motionMode);
   useSpotlight();
 
@@ -136,12 +136,12 @@ function App() {
           >
             Skip to content
           </a>
-          <div className="app-backdrop min-h-screen bg-gray-900">
+          <div className="race-control-shell app-backdrop min-h-screen bg-gray-900">
             <RacingBackground />
-            <Sidebar />
-            <div className={sidebarOpen ? 'min-w-0 lg:ml-72' : 'min-w-0 lg:ml-20'}>
+            <div className="race-control-workspace min-w-0">
               <Header />
-              <main id="main" className="p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
+              <Sidebar />
+              <main id="main" className="f1-main race-control-main min-w-0 p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
                 <RouteErrorBoundary>
                   <Suspense fallback={<PageFallback />}>
                     <PageTransition>
