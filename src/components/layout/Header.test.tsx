@@ -47,13 +47,13 @@ describe('Header component', () => {
       },
     });
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/standings']}>
         <Header />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/F1 Dashboard 2026/i)).toBeInTheDocument();
+    expect(container.querySelector('.f1-topbar .font-f1')?.textContent).toContain('F1 / 2026');
     expect(screen.getByText(/Championship Standings/i)).toBeInTheDocument();
     expect(screen.getByText(/Race Weekend/i)).toBeInTheDocument();
 
