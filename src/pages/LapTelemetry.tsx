@@ -344,11 +344,20 @@ export function LapTelemetry() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Lap Telemetry" icon={Activity} />
+    <div className="telemetry-page space-y-6">
+      <PageHeader title="Lap Telemetry" subtitle="Compare driver pace, speed traces and lap performance." icon={Activity} />
 
-      <section aria-label="Session and driver selectors" className="space-y-4 rounded-xl border border-gray-800 bg-surface p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+      <section className="telemetry-command" aria-label="Telemetry comparison context">
+        <div><span className="gp-control-kicker">Telemetry lab</span><strong>{activeMeeting?.meeting_name ?? 'Select a Grand Prix'}</strong><small>{sessions.length ? `${sessions.length} finished sessions available` : 'Waiting for completed session data'}</small></div>
+        <div className="telemetry-driver-pair">
+          <span style={{'--driver-accent': colorA} as React.CSSProperties}><i />{driverA?.full_name || driverA?.broadcast_name || 'Driver 1'}</span>
+          <b>VS</b>
+          <span style={{'--driver-accent': colorB} as React.CSSProperties}><i />{driverB?.full_name || driverB?.broadcast_name || 'Driver 2'}</span>
+        </div>
+      </section>
+
+      <section aria-label="Session and driver selectors" className="telemetry-selector-panel space-y-4 rounded-xl border border-gray-800 bg-surface p-4">
+        <div className="telemetry-session-grid grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="md:col-span-2">
             <label htmlFor="tel-year" className={LABEL_CLASS}>Season</label>
             <select id="tel-year" value={year} onChange={(e) => changeYear(Number(e.target.value))} className={SELECT_CLASS}>
@@ -428,7 +437,7 @@ export function LapTelemetry() {
         </div>
 
         {drivers.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 border-t border-gray-800/80 pt-3 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
+          <div className="telemetry-driver-grid grid grid-cols-1 gap-3 border-t border-gray-800/80 pt-3 lg:grid-cols-[1fr_auto_1fr] lg:items-end">
             <DriverLapPicker
               idPrefix="tel-a"
               tag="Driver 1"
