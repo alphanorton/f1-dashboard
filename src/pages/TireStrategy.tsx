@@ -477,46 +477,46 @@ export function TireStrategy() {
 
   return (
     <div className="tyre-strategy-page min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
-      <PageHeader
-        title="Tyre Strategy"
-        icon={TrendingUp}
-        actions={
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            {YEARS.map((y) => (
-              <button
-                key={y}
-                type="button"
-                onClick={() => changeYear(y)}
-                aria-pressed={year === y}
-                className={clsx(
-                  'min-h-11 rounded-lg border px-3.5 py-2 font-f1 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
-                  year === y
-                    ? 'border-f1-red bg-f1-red text-white'
-                    : 'border-gray-700 bg-muted text-gray-300 hover:border-gray-500 hover:text-white',
-                )}
-              >
-                {y}
-              </button>
-            ))}
+      <div className="tyre-overview-layout">
+        <PageHeader
+          title="Tyre Strategy"
+          icon={TrendingUp}
+          actions={
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              {YEARS.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  onClick={() => changeYear(y)}
+                  aria-pressed={year === y}
+                  className={clsx(
+                    'min-h-11 rounded-lg border px-3.5 py-2 font-f1 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
+                    year === y
+                      ? 'border-f1-red bg-f1-red text-white'
+                      : 'border-gray-700 bg-muted text-gray-300 hover:border-gray-500 hover:text-white',
+                  )}
+                >
+                  {y}
+                </button>
+              ))}
+            </div>
+          }
+        />
+  
+        <section className="tyre-data-command" aria-label="Tyre strategy data status">
+          <div className="tyre-command-heading">
+            <span className="gp-control-kicker">Strategy intelligence</span>
+            <strong>{activeMeeting?.meeting_name ?? 'Season tyre analysis'}</strong>
+            <small>{activeMeeting?.country_name ?? `${year} season data workspace`}</small>
           </div>
-        }
-      />
-
-      <section className="tyre-data-command" aria-label="Tyre strategy data status">
-        <div className="tyre-command-heading">
-          <span className="gp-control-kicker">Strategy intelligence</span>
-          <strong>{activeMeeting?.meeting_name ?? 'Season tyre analysis'}</strong>
-          <small>{activeMeeting?.country_name ?? `${year} season data workspace`}</small>
-        </div>
-        <div className="tyre-command-metrics">
-          <div><strong>{meetings.length}</strong><span>Meetings</span></div>
-          <div><strong>{verifiedStintCount}</strong><span>Verified stints</span></div>
-          <div><strong>{totalVerifiedLaps.toLocaleString()}</strong><span>Stint laps</span></div>
-          <div className="tyre-data-state" data-state={status}><i />{status === 'ready' ? 'DATA READY' : status === 'loading' ? 'LOADING DATA' : status === 'error' ? 'DATA ISSUE' : 'NO DATA'}</div>
-        </div>
-      </section>
-
-      {openF1LiveLocked && (
+          <div className="tyre-command-metrics">
+            <div><strong>{meetings.length}</strong><span>Meetings</span></div>
+            <div><strong>{verifiedStintCount}</strong><span>Verified stints</span></div>
+            <div><strong>{totalVerifiedLaps.toLocaleString()}</strong><span>Stint laps</span></div>
+            <div className="tyre-data-state" data-state={status}><i />{status === 'ready' ? 'DATA READY' : status === 'loading' ? 'LOADING DATA' : status === 'error' ? 'DATA ISSUE' : 'NO DATA'}</div>
+          </div>
+        </section>
+      </div>      {openF1LiveLocked && (
         <div
           role="status"
           className="flex min-w-0 items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-3 text-xs leading-relaxed text-amber-100"
