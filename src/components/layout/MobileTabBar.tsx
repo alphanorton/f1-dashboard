@@ -44,7 +44,7 @@ export function MobileTabBar() {
     <>
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 lg-bar lg-bar-bottom lg:hidden"
+        className="f1-mobile-tabbar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 lg-bar lg-bar-bottom lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {primaryItems.map(({ name, href, icon: Icon }) => (
