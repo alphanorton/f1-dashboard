@@ -264,157 +264,161 @@ export function GrandPrix() {
 
       {activeView === 'calendar' ? (
         <>
-          {/* Hero Next Race Card */}
-          {nextRace &&
-            (() => {
-              const heroPhoto = getCircuitPhotoForRace(nextRace, data.season);
-              const nextDays = daysUntil(nextRace.date);
-              return (
-                <div className="gp-hero relative overflow-hidden rounded-2xl border border-f1-red/30 bg-gradient-to-br from-red-950/45 via-gray-900 to-gray-950 p-5 shadow-2xl sm:p-6">
-                  {heroPhoto && (
-                    <>
-                      <img
-                        src={heroPhoto.src}
-                        alt={`${nextRace.circuit} photo`}
-                        className="gp-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
-                        loading="eager"
-                        decoding="async"
-                      />
-                      <div aria-hidden="true" className="gp-hero-photo-scrim pointer-events-none absolute inset-0" />
-                    </>
-                  )}
-                  <div className="gp-hero-glow pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-red-600/15 blur-3xl" />
-                  <span className="fx-hero-flash" aria-hidden="true" />
-
-                  <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                    <div className="min-w-0 space-y-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-f1-red px-3 py-1 font-f1 text-xs font-bold uppercase tracking-wider text-white">
-                          Next Grand Prix
-                        </span>
-                        <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">
-                          Round {nextRace.round}
-                        </span>
-                        <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-gray-200 backdrop-blur-sm">
-                          {nextRace.weekendDates}
-                        </span>
-                        {nextRace.isSprint && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200 backdrop-blur-sm">
-                            <Zap className="h-3 w-3" aria-hidden="true" />
-                            Sprint
+          <div className="gp-featured-layout">
+            {/* Hero Next Race Card */}
+            {nextRace &&
+              (() => {
+                const heroPhoto = getCircuitPhotoForRace(nextRace, data.season);
+                const nextDays = daysUntil(nextRace.date);
+                return (
+                  <div className="gp-hero relative overflow-hidden rounded-2xl border border-f1-red/30 bg-gradient-to-br from-red-950/45 via-gray-900 to-gray-950 p-5 shadow-2xl sm:p-6">
+                    {heroPhoto && (
+                      <>
+                        <img
+                          src={heroPhoto.src}
+                          alt={`${nextRace.circuit} photo`}
+                          className="gp-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
+                          loading="eager"
+                          decoding="async"
+                        />
+                        <div aria-hidden="true" className="gp-hero-photo-scrim pointer-events-none absolute inset-0" />
+                      </>
+                    )}
+                    <div className="gp-hero-glow pointer-events-none absolute right-0 top-0 h-96 w-96 rounded-full bg-red-600/15 blur-3xl" />
+                    <span className="fx-hero-flash" aria-hidden="true" />
+  
+                    <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+                      <div className="min-w-0 space-y-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-f1-red px-3 py-1 font-f1 text-xs font-bold uppercase tracking-wider text-white">
+                            Next Grand Prix
                           </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <h2 className="flex items-center gap-3 text-2xl font-black text-white sm:text-3xl lg:text-4xl">
-                          {getFlagUrl(nextRace.country) ? (
-                            <FlagImage
-                              country={nextRace.country}
-                              className="h-7 w-10 shrink-0 rounded-sm object-cover shadow-md"
-                            />
-                          ) : (
-                            <span className="flex h-7 w-10 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
-                              <Flag className="h-4 w-4" aria-hidden="true" />
+                          <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 font-mono text-xs font-bold text-white backdrop-blur-sm">
+                            Round {nextRace.round}
+                          </span>
+                          <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-gray-200 backdrop-blur-sm">
+                            {nextRace.weekendDates}
+                          </span>
+                          {nextRace.isSprint && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200 backdrop-blur-sm">
+                              <Zap className="h-3 w-3" aria-hidden="true" />
+                              Sprint
                             </span>
                           )}
-                          <span className="text-balance">{nextRace.name}</span>
-                        </h2>
-                        <p className="mt-2 flex items-center gap-2 text-sm text-gray-300 sm:text-base">
-                          <MapPin className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
-                          <span className="truncate">
-                            {nextRace.circuit} — {nextRace.locality}, {nextRace.country}
-                          </span>
-                        </p>
-                      </div>
-
-                      {nextRace.notes && (
-                        <p className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-sm">
-                          <span>📌 {nextRace.notes}</span>
-                        </p>
-                      )}
-
-                      {nextDays !== null && nextDays >= 0 && (
-                        <div className="flex flex-wrap items-center gap-3">
-                          <StartLights />
-                          <span className="dx-time font-f1 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A5A] tabular-nums">
-                            {nextDays === 0 ? 'Race day' : `${nextDays} day${nextDays === 1 ? '' : 's'} to lights out`}
-                          </span>
                         </div>
-                      )}
-
-                      <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRace(nextRace)}
-                          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                        >
-                          <span>View Details &amp; Circuit</span>
-                          <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                        </button>
+  
+                        <div>
+                          <h2 className="flex items-center gap-3 text-2xl font-black text-white sm:text-3xl lg:text-4xl">
+                            {getFlagUrl(nextRace.country) ? (
+                              <FlagImage
+                                country={nextRace.country}
+                                className="h-7 w-10 shrink-0 rounded-sm object-cover shadow-md"
+                              />
+                            ) : (
+                              <span className="flex h-7 w-10 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
+                                <Flag className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                            )}
+                            <span className="text-balance">{nextRace.name}</span>
+                          </h2>
+                          <p className="mt-2 flex items-center gap-2 text-sm text-gray-300 sm:text-base">
+                            <MapPin className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
+                            <span className="truncate">
+                              {nextRace.circuit} — {nextRace.locality}, {nextRace.country}
+                            </span>
+                          </p>
+                        </div>
+  
+                        {nextRace.notes && (
+                          <p className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-sm">
+                            <span>📌 {nextRace.notes}</span>
+                          </p>
+                        )}
+  
+                        {nextDays !== null && nextDays >= 0 && (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <StartLights />
+                            <span className="dx-time font-f1 text-xs font-bold uppercase tracking-[0.2em] text-[#FF5A5A] tabular-nums">
+                              {nextDays === 0 ? 'Race day' : `${nextDays} day${nextDays === 1 ? '' : 's'} to lights out`}
+                            </span>
+                          </div>
+                        )}
+  
+                        <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRace(nextRace)}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            <span>View Details &amp; Circuit</span>
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
+  
+                      <TrackLoop
+                        circuit={nextRace.circuit}
+                        className="fx-hero-track h-auto w-full max-w-[260px] shrink-0 self-center sm:max-w-[300px] lg:max-w-[280px]"
+                      />
                     </div>
-
-                    <TrackLoop
-                      circuit={nextRace.circuit}
-                      className="fx-hero-track h-auto w-full max-w-[260px] shrink-0 self-center sm:max-w-[300px] lg:max-w-[280px]"
-                    />
+                  </div>
+                );
+              })()}
+  
+            {/* KPI Stats Overview */}
+            <div className="gp-kpi-grid grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              <div className="gp-stat-card liquid-glass">
+                <div className="flex items-center justify-between p-4 sm:p-5">
+                  <div>
+                    <p className="text-xs font-medium text-gray-300">Total Grand Prix</p>
+                    <p className="mt-1 text-2xl font-black text-white tabular-nums lg:text-3xl">{data.totalRounds}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-gray-200 sm:p-3">
+                    <Flag className="h-5 w-5 text-red-400 sm:h-6 sm:w-6" aria-hidden="true" />
                   </div>
                 </div>
-              );
-            })()}
-
-          {/* KPI Stats Overview */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            <div className="gp-stat-card liquid-glass">
-              <div className="flex items-center justify-between p-4 sm:p-5">
-                <div>
-                  <p className="text-xs font-medium text-gray-300">Total Grand Prix</p>
-                  <p className="mt-1 text-2xl font-black text-white tabular-nums lg:text-3xl">{data.totalRounds}</p>
+              </div>
+  
+              <div className="gp-stat-card liquid-glass">
+                <div className="flex items-center justify-between p-4 sm:p-5">
+                  <div>
+                    <p className="text-xs font-medium text-gray-300">Completed</p>
+                    <p className="mt-1 text-2xl font-black text-emerald-400 tabular-nums lg:text-3xl">
+                      {completedCount}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-300 sm:p-3">
+                    <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 text-gray-200 sm:p-3">
-                  <Flag className="h-5 w-5 text-red-400 sm:h-6 sm:w-6" aria-hidden="true" />
+              </div>
+  
+              <div className="gp-stat-card liquid-glass">
+                <div className="flex items-center justify-between p-4 sm:p-5">
+                  <div>
+                    <p className="text-xs font-medium text-gray-300">Upcoming</p>
+                    <p className="mt-1 text-2xl font-black text-sky-400 tabular-nums lg:text-3xl">{upcomingCount}</p>
+                  </div>
+                  <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-2.5 text-sky-300 sm:p-3">
+                    <Clock className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+  
+              <div className="gp-stat-card liquid-glass">
+                <div className="flex items-center justify-between p-4 sm:p-5">
+                  <div>
+                    <p className="text-xs font-medium text-gray-300">Sprint Races</p>
+                    <p className="mt-1 text-2xl font-black text-amber-400 tabular-nums lg:text-3xl">{sprintCount}</p>
+                  </div>
+                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-amber-300 sm:p-3">
+                    <Zap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+                  </div>
                 </div>
               </div>
             </div>
-
-            <div className="gp-stat-card liquid-glass">
-              <div className="flex items-center justify-between p-4 sm:p-5">
-                <div>
-                  <p className="text-xs font-medium text-gray-300">Completed</p>
-                  <p className="mt-1 text-2xl font-black text-emerald-400 tabular-nums lg:text-3xl">
-                    {completedCount}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-300 sm:p-3">
-                  <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
-
-            <div className="gp-stat-card liquid-glass">
-              <div className="flex items-center justify-between p-4 sm:p-5">
-                <div>
-                  <p className="text-xs font-medium text-gray-300">Upcoming</p>
-                  <p className="mt-1 text-2xl font-black text-sky-400 tabular-nums lg:text-3xl">{upcomingCount}</p>
-                </div>
-                <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-2.5 text-sky-300 sm:p-3">
-                  <Clock className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
-
-            <div className="gp-stat-card liquid-glass">
-              <div className="flex items-center justify-between p-4 sm:p-5">
-                <div>
-                  <p className="text-xs font-medium text-gray-300">Sprint Races</p>
-                  <p className="mt-1 text-2xl font-black text-amber-400 tabular-nums lg:text-3xl">{sprintCount}</p>
-                </div>
-                <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-2.5 text-amber-300 sm:p-3">
-                  <Zap className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                </div>
-              </div>
-            </div>
+  
+  
           </div>
 
           {/* Filters & Search */}
