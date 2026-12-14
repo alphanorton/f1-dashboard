@@ -325,6 +325,11 @@ input[type="range"]::-moz-range-thumb {
   --glass-blur-card: 10px;   /* .glass, .lg-panel, .liquid-glass */
   --glass-blur-panel: 14px;  /* .lgp-panel (the few large hero panels) */
   --glass-blur-chrome: 14px; /* sticky header, mobile tab bar, dialogs */
+  --glass-edge: rgba(205, 218, 236, 0.14);
+  --glass-edge-hover: rgba(225, 6, 0, 0.34);
+  --glass-focus: rgba(0, 210, 190, 0.82);
+  --motion-fast: 180ms;
+  --motion-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
 /* Static carbon backdrop with two soft colour pools. Painted on the app wrapper itself (no extra
@@ -1059,7 +1064,8 @@ input[type="range"]::-moz-range-thumb {
   position: relative;
   background:
     linear-gradient(160deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(8, 10, 14, 0.42) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--glass-edge);
+  transition: border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
   -webkit-backdrop-filter: blur(var(--glass-blur-card));
   backdrop-filter: blur(var(--glass-blur-card));
   box-shadow: 
@@ -1067,7 +1073,7 @@ input[type="range"]::-moz-range-thumb {
     inset 0 -1px 0 rgba(0, 0, 0, 0.3),
     0 12px 40px rgba(0, 0, 0, 0.38),
     0 2px 8px rgba(0, 0, 0, 0.22);
-  animation: liquid-glass-enter 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: liquid-glass-enter 180ms var(--motion-ease) both;
   transform-origin: center top;
 }
 
@@ -1110,7 +1116,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .liquid-glass > * {
-  animation: liquid-glass-content 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+  animation: liquid-glass-content 180ms var(--motion-ease) 35ms both;
 }
 
 @keyframes liquid-glass-content {
@@ -1292,7 +1298,7 @@ input[type="range"]::-moz-range-thumb {
     inset 0 0 70px rgba(255, 255, 255, 0.025),
     0 26px 64px -14px rgba(0, 0, 0, 0.66),
     0 2px 10px rgba(0, 0, 0, 0.32);
-  animation: lgp-panel-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: lgp-panel-in 220ms var(--motion-ease) both;
 }
 
 /* Specular sheen: soft light pooling in the upper-left of the glass. */
@@ -1351,7 +1357,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .lgp-item {
-  animation: lgp-item-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: lgp-item-in 180ms var(--motion-ease) both;
   animation-delay: calc(90ms + var(--i, 0) * 55ms);
 }
 
@@ -1686,4 +1692,734 @@ html[data-reduced-motion='true'] .lgp-item,
 html[data-reduced-motion='true'] .liquid-glass > * {
   opacity: 1;
   transform: none;
+}
+
+
+/* Canva design system alignment: preserve the carbon canvas; use glass as a restrained
+   component treatment. Motion is short, edges carry the depth, and data remains unobscured. */
+@media (hover: hover) {
+  .liquid-glass:hover,
+  .glass:hover,
+  .lg-panel:hover,
+  .lgp-panel:hover {
+    border-color: var(--glass-edge-hover);
+  }
+}
+
+.liquid-glass:focus-within,
+.glass:focus-within,
+.lg-panel:focus-within,
+.lgp-panel:focus-within {
+  outline: 2px solid var(--glass-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass,
+  .liquid-glass > *,
+  .lgp-panel,
+  .lgp-item {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   Canva redesign — implementation phase 02
+   Shared surfaces for Home, Grand Prix and Standings.
+   Preserve the carbon canvas, existing page structure and live data components.
+   ========================================================================== */
+
+:root {
+  --f1-canvas: #090c12;
+  --f1-panel: rgba(17, 23, 34, 0.82);
+  --f1-panel-raised: rgba(22, 29, 42, 0.9);
+  --f1-panel-border: rgba(171, 190, 216, 0.16);
+  --f1-panel-border-strong: rgba(225, 6, 0, 0.36);
+  --f1-muted: #a6afbf;
+  --f1-glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+}
+
+/* Keep the page atmosphere dark and quiet; the accent belongs to the content. */
+.app-backdrop {
+  background-color: var(--f1-canvas);
+  background-image:
+    radial-gradient(ellipse at 88% 8%, rgba(225, 6, 0, 0.055), transparent 34rem),
+    radial-gradient(ellipse at 8% 52%, rgba(0, 210, 190, 0.035), transparent 30rem);
+}
+
+#main {
+  min-width: 0;
+}
+
+/* Shared card language: graphite surfaces, cool borders, restrained elevation. */
+.card-glass,
+.stat-card,
+.dx-stat,
+.race-info-tile,
+.upcoming-race-tile,
+.gp-stat-card,
+.gp-race-card,
+.standings-stat-card {
+  border-color: var(--f1-panel-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
+}
+
+.card-glass {
+  background: linear-gradient(145deg, rgba(25, 33, 47, 0.86), rgba(12, 17, 26, 0.9));
+  -webkit-backdrop-filter: blur(var(--glass-blur-card));
+  backdrop-filter: blur(var(--glass-blur-card));
+}
+
+.stat-card,
+.dx-stat,
+.gp-stat-card,
+.standings-stat-card {
+  background-color: rgba(17, 23, 34, 0.78);
+}
+
+.dashboard-hero,
+.next-race-card,
+.grand-prix-page .gp-hero {
+  border-color: var(--f1-panel-border);
+  box-shadow: var(--f1-glass-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+}
+
+.dashboard-hero {
+  border-radius: 1rem;
+}
+
+.next-race-card,
+.grand-prix-page .gp-hero {
+  border-radius: 1rem;
+}
+
+.dx-hero {
+  background-color: #0b0f17;
+}
+
+.dx-next {
+  background-color: #0b0f17;
+}
+
+/* Race cards should read as a clear, scannable calendar rather than glowing tiles. */
+.gp-race-card {
+  background:
+    linear-gradient(145deg, rgba(25, 32, 45, 0.92), rgba(12, 17, 25, 0.96));
+  border-color: var(--f1-panel-border);
+  border-radius: 0.875rem;
+}
+
+.gp-stat-card {
+  background:
+    linear-gradient(145deg, rgba(25, 32, 45, 0.86), rgba(12, 17, 25, 0.92));
+  border-color: var(--f1-panel-border);
+  border-radius: 0.875rem;
+}
+
+/* Standings: keep team colour as a data cue, not as a large decorative fill. */
+.standings-page .standings-stat-card {
+  background:
+    linear-gradient(145deg, rgba(25, 32, 45, 0.88), rgba(12, 17, 25, 0.94));
+  border-color: var(--f1-panel-border);
+  border-radius: 0.875rem;
+}
+
+.standings-page .standings-table-row {
+  border-color: rgba(171, 190, 216, 0.1);
+}
+
+.standings-page .standings-table-row:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+/* Filters and selectors share the same dark, high-contrast control treatment. */
+.grand-prix-page [role="tablist"],
+.standings-page .standings-tabs,
+.tyre-event-selector {
+  border-color: var(--f1-panel-border);
+  background-color: rgba(12, 17, 26, 0.86);
+}
+
+.grand-prix-page button[role="tab"],
+.standings-page button[role="tab"] {
+  min-height: 2.625rem;
+}
+
+.input-field,
+.tyre-event-selector select {
+  border-color: var(--f1-panel-border);
+  background-color: rgba(12, 17, 26, 0.94);
+}
+
+.input-field:focus-visible,
+.tyre-event-selector select:focus-visible {
+  border-color: var(--glass-focus);
+  outline: 2px solid rgba(0, 210, 190, 0.24);
+  outline-offset: 2px;
+}
+
+/* Interactive states remain brief and do not move dense data tables. */
+@media (hover: hover) {
+  .card-glass:hover,
+  .stat-card:hover,
+  .dx-stat:hover,
+  .race-info-tile:hover,
+  .upcoming-race-tile:hover,
+  .gp-stat-card:hover,
+  .gp-race-card:hover,
+  .standings-page .standings-stat-card:hover {
+    border-color: var(--f1-panel-border-strong);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  }
+}
+
+.gp-race-card:focus-visible,
+.grand-prix-page button:focus-visible,
+.standings-page button:focus-visible,
+.tyre-event-selector select:focus-visible {
+  outline: 2px solid var(--glass-focus);
+  outline-offset: 3px;
+}
+
+/* Smaller screens: reduce visual density without changing the information order. */
+@media (max-width: 640px) {
+  .mo-stage {
+    gap: 1.25rem;
+  }
+
+  .dashboard-hero,
+  .next-race-card,
+  .grand-prix-page .gp-hero {
+    border-radius: 0.875rem;
+  }
+
+  .grand-prix-page .gp-race-grid {
+    gap: 0.75rem;
+  }
+
+  .grand-prix-page .gp-race-card,
+  .grand-prix-page .gp-stat-card,
+  .standings-page .standings-stat-card {
+    border-radius: 0.75rem;
+  }
+
+  .standings-page .standings-table-row:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-glass,
+  .stat-card,
+  .dx-stat,
+  .race-info-tile,
+  .upcoming-race-tile,
+  .gp-stat-card,
+  .gp-race-card,
+  .standings-stat-card {
+    transition: none !important;
+  }
+}
+
+
+/* ===== Canva phase 03: page-level component treatments =====
+   Visual-only refinements. Existing data, controls, routes and chart components remain intact. */
+.tyre-strategy-page .tyre-event-selector {
+  background:
+    radial-gradient(520px 220px at 100% 0%, rgba(225,6,0,.10), transparent 68%),
+    linear-gradient(145deg, rgba(20,29,43,.94), rgba(8,12,19,.94));
+  border-color: rgba(205,218,236,.16);
+  box-shadow: 0 18px 44px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.tyre-strategy-page .tyre-event-selector [class*="bg-black/20"] {
+  background: rgba(4,8,14,.48);
+  border-color: rgba(205,218,236,.13);
+}
+.tyre-strategy-page select,
+.tyre-strategy-page input,
+.telemetry-page select,
+.telemetry-page button,
+.track-map-page select,
+.fastest-laps-page select {
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
+}
+.tyre-strategy-page :is(select, input):focus-visible,
+.telemetry-page :is(select, button):focus-visible,
+.track-map-page :is(select, button):focus-visible,
+.fastest-laps-page :is(select, button):focus-visible {
+  outline: 2px solid var(--glass-focus);
+  outline-offset: 2px;
+}
+.telemetry-page > section[aria-label="Session and driver selectors"] {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(205,218,236,.16);
+  background:
+    radial-gradient(500px 220px at 0% 0%, rgba(0,194,255,.08), transparent 65%),
+    linear-gradient(145deg, rgba(18,27,40,.94), rgba(8,12,19,.96));
+  box-shadow: 0 18px 42px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.telemetry-page > section[aria-label="Session and driver selectors"] label {
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.telemetry-page > section[aria-label="Session and driver selectors"] select {
+  min-height: 42px;
+  border-radius: 10px;
+  border-color: rgba(205,218,236,.17);
+  background-color: rgba(4,8,14,.72);
+}
+.telemetry-page .grid.grid-cols-1.gap-4.lg\:grid-cols-2 > * {
+  min-width: 0;
+  border-color: rgba(205,218,236,.15);
+  box-shadow: 0 12px 30px rgba(0,0,0,.18);
+}
+.telemetry-page .recharts-wrapper { max-width: 100%; }
+.track-map-page > .card,
+.track-map-page > [class*="rounded"] {
+  border-color: rgba(205,218,236,.15);
+  background-color: rgba(12,18,28,.82);
+  box-shadow: 0 16px 38px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.track-map-page > .card > [class*="border-b"] {
+  background: linear-gradient(115deg, rgba(225,6,0,.055), transparent 58%);
+}
+.track-map-page select {
+  border-color: rgba(205,218,236,.18);
+  background-color: rgba(5,9,15,.8);
+  border-radius: 10px;
+}
+.track-map-page .tmx-cornerrow {
+  border-color: rgba(205,218,236,.10);
+  border-radius: 9px;
+  transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+.track-map-page .tmx-cornerrow:hover,
+.track-map-page .tmx-cornerrow.is-active {
+  background: rgba(225,6,0,.09);
+  border-color: rgba(225,6,0,.32);
+}
+.fastest-laps-page > .card {
+  overflow: hidden;
+  border-color: rgba(205,218,236,.15);
+  background: linear-gradient(145deg, rgba(15,22,33,.94), rgba(8,12,19,.96));
+  box-shadow: 0 16px 38px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.fastest-laps-page [role="tablist"] {
+  border-color: rgba(205,218,236,.16);
+  background: rgba(7,11,18,.78);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.fastest-laps-page table thead {
+  background: rgba(255,255,255,.035);
+}
+.fastest-laps-page tbody tr {
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.fastest-laps-page tbody tr:hover {
+  background: rgba(255,255,255,.035);
+}
+.settings-page > .card {
+  overflow: hidden;
+  border-color: rgba(205,218,236,.15);
+  background: linear-gradient(145deg, rgba(16,23,35,.94), rgba(8,12,19,.96));
+  box-shadow: 0 14px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.settings-page > .card > [class*="border-b"] {
+  border-color: rgba(205,218,236,.12);
+  background: linear-gradient(110deg, rgba(225,6,0,.045), transparent 60%);
+}
+.settings-page > .card [class*="bg-surface"][class*="border"] {
+  background: rgba(4,8,14,.42);
+  border-color: rgba(205,218,236,.12);
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+.settings-page > .card [class*="bg-surface"][class*="border"]:hover {
+  border-color: rgba(205,218,236,.24);
+  background: rgba(255,255,255,.025);
+}
+@media (max-width: 640px) {
+  .telemetry-page > section[aria-label="Session and driver selectors"],
+  .tyre-strategy-page .tyre-event-selector { border-radius: 14px; }
+  .track-map-page > .card,
+  .fastest-laps-page > .card,
+  .settings-page > .card { border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tyre-strategy-page *, .telemetry-page *, .track-map-page *, .fastest-laps-page *, .settings-page * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+
+/* ===== Canva completion pass: Home, Grand Prix, Standings, Share & navigation ===== */
+.dashboard-page { isolation: isolate; }
+.dashboard-page .dashboard-hero {
+  border-color: rgba(225,6,0,.28);
+  background: radial-gradient(720px 300px at 88% 0%,rgba(225,6,0,.15),transparent 68%),linear-gradient(125deg,rgba(20,29,43,.97),rgba(7,11,18,.98) 72%);
+  box-shadow: 0 24px 64px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.dashboard-page .dashboard-hero::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,rgba(5,8,14,.80),rgba(5,8,14,.48) 56%,rgba(5,8,14,.24));
+}
+.dashboard-page .dashboard-hero > .relative { z-index:1; }
+.dashboard-page .dashboard-section { position:relative;min-width:0; }
+.dashboard-page .dashboard-section > :is(.card-glass,.glass,.lg-panel,.liquid-glass) {
+  border-color:rgba(205,218,236,.15);box-shadow:0 14px 36px rgba(0,0,0,.18);
+}
+.dashboard-page .dashboard-section [class*="rounded-2xl"][class*="border"] { border-color:rgba(205,218,236,.14); }
+.grand-prix-page .gp-hero {
+  border-color:rgba(225,6,0,.34);
+  background:radial-gradient(640px 300px at 100% 0%,rgba(225,6,0,.17),transparent 68%),linear-gradient(135deg,rgba(28,16,23,.96),rgba(10,15,24,.98) 64%);
+  box-shadow:0 24px 58px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.grand-prix-page .gp-hero-photo-scrim { background:linear-gradient(90deg,rgba(5,8,14,.94),rgba(5,8,14,.72) 56%,rgba(5,8,14,.48)); }
+.grand-prix-page [role="tablist"] { border-color:rgba(205,218,236,.15);background:rgba(7,11,18,.72);backdrop-filter:blur(14px); }
+.grand-prix-page [role="tab"][aria-selected="true"] { box-shadow:0 5px 18px rgba(225,6,0,.22),inset 0 1px 0 rgba(255,255,255,.12); }
+.standings-page .standings-tabs [role="tablist"] { padding:5px;border-radius:13px;background:rgba(6,10,17,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.035); }
+.standings-page .standings-tabs [role="tab"] { min-height:38px;border-radius:9px;transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease); }
+.standings-page .standings-tabs [role="tab"][data-state="active"] { box-shadow:0 5px 16px rgba(225,6,0,.18),inset 0 1px 0 rgba(255,255,255,.12); }
+.settings-page > .card { border-color:rgba(205,218,236,.15);background:linear-gradient(145deg,rgba(16,23,35,.94),rgba(8,12,19,.96)); }
+.f1-mobile-tabbar { border-top:1px solid rgba(205,218,236,.13);background:rgba(7,11,18,.88);box-shadow:0 -12px 34px rgba(0,0,0,.28);backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%); }
+.f1-mobile-tabbar a[aria-current="page"] { position:relative;color:#ff6262; }
+.f1-mobile-tabbar a[aria-current="page"]::before { content:"";position:absolute;top:0;left:32%;right:32%;height:2px;border-radius:0 0 4px 4px;background:#e10600;box-shadow:0 0 12px rgba(225,6,0,.42); }
+.f1-sidebar { background:linear-gradient(180deg,rgba(12,18,28,.98),rgba(7,11,18,.99));border-color:rgba(205,218,236,.12); }
+.f1-sidebar nav a[aria-current="page"] { box-shadow:inset 3px 0 0 #e10600,inset 0 1px 0 rgba(255,255,255,.025); }
+@media (max-width:640px) {
+  .dashboard-page .dashboard-hero,.grand-prix-page .gp-hero { border-radius:16px; }
+  .standings-page .standings-tabs [role="tablist"] { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dashboard-page *,.grand-prix-page *,.standings-page *,.f1-mobile-tabbar *,.f1-sidebar * { scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important; }
+}
+
+
+/* ==========================================================================
+   F1 DASHBOARD — FULL CANVA REDESIGN / PHASE 03
+   A real typography, navigation, hierarchy and component-system pass.
+   Data and feature logic remain owned by the existing React components.
+   ========================================================================== */
+:root {
+  --f1-ink: #090c12;
+  --f1-ink-raised: #0e1420;
+  --f1-panel: rgba(15, 22, 33, .88);
+  --f1-panel-solid: #101722;
+  --f1-panel-soft: rgba(18, 27, 40, .68);
+  --f1-line: rgba(184, 199, 219, .13);
+  --f1-line-strong: rgba(184, 199, 219, .22);
+  --f1-red: #e10500;
+  --f1-teal: #00d2be;
+  --f1-muted-text: #98a4b5;
+  --f1-display-font: 'Orbitron', 'Inter', sans-serif;
+  --f1-body-font: 'Inter', 'Vazirmatn', system-ui, sans-serif;
+  --f1-persian-font: 'Vazirmatn', system-ui, sans-serif;
+}
+html { scroll-padding-top: 92px; }
+body {
+  font-family: var(--f1-body-font);
+  background: var(--f1-ink);
+  color: #f4f6fa;
+  letter-spacing: -.012em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.font-persian, [lang="fa"], [dir="rtl"] { font-family: var(--f1-persian-font); }
+.font-f1 { font-family: var(--f1-display-font); letter-spacing: -.035em; }
+button, input, select, textarea { font: inherit; }
+::selection { color: #fff; background: rgba(225, 5, 0, .72); }
+
+.app-backdrop { background: transparent !important; }
+.app-backdrop::before {
+  background:
+    radial-gradient(900px 580px at 0% 0%, rgba(225, 5, 0, .10), transparent 62%),
+    radial-gradient(760px 520px at 100% 8%, rgba(0, 210, 190, .055), transparent 62%),
+    linear-gradient(180deg, #090c12 0%, #0a1019 55%, #080b11 100%);
+}
+.f1-main {
+  width: 100%;
+  max-width: 1760px;
+  margin-inline: auto;
+  padding-top: 30px;
+}
+.f1-main > * { min-width: 0; }
+.f1-topbar {
+  min-height: 76px;
+  border-bottom: 1px solid rgba(184,199,219,.10);
+  background: rgba(7, 11, 18, .86);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 12px 34px rgba(0,0,0,.16);
+}
+.f1-brand-mark {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(145deg, #f02620, #a90804);
+  box-shadow: 0 8px 24px rgba(225,5,0,.24), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.f1-brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(130deg, rgba(255,255,255,.2), transparent 52%);
+  pointer-events: none;
+}
+.f1-weekend-pill {
+  border: 1px solid rgba(16,185,129,.22);
+  border-radius: 999px;
+  background: rgba(16,185,129,.07);
+  padding: 8px 12px;
+}
+.f1-season-select {
+  border-color: var(--f1-line-strong);
+  background-color: rgba(16,23,34,.88);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+}
+.f1-sidebar {
+  border-right-color: rgba(184,199,219,.10) !important;
+  background:
+    radial-gradient(340px 280px at 0% 0%, rgba(225,5,0,.08), transparent 72%),
+    linear-gradient(180deg, #0b111a 0%, #090d14 100%) !important;
+  box-shadow: 18px 0 52px rgba(0,0,0,.18);
+}
+.f1-sidebar-brand { flex-shrink: 0; }
+.f1-sidebar nav { padding: 20px 14px; }
+.f1-sidebar nav > div > div { margin-bottom: 24px; }
+.f1-sidebar nav p {
+  padding: 0 12px 10px;
+  color: #657184;
+  font-size: 9px;
+  letter-spacing: .22em;
+}
+.f1-nav-link {
+  position: relative;
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 12px !important;
+  letter-spacing: -.01em;
+}
+.f1-nav-link[aria-current="page"] {
+  border-color: rgba(225,5,0,.20);
+  background: linear-gradient(100deg, rgba(225,5,0,.17), rgba(225,5,0,.055)) !important;
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 #e10500, 0 8px 20px rgba(0,0,0,.12);
+}
+.f1-nav-link[aria-current="page"] svg { color: #ff625d; }
+.f1-nav-link:hover:not([aria-current="page"]) { border-color: rgba(255,255,255,.055); }
+.f1-sidebar > div:last-child { border-color: rgba(184,199,219,.10) !important; padding: 14px; }
+.f1-page-header {
+  position: relative;
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-color: rgba(184,199,219,.13);
+}
+.f1-page-header::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 76px;
+  height: 2px;
+  background: linear-gradient(90deg, #e10500, rgba(225,5,0,0));
+}
+.f1-page-icon {
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 24px rgba(225,5,0,.08), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.f1-page-header h1 {
+  font-family: var(--f1-body-font) !important;
+  line-height: 1.12;
+}
+.f1-page-header p { letter-spacing: -.01em; }
+
+.dashboard-page, .standings-page, .grand-prix-page, .tyre-strategy-page,
+.telemetry-page, .track-map-page, .fastest-laps-page, .settings-page {
+  color: #eef2f7;
+}
+.dashboard-page > section,
+.standings-page > section,
+.grand-prix-page > section,
+.tyre-strategy-page > section,
+.telemetry-page > section {
+  min-width: 0;
+}
+.dashboard-page .dashboard-hero {
+  min-height: 300px;
+  border-radius: 22px !important;
+  border-color: rgba(225,5,0,.22) !important;
+  background:
+    radial-gradient(700px 360px at 92% 10%, rgba(225,5,0,.20), transparent 68%),
+    radial-gradient(500px 300px at 8% 100%, rgba(0,210,190,.055), transparent 68%),
+    linear-gradient(115deg, #111a27 0%, #0c121c 58%, #1a1017 100%) !important;
+  box-shadow: 0 28px 70px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.dashboard-page .dashboard-hero h1 {
+  max-width: 760px;
+  font-family: var(--f1-body-font) !important;
+  font-size: clamp(2rem, 4vw, 3.35rem) !important;
+  font-weight: 900;
+  letter-spacing: -.065em !important;
+  line-height: 1.02;
+}
+.dashboard-page .dashboard-hero .font-f1:not(h1) { font-family: var(--f1-display-font); }
+.dashboard-page .dashboard-section > :is(.card-glass,.glass,.lg-panel,.liquid-glass),
+.dashboard-page .dashboard-section .card-glass,
+.standings-page .liquid-glass,
+.grand-prix-page .gp-stat-card,
+.grand-prix-page .gp-race-card,
+.tyre-strategy-page .card,
+.telemetry-page .card,
+.track-map-page .card,
+.fastest-laps-page .card,
+.settings-page .card {
+  border: 1px solid var(--f1-line) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, rgba(19,28,41,.92), rgba(10,15,23,.92)) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.dashboard-page .dashboard-section h2,
+.dashboard-page .dashboard-section h3,
+.standings-page h2,
+.grand-prix-page h2,
+.tyre-strategy-page h2,
+.telemetry-page h2,
+.track-map-page h2,
+.fastest-laps-page h2,
+.settings-page h2 {
+  font-family: var(--f1-body-font);
+  letter-spacing: -.035em;
+}
+.dashboard-page .dx-stat,
+.dashboard-page .stat-card,
+.standings-page .standings-stat-card {
+  border-color: var(--f1-line) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, rgba(23,33,48,.84), rgba(12,18,28,.88)) !important;
+}
+.dashboard-page .dx-stat dd,
+.dashboard-page .dx-stat [class*="font-f1"],
+.standings-page .standings-stat-card [class*="font-mono"],
+.standings-page .standings-stat-card [class*="font-f1"] {
+  font-family: var(--f1-display-font);
+  letter-spacing: -.04em;
+}
+.standings-page [role="tablist"],
+.grand-prix-page [role="tablist"],
+.fastest-laps-page [role="tablist"] {
+  padding: 5px;
+  border: 1px solid var(--f1-line) !important;
+  border-radius: 14px !important;
+  background: rgba(5,9,15,.76) !important;
+}
+.standings-page [role="tab"][data-state="active"],
+.grand-prix-page [role="tab"][data-state="active"],
+.fastest-laps-page [role="tab"][data-state="active"] {
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(225,5,0,.22), rgba(225,5,0,.08)) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 5px 16px rgba(0,0,0,.16);
+}
+.standings-page table,
+.grand-prix-page table,
+.fastest-laps-page table { border-collapse: separate; border-spacing: 0; }
+.standings-page thead,
+.grand-prix-page thead,
+.fastest-laps-page thead {
+  background: rgba(255,255,255,.035);
+  color: #8e9bae;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.standings-page tbody tr,
+.grand-prix-page tbody tr,
+.fastest-laps-page tbody tr {
+  border-color: rgba(184,199,219,.08);
+  transition: background-color 160ms ease;
+}
+.standings-page tbody tr:hover,
+.grand-prix-page tbody tr:hover,
+.fastest-laps-page tbody tr:hover { background: rgba(255,255,255,.035) !important; }
+.standings-page td, .grand-prix-page td, .fastest-laps-page td { padding-block: 14px; }
+.grand-prix-page .gp-hero {
+  border-radius: 22px !important;
+  background:
+    radial-gradient(680px 300px at 100% 0%, rgba(225,5,0,.20), transparent 66%),
+    linear-gradient(120deg, #171521, #0d1420 68%, #10151e) !important;
+}
+.tyre-strategy-page .tyre-event-selector,
+.telemetry-page > section[aria-label="Session and driver selectors"] {
+  border: 1px solid var(--f1-line) !important;
+  border-radius: 18px !important;
+  background: rgba(13,20,30,.82) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select, textarea {
+  border-color: rgba(184,199,219,.18);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible {
+  outline-offset: 3px;
+}
+.f1-mobile-tabbar {
+  border-top: 1px solid rgba(184,199,219,.15) !important;
+  background: rgba(7,11,18,.92) !important;
+  box-shadow: 0 -16px 42px rgba(0,0,0,.34) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+.f1-mobile-tabbar a[aria-current="page"] { color: #ff6b66 !important; }
+.f1-mobile-tabbar a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: #e10500;
+  box-shadow: 0 0 14px rgba(225,5,0,.5);
+}
+.card-glass, .liquid-glass, .glass { border-color: var(--f1-line); }
+@media (min-width: 1024px) {
+  .f1-main { padding: 34px 36px 48px; }
+  .f1-page-header { margin-bottom: 34px; }
+}
+@media (max-width: 1023px) {
+  .f1-main { padding-top: 22px; }
+}
+@media (max-width: 640px) {
+  .f1-topbar { min-height: 66px; padding-inline: 14px; }
+  .f1-brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+  .f1-main { padding: 18px 14px 104px; }
+  .f1-page-header { gap: 12px; margin-bottom: 22px; padding-bottom: 18px; }
+  .f1-page-header h1 { font-size: 1.65rem !important; }
+  .dashboard-page .dashboard-hero { min-height: auto; border-radius: 17px !important; }
+  .dashboard-page .dashboard-hero > .relative { padding: 18px !important; }
+  .dashboard-page .dashboard-hero h1 { font-size: clamp(1.75rem, 8vw, 2.35rem) !important; }
+  .dashboard-page .dashboard-section { margin-top: 22px; }
+  .standings-page .liquid-glass,
+  .grand-prix-page .gp-stat-card,
+  .grand-prix-page .gp-race-card { border-radius: 13px !important; }
+  .f1-mobile-tabbar a, .f1-mobile-tabbar button { min-height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f1-nav-link, .f1-topbar, .f1-mobile-tabbar, .f1-page-icon,
+  .dashboard-page .dashboard-section, .standings-page tbody tr {
+    transition: none !important;
+    animation: none !important;
+  }
 }
