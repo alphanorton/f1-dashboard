@@ -116,7 +116,7 @@ export function Settings() {
             <div>
               <p className="text-sm font-medium text-white">Season archives</p>
               <p className="text-xs text-gray-400 mt-0.5">
-                2026 calendar, standings, results, and track maps alongside 2020–2025 archives
+                2026 calendar, standings, results, and track maps alongside 2021–2025 archives
               </p>
             </div>
             <span className="text-xs font-medium text-gray-300">

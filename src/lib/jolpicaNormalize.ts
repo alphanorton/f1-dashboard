@@ -10,7 +10,7 @@ import {
   type SprintResultEntry,
 } from '../models/grandPrix.ts';
 
-export const SUPPORTED_SEASONS = [2026, 2025, 2024, 2023, 2022, 2021, 2020] as const;
+export const SUPPORTED_SEASONS = [2026, 2025, 2024, 2023, 2022, 2021] as const;
 export type SupportedSeason = (typeof SUPPORTED_SEASONS)[number];
 export const DEFAULT_SEASON = 2026;
 

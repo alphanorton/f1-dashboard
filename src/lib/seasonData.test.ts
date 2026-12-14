@@ -20,13 +20,14 @@ const eq = (actual: unknown, expected: unknown, msg = '') => {
   }
 };
 
-test('isSupportedSeason and parseSeasonParam validate 2020-2026 seasons', () => {
+test('isSupportedSeason and parseSeasonParam validate 2021-2026 seasons', () => {
   eq(DEFAULT_SEASON, 2026);
   eq(isSupportedSeason(2026), true);
-  eq(isSupportedSeason(2020), true);
-  eq(isSupportedSeason(2019), false);
+  eq(isSupportedSeason(2021), true);
+  eq(isSupportedSeason(2020), false);
   eq(parseSeasonParam('2023'), 2023);
-  eq(parseSeasonParam('2020'), 2020);
+  eq(parseSeasonParam('2021'), 2021);
+  eq(parseSeasonParam('2020'), 2026);
   eq(parseSeasonParam('1999'), 2026);
   eq(parseSeasonParam(null), 2026);
 });

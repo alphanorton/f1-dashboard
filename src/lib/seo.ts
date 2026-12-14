@@ -117,7 +117,7 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
     default:
       return {
         title: `F1 Dashboard ${season} | Multi-Season Standings, Telemetry & Driver Analytics`,
-        description: `Interactive Formula 1 analytics dashboard covering 2020–2026 seasons with standings, Grand Prix results, head-to-head driver comparisons, tyre stints, and circuit telemetry.`,
+        description: `Interactive Formula 1 analytics dashboard covering 2021–2026 seasons with standings, Grand Prix results, head-to-head driver comparisons, tyre stints, and circuit telemetry.`,
       };
   }
 }
