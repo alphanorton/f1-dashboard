@@ -27,6 +27,7 @@ import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { findClinchRound } from '@/lib/titleClinch';
+import { StandingsBanner } from '@/components/standings/StandingsBanner';
 
 interface Constructor {
   position: number;
@@ -230,18 +231,14 @@ export function Standings() {
             }
           />
         </div>
-        <section className="standings-command" aria-label="Championship leaders">
-          <div className="standings-command-copy">
-            <span className="gp-control-kicker">Championship desk</span>
-            <strong>{champion ? 'Title decided' : 'The title fight'}</strong>
-            <small>{champion ? `${champion.name} has secured the championship.` : `Live classification after round ${data.asOfRound}.`}</small>
-          </div>
-          <div className="standings-command-leaders">
-            {data.drivers[0] && <div className="standings-leader-chip"><span>DRIVER LEADER</span><strong>{data.drivers[0].code}</strong><small>{data.drivers[0].points} PTS</small></div>}
-            {data.constructors[0] && <div className="standings-leader-chip"><span>TEAM LEADER</span><strong>{data.constructors[0].shortName}</strong><small>{data.constructors[0].points} PTS</small></div>}
-            <div className="standings-leader-chip"><span>ROUND</span><strong>{String(data.asOfRound).padStart(2, '0')}</strong><small>{data.asOfRace}</small></div>
-          </div>
-        </section>
+        <StandingsBanner
+          season={data.season}
+          asOfRound={data.asOfRound}
+          asOfRace={data.asOfRace}
+          championName={champion?.name ?? null}
+          driverLeader={data.drivers[0] ?? null}
+          constructorLeader={data.constructors[0] ?? null}
+        />
       </div>
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">

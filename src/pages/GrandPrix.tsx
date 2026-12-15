@@ -200,12 +200,7 @@ export function GrandPrix() {
         icon={Flag}
       />
 
-      <SeasonOverview
-        season={data.season}
-        totalRounds={data.totalRounds}
-        races={races}
-        onSelectRace={setSelectedRace}
-      />
+      <SeasonOverview season={data.season} races={races} onSelectRace={setSelectedRace} />
 
       {/* View Switcher */}
       <div
