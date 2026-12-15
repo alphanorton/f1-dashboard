@@ -6,16 +6,46 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: clamp(168px, 16.5vw, 218px);
+  min-height: clamp(224px, 21vw, 292px);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
   background-color: #060709;
   background-image:
     radial-gradient(ellipse 65% 90% at 88% 55%, rgba(225, 6, 0, 0.14), transparent 68%),
     linear-gradient(120deg, #060709 0%, #0b0e13 58%, #12151c 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 42px rgba(0, 0, 0, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.45);
   isolation: isolate;
+}
+
+.gpx-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.035) 30%,
+    transparent 54%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+}
+
+.gpx-banner::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 5%;
+  right: 5%;
+  z-index: 2;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5) 32%, rgba(255, 255, 255, 0.25) 72%, transparent);
 }
 
 .gpx-banner-photo {
@@ -29,10 +59,10 @@
   pointer-events: none;
   user-select: none;
   transform-origin: 85% 55%;
-  animation: gpxPhotoDrift 22s ease-in-out infinite alternate;
+  animation: gpxPhotoDrift 16s ease-in-out infinite alternate;
 }
 
-/* Masks the baked-in left-side text of the source asset while keeping the asphalt curve and red-white kerbs crisp on the right */
+/* Masks only the baked-in left-side text while keeping the sweeping circuit and red-white kerbs bright and open */
 .gpx-banner-scrim {
   position: absolute;
   inset: 0;
@@ -42,23 +72,56 @@
     linear-gradient(
       90deg,
       #060709 0%,
-      #060709 39%,
-      rgba(6, 7, 9, 0.92) 48%,
-      rgba(6, 7, 9, 0.5) 62%,
-      rgba(6, 7, 9, 0.14) 80%,
-      rgba(6, 7, 9, 0.04) 100%
+      #060709 33%,
+      rgba(6, 7, 9, 0.84) 41%,
+      rgba(6, 7, 9, 0.28) 53%,
+      transparent 66%
     ),
-    linear-gradient(180deg, rgba(6, 7, 9, 0.22) 0%, transparent 32%, transparent 70%, rgba(6, 7, 9, 0.48) 100%);
+    linear-gradient(180deg, rgba(6, 7, 9, 0.14) 0%, transparent 28%, transparent 74%, rgba(6, 7, 9, 0.38) 100%);
+}
+
+.gpx-banner-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.045) 45%,
+    rgba(255, 255, 255, 0.09) 52%,
+    rgba(255, 255, 255, 0.03) 60%,
+    transparent 100%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: gpxGlassSheen 6.5s cubic-bezier(0.4, 0, 0.2, 1) 1.1s infinite;
 }
 
 .gpx-banner-trace {
   position: absolute;
   inset: auto 0 0 0;
+  z-index: 2;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, #e10600 0%, rgba(255, 90, 90, 0.85) 38%, rgba(255, 255, 255, 0.25) 62%, transparent 90%);
+  background: linear-gradient(90deg, #e10600 0%, rgba(255, 90, 90, 0.88) 38%, rgba(255, 255, 255, 0.28) 62%, transparent 90%);
   transform-origin: left center;
   animation: gpxTraceSweep 850ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.gpx-banner-pulse {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  width: 18%;
+  min-width: 110px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 110, 100, 0.95) 55%, rgba(255, 255, 255, 0.9) 85%, transparent 100%);
+  box-shadow: 0 0 12px rgba(225, 6, 0, 0.75);
+  transform: translate3d(-120%, 0, 0);
+  animation: gpxTracePulse 4.6s cubic-bezier(0.25, 0.8, 0.25, 1) 1.2s infinite;
 }
 
 .gpx-banner-content {
@@ -67,8 +130,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: 680px;
-  padding: clamp(20px, 2.8vw, 34px) clamp(22px, 3.4vw, 40px);
+  max-width: 660px;
+  padding: clamp(24px, 3vw, 38px) clamp(24px, 3.4vw, 42px);
 }
 
 .gpx-banner-kicker {
@@ -91,7 +154,7 @@
   margin: 0;
   color: #f6f7f9;
   font-family: 'Barlow Condensed', 'Orbitron', system-ui, sans-serif;
-  font-size: clamp(1.875rem, 3.6vw, 2.95rem);
+  font-size: clamp(1.95rem, 3.5vw, 2.95rem);
   font-weight: 800;
   line-height: 0.96;
   letter-spacing: 0.014em;
@@ -107,23 +170,58 @@
 
 .gpx-banner-rule {
   display: block;
-  width: 38px;
+  width: 40px;
   height: 3px;
-  margin: 12px 0;
+  margin: 12px 0 14px;
   background: #e10600;
   transform-origin: left center;
   animation: gpxRuleReveal 380ms cubic-bezier(0.16, 1, 0.3, 1) var(--rule-delay, 260ms) both;
 }
 
 .gpx-banner-meta {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  max-width: 100%;
   gap: 8px 0;
-  color: #9ba4b2;
+  overflow: hidden;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(8, 11, 16, 0.38) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 12px 30px rgba(0, 0, 0, 0.34);
+  color: #aeb7c4;
   font-size: 12.5px;
   line-height: 1.4;
   animation: gpxMetaDrop 440ms cubic-bezier(0.16, 1, 0.3, 1) var(--meta-delay, 340ms) both;
+}
+
+.gpx-banner-meta::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.44) 28%, rgba(255, 255, 255, 0.18) 74%, transparent);
+}
+
+.gpx-banner-meta::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+  transform: translate3d(-130%, 0, 0);
+  animation: gpxStripSheen 6.5s cubic-bezier(0.4, 0, 0.2, 1) 1.5s infinite;
 }
 
 .gpx-meta-item {
@@ -140,12 +238,12 @@
   width: 1px;
   height: 12px;
   margin: 0 12px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .gpx-meta-item strong,
 .gpx-meta-action strong {
-  color: #eef1f6;
+  color: #ffffff;
   font-weight: 600;
 }
 
@@ -156,7 +254,7 @@
   padding: 2px 0;
   border: 0;
   background: transparent;
-  color: #a6b0bf;
+  color: #b7c0ce;
   font: inherit;
   cursor: pointer;
   text-align: left;
@@ -240,33 +338,76 @@
   }
 }
 
+@keyframes gpxTracePulse {
+  0% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  75%, 100% {
+    opacity: 0;
+    transform: translate3d(620%, 0, 0);
+  }
+}
+
+@keyframes gpxGlassSheen {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  38%, 100% {
+    transform: translate3d(340%, 0, 0);
+  }
+}
+
+@keyframes gpxStripSheen {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  32%, 100% {
+    transform: translate3d(380%, 0, 0);
+  }
+}
+
 @keyframes gpxPhotoDrift {
   0% {
     transform: scale(1.02) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.06) translate3d(-1.2%, -1%, 0);
+    transform: scale(1.08) translate3d(-2.2%, -1.2%, 0);
   }
 }
 
 @media (max-width: 767px) {
   .gpx-banner {
-    min-height: 176px;
-    border-radius: 16px;
+    min-height: 212px;
+    border-radius: 18px;
   }
   .gpx-banner-photo {
     object-position: 86% center;
+  }
+  .gpx-banner-content {
+    padding: 20px 16px;
   }
   .gpx-banner-scrim {
     background:
       linear-gradient(
         95deg,
-        rgba(6, 7, 9, 0.97) 0%,
-        rgba(6, 7, 9, 0.9) 50%,
-        rgba(6, 7, 9, 0.58) 76%,
-        rgba(6, 7, 9, 0.25) 100%
+        rgba(6, 7, 9, 0.96) 0%,
+        rgba(6, 7, 9, 0.86) 44%,
+        rgba(6, 7, 9, 0.42) 70%,
+        rgba(6, 7, 9, 0.14) 100%
       ),
-      linear-gradient(180deg, rgba(6, 7, 9, 0.28) 0%, transparent 45%, rgba(6, 7, 9, 0.54) 100%);
+      linear-gradient(180deg, rgba(6, 7, 9, 0.18) 0%, transparent 45%, rgba(6, 7, 9, 0.46) 100%);
+  }
+  .gpx-banner-meta {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 12px;
   }
   .gpx-meta-item + .gpx-meta-action::before {
     display: none;
@@ -281,24 +422,41 @@
   .gpx-word-drop,
   .gpx-kicker-drop,
   .gpx-banner-meta,
+  .gpx-banner-meta::after,
   .gpx-banner-rule,
+  .gpx-banner-sheen,
   .gpx-banner-trace,
+  .gpx-banner-pulse,
   .gpx-banner-photo {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+  .gpx-banner-sheen,
+  .gpx-banner-pulse,
+  .gpx-banner-meta::after {
+    display: none;
   }
 }
 
 :root[data-reduced-motion="true"] .gpx-word-drop,
 :root[data-reduced-motion="true"] .gpx-kicker-drop,
 :root[data-reduced-motion="true"] .gpx-banner-meta,
+:root[data-reduced-motion="true"] .gpx-banner-meta::after,
 :root[data-reduced-motion="true"] .gpx-banner-rule,
+:root[data-reduced-motion="true"] .gpx-banner-sheen,
 :root[data-reduced-motion="true"] .gpx-banner-trace,
+:root[data-reduced-motion="true"] .gpx-banner-pulse,
 :root[data-reduced-motion="true"] .gpx-banner-photo {
   animation: none;
   opacity: 1;
   transform: none;
+}
+
+:root[data-reduced-motion="true"] .gpx-banner-sheen,
+:root[data-reduced-motion="true"] .gpx-banner-pulse,
+:root[data-reduced-motion="true"] .gpx-banner-meta::after {
+  display: none;
 }
 
 /* ---------- Race detail dialog ---------- */

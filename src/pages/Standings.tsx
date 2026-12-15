@@ -27,7 +27,6 @@ import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { findClinchRound } from '@/lib/titleClinch';
-import { StandingsBanner } from '@/components/standings/StandingsBanner';
 
 interface Constructor {
   position: number;
@@ -231,14 +230,6 @@ export function Standings() {
             }
           />
         </div>
-        <StandingsBanner
-          season={data.season}
-          asOfRound={data.asOfRound}
-          asOfRace={data.asOfRace}
-          championName={champion?.name ?? null}
-          driverLeader={data.drivers[0] ?? null}
-          constructorLeader={data.constructors[0] ?? null}
-        />
       </div>
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">

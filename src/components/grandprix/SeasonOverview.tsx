@@ -91,7 +91,9 @@ export function SeasonOverview({ season, races, onSelectRace }: SeasonOverviewPr
         className="gpx-banner-photo"
       />
       <div className="gpx-banner-scrim" aria-hidden="true" />
+      <span className="gpx-banner-sheen" aria-hidden="true" />
       <span key={`trace-${season}`} className="gpx-banner-trace" aria-hidden="true" />
+      <span className="gpx-banner-pulse" aria-hidden="true" />
 
       <div key={season} className="gpx-banner-content">
         <p className="gpx-banner-kicker">
