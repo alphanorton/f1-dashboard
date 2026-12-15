@@ -39,7 +39,7 @@ html,body{background:var(--rc-bg)}
 .dashboard-page .next-race-card{background:linear-gradient(145deg,rgba(18,30,46,.94),rgba(8,14,23,.92));box-shadow:0 22px 60px rgba(0,0,0,.22)}
 .dashboard-page .dx-up,.dashboard-page .dx-result{background:rgba(16,25,38,.82)!important}
 .grand-prix-page .gp-hero{border-radius:24px!important;border-color:rgba(225,6,0,.3)!important;background:radial-gradient(ellipse at 85% 5%,rgba(225,6,0,.2),transparent 42%),linear-gradient(135deg,#111d2c,#090e17 72%)!important;box-shadow:0 28px 70px rgba(0,0,0,.28)}
-.grand-prix-page .gp-stat-card,.grand-prix-page .gp-race-card{border-radius:17px!important;border-color:var(--rc-line)!important;background-color:rgba(15,24,37,.82)!important}
+.grand-prix-page .gp-stat-card{border-radius:17px!important;border-color:var(--rc-line)!important;background-color:rgba(15,24,37,.82)!important}
 .standings-page .standings-stat-card,.standings-page [data-slot=card],.standings-page .rounded-xl.border,.standings-page .rounded-2xl.border{border-color:var(--rc-line)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(20,31,47,.9),rgba(10,16,26,.92));box-shadow:inset 0 1px rgba(255,255,255,.035)}
 .standings-page table{border-collapse:separate;border-spacing:0}.standings-page thead th{background:#111c2b!important;color:#8494a9!important;letter-spacing:.12em}.standings-page tbody tr{background:rgba(13,21,33,.58)}.standings-page tbody tr:hover{background:rgba(255,255,255,.045)!important}.standings-page tbody td{border-bottom:1px solid rgba(161,178,202,.08)}
 .tyre-strategy-page .tyre-event-selector{border-radius:22px!important;border-color:var(--rc-line)!important;background:radial-gradient(ellipse at 90% 0%,rgba(0,210,190,.09),transparent 40%),linear-gradient(145deg,rgba(19,31,47,.96),rgba(8,14,23,.96))!important;box-shadow:0 24px 60px rgba(0,0,0,.2)}
@@ -184,8 +184,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .grand-prix-page .gp-hero{padding:17px}
  .grand-prix-page .gp-hero h2{font-size:clamp(21px,6vw,28px);line-height:1.15}
  .grand-prix-page .gp-hero .fx-hero-track{max-width:220px}
- .grand-prix-page .gp-race-card{border-radius:16px}
- .grand-prix-page .gp-race-card>div:last-child{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){
  .gp-filter-list{scroll-behavior:auto}

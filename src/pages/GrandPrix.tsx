@@ -1,7 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Ban,
   Calendar as CalendarIcon,
+  CheckCircle2,
   ChevronRight,
+  Clock,
   Flag,
   Globe2,
   MapPin,
@@ -416,7 +419,7 @@ export function GrandPrix() {
                   <h2>{group.label}</h2>
                   <span>{group.races.length} {group.races.length === 1 ? 'race' : 'races'}</span>
                 </div>
-                <div className="gp-race-grid grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="gp-race-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {group.races.map((race) => {
               const isNext = race.status === 'next';
               const isDone = race.status === 'completed';
@@ -429,6 +432,7 @@ export function GrandPrix() {
                   key={race.round}
                   role="button"
                   tabIndex={0}
+                  data-status={race.status}
                   aria-label={`Open ${race.name} details`}
                   onClick={() => setSelectedRace(race)}
                   onKeyDown={(event) => {
@@ -437,127 +441,163 @@ export function GrandPrix() {
                       setSelectedRace(race);
                     }
                   }}
-                  className={`gp-race-card fx-tilt group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
-                    isNext
-                      ? 'border-f1-red/75 bg-gray-900 shadow-xl shadow-red-950/35 ring-1 ring-f1-red/35'
-                      : isCancel
-                        ? 'border-gray-800/60 bg-gray-900/45 opacity-70'
-                        : 'border-gray-800 bg-gray-900/85 hover:border-gray-700'
+                  className={`gp-race-card gpc-card fx-tilt group relative flex cursor-pointer flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
+                    isNext ? 'gpc-card-next' : isCancel ? 'gpc-card-cancelled' : isDone ? 'gpc-card-done' : 'gpc-card-upcoming'
                   }`}
                 >
                   <span className="fx-glare" aria-hidden="true" />
+                  <span className="gpc-top-rim" aria-hidden="true" />
 
                   {cardPhoto && !isCancel && (
-                    <div className="relative h-28 w-full shrink-0 overflow-hidden">
+                    <div className="gpc-media">
                       <img
                         src={cardPhoto.src}
                         alt={`${race.circuit} photo`}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+                        className="gpc-media-img h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                         loading="lazy"
                         decoding="async"
                       />
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/60 to-[#090B10]"
-                      />
-                      <div className="absolute left-3 right-3 top-3 z-10 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span className="rounded-full border border-white/20 bg-black/75 px-2.5 py-0.5 font-mono text-xs font-black text-white shadow-md backdrop-blur-md tabular-nums">
+                      <div aria-hidden="true" className="gpc-media-scrim" />
+                      <div className="gpc-hud">
+                        <div className="gpc-hud-left">
+                          <span className="gpc-round-chip tabular-nums">
                             R{race.round.toString().padStart(2, '0')}
                           </span>
                           {race.isSprint && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-200 backdrop-blur-md">
+                            <span className="gpc-sprint-chip">
                               <Zap className="h-3 w-3" aria-hidden="true" />
                               Sprint
                             </span>
                           )}
                         </div>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold backdrop-blur-md ${
-                            isNext
-                              ? 'bg-f1-red text-white shadow-lg shadow-red-600/30'
-                              : isDone
-                                ? 'border border-emerald-500/40 bg-emerald-950/80 text-emerald-300'
-                                : 'border border-sky-500/40 bg-sky-950/80 text-sky-200'
+                          className={`gpc-status-chip ${
+                            isNext ? 'gpc-status-next' : isDone ? 'gpc-status-done' : 'gpc-status-upcoming'
                           }`}
                         >
-                          {isNext ? '🔥 Next Race' : isDone ? '✅ Completed' : countdown ?? '⏳ Upcoming'}
+                          {isNext ? (
+                            <>
+                              <i className="gpc-live-dot" aria-hidden="true" />
+                              Next Race
+                            </>
+                          ) : isDone ? (
+                            <>
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                              Completed
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="h-3 w-3" aria-hidden="true" />
+                              {countdown ?? 'Upcoming'}
+                            </>
+                          )}
                         </span>
                       </div>
                     </div>
                   )}
 
-                  <div className="relative flex flex-1 flex-col justify-between p-4 sm:p-5">
-                    {!isCancel && <TrackGhost circuit={race.circuit} className="fx-ghost-track" />}
+                  <div className="gpc-body">
+                    {!isCancel && <TrackGhost circuit={race.circuit} className="fx-ghost-track gpc-ghost" />}
 
                     {(!cardPhoto || isCancel) && (
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-full border border-gray-700 bg-gray-800 px-2.5 py-0.5 font-mono text-xs font-bold text-gray-200 tabular-nums">
+                      <div className="gpc-hud gpc-hud-inline">
+                        <div className="gpc-hud-left">
+                          <span className="gpc-round-chip tabular-nums">
                             R{race.round.toString().padStart(2, '0')}
                           </span>
                           {race.isSprint && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                            <span className="gpc-sprint-chip">
                               <Zap className="h-3 w-3" aria-hidden="true" />
                               Sprint
                             </span>
                           )}
                         </div>
                         {isCancel ? (
-                          <span className="rounded-full border border-rose-800/50 bg-rose-950/60 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
+                          <span className="gpc-status-chip gpc-status-cancelled">
+                            <Ban className="h-3 w-3" aria-hidden="true" />
                             Cancelled
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-sky-300">
-                            {isNext ? '🔥 Next Race' : isDone ? '✅ Completed' : countdown ?? '⏳ Upcoming'}
+                          <span
+                            className={`gpc-status-chip ${
+                              isNext ? 'gpc-status-next' : isDone ? 'gpc-status-done' : 'gpc-status-upcoming'
+                            }`}
+                          >
+                            {isNext ? (
+                              <>
+                                <i className="gpc-live-dot" aria-hidden="true" />
+                                Next Race
+                              </>
+                            ) : isDone ? (
+                              <>
+                                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                                Completed
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="h-3 w-3" aria-hidden="true" />
+                                {countdown ?? 'Upcoming'}
+                              </>
+                            )}
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="relative z-10 flex items-start gap-3">
+                    <div className="gpc-identity">
                       {getFlagUrl(race.country) ? (
                         <FlagImage
                           country={race.country}
-                          className="h-6 w-9 shrink-0 select-none rounded-sm object-cover shadow-md ring-1 ring-white/10"
+                          className="gpc-flag"
                         />
                       ) : (
-                        <span className="flex h-6 w-9 shrink-0 items-center justify-center rounded-sm bg-gray-800 text-gray-300">
+                        <span className="gpc-flag gpc-flag-fallback">
                           <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       )}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-bold text-white transition-colors group-hover:text-red-400">
-                          {race.name}
-                        </h3>
-                        <p className="mt-0.5 truncate text-xs font-medium text-gray-300">{race.circuit}</p>
+                      <div className="gpc-titles">
+                        <span className="gpc-country">{race.country}</span>
+                        <h3 className="gpc-title">{race.name}</h3>
+                        <p className="gpc-circuit">{race.circuit}</p>
                       </div>
                     </div>
 
-                    <div className="relative z-10 mt-4 flex items-center justify-between gap-2 border-t border-gray-800/80 pt-3 text-xs text-gray-300">
-                      <div className="flex items-center gap-1.5 tabular-nums">
-                        <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
-                        <span>{race.weekendDates}</span>
+                    <div className="gpc-footer">
+                      <div className="gpc-footer-meta">
+                        <div className="gpc-meta-datum tabular-nums">
+                          <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
+                          <span>{race.weekendDates}</span>
+                        </div>
+                        <div className="gpc-meta-place">
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                          <span className="truncate">{race.locality}</span>
+                        </div>
                       </div>
-                      <div className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-gray-400">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
-                        <span className="truncate">{race.locality}</span>
-                      </div>
+
+                      {isDone && race.winner ? (
+                        <div className="gpc-footer-action gpc-winner-bar">
+                          <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                          <span className="gpc-winner-tag">P1</span>
+                          <span className="gpc-winner-name">{race.winner}</span>
+                          <ChevronRight className="gpc-arrow h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </div>
+                      ) : isNext ? (
+                        <div className="gpc-footer-action gpc-next-bar">
+                          <span>Race weekend &amp; circuit</span>
+                          <ChevronRight className="gpc-arrow h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </div>
+                      ) : isCancel ? (
+                        <div className="gpc-footer-action gpc-cancel-bar">
+                          <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{race.notes || 'Race cancelled'}</span>
+                        </div>
+                      ) : (
+                        <div className="gpc-footer-action gpc-upcoming-bar">
+                          <span>Circuit details</span>
+                          <ChevronRight className="gpc-arrow h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        </div>
+                      )}
                     </div>
-
-                    {isDone && race.winner && (
-                      <div className="relative z-10 mt-2.5 flex items-center gap-1.5 border-t border-gray-800/60 pt-2.5 text-xs text-emerald-400">
-                        <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-                        <span className="text-gray-400">Winner:</span>
-                        <span className="truncate font-semibold text-emerald-300">{race.winner}</span>
-                      </div>
-                    )}
-
-                    {isCancel && (
-                      <div className="relative z-10 mt-2.5 flex items-center gap-1.5 border-t border-gray-800/60 pt-2 text-xs text-rose-300/90">
-                        <span className="truncate">⚠️ {race.notes || 'Race cancelled'}</span>
-                      </div>
-                    )}
                   </div>
                 </div>
               );
