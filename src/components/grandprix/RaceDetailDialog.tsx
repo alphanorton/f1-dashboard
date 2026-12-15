@@ -1,0 +1,274 @@
+import type { RefObject } from 'react';
+import { Award, CalendarDays, Clock, Flag, MapPin, Route, Timer, Trophy, X, Zap } from 'lucide-react';
+import { FlagImage } from '@/components/ui/FlagImage';
+import { SprintClassification } from '@/components/grandprix/SprintClassification';
+import { getFlagUrl } from '@/lib/flags';
+import { getTeamColor2026 } from '@/lib/teamColors';
+import type { GrandPrixRace, RaceResultEntry, RaceResults } from '@/models/grandPrix';
+
+type RaceResult = RaceResults['races'][string];
+
+interface RaceDetailDialogProps {
+  race: GrandPrixRace;
+  season: number;
+  result: RaceResult | undefined;
+  photoSrc: string | null;
+  dialogRef: RefObject<HTMLDivElement>;
+  onClose: () => void;
+}
+
+function daysUntil(dateStr: string): number | null {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.round((new Date(y, m - 1, d).getTime() - today) / 86400000);
+}
+
+function splitName(full: string): { first: string; last: string } {
+  const idx = full.indexOf(' ');
+  if (idx < 0) return { first: '', last: full };
+  return { first: full.slice(0, idx), last: full.slice(idx + 1) };
+}
+
+const STATUS_META: Record<GrandPrixRace['status'], { label: string; cls: string }> = {
+  completed: { label: 'Completed', cls: 'rd-status-completed' },
+  next: { label: 'Next race', cls: 'rd-status-next' },
+  upcoming: { label: 'Upcoming', cls: 'rd-status-upcoming' },
+  cancelled: { label: 'Cancelled', cls: 'rd-status-cancelled' },
+};
+
+interface PodiumSlot {
+  pos: 1 | 2 | 3;
+  driver: string;
+  team: string | null;
+  points: number | null;
+  gap: string | null;
+}
+
+function buildPodium(race: GrandPrixRace, entries: RaceResultEntry[]): PodiumSlot[] {
+  const slots: PodiumSlot[] = [];
+  for (const pos of [1, 2, 3] as const) {
+    const entry = entries.find((e) => e.pos === pos);
+    const fallbackName = race.podium?.[pos - 1];
+    if (entry) {
+      slots.push({ pos, driver: entry.driver, team: entry.team, points: entry.points, gap: entry.gap ?? null });
+    } else if (fallbackName) {
+      slots.push({ pos, driver: fallbackName, team: null, points: null, gap: null });
+    }
+  }
+  return slots;
+}
+
+export function RaceDetailDialog({ race, season, result, photoSrc, dialogRef, onClose }: RaceDetailDialogProps) {
+  const entries = result?.results ?? [];
+  const status = STATUS_META[race.status];
+  const isCompleted = race.status === 'completed';
+  const podium = isCompleted ? buildPodium(race, entries) : [];
+  const podiumOrder = [2, 1, 3]
+    .map((p) => podium.find((s) => s.pos === p))
+    .filter((s): s is PodiumSlot => Boolean(s));
+  const days = daysUntil(race.date);
+
+  const facts: Array<{ id: string; label: string; value: string; Icon: typeof Flag }> = [];
+  if (result?.raceLaps) facts.push({ id: 'laps', label: 'Laps', value: String(result.raceLaps), Icon: Route });
+  if (result?.distanceKm) facts.push({ id: 'dist', label: 'Distance', value: `${result.distanceKm} km`, Icon: Route });
+  if (result?.winnerTime) facts.push({ id: 'time', label: 'Winning time', value: result.winnerTime, Icon: Timer });
+  if (result?.poleTime) facts.push({ id: 'pole', label: 'Pole time', value: result.poleTime, Icon: Timer });
+
+  return (
+    <div
+      className="rd-overlay fixed inset-0 z-50 animate-in fade-in"
+      onClick={onClose}
+    >
+      <div className="rd-scroll">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gp-dialog-title"
+          tabIndex={-1}
+          className="rd-panel"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header: part of the normal flow, it scrolls away with the content. */}
+          <header className="rd-hero">
+            {photoSrc && <img src={photoSrc} alt="" className="rd-hero-photo" loading="lazy" decoding="async" />}
+            <div className="rd-hero-scrim" aria-hidden="true" />
+
+            <div className="rd-hero-top">
+              <div className="rd-chips">
+                <span className="rd-chip rd-chip-round">Round {race.round}</span>
+                <span className={`rd-chip ${status.cls}`}>{status.label}</span>
+                {race.isSprint && (
+                  <span className="rd-chip rd-chip-sprint">
+                    <Zap className="h-3 w-3" aria-hidden="true" />
+                    Sprint weekend
+                  </span>
+                )}
+              </div>
+              <button type="button" onClick={onClose} className="rd-close" aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="rd-hero-title">
+              {getFlagUrl(race.country) ? (
+                <FlagImage country={race.country} className="rd-flag" />
+              ) : (
+                <span className="rd-flag rd-flag-fallback">
+                  <Flag className="h-4 w-4" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <h2 id="gp-dialog-title">{race.name}</h2>
+                <p>{race.circuit}</p>
+              </div>
+            </div>
+          </header>
+
+          <div className="rd-body">
+            {/* Key facts */}
+            <dl className="rd-facts">
+              <div>
+                <dt>
+                  <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                  Weekend
+                </dt>
+                <dd className="tabular-nums">
+                  {race.weekendDates} {season}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  Location
+                </dt>
+                <dd>
+                  {race.locality}
+                  <span>{race.country}</span>
+                </dd>
+              </div>
+              {facts.map(({ id, label, value, Icon }) => (
+                <div key={id}>
+                  <dt>
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {label}
+                  </dt>
+                  <dd className="tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Not raced yet */}
+            {(race.status === 'next' || race.status === 'upcoming') && (
+              <div className="rd-pending">
+                <Clock className="h-5 w-5" aria-hidden="true" />
+                <div>
+                  <strong>
+                    {days === null || days < 0
+                      ? 'Results will appear after the race'
+                      : days === 0
+                        ? 'Race day'
+                        : `${days} day${days === 1 ? '' : 's'} to lights out`}
+                  </strong>
+                  <span>The podium and full classification are added once the race is finished.</span>
+                </div>
+              </div>
+            )}
+
+            {/* Podium */}
+            {isCompleted && podiumOrder.length > 0 && (
+              <section className="rd-section" aria-label="Race podium">
+                <h3 className="rd-section-title">
+                  <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                  Podium
+                </h3>
+                <ol className="rd-podium">
+                  {podiumOrder.map((slot) => {
+                    const { first, last } = splitName(slot.driver);
+                    const color = getTeamColor2026(slot.team);
+                    return (
+                      <li
+                        key={slot.pos}
+                        className={`rd-podium-slot rd-podium-p${slot.pos}`}
+                        style={{ ['--team' as string]: color }}
+                      >
+                        <span className="rd-podium-pos">{slot.pos}</span>
+                        <span className="rd-podium-name">
+                          {first && <small>{first}</small>}
+                          <strong>{last}</strong>
+                        </span>
+                        {slot.team && <span className="rd-podium-team">{slot.team}</span>}
+                        {slot.points !== null && (
+                          <span className="rd-podium-pts">
+                            +{slot.points} {slot.points === 1 ? 'pt' : 'pts'}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
+
+            {/* Full classification: one flowing list, no inner scrollbar. */}
+            {isCompleted && entries.length > 0 && (
+              <section className="rd-section" aria-label="Full classification">
+                <h3 className="rd-section-title">
+                  <Award className="h-4 w-4 text-red-400" aria-hidden="true" />
+                  Classification
+                  <span className="rd-count">{entries.length} entries</span>
+                </h3>
+                <ol className="rd-table">
+                  {entries.map((r, idx) => {
+                    const out = r.status === 'DNF' || r.status === 'DNS' || r.status === 'NC' || r.status === 'NC/DNS';
+                    const color = getTeamColor2026(r.team);
+                    const posCls =
+                      r.pos === 1 ? 'rd-pos-1' : r.pos === 2 ? 'rd-pos-2' : r.pos === 3 ? 'rd-pos-3' : '';
+                    return (
+                      <li
+                        key={`${r.code}-${idx}`}
+                        className={`rd-row${out ? ' rd-row-out' : ''}${r.status === 'DNF' ? ' rd-row-dnf' : ''}`}
+                        style={{ ['--team' as string]: color }}
+                      >
+                        <span className={`rd-row-pos ${posCls}`}>{r.pos ?? '—'}</span>
+                        <span className="rd-row-driver">
+                          <strong>{r.driver}</strong>
+                          <small>{r.team}</small>
+                        </span>
+                        <span className="rd-row-gap">
+                          {out && <em className={r.status === 'DNF' ? 'rd-badge-dnf' : 'rd-badge-nc'}>{r.status}</em>}
+                          {r.gap && <span>{r.gap}</span>}
+                        </span>
+                        <span className="rd-row-pts">{r.points > 0 ? `+${r.points}` : '—'}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
+
+            {isCompleted && entries.length === 0 && podiumOrder.length === 0 && (
+              <div className="rd-pending">
+                <Flag className="h-5 w-5" aria-hidden="true" />
+                <div>
+                  <strong>Classification not available</strong>
+                  <span>{race.resultsNote ?? 'No results data has been published for this round yet.'}</span>
+                </div>
+              </div>
+            )}
+
+            {isCompleted && <SprintClassification raceName={race.name} sprint={result?.sprint} />}
+
+            {race.notes && <div className="rd-note">📌 {race.notes}</div>}
+
+            <button type="button" onClick={onClose} className="rd-footer-close">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
