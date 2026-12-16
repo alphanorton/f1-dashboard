@@ -547,9 +547,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   gap: 18px;
 }
 .tyre-strategy-page .tyre-overview-layout > * { min-width: 0; margin: 0; }
+.tyre-strategy-page .tyre-hero-header .f1-page-header,
 .tyre-strategy-page .tyre-overview-layout .f1-page-header {
+  border-bottom: 0 !important;
   margin-bottom: 0 !important;
-  padding-bottom: 20px !important;
+  padding-bottom: 0 !important;
 }
 .tyre-strategy-page .tyre-data-command {
   min-width: 0;

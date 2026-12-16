@@ -66,7 +66,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
             <img
               src={heroArtwork}
               alt={`${leader.name} ${season} World Champion`}
-              className="h-full w-full object-cover object-[66%_20%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_22%]"
+              className="h-full w-full object-cover object-[66%_50%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_36%] lg:object-[64%_40%]"
               loading="lazy"
               decoding="async"
               {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}

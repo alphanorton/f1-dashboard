@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { useAppStore } from '@/hooks/useAppStore';
+import tyreHeaderImg from '@/assets/images/f1_tyre_header_1797417684630.jpg';
 import {
   TYRE_COMPOUND_ORDER,
   tyreDefaultMeetingKey,
@@ -74,6 +75,7 @@ export function TireStrategy() {
   const [compoundFilter, setCompoundFilter] = useState<'ALL' | TyreCompoundKey>('ALL');
   const [allocationTierFilter, setAllocationTierFilter] = useState<AllocationTierFilter>('all');
   const [pitSearch, setPitSearch] = useState('');
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const meetingsQuery = useQuery({
     queryKey: ['tyre', 'meetings', year],
@@ -490,30 +492,53 @@ export function TireStrategy() {
 
   return (
     <div className="tyre-strategy-page min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
-      <PageHeader
-        title="Tyre Strategy"
-        icon={TrendingUp}
-        actions={
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            {YEARS.map((y) => (
-              <button
-                key={y}
-                type="button"
-                onClick={() => changeYear(y)}
-                aria-pressed={year === y}
-                className={clsx(
-                  'min-h-11 rounded-lg border px-3.5 py-2 font-f1 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
-                  year === y
-                    ? 'border-f1-red bg-f1-red text-white'
-                    : 'border-gray-700 bg-muted text-gray-300 hover:border-gray-500 hover:text-white',
-                )}
-              >
-                {y}
-              </button>
-            ))}
-          </div>
-        }
-      />
+      <section className="dx-hero tyre-hero-header relative overflow-hidden rounded-2xl border border-white/10">
+        {!heroImgFailed && (
+          <img
+            src={tyreHeaderImg}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            decoding="async"
+            onError={() => setHeroImgFailed(true)}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[78%_54%] opacity-60 sm:object-[72%_52%] sm:opacity-75"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(11,13,20,0.94) 0%, rgba(11,13,20,0.74) 44%, rgba(11,13,20,0.28) 76%, rgba(11,13,20,0.48) 100%)',
+          }}
+        />
+        <div className="relative z-10 flex min-h-[152px] flex-col justify-end p-4 sm:min-h-[188px] sm:p-6">
+          <PageHeader
+            title="Tyre Strategy"
+            icon={TrendingUp}
+            actions={
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                {YEARS.map((y) => (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => changeYear(y)}
+                    aria-pressed={year === y}
+                    className={clsx(
+                      'min-h-11 rounded-lg border px-3.5 py-2 font-f1 text-sm font-bold backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
+                      year === y
+                        ? 'border-f1-red bg-f1-red text-white shadow-lg shadow-f1-red/25'
+                        : 'border-white/15 bg-black/45 text-gray-200 hover:border-white/35 hover:bg-black/65 hover:text-white',
+                    )}
+                  >
+                    {y}
+                  </button>
+                ))}
+              </div>
+            }
+          />
+        </div>
+      </section>
 
       {openF1LiveLocked && (
         <div
