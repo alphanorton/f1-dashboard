@@ -13,6 +13,7 @@ interface RaceDetailDialogProps {
   season: number;
   result: RaceResult | undefined;
   photoSrc: string | null;
+  heroTransitionName?: string;
   dialogRef: RefObject<HTMLDivElement>;
   onClose: () => void;
 }
@@ -60,7 +61,7 @@ function buildPodium(race: GrandPrixRace, entries: RaceResultEntry[]): PodiumSlo
   return slots;
 }
 
-export function RaceDetailDialog({ race, season, result, photoSrc, dialogRef, onClose }: RaceDetailDialogProps) {
+export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitionName, dialogRef, onClose }: RaceDetailDialogProps) {
   const entries = result?.results ?? [];
   const status = STATUS_META[race.status];
   const isCompleted = race.status === 'completed';
@@ -99,7 +100,16 @@ export function RaceDetailDialog({ race, season, result, photoSrc, dialogRef, on
 
           {/* Header: scrolls with the content while the close button stays pinned. */}
           <header className="rd-hero">
-            {photoSrc && <img src={photoSrc} alt="" className="rd-hero-photo" loading="lazy" decoding="async" />}
+            {photoSrc && (
+              <img
+                src={photoSrc}
+                alt=""
+                className="rd-hero-photo"
+                loading="eager"
+                decoding="async"
+                style={heroTransitionName ? { viewTransitionName: heroTransitionName } : undefined}
+              />
+            )}
             <div className="rd-hero-scrim" aria-hidden="true" />
 
             <div className="rd-hero-top">

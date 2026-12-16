@@ -449,7 +449,19 @@ export function CircuitInteractiveMap({
                     overlayMode === 'speed'
                       ? speedToHeatColor((pt.speedKmh + prev.speedKmh) / 2, telemetry.summary.lowestApexSpeedKmh, telemetry.summary.topSpeedKmh)
                       : gearToColor(pt.gear);
-                  return <line key={idx} x1={prev.x} y1={prev.y} x2={pt.x} y2={pt.y} stroke={stroke} strokeWidth={10.5 * K} strokeLinecap="round" strokeOpacity={0.92} />;
+                  return (
+                    <line
+                      key={idx}
+                      x1={prev.x}
+                      y1={prev.y}
+                      x2={pt.x}
+                      y2={pt.y}
+                      stroke={stroke}
+                      strokeWidth={10.5 * K}
+                      strokeLinecap="round"
+                      strokeOpacity={0.94}
+                    />
+                  );
                 })}
 
               {(!telemetry || overlayMode === 'corners' || overlayMode === 'clean') && (
@@ -621,7 +633,11 @@ export function CircuitInteractiveMap({
           {badge && <div className="pointer-events-none absolute left-3 top-3 z-10">{badge}</div>}
 
           {telemetry && overlayMode !== 'clean' && (
-            <CircuitTelemetryHud inspectedCorner={inspectedCorner} probeSample={probeSample} overlayMode={overlayMode} />
+            <CircuitTelemetryHud
+              inspectedCorner={inspectedCorner}
+              probeSample={probeSample}
+              overlayMode={overlayMode}
+            />
           )}
 
           <CircuitZoomControls

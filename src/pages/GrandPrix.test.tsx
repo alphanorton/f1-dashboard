@@ -93,4 +93,38 @@ describe('GrandPrix page', () => {
     fireEvent.click(closeButtons[0]);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
+
+  it('uses document.startViewTransition when available and keeps gp-hero-photo unique', async () => {
+    const startViewTransition = vi.fn((cb: () => void) => {
+      cb();
+      return { finished: Promise.resolve() };
+    });
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: startViewTransition,
+    });
+
+    try {
+      await renderPage();
+      const card = screen.getByRole('button', { name: /open australian grand prix details/i });
+      fireEvent.click(card);
+
+      expect(startViewTransition).toHaveBeenCalledTimes(1);
+      const dialog = screen.getByRole('dialog');
+      const heroPhoto = dialog.querySelector<HTMLElement>('.rd-hero-photo');
+      expect(heroPhoto?.style.viewTransitionName).toBe('gp-hero-photo');
+
+      // Only the open dialog photo should own the transition name while open
+      const namedElements = Array.from(document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]'));
+      expect(namedElements).toHaveLength(1);
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(startViewTransition).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    } finally {
+      delete (document as Document & { startViewTransition?: unknown }).startViewTransition;
+    }
+  });
 });
+

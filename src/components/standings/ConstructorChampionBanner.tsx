@@ -61,9 +61,9 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
     const pct = Math.min(100, Math.round((gap / Math.max(maxLeft, 1)) * 100));
     return (
       <section aria-label="Constructors' title status" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
-        <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
-          <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.2em] text-gray-300">Constructors' title still open</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <Users className="h-4 w-4 shrink-0 text-[#FF5A5A]" aria-hidden="true" />
+          <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.18em] text-gray-300 sm:tracking-[0.2em]">Constructors' title still open</h3>
           <span className="ml-auto text-xs text-gray-400">{remainingCount} {remainingCount === 1 ? 'race' : 'races'} | up to {maxLeft} {maxLeft === 1 ? 'point' : 'points'}</span>
         </div>
         <p className="mt-3 text-sm text-gray-300">
@@ -101,7 +101,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-yellow-300/50 bg-yellow-300/10 px-4 text-sm font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-yellow-300/50 bg-yellow-300/10 px-4 text-sm font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:w-auto"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" /> Share constructors' card
           </button>

@@ -39,7 +39,7 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
         className="relative overflow-hidden px-4 pb-5 pt-4 sm:px-5"
         style={{ backgroundImage: `radial-gradient(460px 220px at 0% 0%, ${teamTint(leader.color, 0.3)}, transparent 70%)` }}
       >
-        <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-4 right-1 text-[92px] sm:text-[116px]">
+        <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-3 right-1 text-[76px] sm:-bottom-4 sm:text-[116px]">
           {leader.ghost}
         </span>
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1" style={{ background: leader.color }} />
@@ -59,7 +59,7 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
             </span>
             <span className="pb-1 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">points</span>
             {margin !== null && margin > 0 && (
-              <span className="mb-0.5 ml-auto rounded-full border border-neon-green/30 bg-neon-green/10 px-2.5 py-1 text-xs font-bold tabular-nums text-neon-green">
+              <span className="mb-0.5 rounded-full border border-neon-green/30 bg-neon-green/10 px-2.5 py-1 text-xs font-bold tabular-nums text-neon-green sm:ml-auto">
                 +{margin} ahead of second place
               </span>
             )}
@@ -89,8 +89,8 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
                     </p>
                   )}
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold text-white">
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-bold tabular-nums text-white">
                     <AnimatedNumber value={row.points} />
                   </p>
                   <p className="text-xs tabular-nums text-gray-400">{gap > 0 ? `-${gap}` : 'Level'}</p>

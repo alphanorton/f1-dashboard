@@ -20,7 +20,7 @@ export function SectionHeading({ title, kicker, action }: SectionHeadingProps) {
       {action && (
         <Link
           to={action.to}
-          className="group ml-auto inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#FF5A5A] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:ml-0"
+          className="group ml-auto inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-[#FF5A5A] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:ml-0 sm:text-sm"
         >
           {action.label}
           <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

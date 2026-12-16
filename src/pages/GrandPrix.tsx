@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   Ban,
   Calendar as CalendarIcon,
@@ -33,6 +34,13 @@ import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { useTilt } from '@/hooks/useTilt';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useDialogA11y } from '@/hooks/useDialogA11y';
+import { isReducedMotionActive } from '@/lib/motionPrefs';
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished?: Promise<unknown> };
+};
+
+const GP_HERO_TRANSITION = 'gp-hero-photo';
 
 const WorldTourGlobe = lazy(() =>
   import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })),
@@ -65,17 +73,71 @@ export function GrandPrix() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<RaceFilter>('all');
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
+  const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
 
   const [reloadTick, setReloadTick] = useState(0);
   const retryLoad = useCallback(() => setReloadTick((t) => t + 1), []);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeDetail = useCallback(() => setSelectedRace(null), []);
+
+  const openDetail = useCallback(
+    (race: GrandPrixRace, source: 'card' | 'hero' = 'card') => {
+      const seasonYear = data?.season ?? selectedSeason;
+      const hasPhoto = race.status !== 'cancelled' && Boolean(getCircuitPhotoForRace(race, seasonYear));
+      const doc = typeof document !== 'undefined' ? (document as ViewTransitionDocument) : null;
+      if (!hasPhoto || isReducedMotionActive() || typeof doc?.startViewTransition !== 'function') {
+        setTransitionOrigin(null);
+        setSelectedRace(race);
+        return;
+      }
+      flushSync(() => {
+        setTransitionOrigin({ round: race.round, source });
+      });
+      try {
+        doc.startViewTransition(() => {
+          flushSync(() => {
+            setSelectedRace(race);
+          });
+        });
+      } catch {
+        setTransitionOrigin(null);
+        setSelectedRace(race);
+      }
+    },
+    [data?.season, selectedSeason],
+  );
+
+  const closeDetail = useCallback(() => {
+    const doc = typeof document !== 'undefined' ? (document as ViewTransitionDocument) : null;
+    if (!transitionOrigin || isReducedMotionActive() || typeof doc?.startViewTransition !== 'function') {
+      setSelectedRace(null);
+      setTransitionOrigin(null);
+      return;
+    }
+    const closingRound = transitionOrigin.round;
+    try {
+      const vt = doc.startViewTransition(() => {
+        flushSync(() => {
+          setSelectedRace(null);
+        });
+      });
+      Promise.resolve(vt?.finished)
+        .catch(() => undefined)
+        .finally(() => {
+          setTransitionOrigin((cur) => (cur?.round === closingRound ? null : cur));
+        });
+    } catch {
+      setSelectedRace(null);
+      setTransitionOrigin(null);
+    }
+  }, [transitionOrigin]);
+
   useDialogA11y(selectedRace !== null, dialogRef, closeDetail);
 
   useEffect(() => {
     setSelectedRace(null);
+    setTransitionOrigin(null);
     setFilter('all');
     setSearch('');
   }, [selectedSeason]);
@@ -203,7 +265,7 @@ export function GrandPrix() {
         icon={Flag}
       />
 
-      <SeasonOverview season={data.season} races={races} onSelectRace={setSelectedRace} />
+      <SeasonOverview season={data.season} races={races} onSelectRace={(race) => openDetail(race, 'card')} />
 
       {/* View Switcher */}
       <div
@@ -262,6 +324,13 @@ export function GrandPrix() {
                           className="gp-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
                           loading="eager"
                           decoding="async"
+                          style={
+                            selectedRace === null &&
+                            transitionOrigin?.source === 'hero' &&
+                            transitionOrigin.round === nextRace.round
+                              ? { viewTransitionName: GP_HERO_TRANSITION }
+                              : undefined
+                          }
                         />
                         <div aria-hidden="true" className="gp-hero-photo-scrim pointer-events-none absolute inset-0" />
                       </>
@@ -329,7 +398,7 @@ export function GrandPrix() {
                         <div className="flex flex-col gap-3 pt-1 sm:flex-row">
                           <button
                             type="button"
-                            onClick={() => setSelectedRace(nextRace)}
+                            onClick={() => openDetail(nextRace, 'hero')}
                             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             <span>View Details &amp; Circuit</span>
@@ -434,11 +503,11 @@ export function GrandPrix() {
                   tabIndex={0}
                   data-status={race.status}
                   aria-label={`Open ${race.name} details`}
-                  onClick={() => setSelectedRace(race)}
+                  onClick={() => openDetail(race, 'card')}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      setSelectedRace(race);
+                      openDetail(race, 'card');
                     }
                   }}
                   className={`gp-race-card gpc-card fx-tilt group relative flex cursor-pointer flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
@@ -456,6 +525,13 @@ export function GrandPrix() {
                         className="gpc-media-img h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                         loading="lazy"
                         decoding="async"
+                        style={
+                          selectedRace === null &&
+                          transitionOrigin?.source === 'card' &&
+                          transitionOrigin.round === race.round
+                            ? { viewTransitionName: GP_HERO_TRANSITION }
+                            : undefined
+                        }
                       />
                       <div aria-hidden="true" className="gpc-media-scrim" />
                       <div className="gpc-hud">
@@ -632,6 +708,7 @@ export function GrandPrix() {
               season={data.season}
               result={selectedRaceResult}
               photoSrc={selectedRacePhoto?.src ?? null}
+              heroTransitionName={transitionOrigin?.round === selectedRace.round ? GP_HERO_TRANSITION : undefined}
               dialogRef={dialogRef}
               onClose={closeDetail}
             />

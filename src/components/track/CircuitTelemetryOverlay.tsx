@@ -120,6 +120,7 @@ export function CircuitTelemetryHud({
   probeSample: TrackTelemetrySample | null;
   overlayMode: OverlayMode;
 }) {
+
   return (
     <div className="pointer-events-none absolute bottom-3 left-3 z-20 max-w-[calc(100%-5rem)]">
       {inspectedCorner ? (
@@ -188,7 +189,7 @@ export function CircuitTelemetryHud({
         </div>
       ) : probeSample ? (
         <div className="rounded-lg border border-white/15 bg-[#090c11]/90 px-3 py-1.5 font-mono text-xs text-gray-200 tabular-nums backdrop-blur-md">
-          <span className="text-gray-400">Lap {probeSample.pct}%</span>
+          <span className="text-gray-400">Lap {Math.round(probeSample.pct)}%</span>
           <span className="mx-2 text-gray-600">·</span>
           <span className="font-bold text-white">{probeSample.speedKmh} km/h</span>
           <span className="mx-2 text-gray-600">·</span>

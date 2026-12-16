@@ -186,13 +186,13 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
   }, []);
 
   return (
-    <div ref={containerRef} className="h-full min-h-[250px] min-w-0">
+    <div ref={containerRef} className="h-full min-h-[210px] min-w-0 sm:min-h-[250px]">
       {nearViewport ? (
-        <React.Suspense fallback={<div className="h-full min-h-[250px] rounded-xl border border-white/10 bg-white/[0.035]" aria-label="Loading next race globe" />}>
+        <React.Suspense fallback={<div className="h-full min-h-[210px] rounded-xl border border-white/10 bg-white/[0.035] sm:min-h-[250px]" aria-label="Loading next race globe" />}>
           <NextRaceGlobe race={race} season={season} />
         </React.Suspense>
       ) : (
-        <div aria-hidden="true" className="flex h-full min-h-[250px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)]">
+        <div aria-hidden="true" className="flex h-full min-h-[210px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)] sm:min-h-[250px]">
           <span className="h-20 w-20 rounded-full border border-slate-400/20 border-t-[#ff4b55] shadow-[0_0_24px_rgba(255,75,85,0.08)]" />
         </div>
       )}
@@ -229,10 +229,10 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
 
   return (
     <section className="next-race-card dx-next mo-depth spotlight group relative overflow-hidden rounded-2xl border border-white/10">
-      <div className="next-race-layout relative grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="next-race-details flex min-w-0 flex-col gap-6">
+      <div className="next-race-layout relative grid gap-5 p-4 sm:gap-6 sm:p-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="next-race-details flex min-w-0 flex-col gap-4 sm:gap-6">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5 font-f1 font-black uppercase tracking-[0.22em] text-[#FF5A5A]">
+            <span className="inline-flex items-center gap-1.5 font-f1 font-black uppercase tracking-[0.2em] text-[#FF5A5A] sm:tracking-[0.22em]">
               <Flag className="h-3.5 w-3.5" aria-hidden="true" />
               Next Race
             </span>
@@ -247,11 +247,11 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
           </div>
 
           <div className="flex items-start gap-3">
-            <FlagImg country={race.country} className="mt-1 h-7 w-10 shrink-0 rounded-sm object-cover shadow-md ring-1 ring-white/10" />
+            <FlagImg country={race.country} className="mt-1 h-6 w-9 shrink-0 rounded-sm object-cover shadow-md ring-1 ring-white/10 sm:h-7 sm:w-10" />
             <div className="min-w-0">
-              <p className="text-balance font-f1 text-xl font-black uppercase leading-tight text-white sm:text-2xl lg:text-3xl">{race.name}</p>
-              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-gray-400">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p className="text-balance font-f1 text-lg font-black uppercase leading-tight text-white sm:text-2xl lg:text-3xl">{race.name}</p>
+              <p className="mt-1 flex items-start gap-1.5 text-xs text-gray-400 sm:mt-1.5 sm:text-sm">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
                 <span>
                   {race.circuit}
                   {race.locality ? ` · ${race.locality}` : ''}, {race.country}
@@ -260,14 +260,14 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:justify-start sm:gap-x-6 sm:gap-y-4">
             <div>
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:text-xs sm:tracking-[0.2em]">
                 <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Grand Prix start
               </p>
-              <p className="dx-time mt-1 font-f1 text-4xl font-black tabular-nums text-white sm:text-5xl">
+              <p className="dx-time mt-1 font-f1 text-3xl font-black tabular-nums text-white sm:text-5xl">
                 {start?.time ?? 'TBA'}
-                {start && <span className="ml-2 text-sm font-bold text-gray-400">{start.timezone}</span>}
+                {start && <span className="ml-2 text-xs font-bold text-gray-400 sm:text-sm">{start.timezone}</span>}
               </p>
               <p className="mt-1 text-xs text-gray-400">{dateLabel} · local circuit time</p>
             </div>
@@ -283,15 +283,15 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
                 data-today={d.isToday ? 'true' : undefined}
                 data-past={d.isPast ? 'true' : undefined}
               >
-                <span className="text-xs font-bold uppercase tracking-widest">{d.weekday}</span>
-                <span className="font-f1 text-xl font-black tabular-nums">{d.day}</span>
-                <span className="min-h-[1rem] text-xs font-semibold">{d.back === 0 ? 'Race day' : d.isToday ? 'Today' : ''}</span>
+                <span className="text-[11px] font-bold uppercase tracking-widest sm:text-xs">{d.weekday}</span>
+                <span className="font-f1 text-lg font-black tabular-nums sm:text-xl">{d.day}</span>
+                <span className="min-h-[1rem] text-[11px] font-semibold sm:text-xs">{d.back === 0 ? 'Race day' : d.isToday ? 'Today' : ''}</span>
               </li>
             ))}
           </ol>
         </div>
 
-        <div className="next-race-visual min-h-[250px] min-w-0 md:min-h-full">
+        <div className="next-race-visual min-h-[210px] min-w-0 sm:min-h-[250px] md:min-h-full">
           <DeferredNextRaceGlobe race={race} season={season} />
         </div>
       </div>
@@ -411,11 +411,11 @@ const UpcomingTile = React.memo(function UpcomingTile({ race, season }: { race: 
       to={gpPath}
       className="dx-up lift group flex items-stretch overflow-hidden rounded-xl border border-white/10 bg-surface/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
     >
-      <div className="flex w-16 shrink-0 flex-col items-center justify-center border-r border-white/10 bg-white/[0.03] py-3">
-        <span className="font-f1 text-2xl font-black tabular-nums text-white">{day}</span>
-        <span className="text-xs font-bold uppercase tracking-widest text-[#FF5A5A]">{month}</span>
+      <div className="flex w-14 shrink-0 flex-col items-center justify-center border-r border-white/10 bg-white/[0.03] py-2.5 sm:w-16 sm:py-3">
+        <span className="font-f1 text-xl font-black tabular-nums text-white sm:text-2xl">{day}</span>
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#FF5A5A] sm:text-xs">{month}</span>
       </div>
-      <div className="min-w-0 flex-1 p-3.5">
+      <div className="min-w-0 flex-1 p-3 sm:p-3.5">
         <div className="flex items-center gap-2">
           <FlagImg country={race.country} className="h-4 w-6 shrink-0 rounded-sm object-cover" />
           <p className="min-w-0 flex-1 truncate text-sm font-bold text-white">{race.name}</p>
@@ -608,7 +608,7 @@ export function Dashboard() {
   const lastRound = lastCompletedRace?.round;
 
   return (
-    <div className="dashboard-page mo-stage space-y-8">
+    <div className="dashboard-page mo-stage space-y-5 sm:space-y-8">
       {/* Hero */}
       <section
         aria-labelledby="dashboard-hero-heading"
@@ -628,12 +628,12 @@ export function Dashboard() {
           </>
         )}
 
-        <div className="relative z-10 p-5 sm:p-6">
-          <div className="dashboard-hero-main grid gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] xl:items-center xl:gap-7">
-            <div className="min-w-0 space-y-3">
+        <div className="relative z-10 p-4 sm:p-6">
+          <div className="dashboard-hero-main grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] xl:items-center xl:gap-7">
+            <div className="min-w-0 space-y-2.5 sm:space-y-3">
               <div className="space-y-1.5">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold">
-                  <span className="font-f1 uppercase tracking-[0.22em] text-[#FF5A5A]">Formula 1</span>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold sm:text-xs">
+                  <span className="font-f1 uppercase tracking-[0.2em] text-[#FF5A5A] sm:tracking-[0.22em]">Formula 1</span>
                   <span aria-hidden="true" className="text-white/30">·</span>
                   <span className="text-gray-300">{season} World Championship</span>
                   {lastRound && (
@@ -651,7 +651,7 @@ export function Dashboard() {
                   {season} Season Overview
                 </h1>
 
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-300">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300 sm:text-sm">
                   {lastCompletedRace && (
                     <span>
                       Latest: <span className="font-semibold text-white">{lastCompletedRace.name}</span>
@@ -679,14 +679,14 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div className="dashboard-hero-stats flex items-center gap-5 border-t border-white/10 pt-4 xl:border-t-0 xl:border-l xl:border-white/10 xl:pt-0 xl:pl-7">
-              <SeasonRing percent={seasonProgress} className="h-[88px] w-[88px] shrink-0 sm:h-[104px] sm:w-[104px]" />
+            <div className="dashboard-hero-stats flex items-center gap-3.5 border-t border-white/10 pt-3.5 sm:gap-5 sm:pt-4 xl:border-t-0 xl:border-l xl:border-white/10 xl:pt-0 xl:pl-7">
+              <SeasonRing percent={seasonProgress} className="h-[78px] w-[78px] shrink-0 sm:h-[104px] sm:w-[104px]" />
 
-              <dl className="grid flex-1 grid-cols-2 gap-x-5 gap-y-3">
+              <dl className="grid flex-1 grid-cols-2 gap-x-3.5 gap-y-2 sm:gap-x-5 sm:gap-y-3">
                 {stats.map(({ label, value, accent }) => (
                   <div key={label} className="min-w-0">
-                    <dt className="truncate text-xs font-medium text-gray-400">{label}</dt>
-                    <dd className={`mt-0.5 font-f1 text-xl font-black tabular-nums sm:text-2xl ${accent ? 'text-amber-400' : 'text-white'}`}>
+                    <dt className="text-[11px] font-medium leading-tight text-gray-400 sm:truncate sm:text-xs">{label}</dt>
+                    <dd className={`mt-0.5 font-f1 text-lg font-black tabular-nums sm:text-2xl ${accent ? 'text-amber-400' : 'text-white'}`}>
                       <AnimatedNumber value={value} />
                     </dd>
                   </div>
@@ -696,9 +696,9 @@ export function Dashboard() {
           </div>
 
           {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
-            <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4">
+            <div className="mt-4 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-1 sm:mt-5 sm:pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4">
               {leadDriver && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:py-0 xl:pr-5">
+                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pr-5">
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -721,7 +721,7 @@ export function Dashboard() {
               )}
 
               {leadConstructor && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:px-5 xl:py-0">
+                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:px-5 xl:py-0">
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -744,7 +744,7 @@ export function Dashboard() {
               )}
 
               {(lastCompletedRace || nextRace) && (
-                <div className="flex min-h-[56px] items-center gap-3 py-3 xl:py-0 xl:pl-5">
+                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pl-5">
                   <FlagImg
                     country={(lastCompletedRace ?? nextRace)!.country}
                     className="h-6 w-9 shrink-0 rounded-sm object-cover ring-1 ring-white/10"
@@ -895,7 +895,7 @@ export function Dashboard() {
           <img
             src="/hero-parts.webp"
             alt="F1 Engineering Components"
-            className="h-[260px] w-full object-cover object-center md:h-[300px]"
+            className="h-[180px] w-full object-cover object-center sm:h-[240px] md:h-[300px]"
             loading="lazy"
             decoding="async"
             {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
