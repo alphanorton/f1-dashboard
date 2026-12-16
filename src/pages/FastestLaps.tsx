@@ -299,7 +299,6 @@ export function FastestLaps() {
     );
   }
 
-  const verifiedCount = enrichedRaces.filter((r) => r.verified).length;
   const sectorCompleteCount = enrichedRaces.filter((r) => r.hasSectors).length;
   const latestRound = enrichedRaces.reduce((acc, r) => (r.lap_time !== null && r.round > acc ? r.round : acc), 0);
   const topDriver = driverStats[0] ?? null;
@@ -310,6 +309,14 @@ export function FastestLaps() {
   );
   const animate = !reducedMotion;
 
+  const handleHeroViewSelect = (nextView: 'table' | 'breakdown') => {
+    setViewMode(nextView);
+    const target = typeof document !== 'undefined' ? document.getElementById('fastest-laps-content') : null;
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div
       className="fastest-laps-page fastest-crimson-stage fastest-laps-workspace min-w-0 max-w-full space-y-6 overflow-x-clip pb-14"
@@ -319,9 +326,8 @@ export function FastestLaps() {
         season={data.season}
         topDriver={topDriver}
         totalRaces={enrichedRaces.length}
-        verifiedCount={verifiedCount}
-        sectorCompleteCount={sectorCompleteCount}
-        peakSpeedKph={fastestSpeedRace?.speedKph ?? null}
+        activeView={viewMode}
+        onSelectView={handleHeroViewSelect}
         replayTick={introReplayTick}
       />
 
@@ -402,7 +408,10 @@ export function FastestLaps() {
       )}
 
       {/* Filter & View Switcher Toolbar */}
-      <section className="fastest-toolbar-surface flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <section
+        id="fastest-laps-content"
+        className="fastest-toolbar-surface flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between"
+      >
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

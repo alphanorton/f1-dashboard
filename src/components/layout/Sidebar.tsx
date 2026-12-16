@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Trophy,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 const sections = [
   {
@@ -42,13 +44,22 @@ export function Sidebar() {
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
   const selectedSeason = useAppStore((state) => state.selectedSeason);
   const introReplayTick = useAppStore((state) => state.introReplayTick);
+  const { pathname } = useLocation();
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
 
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
+
+  const isHomeEntrance = pathname === '/' && !reducedMotion;
   let navIndex = 0;
 
   return (
     <nav
-      key={introReplayTick}
+      key={`${introReplayTick}-${pathname === '/' ? 'home' : 'sub'}`}
       aria-label="Main navigation"
+      data-home-entrance={isHomeEntrance ? 'true' : 'false'}
       className={cn(
         'f1-sidebar f1-sidebar-cascade hidden lg:flex lg:flex-col',
         !navigationExpanded && 'f1-sidebar-compact',
