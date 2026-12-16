@@ -1,112 +1,134 @@
 import React from 'react';
-import { Activity, Flag, Ruler, Repeat, CornerUpRight, Timer } from 'lucide-react';
+import { Activity, MapPin } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
-import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
-import { getTeamColor2026 } from '@/lib/teamColors';
-import type { FormChip, FormGuide, FormRow } from '@/lib/formGuide';
-import { cn } from '@/lib/utils';
+import { getTeamTextColor2026 } from '@/lib/teamColors';
+import type { FormGuide } from '@/lib/formGuide';
 
-export interface FormCircuitFacts { name: string; length: number; laps: number; turns: number; lapRecord: string }
-
-const chipClass: Record<FormChip['kind'], string> = {
-  p1: 'champ-chip champ-chip-p1',
-  p2: 'champ-chip champ-chip-p2',
-  p3: 'champ-chip champ-chip-p3',
-  pts: 'champ-chip champ-chip-pts',
-  dnf: 'champ-chip champ-chip-dnf',
-  other: 'champ-chip',
-};
-
-function Row({ row, index }: { row: FormRow; index: number }) {
-  const color = getTeamColor2026(row.team);
-  return (
-    <li className="lgp-item fg-row" style={{ '--i': index } as React.CSSProperties}>
-      <span className="fg-pos tabular-nums" aria-label={`Championship position ${row.position}`}>{row.position}</span>
-      <DriverAvatar code={row.code} name={row.name} team={row.team} size={34} />
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-bold text-white">{row.name}</span>
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-gray-400">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
-          <span className="truncate">{row.team}</span>
-        </span>
-      </span>
-      <ol className="fg-chips" aria-label={`${row.name}: last ${row.chips.length} Grand Prix finishes, oldest first`}>
-        {row.chips.map((c, ci) => (
-          <li key={c.round} className={chipClass[c.kind]} style={{ '--c': ci } as React.CSSProperties} title={`R${c.round} ${c.race}: ${c.label}`}>
-            <span className="champ-chip-r">R{c.round}</span>
-            <span className="champ-chip-p">{c.label}</span>
-          </li>
-        ))}
-      </ol>
-      <span className="fg-stat fg-stat-average">
-        <span className="fg-stat-v tabular-nums">{row.avgFinish === null ? '—' : <AnimatedNumber value={Math.round(row.avgFinish * 10) / 10} />}</span>
-        <span className="fg-stat-l">Average finishing position</span>
-      </span>
-      <span className="fg-stat fg-stat-points">
-        <span className="fg-stat-v tabular-nums"><AnimatedNumber value={row.formPoints} /></span>
-        <span className="fg-stat-l">Points</span>
-      </span>
-    </li>
-  );
+export interface FormCircuitFacts {
+  name: string;
+  country?: string;
+  city?: string;
+  length?: number;
+  laps?: number;
+  turns?: number;
+  lapRecord?: string;
 }
 
-/** Real results only: the last Grands Prix for the top of the championship, plus the next circuit's facts. */
-export function FormGuideCard({ guide, circuit, className }: { guide: FormGuide; circuit?: FormCircuitFacts | null; className?: string }) {
-  const { nextRace, rows, rounds } = guide;
-  if (rows.length === 0 || rounds.length === 0) return null;
-  const facts = circuit
-    ? [
-        { icon: Ruler, label: 'Length', value: `${circuit.length.toFixed(3)} km` },
-        { icon: Repeat, label: 'Laps', value: String(circuit.laps) },
-        { icon: CornerUpRight, label: 'Turns', value: String(circuit.turns) },
-        { icon: Timer, label: 'Lap record', value: circuit.lapRecord.split(' (')[0], sub: circuit.lapRecord.includes('(') ? circuit.lapRecord.slice(circuit.lapRecord.indexOf('(') + 1, -1) : undefined },
-      ]
-    : [];
+interface FormGuideCardProps {
+  guide: FormGuide;
+  circuit?: FormCircuitFacts | null;
+}
+
+export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit }: FormGuideCardProps) {
+  const roundCount = guide.rounds.length;
 
   return (
-    <section aria-labelledby="form-guide-heading" className={cn('lgp-wrap', className)}>
-      <span className="lgp-bloom" aria-hidden="true" />
-      <div className="lgp-panel">
-        <span className="lgp-accent" aria-hidden="true" />
-        <div className="lgp-body">
-          <div className="lgp-item flex flex-wrap items-start justify-between gap-3" style={{ '--i': 0 } as React.CSSProperties}>
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="lgp-icon" aria-hidden="true"><Activity className="h-4 w-4" /></span>
+    <section
+      aria-label="Form guide"
+      className="lg-panel p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
+          <h2 className="font-f1 text-sm font-black uppercase tracking-wide text-white sm:text-base">
+            Form guide
+          </h2>
+        </div>
+        <span className="text-xs font-medium text-gray-400">
+          Last {roundCount} {roundCount === 1 ? 'Grand Prix' : 'Grands Prix'}
+        </span>
+      </div>
+
+      {guide.rows.length === 0 ? (
+        <p className="mt-4 text-sm text-gray-400">No completed Grands Prix yet.</p>
+      ) : (
+        <ol className="mt-4 space-y-2" aria-label="Form of the top six">
+          {guide.rows.map((row, rowIdx) => (
+            <li
+              key={row.code}
+              className="fg-row"
+              style={{ '--i': rowIdx } as React.CSSProperties}
+            >
+              <span className="fg-pos">{row.position}</span>
+              <DriverAvatar code={row.code} name={row.name} team={row.team} size={34} />
               <div className="min-w-0">
-                <h2 id="form-guide-heading" className="font-f1 text-xs font-black uppercase tracking-[0.28em] text-[#FF5A5A]">Form guide</h2>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400">
-                  <span className="font-semibold text-gray-300">Last {rounds.length} Grands Prix</span>
-                  {nextRace && (
-                    <>
-                      <Flag className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>Next: Round {nextRace.round} | {nextRace.name}</span>
-                    </>
-                  )}
+                <p className="truncate text-sm font-bold text-white">{row.name}</p>
+                <p
+                  className="truncate text-xs font-medium"
+                  style={{ color: getTeamTextColor2026(row.team) }}
+                >
+                  {row.team}
                 </p>
               </div>
-            </div>
-          </div>
 
-          <ol className="mt-4 grid gap-1.5" aria-label="Form of the top six in the championship">
-            {rows.map((row, i) => <Row key={row.code} row={row} index={i + 1} />)}
-          </ol>
+              <ol
+                className="fg-chips"
+                aria-label={`${row.name} last ${row.chips.length} Grand Prix finishes`}
+              >
+                {row.chips.map((chip, chipIdx) => {
+                  const kindClass = chip.kind === 'other' ? '' : `champ-chip-${chip.kind}`;
+                  return (
+                    <li
+                      key={chip.round}
+                      className={`champ-chip ${kindClass}`.trim()}
+                      style={{ '--c': chipIdx } as React.CSSProperties}
+                      title={`R${chip.round} ${chip.race}: ${chip.label}`}
+                    >
+                      <span className="champ-chip-r">R{chip.round}</span>
+                      <span className="champ-chip-p">{chip.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
 
-          {facts.length > 0 && (
-            <div className="lgp-item mt-4" style={{ '--i': rows.length + 1 } as React.CSSProperties}>
-              <p className="lgp-eyebrow">The next circuit{circuit ? ` | ${circuit.name.replace(/ \(.*\)$/, '')}` : ''}</p>
-              <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {facts.map(({ icon: Icon, label, value, sub }) => (
-                  <div key={label} className="fg-fact">
-                    <dt className="flex items-center gap-1.5 text-[11px] font-medium text-gray-400"><Icon className="h-3.5 w-3.5 text-[#FF8F89]" aria-hidden="true" />{label}</dt>
-                    <dd className="mt-0.5 font-f1 text-base font-black tabular-nums text-white">{value}</dd>
-                    {sub && <dd className="truncate text-[11px] text-gray-400">{sub}</dd>}
-                  </div>
-                ))}
-              </dl>
+              <div className="fg-stat fg-stat-average">
+                <span className="fg-stat-v">
+                  {row.avgFinish != null ? `P${row.avgFinish.toFixed(1)}` : '—'}
+                </span>
+                <span className="fg-stat-l">Average finishing position</span>
+              </div>
+
+              <div className="fg-stat fg-stat-points">
+                <span className="fg-stat-v">{row.formPoints}</span>
+                <span className="fg-stat-l">Points</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {guide.nextRace && (
+        <div className="mt-4 border-t border-white/10 pt-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-300">
+            <MapPin className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
+            <span>
+              Next venue: <strong className="text-white">{guide.nextRace.circuit}</strong>
+            </span>
+          </p>
+          {circuit && (
+            <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {circuit.length != null && (
+                <div className="fg-fact">
+                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Length</p>
+                  <p className="font-f1 text-sm font-bold text-white">{circuit.length} km</p>
+                </div>
+              )}
+              {circuit.laps != null && (
+                <div className="fg-fact">
+                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Race laps</p>
+                  <p className="font-f1 text-sm font-bold text-white">{circuit.laps}</p>
+                </div>
+              )}
+              {circuit.turns != null && (
+                <div className="fg-fact">
+                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Turns</p>
+                  <p className="font-f1 text-sm font-bold text-white">{circuit.turns}</p>
+                </div>
+              )}
             </div>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
-}
+});

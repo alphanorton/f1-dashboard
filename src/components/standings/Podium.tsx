@@ -31,8 +31,12 @@ export function Podium({ entries, title, className = '', leaderLabel = 'Leader' 
   const leader = top[0];
 
   return (
-    <section className={`fx-podium glass spotlight overflow-hidden rounded-2xl border ${className}`} aria-label={title}>
-      <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5 sm:px-5">
+    <section
+      className={`fx-podium standings-card-rise glass spotlight overflow-hidden rounded-[22px] border border-[rgba(214,112,122,0.2)] ${className}`}
+      style={{ '--st-step': 1.35 } as React.CSSProperties}
+      aria-label={title}
+    >
+      <div className="flex items-center gap-2 border-b border-[rgba(214,112,122,0.14)] px-4 py-2.5 sm:px-5">
         <Trophy className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
         <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.2em] text-gray-300">{title}</h3>
       </div>

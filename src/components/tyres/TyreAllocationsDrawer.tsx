@@ -17,10 +17,92 @@ export function TyreRingBadge({
   return <PirelliTyreGraphic compound={compound} size="lg" codeLabel={code} />;
 }
 
+function describeAllocationSpec(allocation: TyreAllocation2026) {
+  if (allocation.hard === 'C1') {
+    return {
+      tier: 'Hardest Trio',
+      range: `${allocation.hard} – ${allocation.soft ?? 'C3'}`,
+      note: 'High lateral energy & sustained thermal load',
+    };
+  }
+  if (allocation.hard === 'C2') {
+    return {
+      tier: 'Balanced Trio',
+      range: `${allocation.hard} – ${allocation.soft ?? 'C4'}`,
+      note: 'Versatile stint durability & mid-corner grip',
+    };
+  }
+  return {
+    tier: 'Softest Trio',
+    range: `${allocation.hard ?? 'C3'} – ${allocation.soft ?? 'C5'}`,
+    note: 'Peak mechanical traction & rapid warm-up',
+  };
+}
+
 export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllocation2026 }) {
+  const spec = describeAllocationSpec(allocation);
+  const compounds = [
+    {
+      key: 'hard',
+      compoundKey: 'HARD',
+      name: 'Hard',
+      bar: 'bg-slate-100',
+      text: 'text-white',
+      description: 'High durability · lowest thermal degradation',
+      step: 1.4,
+    },
+    {
+      key: 'medium',
+      compoundKey: 'MEDIUM',
+      name: 'Medium',
+      bar: 'bg-yellow-400',
+      text: 'text-yellow-300',
+      description: 'Balanced pace, warm-up and stint length',
+      step: 1.75,
+    },
+    {
+      key: 'soft',
+      compoundKey: 'SOFT',
+      name: 'Soft',
+      bar: 'bg-red-500',
+      text: 'text-red-400',
+      description: 'Peak traction · highest mechanical grip',
+      step: 2.1,
+    },
+  ] as const;
+
+  const renderCompoundCard = (item: (typeof compounds)[number], extraClass = '') => {
+    const compound = allocation[item.key] ?? '—';
+    return (
+      <div
+        key={item.key}
+        style={{ '--rc-step': item.step } as React.CSSProperties}
+        className={clsx(
+          'rc-split-card rc-rise group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 transition hover:border-rose-300/35',
+          extraClass,
+        )}
+      >
+        <span className={clsx('absolute inset-x-0 top-0 h-[2px]', item.bar)} aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
+              {item.name}
+            </span>
+            <p className={clsx('mt-1 font-f1 text-3xl font-black tracking-tight tabular-nums', item.text)}>
+              {compound}
+            </p>
+          </div>
+          <PirelliTyreGraphic compound={item.compoundKey} size="lg" codeLabel={compound} />
+        </div>
+        <p className="mt-2.5 text-xs leading-relaxed text-gray-300">{item.description}</p>
+      </div>
+    );
+  };
+
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-2xl border border-gray-700/60 bg-gradient-to-br from-muted/70 via-muted/40 to-surface p-4 shadow-lg shadow-black/10 sm:p-5"
+      className="rc-crimson-surface rc-rise min-w-0 overflow-hidden rounded-[22px] border p-4 shadow-lg shadow-black/20 sm:p-5"
+      style={{ '--rc-step': 1.25 } as React.CSSProperties}
       aria-label="Official race tyre allocation"
     >
       <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -40,7 +122,7 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
           href={allocation.source}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-gray-700 bg-surface/80 px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-rose-300/20 bg-black/35 px-3 py-1.5 text-xs font-semibold text-gray-200 transition hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           Pirelli press ↗
         </a>
@@ -55,61 +137,36 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
           Pirelli has not published this event’s dry-compound nomination yet.
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              {
-                key: 'hard',
-                compoundKey: 'HARD',
-                name: 'Hard',
-                bar: 'bg-slate-100',
-                text: 'text-white',
-                description: 'High durability · lowest thermal degradation',
-              },
-              {
-                key: 'medium',
-                compoundKey: 'MEDIUM',
-                name: 'Medium',
-                bar: 'bg-yellow-400',
-                text: 'text-yellow-300',
-                description: 'Balanced pace, warm-up and stint length',
-              },
-              {
-                key: 'soft',
-                compoundKey: 'SOFT',
-                name: 'Soft',
-                bar: 'bg-red-500',
-                text: 'text-red-400',
-                description: 'Peak traction · highest mechanical grip',
-              },
-            ] as const
-          ).map((item) => {
-            const compound = allocation[item.key] ?? '—';
-            return (
-              <div
-                key={item.key}
-                className="group relative min-w-0 overflow-hidden rounded-xl border border-gray-700/70 bg-surface/90 p-4 transition hover:border-gray-500"
-              >
-                <span className={clsx('absolute inset-x-0 top-0 h-[2px]', item.bar)} aria-hidden="true" />
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                      {item.name}
-                    </span>
-                    <p className={clsx('mt-1 font-f1 text-3xl font-black tracking-tight tabular-nums', item.text)}>
-                      {compound}
-                    </p>
-                  </div>
-                  <PirelliTyreGraphic compound={item.compoundKey} size="lg" codeLabel={compound} />
-                </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-gray-300">{item.description}</p>
+        <div className="rc-split-grid">
+          {renderCompoundCard(compounds[0])}
+          {renderCompoundCard(compounds[1])}
+
+          {/* Glowing Spec Card expanding between Medium (2nd) and Soft (3rd) */}
+          <div className="rc-split-gap-slot">
+            <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                  Weekend Spec
+                </span>
+                <span className="rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
+                  {spec.range}
+                </span>
               </div>
-            );
-          })}
+              <div className="my-2.5 min-w-0">
+                <p className="truncate font-f1 text-lg font-black text-white">{spec.tier}</p>
+                <p className="mt-1 text-xs leading-relaxed text-rose-100/85">{spec.note}</p>
+              </div>
+              <p className="text-[11px] font-medium text-rose-100/80">
+                Confirmed 2026 nomination
+              </p>
+            </div>
+          </div>
+
+          {renderCompoundCard(compounds[2], 'rc-split-card-third')}
         </div>
       )}
 
-      <p className="mt-4 border-t border-gray-700/50 pt-3 text-[11px] leading-relaxed text-gray-400">
+      <p className="mt-4 border-t border-rose-300/15 pt-3 text-[11px] leading-relaxed text-gray-400">
         Pirelli dry-compound nominations range from C1 (hardest) to C5 (softest).
       </p>
     </section>
@@ -130,7 +187,7 @@ export function SeasonAllocationsDrawer({
   onSelectAllocation: (label: string, aliases: string[]) => void;
 }) {
   return (
-    <details className="group min-w-0 overflow-hidden rounded-xl border border-gray-700/60 bg-muted/30">
+    <details className="rc-crimson-surface rc-rise group min-w-0 overflow-hidden rounded-xl border" style={{ '--rc-step': 1.85 } as React.CSSProperties}>
       <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-4 py-4 transition hover:bg-white/[0.025] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-5">
         <span className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-f1-red/15 text-f1-red">

@@ -106,6 +106,7 @@ export function StandingsEntranceHero({
       {/* Atmospheric soft-blurred crimson & obsidian light field */}
       <div aria-hidden="true" className="standings-hero-backdrop pointer-events-none absolute inset-0">
         <div className="standings-hero-aura" />
+        <div className="standings-hero-iris" />
       </div>
 
       {/* Concentric dotted orbital matrix flanking left and right */}
@@ -121,7 +122,7 @@ export function StandingsEntranceHero({
           rx="420"
           ry="245"
           fill="none"
-          stroke="rgba(255, 255, 255, 0.08)"
+          stroke="rgba(255, 255, 255, 0.09)"
           strokeWidth="1"
         />
         <ellipse
@@ -130,9 +131,19 @@ export function StandingsEntranceHero({
           rx="320"
           ry="195"
           fill="none"
-          stroke="rgba(255, 90, 90, 0.14)"
+          stroke="rgba(255, 90, 90, 0.16)"
           strokeWidth="1"
           strokeDasharray="3 8"
+        />
+        <ellipse
+          cx="600"
+          cy="260"
+          rx="236"
+          ry="148"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.06)"
+          strokeWidth="1"
+          strokeDasharray="2 10"
         />
         {ORBITAL_DOTS.map((d, i) => (
           <circle
@@ -148,13 +159,13 @@ export function StandingsEntranceHero({
       {/* Subtle radial edge vignette so center text always reads crisply */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_54%,rgba(10,12,19,0.25)_0%,rgba(8,10,16,0.72)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_54%,rgba(10,12,19,0.22)_0%,rgba(8,10,16,0.74)_100%)]"
       />
 
       <div className="relative z-10 flex min-h-[290px] flex-col justify-between p-4 sm:min-h-[385px] sm:p-6 lg:min-h-[430px] lg:p-7">
         {/* Top bar inspired by video: left brand mark, center frosted segmented nav + sub-strip, right capsule CTA */}
         <div className="standings-hero-top flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-center gap-2 pt-1.5">
+          <div className="standings-hero-brand flex items-center gap-2 pt-1.5">
             <span className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-white sm:text-sm">
               F1 <span className="text-[#FF5A5A]">/</span> {season}
             </span>
@@ -195,7 +206,7 @@ export function StandingsEntranceHero({
             </div>
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="standings-hero-cta flex items-center justify-end">
             {animate ? (
               <button
                 type="button"

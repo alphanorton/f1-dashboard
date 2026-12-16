@@ -101,14 +101,38 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
   return (
     <section
       aria-label={`${leader.name}, ${season} World Champion`}
-      className="champ-hero glass relative overflow-hidden rounded-2xl border"
-      style={{ '--champ': color, backgroundImage: `radial-gradient(620px 260px at 0% 0%, ${teamTint(color, 0.28)}, transparent 70%)` } as React.CSSProperties}
+      className="champ-hero standings-card-rise relative overflow-hidden rounded-[22px] border"
+      style={
+        {
+          '--champ': color,
+          '--st-step': 0.8,
+          backgroundImage: `radial-gradient(560px 280px at 0% 0%, ${teamTint(color, 0.24)}, transparent 68%), radial-gradient(460px 240px at 96% 14%, rgba(225, 6, 0, 0.16), transparent 68%), linear-gradient(148deg, rgba(16, 12, 18, 0.96) 0%, rgba(10, 9, 14, 0.98) 100%)`,
+        } as React.CSSProperties
+      }
     >
-      <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-3 right-2 text-[96px] sm:text-[150px]">{leader.code}</span>
+      {/* Subtle orbital ring motif matching StandingsEntranceHero */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 420 260"
+        className="pointer-events-none absolute -right-10 -top-8 h-[240px] w-[360px] opacity-65 sm:h-[290px] sm:w-[440px]"
+      >
+        <circle cx="290" cy="120" r="142" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+        <circle cx="290" cy="120" r="112" fill="none" stroke="rgba(255, 90, 90, 0.16)" strokeWidth="1" strokeDasharray="3 8" />
+        <circle cx="290" cy="120" r="82" fill="none" stroke={teamTint(color, 0.34)} strokeWidth="1" strokeDasharray="2 7" />
+      </svg>
+      <span aria-hidden="true" className="champ-hero-rim" />
+      <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-3 right-3 text-[96px] sm:text-[150px]">{leader.code}</span>
       <ConfettiBurst id={`drivers-${season}`} color={color} />
 
-      <div className="relative p-5 sm:p-7">
-        <span className="dx-pos dx-pos-pill" data-p="1"><Crown className="h-3.5 w-3.5" aria-hidden="true" /> World Champion {season}</span>
+      <div className="relative z-10 p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="dx-pos dx-pos-pill" data-p="1"><Crown className="h-3.5 w-3.5" aria-hidden="true" /> World Champion {season}</span>
+          {card.headline && (
+            <span className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-gray-300 backdrop-blur-sm">
+              {card.headline}
+            </span>
+          )}
+        </div>
 
         <div className="mt-4 flex items-center gap-4 sm:gap-6">
           <div className="champ-avatar shrink-0"><DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={88} /></div>
@@ -126,7 +150,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+            <div key={label} className="champ-stat-tile rounded-xl border border-[rgba(214,112,122,0.18)] bg-[#0f0c14]/80 p-3 backdrop-blur-sm">
               <dt className="flex items-center gap-1.5 text-[11px] font-medium text-gray-400"><Icon className="h-3.5 w-3.5 text-yellow-300" aria-hidden="true" />{label}</dt>
               <dd className="mt-1 font-f1 text-2xl font-black tabular-nums text-white">{results ? value : '—'}</dd>
             </div>
@@ -137,14 +161,14 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           type="button"
           onClick={() => setShareOpen(true)}
           disabled={!results}
-          className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-yellow-300/50 bg-yellow-300/10 px-4 text-sm font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
+          className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-yellow-300/45 bg-yellow-300/10 px-5 text-sm font-bold text-yellow-200 shadow-sm transition-colors hover:border-yellow-300/70 hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
         >
           <Share2 className="h-4 w-4" aria-hidden="true" /> Share champion card
         </button>
         <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={{ ...card, season }} />
 
         {line.chips.length > 0 && (
-          <div className="mt-5">
+          <div className="mt-5 border-t border-white/[0.07] pt-4">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400">Season run · Grand Prix finishes</p>
             <ol className="flex flex-wrap gap-1.5">
               {line.chips.map((c) => {

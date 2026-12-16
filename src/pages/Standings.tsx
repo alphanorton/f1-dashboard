@@ -28,6 +28,7 @@ import { TeamLogo } from '@/components/ui/TeamLogo';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { StandingsEntranceHero } from '@/components/standings/StandingsEntranceHero';
 import { findClinchRound } from '@/lib/titleClinch';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 interface Constructor {
   position: number;
@@ -69,6 +70,12 @@ export function Standings() {
   const [selectedConstructor, setSelectedConstructor] = useState<Constructor | null>(null);
   const [driverSearch, setDriverSearch] = useState('');
   const deferredDriverSearch = useDeferredValue(driverSearch);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
 
   useEffect(() => {
     setSelectedConstructor(null);
@@ -220,9 +227,13 @@ export function Standings() {
   const leadDriver = data.drivers[0] ?? null;
   const secondDriver = data.drivers[1] ?? null;
   const driverMargin = leadDriver && secondDriver ? leadDriver.points - secondDriver.points : null;
+  const animate = !reducedMotion;
 
   return (
-    <div className="standings-page space-y-6">
+    <div
+      className="standings-page standings-crimson-stage space-y-6"
+      data-standings-animate={animate ? 'true' : 'false'}
+    >
       <StandingsEntranceHero
         season={data.season}
         asOfRound={data.asOfRound}
@@ -238,7 +249,7 @@ export function Standings() {
       />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
-        <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 lg:w-auto lg:inline-flex">
+        <TabsList aria-label="Standings sections" className="standings-card-rise flex w-full justify-start gap-1 overflow-x-auto border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
           <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Drivers
           </TabsTrigger>
@@ -257,14 +268,14 @@ export function Standings() {
         </TabsList>
 
         {/* DRIVERS STANDINGS */}
-        <TabsContent value="drivers" className="mt-6">
+        <TabsContent value="drivers" key={animate ? `drivers-${introReplayTick}` : 'drivers-static'} className="mt-6">
           {champion ? (
             <ChampionHero drivers={data.drivers} races={calendarData?.races ?? []} results={resultsData} season={data.season} />
           ) : null}
           <Podium title="Drivers' championship podium" entries={driverPodium} className="my-6" leaderLabel={champion ? 'Champion' : 'Leader'} />
-          <Card>
+          <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
-              <div className="border-b border-gray-700/50 p-4">
+              <div className="border-b border-[rgba(214,112,122,0.16)] p-4">
                 <label htmlFor="driver-search" className="sr-only">Search drivers</label>
                 <div className="relative max-w-md">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -560,10 +571,10 @@ export function Standings() {
         </TabsContent>
 
         {/* CONSTRUCTORS STANDINGS */}
-        <TabsContent value="constructors" className="mt-6 space-y-6">
+        <TabsContent value="constructors" key={animate ? `constructors-${introReplayTick}` : 'constructors-static'} className="mt-6 space-y-6">
           {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} />}
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel={ctorChampion ? 'Champion' : 'Leader'} />
-          <Card>
+          <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">

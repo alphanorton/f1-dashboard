@@ -60,7 +60,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   if (!clinched) {
     const pct = Math.min(100, Math.round((gap / Math.max(maxLeft, 1)) * 100));
     return (
-      <section aria-label="Constructors' title status" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <section aria-label="Constructors' title status" className="standings-card-rise rounded-[20px] border border-[rgba(214,112,122,0.2)] bg-[#100d14]/90 p-4 sm:p-5" style={{ '--st-step': 0.8 } as React.CSSProperties}>
         <div className="flex flex-wrap items-center gap-2">
           <Users className="h-4 w-4 shrink-0 text-[#FF5A5A]" aria-hidden="true" />
           <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.18em] text-gray-300 sm:tracking-[0.2em]">Constructors' title still open</h3>
@@ -79,11 +79,26 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   return (
     <section
       aria-label={`${leader.name}, ${season} Constructors' Champion`}
-      className="champ-hero glass relative overflow-hidden rounded-2xl border"
-      style={{ '--champ': color, backgroundImage: `radial-gradient(620px 260px at 0% 0%, ${teamTint(color, 0.28)}, transparent 70%)` } as React.CSSProperties}
+      className="champ-hero standings-card-rise relative overflow-hidden rounded-[22px] border"
+      style={
+        {
+          '--champ': color,
+          '--st-step': 0.8,
+          backgroundImage: `radial-gradient(560px 260px at 0% 0%, ${teamTint(color, 0.24)}, transparent 68%), radial-gradient(460px 220px at 96% 16%, rgba(225, 6, 0, 0.16), transparent 68%), linear-gradient(148deg, rgba(16, 12, 18, 0.96) 0%, rgba(10, 9, 14, 0.98) 100%)`,
+        } as React.CSSProperties
+      }
     >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 420 220"
+        className="pointer-events-none absolute -right-10 -top-8 h-[200px] w-[320px] opacity-60 sm:h-[240px] sm:w-[390px]"
+      >
+        <circle cx="290" cy="110" r="126" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
+        <circle cx="290" cy="110" r="96" fill="none" stroke="rgba(255, 90, 90, 0.16)" strokeWidth="1" strokeDasharray="3 8" />
+      </svg>
+      <span aria-hidden="true" className="champ-hero-rim" />
       <ConfettiBurst id={`constructors-${season}`} color={color} />
-      <div className="relative p-4 sm:p-7">
+      <div className="relative z-10 p-4 sm:p-7">
         <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-6">
           <TeamLogo team={leader.shortName} size={72} className="!h-14 !w-14 sm:!h-[72px] sm:!w-[72px]" />
           <div className="min-w-0 flex-1">
@@ -97,11 +112,11 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         </div>
       </div>
       {card && (
-        <div className="relative px-4 pb-4 sm:px-7 sm:pb-7">
+        <div className="relative z-10 px-4 pb-4 sm:px-7 sm:pb-7">
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-yellow-300/50 bg-yellow-300/10 px-4 text-sm font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:w-auto"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-yellow-300/45 bg-yellow-300/10 px-5 text-sm font-bold text-yellow-200 shadow-sm transition-colors hover:border-yellow-300/70 hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:w-auto"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" /> Share constructors' card
           </button>

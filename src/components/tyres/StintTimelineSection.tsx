@@ -40,7 +40,7 @@ export function CompoundSummarySection({
   onCompoundFilterChange: (next: 'ALL' | TyreCompoundKey) => void;
 }) {
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
+    <section className="rc-crimson-surface rc-rise min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5" style={{ '--rc-step': 2.3 } as React.CSSProperties}>
       <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <BarChart3 className="h-4 w-4 shrink-0 text-f1-red" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function CompoundSummarySection({
                   'group relative min-w-0 overflow-hidden rounded-xl border p-3.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                   activeFilter
                     ? 'border-f1-red bg-f1-red/10 ring-1 ring-f1-red/50'
-                    : 'border-gray-700/60 bg-surface/85 hover:border-gray-500',
+                    : 'border-rose-300/15 bg-[#120d15]/85 hover:border-rose-300/35',
                 )}
               >
                 <span className={clsx('absolute inset-x-0 top-0 h-[2px]', theme.topStripe)} aria-hidden="true" />
@@ -156,7 +156,7 @@ export function DriverStintTimelineSection({
   };
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
+    <section className="rc-crimson-surface rc-rise min-w-0 overflow-hidden rounded-xl border p-4 sm:p-5" style={{ '--rc-step': 2.7 } as React.CSSProperties}>
       <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-widest text-gray-400">Stint timeline &amp; tyres per driver</p>

@@ -1000,8 +1000,21 @@ input[type="range"]::-moz-range-thumb {
 }
 
 
-/* ===== Standings: 2026 champion treatment (scoped to new classes) ===== */
-.champ-hero { border-color: rgba(245, 197, 66, .45); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 60px -20px rgba(245, 197, 66, .35), 0 10px 30px rgba(0,0,0,.28); }
+/* ===== Standings: 2026 champion treatment (unified with orbital crimson-obsidian header) ===== */
+.champ-hero {
+  border-color: rgba(245, 197, 66, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 210, 214, 0.09),
+    0 0 56px -22px rgba(245, 197, 66, 0.28),
+    0 24px 60px rgba(0, 0, 0, 0.34);
+}
+.champ-hero-rim {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(245, 197, 66, 0.55) 32%, rgba(225, 6, 0, 0.55) 68%, transparent 100%);
+}
 .champ-avatar { border-radius: 9999px; padding: 3px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 8px 24px rgba(0,0,0,.35); }
 
 .champ-row { background: linear-gradient(90deg, rgba(245,197,66,.12), rgba(245,197,66,.02) 60%, transparent); box-shadow: inset 3px 0 0 var(--dx-gold); }
@@ -2301,11 +2314,18 @@ button, input, select, textarea { font: inherit; }
   letter-spacing: -.02em;
 }
 .dashboard-page .dx-stat,
-.dashboard-page .stat-card,
-.standings-page .standings-stat-card {
+.dashboard-page .stat-card {
   border-color: var(--f1-line) !important;
   border-radius: 15px !important;
   background: linear-gradient(145deg, rgba(23,33,48,.84), rgba(12,18,28,.88)) !important;
+}
+.standings-page .standings-stat-card {
+  border-color: rgba(214, 112, 122, 0.2) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(280px 130px at 88% 0%, rgba(176, 56, 68, 0.10), transparent 65%),
+    linear-gradient(158deg, rgba(19, 13, 17, 0.94), rgba(10, 8, 12, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 204, 0.07), 0 14px 32px rgba(0, 0, 0, 0.28) !important;
 }
 .dashboard-page .dx-stat dd,
 .dashboard-page .dx-stat [class*="font-f1"],
@@ -2318,9 +2338,9 @@ button, input, select, textarea { font: inherit; }
 .grand-prix-page [role="tablist"],
 .fastest-laps-page [role="tablist"] {
   padding: 5px;
-  border: 1px solid var(--f1-line) !important;
+  border: 1px solid rgba(214, 112, 122, 0.2) !important;
   border-radius: 14px !important;
-  background: rgba(5,9,15,.76) !important;
+  background: rgba(14, 10, 15, 0.88) !important;
 }
 .standings-page [role="tab"][data-state="active"],
 .grand-prix-page [role="tab"][data-state="active"],
@@ -2876,7 +2896,7 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
 }
 
-/* ---- Standings Entrance Hero (Video-Inspired Orbital Matrix Stage in Dashboard Crimson-Obsidian Theme) ---- */
+/* ---- Standings Entrance Hero (Video-2 Radial Iris & Optical Focus-Pull in Crimson-Obsidian Theme) ---- */
 .standings-hero-stage {
   background:
     radial-gradient(640px 320px at 88% 18%, rgba(225, 6, 0, 0.22), transparent 68%),
@@ -2889,65 +2909,295 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   position: absolute;
   inset: -18%;
   background:
-    radial-gradient(420px 340px at 28% 36%, rgba(168, 52, 64, 0.24), transparent 72%),
-    radial-gradient(460px 360px at 72% 48%, rgba(225, 6, 0, 0.18), transparent 72%),
-    radial-gradient(380px 300px at 54% 24%, rgba(92, 132, 178, 0.14), transparent 74%);
-  filter: blur(28px);
+    radial-gradient(420px 340px at 28% 36%, rgba(168, 52, 64, 0.26), transparent 72%),
+    radial-gradient(460px 360px at 72% 48%, rgba(225, 6, 0, 0.20), transparent 72%),
+    radial-gradient(380px 300px at 54% 24%, rgba(92, 132, 178, 0.15), transparent 74%);
+  filter: blur(26px);
+}
+.standings-hero-iris {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(circle at 50% 52%, rgba(255, 118, 126, 0.22) 0%, rgba(225, 6, 0, 0.08) 28%, transparent 62%);
+  opacity: 0;
+  pointer-events: none;
 }
 .standings-frosted-nav,
 .standings-frosted-sub {
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+}
+.standings-hero-stage[data-standings-animate="true"] {
+  animation: standingsStageReveal 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .standings-hero-stage[data-standings-animate="true"] .standings-hero-aura {
-  animation: standingsAuraSettle 3280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: standingsAuraSettle 2600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-iris {
+  animation: standingsIrisPulse 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .standings-hero-stage[data-standings-animate="true"] .standings-orbital-svg {
   transform-origin: center center;
-  animation: standingsOrbitalEnter 1650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: standingsOrbitalEnter 1600ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .standings-hero-stage[data-standings-animate="true"] .standings-hero-title {
-  animation: standingsTitleFocus 1150ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+  animation: standingsTitleFocus 1280ms cubic-bezier(0.22, 1, 0.36, 1) 160ms backwards;
 }
 .standings-hero-stage[data-standings-animate="true"] .standings-hero-proof {
-  animation: standingsProofRise 900ms cubic-bezier(0.22, 1, 0.36, 1) 780ms backwards;
+  animation: standingsProofRise 920ms cubic-bezier(0.22, 1, 0.36, 1) 620ms backwards;
 }
-.standings-hero-stage[data-standings-animate="true"] .standings-hero-top {
-  animation: standingsTopSettle 850ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms backwards;
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-brand {
+  animation: standingsTopSettle 780ms cubic-bezier(0.22, 1, 0.36, 1) 760ms backwards;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-frosted-nav {
+  animation: standingsNavDrop 860ms cubic-bezier(0.22, 1, 0.36, 1) 780ms backwards;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-frosted-sub {
+  animation: standingsSubSlide 760ms cubic-bezier(0.22, 1, 0.36, 1) 960ms backwards;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-cta {
+  animation: standingsTopSettle 780ms cubic-bezier(0.22, 1, 0.36, 1) 920ms backwards;
 }
 
+.standings-crimson-stage[data-standings-animate="true"] .standings-card-rise {
+  animation: standingsCardRise 860ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(520ms + var(--st-step, 0) * 260ms);
+}
+
+@keyframes standingsStageReveal {
+  0% { opacity: 0.32; filter: blur(14px); transform: scale(1.015); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
 @keyframes standingsAuraSettle {
-  0% { opacity: 0.35; transform: scale(1.08); }
-  55% { opacity: 0.92; transform: scale(1.01); }
-  100% { opacity: 0.78; transform: scale(1); }
+  0% { opacity: 0.28; filter: blur(42px); transform: scale(1.12); }
+  55% { opacity: 0.94; filter: blur(24px); transform: scale(1.02); }
+  100% { opacity: 0.82; filter: blur(26px); transform: scale(1); }
+}
+@keyframes standingsIrisPulse {
+  0% { opacity: 0; transform: scale(0.58); }
+  36% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0.16; transform: scale(1.24); }
 }
 @keyframes standingsOrbitalEnter {
-  0% { opacity: 0; transform: scale(1.08) rotate(-4deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  0% { opacity: 0; filter: blur(8px); transform: scale(0.84) rotate(-5deg); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1) rotate(0deg); }
 }
 @keyframes standingsTitleFocus {
-  0% { opacity: 0; filter: blur(10px); transform: translate3d(0, 14px, 0) scale(0.98); }
+  0% { opacity: 0; filter: blur(16px); transform: translate3d(0, 12px, 0) scale(0.92); }
   100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes standingsProofRise {
-  0% { opacity: 0; filter: blur(6px); transform: translate3d(0, 12px, 0); }
+  0% { opacity: 0; filter: blur(8px); transform: translate3d(0, 14px, 0); }
   100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
 }
+@keyframes standingsNavDrop {
+  0% { opacity: 0; filter: blur(8px); transform: translate3d(0, -14px, 0) scale(0.95); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes standingsSubSlide {
+  0% { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
 @keyframes standingsTopSettle {
-  0% { opacity: 0; transform: translate3d(0, -10px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+  0% { opacity: 0; filter: blur(5px); transform: translate3d(0, -10px, 0); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
+}
+@keyframes standingsCardRise {
+  0% { opacity: 0; filter: blur(7px); transform: translate3d(0, 18px, 0) scale(0.985); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
 }
 
 .standings-hero-stage[data-standings-animate="false"] *,
-html[data-reduced-motion="true"] .standings-hero-stage * {
+.standings-crimson-stage[data-standings-animate="false"] .standings-card-rise,
+html[data-reduced-motion="true"] .standings-hero-stage,
+html[data-reduced-motion="true"] .standings-hero-stage *,
+html[data-reduced-motion="true"] .standings-crimson-stage .standings-card-rise {
   animation: none !important;
   filter: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .standings-hero-stage * {
+  .standings-hero-stage,
+  .standings-hero-stage *,
+  .standings-crimson-stage .standings-card-rise {
     animation: none !important;
     filter: none !important;
+  }
+}
+
+/* ---- Races & Tires Video-1 Crimson Stage & 2nd-to-3rd Card Split Choreography ---- */
+.gp-crimson-stage,
+.tyre-crimson-stage {
+  isolation: isolate;
+}
+.rc-crimson-aura {
+  position: absolute;
+  inset: -18px -24px auto -24px;
+  height: 520px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(540px 280px at 20% 14%, rgba(168, 52, 64, 0.14), transparent 72%),
+    radial-gradient(600px 300px at 80% 10%, rgba(190, 74, 84, 0.11), transparent 70%),
+    radial-gradient(460px 260px at 50% 42%, rgba(118, 28, 38, 0.13), transparent 75%);
+  animation: telAuraFocus 1500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.rc-beam-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(196, 66, 78, 0.85) 35%, rgba(235, 134, 142, 0.78) 68%, transparent 100%);
+  box-shadow: 0 0 14px rgba(196, 66, 78, 0.45);
+  transform-origin: left center;
+  animation: telBeamSweep 1700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rc-crimson-surface {
+  position: relative;
+  border-color: rgba(214, 112, 122, 0.18) !important;
+  background:
+    radial-gradient(460px 210px at 90% 0%, rgba(176, 56, 68, 0.09), transparent 65%),
+    linear-gradient(158deg, rgba(19, 13, 17, 0.94), rgba(10, 8, 12, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 190, 196, 0.07), 0 16px 38px rgba(0, 0, 0, 0.30) !important;
+}
+.rc-rise {
+  animation: telRise 840ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--rc-step, 0) * 180ms);
+}
+
+/* 3-card row that opens a gap between 2nd & 3rd card on >= 768px to reveal focal specs */
+.rc-split-grid {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) and (max-width: 767px) {
+  .rc-split-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .rc-split-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .gp-crimson-stage[data-gp-animate="true"] .rc-split-grid,
+  .tyre-crimson-stage[data-tyre-animate="true"] .rc-split-grid {
+    animation: rcSplitGridExpand 1950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .gp-crimson-stage[data-gp-animate="true"] .rc-split-gap-slot,
+  .tyre-crimson-stage[data-tyre-animate="true"] .rc-split-gap-slot {
+    min-width: 0;
+    animation: rcSplitSlotReveal 1950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+.rc-split-gap-slot {
+  min-width: 0;
+}
+.rc-split-card {
+  border-color: rgba(214, 112, 122, 0.17) !important;
+  background:
+    radial-gradient(260px 130px at 88% 0%, rgba(176, 56, 68, 0.11), transparent 65%),
+    linear-gradient(160deg, rgba(21, 14, 18, 0.94), rgba(11, 9, 13, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 205, 210, 0.07), 0 14px 32px rgba(0, 0, 0, 0.28) !important;
+}
+.rc-split-focal-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 128, 136, 0.34) !important;
+  background:
+    radial-gradient(240px 170px at 80% 18%, rgba(224, 120, 128, 0.26), transparent 65%),
+    linear-gradient(150deg, rgba(154, 42, 54, 0.93) 0%, rgba(100, 24, 34, 0.95) 56%, rgba(42, 11, 18, 0.98) 100%) !important;
+  box-shadow:
+    0 18px 40px rgba(140, 36, 48, 0.26),
+    inset 0 1px 0 rgba(255, 218, 220, 0.22) !important;
+}
+.gp-crimson-stage[data-gp-animate="true"] .rc-split-focal-card,
+.tyre-crimson-stage[data-tyre-animate="true"] .rc-split-focal-card {
+  animation: rcSplitFocalPop 920ms cubic-bezier(0.22, 1, 0.36, 1) 920ms backwards;
+}
+
+@keyframes rcSplitGridExpand {
+  0%, 42% {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0fr) minmax(0, 1fr);
+  }
+  100% {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+}
+@keyframes rcSplitSlotReveal {
+  0%, 42% {
+    margin-left: -14px;
+    overflow: hidden;
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+  99% {
+    overflow: hidden;
+  }
+  100% {
+    margin-left: 0;
+    overflow: visible;
+    opacity: 1;
+  }
+}
+@keyframes rcSplitFocalPop {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 16px, 0) scale(0.88);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, -2px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.gp-crimson-stage[data-gp-animate="false"] .rc-crimson-aura,
+.gp-crimson-stage[data-gp-animate="false"] .rc-beam-sweep,
+.gp-crimson-stage[data-gp-animate="false"] .rc-rise,
+.gp-crimson-stage[data-gp-animate="false"] .rc-split-grid,
+.gp-crimson-stage[data-gp-animate="false"] .rc-split-gap-slot,
+.gp-crimson-stage[data-gp-animate="false"] .rc-split-focal-card,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-crimson-aura,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-beam-sweep,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-rise,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-split-grid,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-split-gap-slot,
+.tyre-crimson-stage[data-tyre-animate="false"] .rc-split-focal-card,
+html[data-reduced-motion="true"] .rc-crimson-aura,
+html[data-reduced-motion="true"] .rc-beam-sweep,
+html[data-reduced-motion="true"] .rc-rise,
+html[data-reduced-motion="true"] .rc-split-grid,
+html[data-reduced-motion="true"] .rc-split-gap-slot,
+html[data-reduced-motion="true"] .rc-split-focal-card {
+  animation: none !important;
+  filter: none !important;
+  margin-left: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-crimson-aura,
+  .rc-beam-sweep,
+  .rc-rise,
+  .rc-split-grid,
+  .rc-split-gap-slot,
+  .rc-split-focal-card {
+    animation: none !important;
+    filter: none !important;
+    margin-left: 0 !important;
   }
 }
 

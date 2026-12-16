@@ -34,7 +34,7 @@ import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { useTilt } from '@/hooks/useTilt';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useDialogA11y } from '@/hooks/useDialogA11y';
-import { isReducedMotionActive } from '@/lib/motionPrefs';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => { finished?: Promise<unknown> };
@@ -66,6 +66,9 @@ type RaceFilter = 'all' | 'upcoming' | 'completed' | 'sprint' | 'cancelled';
 export function GrandPrix() {
   useTilt();
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const introReplayTick = useAppStore((s) => s.introReplayTick);
+  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
   const [data, setData] = useState<GrandPrixCalendar | null>(null);
   const [results, setResults] = useState<RaceResults | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +78,11 @@ export function GrandPrix() {
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
   const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
+
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
 
   const [reloadTick, setReloadTick] = useState(0);
   const retryLoad = useCallback(() => setReloadTick((t) => t + 1), []);
@@ -219,11 +227,18 @@ export function GrandPrix() {
     );
   }
 
+  const activeRaces = races.filter((r) => r.status !== 'cancelled');
   const completedCount = races.filter((r) => r.status === 'completed').length;
   const upcomingCount = races.filter((r) => r.status === 'upcoming' || r.status === 'next').length;
   const cancelledCount = races.filter((r) => r.status === 'cancelled').length;
   const sprintCount = races.filter((r) => r.isSprint).length;
   const nextRace = races.find((r) => r.status === 'next');
+  const lastCompleted = [...activeRaces].reverse().find((r) => r.status === 'completed');
+  const spotlightRace = nextRace ?? activeRaces.find((r) => r.status === 'upcoming') ?? lastCompleted ?? activeRaces[0];
+  const countriesCount = new Set(activeRaces.map((r) => r.country).filter(Boolean)).size;
+  const completionPct = Math.round((completedCount / Math.max(activeRaces.length, 1)) * 100);
+  const spotlightDays = spotlightRace ? daysUntil(spotlightRace.date) : null;
+  const animate = !reducedMotion;
 
   const filterOptions: Array<{ id: RaceFilter; label: string; count: number }> = [
     { id: 'all', label: 'All', count: races.length },
@@ -258,20 +273,148 @@ export function GrandPrix() {
   const selectedRacePhoto = selectedRace ? getCircuitPhotoForRace(selectedRace, data.season) : null;
 
   return (
-    <div className="grand-prix-page min-w-0 space-y-6 overflow-x-clip">
-      <PageHeader
-        title={`${data.season} Grand Prix Calendar`}
-        subtitle={`${data.totalRounds} Grand Prix across the globe`}
-        icon={Flag}
-      />
+    <div
+      key={animate ? `gp-${selectedSeason}-${introReplayTick}` : 'gp-static'}
+      className="grand-prix-page gp-crimson-stage relative min-w-0 space-y-6 overflow-x-clip"
+      data-gp-animate={animate ? 'true' : 'false'}
+    >
+      <div aria-hidden="true" className="rc-crimson-aura" />
+      {animate && <div aria-hidden="true" className="rc-beam-sweep" />}
 
-      <SeasonOverview season={data.season} races={races} onSelectRace={(race) => openDetail(race, 'card')} />
+      <div className="rc-rise" style={{ '--rc-step': 0.25 } as React.CSSProperties}>
+        <PageHeader
+          title={`${data.season} Grand Prix Calendar`}
+          subtitle={`${data.totalRounds} Grand Prix across the globe`}
+          icon={Flag}
+          actions={
+            animate ? (
+              <button
+                type="button"
+                onClick={triggerIntroReplay}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/20 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
+                Replay intro
+              </button>
+            ) : undefined
+          }
+        />
+      </div>
+
+      <div className="rc-rise" style={{ '--rc-step': 0.65 } as React.CSSProperties}>
+        <SeasonOverview season={data.season} races={races} onSelectRace={(race) => openDetail(race, 'card')} />
+      </div>
+
+      {/* Video-1 3-to-4 Split Showcase: gap opens between 2nd & 3rd card to reveal Featured Round Specs */}
+      <section aria-label={`${data.season} season telemetry summary`} className="rc-split-grid">
+        {/* Card 1 */}
+        <div
+          className="rc-split-card rc-rise flex min-w-0 flex-col justify-between rounded-xl border p-4"
+          style={{ '--rc-step': 1.1 } as React.CSSProperties}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gray-400">Completed</span>
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          </div>
+          <div className="my-3 flex items-baseline gap-1.5">
+            <span className="font-f1 text-3xl font-black text-white tabular-nums">{completedCount}</span>
+            <span className="text-xs font-medium text-gray-400">/ {activeRaces.length} rounds</span>
+          </div>
+          <div className="space-y-1.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              <div className="h-full rounded-full bg-gradient-to-r from-f1-red to-rose-400" style={{ width: `${completionPct}%` }} />
+            </div>
+            <p className="truncate text-[11px] text-gray-400">
+              {lastCompleted?.winner ? `Latest winner: ${lastCompleted.winner}` : `${completionPct}% season complete`}
+            </p>
+          </div>
+        </div>
+
+        {/* Card 2 */}
+        <div
+          className="rc-split-card rc-rise flex min-w-0 flex-col justify-between rounded-xl border p-4"
+          style={{ '--rc-step': 1.5 } as React.CSSProperties}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gray-400">Remaining</span>
+            <Globe2 className="h-4 w-4 text-rose-300" aria-hidden="true" />
+          </div>
+          <div className="my-3 flex items-baseline gap-1.5">
+            <span className="font-f1 text-3xl font-black text-white tabular-nums">{upcomingCount}</span>
+            <span className="text-xs font-medium text-gray-400">{upcomingCount === 1 ? 'race left' : 'races left'}</span>
+          </div>
+          <p className="truncate text-[11px] text-gray-400 tabular-nums">
+            {countriesCount} host countries on the {data.season} tour
+          </p>
+        </div>
+
+        {/* Expanding Middle Focal Spec Card (opens between 2nd & 3rd card) */}
+        <div className="rc-split-gap-slot">
+          {spotlightRace ? (
+            <button
+              type="button"
+              onClick={() => openDetail(spotlightRace, 'card')}
+              className="rc-split-focal-card flex h-full w-full min-w-0 flex-col justify-between rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                  {nextRace ? 'Next Round Specs' : 'Featured Round'}
+                </span>
+                <span className="rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
+                  R{String(spotlightRace.round).padStart(2, '0')}
+                </span>
+              </div>
+              <div className="my-2.5 min-w-0">
+                <p className="truncate font-f1 text-base font-black text-white sm:text-lg">{spotlightRace.name}</p>
+                <p className="mt-0.5 truncate text-xs text-rose-100/85">{spotlightRace.circuit}</p>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-rose-100/85 tabular-nums">
+                <span className="truncate">{spotlightRace.weekendDates}</span>
+                <span className="shrink-0 font-semibold text-white">
+                  {spotlightDays !== null && spotlightDays >= 0
+                    ? spotlightDays === 0
+                      ? 'Race Day'
+                      : `${spotlightDays}d away`
+                    : spotlightRace.isSprint
+                      ? 'Sprint'
+                      : spotlightRace.country}
+                </span>
+              </div>
+            </button>
+          ) : (
+            <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-4">
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">Season Spec</span>
+              <p className="font-f1 text-2xl font-black text-white tabular-nums">{data.season}</p>
+              <p className="text-[11px] text-rose-100/85">{data.totalRounds} total rounds</p>
+            </div>
+          )}
+        </div>
+
+        {/* Card 3 (slides right when gap opens between 2nd & 3rd) */}
+        <div
+          className="rc-split-card rc-split-card-third rc-rise flex min-w-0 flex-col justify-between rounded-xl border p-4"
+          style={{ '--rc-step': 1.9 } as React.CSSProperties}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-gray-400">Sprint Weekends</span>
+            <Zap className="h-4 w-4 text-amber-300" aria-hidden="true" />
+          </div>
+          <div className="my-3 flex items-baseline gap-1.5">
+            <span className="font-f1 text-3xl font-black text-white tabular-nums">{sprintCount}</span>
+            <span className="text-xs font-medium text-gray-400">formats</span>
+          </div>
+          <p className="truncate text-[11px] text-gray-400 tabular-nums">
+            {cancelledCount > 0 ? `${races.length} scheduled · ${cancelledCount} cancelled` : `${races.length} scheduled Grand Prix`}
+          </p>
+        </div>
+      </section>
 
       {/* View Switcher */}
       <div
         role="tablist"
         aria-label="Grand Prix views"
-        className="grid w-full grid-cols-2 gap-1.5 rounded-xl border border-gray-700/60 bg-gray-900/75 p-1 sm:inline-grid sm:w-auto sm:min-w-[290px]"
+        className="rc-rise grid w-full grid-cols-2 gap-1.5 rounded-xl border border-gray-700/60 bg-gray-900/75 p-1 sm:inline-grid sm:w-auto sm:min-w-[290px]"
+        style={{ '--rc-step': 2.2 } as React.CSSProperties}
       >
         <button
           type="button"
@@ -489,7 +632,7 @@ export function GrandPrix() {
                   <span>{group.races.length} {group.races.length === 1 ? 'race' : 'races'}</span>
                 </div>
                 <div className="gp-race-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {group.races.map((race) => {
+            {group.races.map((race, raceIdx) => {
               const isNext = race.status === 'next';
               const isDone = race.status === 'completed';
               const isCancel = race.status === 'cancelled';
@@ -510,7 +653,8 @@ export function GrandPrix() {
                       openDetail(race, 'card');
                     }
                   }}
-                  className={`gp-race-card gpc-card fx-tilt group relative flex cursor-pointer flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
+                  style={{ '--rc-step': Math.min(4.8, 2.5 + raceIdx * 0.25) } as React.CSSProperties}
+                  className={`gp-race-card gpc-card rc-rise fx-tilt group relative flex cursor-pointer flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 motion-reduce:transition-none ${
                     isNext ? 'gpc-card-next' : isCancel ? 'gpc-card-cancelled' : isDone ? 'gpc-card-done' : 'gpc-card-upcoming'
                   }`}
                 >

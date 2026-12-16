@@ -2,13 +2,14 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { ChevronLeft, ChevronRight, CircleDot, Flag, TrendingUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleDot, Flag, RotateCcw, TrendingUp } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { useAppStore } from '@/hooks/useAppStore';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import tyreHeaderImg from '@/assets/images/f1_tyre_header_1797417684630.jpg';
 import {
   TYRE_COMPOUND_ORDER,
@@ -52,6 +53,14 @@ export function TireStrategy() {
   const requestedRoundParam = searchParams.get('round');
   const [appliedRoundParam, setAppliedRoundParam] = useState<string | null>(null);
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const introReplayTick = useAppStore((s) => s.introReplayTick);
+  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
 
   const [year, setYear] = useState<number>(() => Math.max(2023, Math.min(2026, selectedSeason)));
   const [meetingKey, setMeetingKey] = useState<number | null>(null);
@@ -490,9 +499,30 @@ export function TireStrategy() {
     meta: COMPOUND_META[c],
   }));
 
+  const animate = !reducedMotion;
+  const specLabel =
+    tyreAllocation?.status === 'confirmed'
+      ? `${tyreAllocation.hard} – ${tyreAllocation.soft}`
+      : activeSession?.session_name ?? 'Race Strategy';
+  const specDetail =
+    driverRows.length > 0
+      ? `${driverRows.length} drivers · ${verifiedStintCount} stints`
+      : tyreAllocation?.status === 'cancelled'
+        ? 'Round cancelled'
+        : activeSession
+          ? activeSession.session_type ?? 'Session timing'
+          : `${year} Grand Prix`;
+
   return (
-    <div className="tyre-strategy-page min-w-0 max-w-full space-y-6 overflow-x-clip pb-16">
-      <section className="dx-hero tyre-hero-header relative overflow-hidden rounded-2xl border border-white/10">
+    <div
+      key={animate ? `tyre-${year}-${introReplayTick}` : 'tyre-static'}
+      className="tyre-strategy-page tyre-crimson-stage relative min-w-0 max-w-full space-y-6 overflow-x-clip pb-16"
+      data-tyre-animate={animate ? 'true' : 'false'}
+    >
+      <div aria-hidden="true" className="rc-crimson-aura" />
+      {animate && <div aria-hidden="true" className="rc-beam-sweep" />}
+
+      <section className="dx-hero tyre-hero-header rc-rise relative overflow-hidden rounded-2xl border border-[rgba(214,112,122,0.22)]" style={{ '--rc-step': 0.2 } as React.CSSProperties}>
         {!heroImgFailed && (
           <img
             src={tyreHeaderImg}
@@ -509,7 +539,7 @@ export function TireStrategy() {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, rgba(11,13,20,0.94) 0%, rgba(11,13,20,0.74) 44%, rgba(11,13,20,0.28) 76%, rgba(11,13,20,0.48) 100%)',
+              'linear-gradient(96deg, rgba(11,10,15,0.95) 0%, rgba(16,11,16,0.78) 46%, rgba(16,11,16,0.34) 76%, rgba(44,10,16,0.52) 100%)',
           }}
         />
         <div className="relative z-10 flex min-h-[152px] flex-col justify-end p-4 sm:min-h-[188px] sm:p-6">
@@ -534,6 +564,16 @@ export function TireStrategy() {
                     {y}
                   </button>
                 ))}
+                {animate && (
+                  <button
+                    type="button"
+                    onClick={triggerIntroReplay}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/25 bg-black/45 px-3 py-2 text-xs font-medium text-gray-200 backdrop-blur-sm transition-colors hover:border-rose-300/45 hover:bg-rose-950/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
+                    Replay intro
+                  </button>
+                )}
               </div>
             }
           />
@@ -553,8 +593,8 @@ export function TireStrategy() {
       )}
 
       {/* Quick Race Selector */}
-      <section className="tyre-event-selector tyre-race-control-panel min-w-0 overflow-hidden rounded-2xl border border-gray-700/60 bg-gradient-to-br from-muted/70 via-muted/40 to-surface p-4 shadow-lg sm:p-5">
-        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)] lg:items-end">
+      <section className="tyre-event-selector tyre-race-control-panel rc-rise min-w-0 overflow-hidden rounded-2xl border p-4 shadow-lg sm:p-5" style={{ '--rc-step': 0.6 } as React.CSSProperties}>
+        <div className="space-y-4">
           <div className="min-w-0">
             <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
@@ -614,25 +654,41 @@ export function TireStrategy() {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
-            <div className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3">
+          {/* 3-card Event Meta Row splitting between 2nd (Country) and 3rd (Weekend date) to reveal Session/Compound Spec */}
+          <div className="rc-split-grid">
+            <div className="rc-split-card rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 0.9 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Location</p>
-              <p className="mt-1 truncate text-sm font-semibold text-white" title={activeMeeting?.location ?? ''}>
+              <p className="mt-1.5 truncate text-sm font-semibold text-white" title={activeMeeting?.location ?? ''}>
                 {activeMeeting?.location ?? '—'}
               </p>
             </div>
-            <div className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3">
+            <div className="rc-split-card rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 1.15 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Country</p>
-              <div className="mt-1 flex min-w-0 items-center gap-2">
+              <div className="mt-1.5 flex min-w-0 items-center gap-2">
                 <FlagImage country={activeMeeting?.country_name} decorative className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />
                 <p className="truncate text-sm font-semibold text-white" title={activeMeeting?.country_name ?? ''}>
                   {activeMeeting?.country_name ?? '—'}
                 </p>
               </div>
             </div>
-            <div className="col-span-2 min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3 sm:col-span-1">
+
+            <div className="rc-split-gap-slot">
+              <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                  {tyreAllocation?.status === 'confirmed' ? 'Compound Range' : 'Session Spec'}
+                </p>
+                <p className="mt-1 truncate font-f1 text-sm font-black text-white tabular-nums sm:text-base">
+                  {specLabel}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-rose-100/85 tabular-nums">
+                  {specDetail}
+                </p>
+              </div>
+            </div>
+
+            <div className="rc-split-card rc-split-card-third rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 1.4 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Weekend date</p>
-              <p className="mt-1 truncate text-sm font-semibold text-white tabular-nums">
+              <p className="mt-1.5 truncate text-sm font-semibold text-white tabular-nums">
                 {formatSessionDate(activeMeeting?.date_start ?? null)}
               </p>
             </div>

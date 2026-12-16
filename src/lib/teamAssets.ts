@@ -1,45 +1,60 @@
-// Maps team names (as used in standings.json / teamColors.ts) to logo file slugs.
-// Drop files into public/logos/teams/<slug>.svg (or .png) and public/headshots/<code>.webp (png/jpg also work)
-// (code lowercase, e.g. ant.png). Missing files fall back to a generated badge.
-
-export const TEAM_LOGO_SLUGS: Record<string, string> = {
-  'Red Bull Racing': 'red_bull',
-  'Red Bull': 'red_bull',
-  Mercedes: 'mercedes',
-  Ferrari: 'ferrari',
-  McLaren: 'mclaren',
-  'Racing Bulls': 'racing_bulls',
-  'RB F1 Team': 'racing_bulls',
-  RB: 'racing_bulls',
-  AlphaTauri: 'racing_bulls',
-  Alpine: 'alpine',
-  'Alpine F1 Team': 'alpine',
-  Haas: 'haas',
-  'Haas F1 Team': 'haas',
-  Audi: 'audi',
-  Williams: 'williams',
-  'Aston Martin': 'aston_martin',
-  Cadillac: 'cadillac',
+const TEAM_SLUG_MAP: Record<string, string> = {
+  'red bull racing': 'red_bull',
+  'red bull': 'red_bull',
+  'oracle red bull racing': 'red_bull',
+  mercedes: 'mercedes',
+  'mercedes-amg': 'mercedes',
+  'mercedes-amg petronas': 'mercedes',
+  ferrari: 'ferrari',
+  'scuderia ferrari': 'ferrari',
+  mclaren: 'mclaren',
+  'racing bulls': 'racing_bulls',
+  rb: 'racing_bulls',
+  'rb f1 team': 'racing_bulls',
+  'visa cash app rb': 'racing_bulls',
+  'visa cash app racing bulls': 'racing_bulls',
+  alpine: 'alpine',
+  'alpine f1 team': 'alpine',
+  haas: 'haas',
+  'haas f1 team': 'haas',
+  audi: 'audi',
+  sauber: 'audi',
+  'kick sauber': 'audi',
+  'stake f1 team kick sauber': 'audi',
+  williams: 'williams',
+  'williams racing': 'williams',
+  'aston martin': 'aston_martin',
+  'aston martin aramco': 'aston_martin',
+  cadillac: 'cadillac',
+  'cadillac f1': 'cadillac',
 };
 
 export const TEAM_BADGE_TEXT: Record<string, string> = {
-  red_bull: 'RB',
-  mercedes: 'MB',
-  ferrari: 'SF',
-  mclaren: 'MC',
-  racing_bulls: 'VCARB',
-  alpine: 'A',
-  haas: 'HAAS',
-  audi: 'AUDI',
-  williams: 'W',
-  aston_martin: 'AM',
+  red_bull: 'RBR',
+  mercedes: 'MER',
+  ferrari: 'FER',
+  mclaren: 'MCL',
+  racing_bulls: 'RB',
+  alpine: 'ALP',
+  haas: 'HAA',
+  audi: 'AUD',
+  williams: 'WIL',
+  aston_martin: 'AMR',
   cadillac: 'CAD',
 };
 
-export function teamSlug(teamName: string | null | undefined): string | null {
-  if (!teamName) return null;
-  return TEAM_LOGO_SLUGS[teamName] ?? null;
+export function teamSlug(team: string | null | undefined): string | null {
+  if (!team) return null;
+  const normalized = team.trim().toLowerCase();
+  if (TEAM_SLUG_MAP[normalized]) return TEAM_SLUG_MAP[normalized];
+  const underscored = normalized.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  if (TEAM_SLUG_MAP[underscored] || TEAM_BADGE_TEXT[underscored]) {
+    return TEAM_SLUG_MAP[underscored] ?? underscored;
+  }
+  return null;
 }
 
-export const assetUrl = (path: string) =>
-  `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
+export function assetUrl(relativePath: string): string {
+  const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/?$/, '/');
+  return `${base}${relativePath.replace(/^\/+/, '')}`;
+}
