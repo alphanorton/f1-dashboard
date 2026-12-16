@@ -5,12 +5,13 @@ interface AnimatedNumberProps {
   value: number;
   suffix?: string;
   durationMs?: number;
+  delayMs?: number;
   className?: string;
 }
 
 /** Counting number. Screen readers get the final value once; the ticking digits are hidden. */
-export function AnimatedNumber({ value, suffix = '', durationMs, className }: AnimatedNumberProps) {
-  const current = useCountUp(value, durationMs);
+export function AnimatedNumber({ value, suffix = '', durationMs, delayMs, className }: AnimatedNumberProps) {
+  const current = useCountUp(value, durationMs, delayMs);
   const decimals = decimalPlaces(value);
   return (
     <span className={`mo-num${className ? ` ${className}` : ''}`}>

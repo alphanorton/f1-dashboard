@@ -36,21 +36,17 @@ body {
   font-family: 'Vazirmatn', system-ui, sans-serif;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+html,
+body,
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-::-webkit-scrollbar-track {
-  @apply bg-muted;
-}
-
-::-webkit-scrollbar-thumb {
-  @apply bg-gray-700 rounded-full;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-500 rounded-full;
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 input[type="range"] {
@@ -2101,8 +2097,8 @@ html[data-reduced-motion='true'] .liquid-glass > * {
 .f1-mobile-tabbar { border-top:1px solid rgba(205,218,236,.13);background:rgba(7,11,18,.88);box-shadow:0 -12px 34px rgba(0,0,0,.28);backdrop-filter:blur(14px) saturate(145%);-webkit-backdrop-filter:blur(14px) saturate(145%); }
 .f1-mobile-tabbar a[aria-current="page"] { position:relative;color:#ff6262; }
 .f1-mobile-tabbar a[aria-current="page"]::before { content:"";position:absolute;top:0;left:32%;right:32%;height:2px;border-radius:0 0 4px 4px;background:#e10600;box-shadow:0 0 12px rgba(225,6,0,.42); }
-.f1-sidebar { background:linear-gradient(180deg,rgba(12,18,28,.98),rgba(7,11,18,.99));border-color:rgba(205,218,236,.12); }
-.f1-sidebar nav a[aria-current="page"] { box-shadow:inset 3px 0 0 #e10600,inset 0 1px 0 rgba(255,255,255,.025); }
+.f1-sidebar { background:linear-gradient(180deg,#0b0d14 0%,#0d0f17 58%,#110c12 100%);border-color:rgba(214,112,122,.15); }
+.f1-sidebar nav a[aria-current="page"] { box-shadow:inset 3px 0 0 #e10600,inset 0 1px 0 rgba(255,205,210,.08); }
 @media (max-width:640px) {
   .dashboard-page .dashboard-hero,.grand-prix-page .gp-hero { border-radius:16px; }
   .standings-page .standings-tabs [role="tablist"] { width:100%; }
@@ -2162,11 +2158,11 @@ button, input, select, textarea { font: inherit; }
 .f1-main > * { min-width: 0; }
 .f1-topbar {
   min-height: 76px;
-  border-bottom: 1px solid rgba(184,199,219,.10);
-  background: rgba(7, 11, 18, .86);
+  border-bottom: 1px solid rgba(214, 112, 122, .14);
+  background: rgba(10, 11, 17, .86);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   backdrop-filter: blur(14px) saturate(135%);
-  box-shadow: 0 12px 34px rgba(0,0,0,.16);
+  box-shadow: 0 12px 34px rgba(0,0,0,.2);
 }
 .f1-brand-mark {
   position: relative;
@@ -2189,23 +2185,24 @@ button, input, select, textarea { font: inherit; }
   padding: 8px 12px;
 }
 .f1-season-select {
-  border-color: var(--f1-line-strong);
-  background-color: rgba(16,23,34,.88);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+  border-color: rgba(214, 112, 122, .22);
+  background-color: rgba(20, 15, 21, .9);
+  box-shadow: inset 0 1px 0 rgba(255, 205, 210, .05);
 }
 .f1-sidebar {
-  border-right-color: rgba(184,199,219,.10) !important;
+  border-right-color: rgba(214, 112, 122, .14) !important;
   background:
-    radial-gradient(340px 280px at 0% 0%, rgba(225,5,0,.08), transparent 72%),
-    linear-gradient(180deg, #0b111a 0%, #090d14 100%) !important;
-  box-shadow: 18px 0 52px rgba(0,0,0,.18);
+    radial-gradient(320px 260px at 0% 0%, rgba(225, 6, 0, .13), transparent 72%),
+    radial-gradient(260px 240px at 100% 100%, rgba(148, 40, 52, .08), transparent 72%),
+    linear-gradient(180deg, #0b0d14 0%, #0d0f17 58%, #110c12 100%) !important;
+  box-shadow: 18px 0 52px rgba(0,0,0,.26);
 }
 .f1-sidebar-brand { flex-shrink: 0; }
 .f1-sidebar nav { padding: 20px 14px; }
 .f1-sidebar nav > div > div { margin-bottom: 24px; }
 .f1-sidebar nav p {
   padding: 0 12px 10px;
-  color: #657184;
+  color: #7e899b;
   font-size: 9px;
   letter-spacing: .22em;
 }
@@ -2217,14 +2214,17 @@ button, input, select, textarea { font: inherit; }
   letter-spacing: -.01em;
 }
 .f1-nav-link[aria-current="page"] {
-  border-color: rgba(225,5,0,.20);
-  background: linear-gradient(100deg, rgba(225,5,0,.17), rgba(225,5,0,.055)) !important;
+  border-color: rgba(225, 6, 0, .34);
+  background: linear-gradient(96deg, rgba(225, 6, 0, .22) 0%, rgba(148, 40, 52, .12) 62%, rgba(255, 255, 255, .02) 100%) !important;
   color: #fff !important;
-  box-shadow: inset 3px 0 0 #e10500, 0 8px 20px rgba(0,0,0,.12);
+  box-shadow: inset 3px 0 0 #e10600, inset 0 1px 0 rgba(255, 205, 210, .08), 0 8px 22px rgba(225, 6, 0, .14);
 }
 .f1-nav-link[aria-current="page"] svg { color: #ff625d; }
-.f1-nav-link:hover:not([aria-current="page"]) { border-color: rgba(255,255,255,.055); }
-.f1-sidebar > div:last-child { border-color: rgba(184,199,219,.10) !important; padding: 14px; }
+.f1-nav-link:hover:not([aria-current="page"]) {
+  border-color: rgba(214, 112, 122, .22);
+  background: rgba(255, 255, 255, .045);
+}
+.f1-sidebar > div:last-child { border-color: rgba(214, 112, 122, .14) !important; padding: 14px; }
 .f1-page-header {
   position: relative;
   margin-bottom: 28px;
@@ -2434,10 +2434,12 @@ button:focus-visible, a:focus-visible {
   .f1-sidebar-cascade, .f1-sidebar-item-cascade,
   .dashboard-page .dashboard-section, .standings-page tbody tr,
   .dashboard-page .dash-rise, .dashboard-page .dash-tool-rise,
-  .dashboard-page .dash-stat-rise, .dashboard-page .dash-crimson-aura,
+  .dashboard-page .dash-stat-rise, .dashboard-page .dash-leader-rise,
+  .dashboard-page .dash-center-reveal, .dashboard-page .dash-crimson-aura,
   .dashboard-page .dash-beam-sweep, .dashboard-page .dash-calm-surface::before,
   .dashboard-page .dash-command-capsule::before, .dashboard-page .dash-calm-focal-card,
   .dashboard-page .dash-hero-settle, .dashboard-page .dx-ring-arc,
+  .dashboard-page .dx-seg,
   .telemetry-page .tel-rise, .telemetry-page .tel-crimson-aura,
   .telemetry-page .tel-beam-sweep, .telemetry-page .tel-crimson-surface::before,
   .telemetry-page .tel-command-capsule::before,
@@ -2448,6 +2450,10 @@ button:focus-visible, a:focus-visible {
     transition: none !important;
     animation: none !important;
     filter: none !important;
+  }
+  .dashboard-page .dash-center-reveal {
+    clip-path: none !important;
+    transform: none !important;
   }
   .telemetry-page .tel-hero-prelude,
   .dashboard-page .dash-hero-prelude,
@@ -2706,11 +2712,12 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   100% { opacity: 1; transform: scaleY(1); }
 }
 
-/* ---- Home & Sidebar Video-Inspired Multi-Second Calm Crimson Choreography ---- */
+/* ---- Home & Sidebar Video-Inspired 6.87s Center-Opening Choreography ---- */
 .f1-sidebar.f1-sidebar-cascade {
   background:
-    radial-gradient(360px 300px at 0% 0%, rgba(182, 54, 68, 0.11), transparent 72%),
-    linear-gradient(180deg, #0d1018 0%, #090b11 100%) !important;
+    radial-gradient(320px 260px at 0% 0%, rgba(225, 6, 0, 0.13), transparent 72%),
+    radial-gradient(260px 240px at 100% 100%, rgba(148, 40, 52, 0.08), transparent 72%),
+    linear-gradient(180deg, #0b0d14 0%, #0d0f17 58%, #110c12 100%) !important;
   animation: dashSidebarSlide 950ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: 420ms;
 }
@@ -2737,10 +2744,15 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
 .dashboard-page .dashboard-hero {
   border-color: rgba(214, 112, 122, 0.2) !important;
   background:
-    radial-gradient(660px 340px at 88% 8%, rgba(168, 52, 64, 0.16), transparent 68%),
-    radial-gradient(460px 280px at 10% 100%, rgba(126, 36, 48, 0.10), transparent 70%),
-    linear-gradient(124deg, #131118 0%, #0d0f16 58%, #181016 100%) !important;
+    radial-gradient(640px 300px at 96% 50%, rgba(225, 6, 0, 0.22), transparent 68%),
+    radial-gradient(520px 260px at 10% 96%, rgba(126, 36, 48, 0.12), transparent 70%),
+    linear-gradient(96deg, #0b0d14 0%, #10121c 48%, rgba(46, 10, 16, 0.95) 100%) !important;
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 205, 210, 0.08) !important;
+}
+/* 0.00s -> 1.15s: Hero frame opens symmetrically from the horizontal center */
+.dashboard-page .dash-center-reveal {
+  transform-origin: center center;
+  animation: dashCenterFrameOpen 1150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dashboard-page .dash-beam-sweep {
   position: absolute;
@@ -2751,65 +2763,47 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   z-index: 20;
   pointer-events: none;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent 0%, rgba(196, 66, 78, 0.85) 35%, rgba(235, 134, 142, 0.78) 68%, transparent 100%);
-  box-shadow: 0 0 14px rgba(196, 66, 78, 0.45);
-  transform-origin: left center;
-  animation: telBeamSweep 1750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.dashboard-page .dash-hero-prelude {
-  opacity: 0;
-  animation: telHeroPrelude 1600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  background: linear-gradient(90deg, transparent 0%, rgba(225, 6, 0, 0.9) 28%, rgba(255, 130, 130, 0.95) 50%, rgba(225, 6, 0, 0.9) 72%, transparent 100%);
+  box-shadow: 0 0 16px rgba(225, 6, 0, 0.55);
+  transform-origin: center center;
+  animation: dashCenterBeamSweep 1750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .dashboard-page .dash-hero-settle {
-  animation: telHeroMainSettle 1050ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: 820ms;
+  animation: telHeroMainSettle 950ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 850ms;
 }
 .dashboard-page .dash-rise {
-  animation: telRise 860ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--dash-step, 0) * 165ms);
+  animation: telRise 820ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dash-step, 0) * 850ms);
 }
-.dashboard-page .dash-command-capsule::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(226, 128, 136, 0.55) 45%, transparent);
-  animation: telEdgeScan 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--dash-step, 2.0) * 165ms + 180ms);
+/* 1.55s -> 3.70s: Sequential round meter ignition matching video Operational/Exposure trace */
+.dashboard-page[data-dash-animate="true"] .dx-seg {
+  animation-duration: 480ms;
+  animation-delay: calc(1550ms + var(--i, 0) * 68ms);
 }
+.dashboard-page[data-dash-animate="true"] .dx-seg[data-state="next"] {
+  animation-duration: 480ms, 1.8s;
+  animation-delay: calc(1550ms + var(--i, 0) * 68ms), 3400ms;
+}
+/* 1.85s -> 3.40s: Circular ring progress draw */
+.dashboard-page[data-dash-animate="true"] .dx-ring-arc {
+  animation-duration: 1550ms;
+  animation-delay: 1850ms;
+}
+/* 2.20s -> 4.35s: Ring & 2x2 KPI metrics rise sequentially */
 .dashboard-page .dash-stat-rise {
-  animation: telRise 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(680ms + var(--stat-idx, 0) * 105ms);
+  animation: telRise 850ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(2200ms + var(--stat-idx, 0) * 260ms);
 }
-.dashboard-page .dx-ring-arc {
-  animation-delay: 860ms;
+/* 4.25s -> 5.79s: Bottom 3-column Drivers / Constructors / Latest Winner strip */
+.dashboard-page .dash-leader-rise {
+  animation: telRise 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(4250ms + var(--leader-idx, 0) * 320ms);
 }
-.dashboard-page .dash-calm-card {
-  position: relative;
-  overflow: hidden;
-  border-color: rgba(214, 112, 122, 0.16) !important;
-  background:
-    radial-gradient(280px 140px at 88% 0%, rgba(176, 56, 68, 0.10), transparent 65%),
-    linear-gradient(160deg, rgba(21, 14, 18, 0.94), rgba(11, 9, 13, 0.96)) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 205, 210, 0.07), 0 14px 34px rgba(0, 0, 0, 0.28) !important;
-}
-.dashboard-page .dash-calm-focal-card {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(226, 128, 136, 0.32) !important;
-  background:
-    radial-gradient(240px 170px at 80% 18%, rgba(224, 120, 128, 0.24), transparent 65%),
-    linear-gradient(150deg, rgba(148, 40, 52, 0.92) 0%, rgba(98, 24, 34, 0.94) 55%, rgba(40, 11, 17, 0.97) 100%) !important;
-  box-shadow:
-    0 18px 40px rgba(140, 36, 48, 0.24),
-    inset 0 1px 0 rgba(255, 218, 220, 0.2) !important;
-  animation: telGlowPop 1020ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(680ms + var(--stat-idx, 1) * 105ms);
-}
+/* 5.20s -> 6.87s: Explore-the-data dock settles at exact 6.87s video duration (5200 + 5*180 + 770 = 6870ms) */
 .dashboard-page .dash-tool-rise {
-  animation: telRise 720ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(740ms + var(--tool-idx, 0) * 95ms);
+  animation: telRise 770ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(5200ms + var(--tool-idx, 0) * 180ms);
 }
 .dashboard-page .dash-calm-surface {
   position: relative;
@@ -2826,39 +2820,64 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   inset: 0 0 auto 0;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(218, 114, 124, 0.45) 45%, transparent);
-  transform: translateX(-100%);
-  animation: telEdgeScan 1150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--dash-step, 3.5) * 165ms + 180ms);
+  background: linear-gradient(90deg, transparent, rgba(218, 114, 124, 0.45) 50%, transparent);
+  transform-origin: center center;
+  animation: dashCenterBeamSweep 1150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dash-step, 5.8) * 850ms);
 }
 .dashboard-page[data-dash-animate="false"] .dash-crimson-aura,
+.dashboard-page[data-dash-animate="false"] .dash-center-reveal,
 .dashboard-page[data-dash-animate="false"] .dash-beam-sweep,
 .dashboard-page[data-dash-animate="false"] .dash-hero-settle,
 .dashboard-page[data-dash-animate="false"] .dash-rise,
 .dashboard-page[data-dash-animate="false"] .dash-stat-rise,
+.dashboard-page[data-dash-animate="false"] .dash-leader-rise,
 .dashboard-page[data-dash-animate="false"] .dash-tool-rise,
 .dashboard-page[data-dash-animate="false"] .dash-calm-surface::before,
-.dashboard-page[data-dash-animate="false"] .dash-command-capsule::before,
-.dashboard-page[data-dash-animate="false"] .dash-calm-focal-card,
 .dashboard-page[data-dash-animate="false"] .dx-ring-arc,
+.dashboard-page[data-dash-animate="false"] .dx-seg,
 html[data-reduced-motion="true"] .f1-sidebar-cascade,
 html[data-reduced-motion="true"] .f1-sidebar-item-cascade,
 html[data-reduced-motion="true"] .dashboard-page .dash-crimson-aura,
+html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal,
 html[data-reduced-motion="true"] .dashboard-page .dash-beam-sweep,
 html[data-reduced-motion="true"] .dashboard-page .dash-hero-settle,
 html[data-reduced-motion="true"] .dashboard-page .dash-rise,
 html[data-reduced-motion="true"] .dashboard-page .dash-stat-rise,
+html[data-reduced-motion="true"] .dashboard-page .dash-leader-rise,
 html[data-reduced-motion="true"] .dashboard-page .dash-tool-rise,
 html[data-reduced-motion="true"] .dashboard-page .dash-calm-surface::before,
-html[data-reduced-motion="true"] .dashboard-page .dash-command-capsule::before,
-html[data-reduced-motion="true"] .dashboard-page .dash-calm-focal-card,
-html[data-reduced-motion="true"] .dashboard-page .dx-ring-arc {
+html[data-reduced-motion="true"] .dashboard-page .dx-ring-arc,
+html[data-reduced-motion="true"] .dashboard-page .dx-seg {
   animation: none !important;
   filter: none !important;
 }
-.dashboard-page[data-dash-animate="false"] .dash-hero-prelude,
-html[data-reduced-motion="true"] .dashboard-page .dash-hero-prelude {
-  display: none !important;
+.dashboard-page[data-dash-animate="false"] .dash-center-reveal,
+html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
+  clip-path: none !important;
+  transform: none !important;
+}
+@keyframes dashCenterFrameOpen {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 50% 0 50% round 24px);
+    transform: scaleX(0.88) scaleY(0.97);
+    filter: blur(6px);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0% round 24px);
+    transform: scaleX(1) scaleY(1);
+    filter: blur(0);
+  }
+}
+@keyframes dashCenterBeamSweep {
+  0% { opacity: 0; transform: scaleX(0.02); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1); }
 }
 @keyframes dashSidebarSlide {
   0% { opacity: 0; filter: blur(6px); transform: translate3d(-20px, 0, 0); }
@@ -2867,6 +2886,132 @@ html[data-reduced-motion="true"] .dashboard-page .dash-hero-prelude {
 @keyframes dashSidebarItemCascade {
   0% { opacity: 0; filter: blur(5px); transform: translate3d(-16px, 4px, 0) scale(0.97); }
   100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ---- Mobile & Low-Power Hardware Performance Pass (preserves desktop 6.87s choreography) ---- */
+@keyframes dashLiteFade {
+  0% { opacity: 0; transform: scale(0.985); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes dashLiteRise {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+html[data-racing-bg="lite"] .dashboard-page .dash-crimson-aura,
+html[data-racing-bg="lite"] .telemetry-page .tel-crimson-aura {
+  animation: none;
+}
+html[data-racing-bg="lite"] .dashboard-page .dash-center-reveal {
+  animation-name: dashLiteFade;
+}
+html[data-racing-bg="lite"] .dashboard-page .dash-hero-settle,
+html[data-racing-bg="lite"] .dashboard-page .dash-rise,
+html[data-racing-bg="lite"] .dashboard-page .dash-stat-rise,
+html[data-racing-bg="lite"] .dashboard-page .dash-leader-rise,
+html[data-racing-bg="lite"] .dashboard-page .dash-tool-rise,
+html[data-racing-bg="lite"] .telemetry-page .tel-rise,
+html[data-racing-bg="lite"] .telemetry-page .tel-hero-main-settle {
+  animation-name: dashLiteRise;
+}
+html[data-racing-bg="lite"] .lgp-panel::before,
+html[data-racing-bg="lite"] .lgp-panel::after {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .f1-topbar,
+  .f1-mobile-tabbar,
+  .lg-bar,
+  .lg-panel,
+  .lg-dialog,
+  .lgp-panel,
+  .lgp-pill,
+  .glass,
+  .liquid-glass,
+  .grand-prix-page [role="tablist"],
+  [class*="backdrop-blur"] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .f1-topbar,
+  .f1-mobile-tabbar,
+  .lg-bar {
+    background: rgba(10, 11, 17, 0.96) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24) !important;
+  }
+  .f1-mobile-tabbar a,
+  .f1-mobile-tabbar button {
+    min-height: 52px !important;
+  }
+  .lgp-panel::before,
+  .lgp-panel::after {
+    display: none;
+  }
+
+  /* Fast, blur-free mobile hero & dashboard reveal (~350ms instead of 6.87s desktop stagger) */
+  .dashboard-page .dash-crimson-aura {
+    display: none;
+  }
+  .dashboard-page .dash-beam-sweep,
+  .dashboard-page .dash-calm-surface::before {
+    display: none !important;
+  }
+  .dashboard-page .dashboard-hero {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28) !important;
+  }
+  .dashboard-page .dash-center-reveal {
+    animation: dashLiteFade 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .dashboard-page .dash-hero-settle {
+    animation: dashLiteRise 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
+  }
+  .dashboard-page .dash-rise {
+    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(min(var(--dash-step, 0), 3) * 40ms) backwards;
+  }
+  .dashboard-page .dash-stat-rise {
+    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(70ms + var(--stat-idx, 0) * 35ms) backwards;
+  }
+  .dashboard-page .dash-leader-rise {
+    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(110ms + var(--leader-idx, 0) * 40ms) backwards;
+  }
+  .dashboard-page .dash-tool-rise {
+    animation: dashLiteRise 180ms cubic-bezier(0.22, 1, 0.36, 1) calc(130ms + var(--tool-idx, 0) * 25ms) backwards;
+  }
+  .dashboard-page[data-dash-animate="true"] .dx-seg {
+    animation-duration: 200ms;
+    animation-delay: calc(60ms + var(--i, 0) * 12ms);
+  }
+  .dashboard-page[data-dash-animate="true"] .dx-seg[data-state="next"] {
+    animation-duration: 200ms, 1.8s;
+    animation-delay: calc(60ms + var(--i, 0) * 12ms), 460ms;
+  }
+  .dashboard-page[data-dash-animate="true"] .dx-ring-arc {
+    animation-duration: 480ms;
+    animation-delay: 80ms;
+  }
+
+  /* Telemetry & subpage blur-free mobile settle */
+  .telemetry-page .tel-crimson-aura,
+  .telemetry-page .tel-beam-sweep {
+    display: none !important;
+  }
+  .telemetry-page .tel-rise,
+  .telemetry-page .tel-hero-main-settle {
+    animation: dashLiteRise 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+
+  /* Skip layout & paint for offscreen sections until scrolled into view */
+  .dashboard-page .dx-below-fold,
+  .dashboard-page .dashboard-analytics-grid > *,
+  .grand-prix-page .gp-race-card,
+  .standings-page tbody tr {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
+  }
+  .standings-page tbody tr {
+    contain-intrinsic-size: auto 56px;
+  }
 }
 
 

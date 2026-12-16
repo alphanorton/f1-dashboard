@@ -6,7 +6,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
-import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
+import { isCompactMobileViewport, isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
@@ -42,7 +42,7 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
   return (
     <nav
       className="dashboard-tool-rail dash-rise dash-calm-surface"
-      style={{ '--dash-step': 3.5 } as React.CSSProperties}
+      style={{ '--dash-step': 5.75 } as React.CSSProperties}
       aria-label="Explore dashboard analysis"
     >
       <div className="dashboard-tool-rail-heading">
@@ -217,17 +217,50 @@ const DeferredMiniWorldTourCard = React.memo(function DeferredMiniWorldTourCard(
   race: Race | null;
   season: number;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '220px 0px' },
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <React.Suspense
-      fallback={
+    <div ref={containerRef} className="mt-4 min-h-[176px] sm:min-h-[224px]">
+      {nearViewport ? (
+        <React.Suspense
+          fallback={
+            <div
+              className="h-[176px] rounded-2xl border border-white/10 bg-white/[0.035] sm:h-[224px]"
+              aria-label="Loading world tour mini-map"
+            />
+          }
+        >
+          <MiniWorldTourCard race={race} season={season} />
+        </React.Suspense>
+      ) : (
         <div
-          className="mt-4 h-[176px] rounded-2xl border border-white/10 bg-white/[0.035] sm:h-[224px]"
-          aria-label="Loading world tour mini-map"
+          aria-hidden="true"
+          className="h-[176px] rounded-2xl border border-white/10 bg-white/[0.035] sm:h-[224px]"
         />
-      }
-    >
-      <MiniWorldTourCard race={race} season={season} />
-    </React.Suspense>
+      )}
+    </div>
   );
 });
 
@@ -481,10 +514,20 @@ export function Dashboard() {
   const introReplayTick = useAppStore((s) => s.introReplayTick);
   const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+  const [isMobileCompact, setIsMobileCompact] = useState<boolean>(() => isCompactMobileViewport());
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());
     return subscribeReducedMotion(setReducedMotion);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileCompact(media.matches);
+    sync();
+    media.addEventListener?.('change', sync);
+    return () => media.removeEventListener?.('change', sync);
   }, []);
 
   const seasonQuery = useSeasonBundle(selectedSeason);
@@ -633,14 +676,14 @@ export function Dashboard() {
       className="dashboard-page dash-crimson-stage mo-stage relative space-y-5 overflow-x-clip sm:space-y-8"
       data-dash-animate={animate ? 'true' : 'false'}
     >
-      <div aria-hidden="true" className="dash-crimson-aura" />
+      {!isMobileCompact && <div aria-hidden="true" className="dash-crimson-aura" />}
 
-      {/* Hero */}
+      {/* Hero — Screenshot layout with 6.87s center-opening video choreography (fast settle on mobile) */}
       <section
         aria-labelledby="dashboard-hero-heading"
-        className="dashboard-hero dashboard-command-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10"
+        className="dashboard-hero dashboard-command-hero dx-hero dash-center-reveal relative overflow-hidden rounded-2xl border border-white/10"
       >
-        {animate && <div aria-hidden="true" className="dash-beam-sweep" />}
+        {animate && !isMobileCompact && <div aria-hidden="true" className="dash-beam-sweep" />}
         {heroPhoto && (
           <>
             <img
@@ -648,19 +691,24 @@ export function Dashboard() {
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
+              loading="lazy"
               decoding="async"
+              {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               className="dx-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
             <div aria-hidden="true" className="dx-hero-scrim pointer-events-none absolute inset-0" />
           </>
         )}
 
-        <div className="relative z-10 p-4 sm:p-6">
-          <div className="dash-rise mb-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold sm:text-xs" style={{ '--dash-step': 0.2 } as React.CSSProperties}>
+        <div className="dashboard-hero-main relative z-10 p-4 sm:p-6">
+          <div
+            className="dash-rise mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold sm:mb-4 sm:text-xs"
+            style={{ '--dash-step': 0.75 } as React.CSSProperties}
+          >
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="font-f1 uppercase tracking-[0.2em] text-rose-300 sm:tracking-[0.22em]">Formula 1</span>
+              <span className="font-f1 uppercase tracking-[0.2em] text-[#FF5A5A] sm:tracking-[0.24em]">Formula 1</span>
               <span aria-hidden="true" className="text-white/30">·</span>
-              <span className="text-gray-300">{season} World Championship</span>
+              <span className="text-gray-200">{season} World Championship</span>
               {lastRound && (
                 <>
                   <span aria-hidden="true" className="text-white/30">·</span>
@@ -673,35 +721,25 @@ export function Dashboard() {
               <button
                 type="button"
                 onClick={triggerIntroReplay}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/20 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/35 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-rose-300" aria-hidden="true" />
+                <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
                 Replay intro
               </button>
             )}
           </div>
 
-          {/* Centered Video Hero Headline + Opening Prelude Morph */}
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="relative min-h-[82px] sm:min-h-[96px]">
-              {animate && (
-                <p
-                  aria-hidden="true"
-                  className="dash-hero-prelude pointer-events-none absolute inset-x-0 top-1 mx-auto max-w-xl font-f1 text-lg font-bold leading-snug tracking-tight text-rose-100/90 sm:text-2xl"
-                >
-                  Formula 1. Continuous, Precision-Driven and Live.
-                </p>
-              )}
-
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
+            <div className="min-w-0 space-y-4 sm:space-y-5">
               <div className={animate ? 'dash-hero-settle space-y-1.5' : 'space-y-1.5'}>
                 <h1
                   id="dashboard-hero-heading"
-                  className="mx-auto text-balance font-f1 text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2.25rem]"
+                  className="text-balance font-f1 text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2.5rem]"
                 >
                   {season} Season Overview
                 </h1>
 
-                <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-gray-300 sm:text-sm">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300 sm:text-sm">
                   {lastCompletedRace && (
                     <span>
                       Latest: <span className="font-semibold text-white">{lastCompletedRace.name}</span>
@@ -717,68 +755,63 @@ export function Dashboard() {
                   )}
                 </p>
               </div>
-            </div>
 
-            {/* Centered Command Capsule (video middle status bar) */}
-            <div
-              className="dash-rise dash-command-capsule relative mx-auto mt-4 max-w-xl overflow-hidden rounded-xl border border-rose-300/15 bg-[#120d11]/85 px-4 py-3 text-left shadow-lg"
-              style={{ '--dash-step': 2.0 } as React.CSSProperties}
-            >
-              <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="font-semibold tracking-wide text-gray-200">Season progress</span>
-                <span className="tabular-nums text-gray-400">
-                  {completedRaces.length} of {activeRaces.length} races run
-                </span>
+              <div className="dash-rise" style={{ '--dash-step': 1.5 } as React.CSSProperties}>
+                <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <span className="font-semibold tracking-wide text-gray-200">Season progress</span>
+                  <span className="tabular-nums text-gray-400">
+                    {completedRaces.length} of {activeRaces.length} races run
+                  </span>
+                </div>
+                <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
               </div>
-              <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
-            </div>
-          </div>
-
-          {/* Unified Left-to-Right Video Card Wave ("Your System" -> "Season Snapshot") */}
-          <div className="mt-6">
-            <div className="dash-rise mb-2.5 flex items-center justify-between text-xs" style={{ '--dash-step': 2.5 } as React.CSSProperties}>
-              <span className="font-semibold text-gray-200">Season Snapshot</span>
-              <span className="tabular-nums text-[11px] text-gray-400">{seasonProgress}% complete</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="dashboard-hero-stats flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7 lg:border-l lg:border-white/10 lg:pl-8">
               <div
-                className="dash-stat-rise dash-calm-card col-span-2 flex items-center justify-center gap-3 rounded-xl border p-3.5 sm:col-span-1"
+                className="dash-stat-rise flex justify-center sm:justify-start"
                 style={{ '--stat-idx': 0 } as React.CSSProperties}
               >
-                <SeasonRing percent={seasonProgress} className="h-[74px] w-[74px] shrink-0 sm:h-[86px] sm:w-[86px]" />
-                <div className="min-w-0 sm:hidden">
-                  <p className="text-[11px] font-medium text-gray-400">Campaign pace</p>
-                  <p className="font-f1 text-sm font-bold text-white">{completedRaces.length}/{activeRaces.length} rounds</p>
-                </div>
+                <SeasonRing
+                  percent={seasonProgress}
+                  durationMs={isMobileCompact ? 520 : 1550}
+                  delayMs={animate ? (isMobileCompact ? 80 : 1850) : 0}
+                  className="h-[108px] w-[108px] shrink-0 sm:h-[124px] sm:w-[124px]"
+                />
               </div>
 
-              {stats.map(({ label, value, accent }, idx) => {
-                const isFocal = idx === 0;
-                return (
+              <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 sm:gap-x-8">
+                {stats.map(({ label, value, accent }, idx) => (
                   <div
                     key={label}
-                    className={`dash-stat-rise flex min-w-0 flex-col justify-between rounded-xl p-3.5 ${
-                      isFocal ? 'dash-calm-focal-card' : 'dash-calm-card border'
-                    }`}
+                    className="dash-stat-rise min-w-0 border-b border-white/10 pb-2.5"
                     style={{ '--stat-idx': idx + 1 } as React.CSSProperties}
                   >
-                    <dt className={`text-[11px] font-medium leading-tight sm:truncate sm:text-xs ${isFocal ? 'text-rose-100/95' : 'text-gray-400'}`}>
-                      {label}
-                    </dt>
-                    <dd className={`mt-2 font-f1 text-2xl font-black tabular-nums sm:text-3xl ${accent ? 'text-amber-400' : 'text-white'}`}>
-                      <AnimatedNumber value={value} durationMs={1150} />
+                    <dt className="truncate text-xs font-medium text-gray-400">{label}</dt>
+                    <dd
+                      className={`mt-1 font-f1 text-2xl font-black tabular-nums sm:text-3xl ${
+                        accent ? 'text-amber-400' : 'text-white'
+                      }`}
+                    >
+                      <AnimatedNumber
+                        value={value}
+                        durationMs={isMobileCompact ? 480 : 1350}
+                        delayMs={animate ? (isMobileCompact ? 90 + idx * 40 : 2350 + idx * 240) : 0}
+                      />
                     </dd>
                   </div>
-                );
-              })}
+                ))}
+              </dl>
             </div>
           </div>
 
           {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
-            <div className="dash-rise mt-4 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-1 sm:mt-5 sm:pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4" style={{ '--dash-step': 3.1 } as React.CSSProperties}>
+            <div className="mt-5 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-1 sm:mt-6 sm:pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-5">
               {leadDriver && (
-                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pr-5">
+                <div
+                  className="dash-leader-rise flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pr-5"
+                  style={{ '--leader-idx': 0 } as React.CSSProperties}
+                >
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -801,7 +834,10 @@ export function Dashboard() {
               )}
 
               {leadConstructor && (
-                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:px-5 xl:py-0">
+                <div
+                  className="dash-leader-rise flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:px-5 xl:py-0"
+                  style={{ '--leader-idx': 1 } as React.CSSProperties}
+                >
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-gray-400">
@@ -824,7 +860,10 @@ export function Dashboard() {
               )}
 
               {(lastCompletedRace || nextRace) && (
-                <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pl-5">
+                <div
+                  className="dash-leader-rise flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pl-5"
+                  style={{ '--leader-idx': 2 } as React.CSSProperties}
+                >
                   <FlagImg
                     country={(lastCompletedRace ?? nextRace)!.country}
                     className="h-6 w-9 shrink-0 rounded-sm object-cover ring-1 ring-white/10"

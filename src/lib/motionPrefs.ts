@@ -1,14 +1,29 @@
 export type MotionMode = 'auto' | 'full' | 'lite' | 'reduced';
 
+interface NetworkInformationLike {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+export function isCompactMobileViewport(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return Boolean(window.matchMedia('(max-width: 767px)').matches);
+}
+
 export function detectHardwareLiteMode(): boolean {
   if (typeof window === 'undefined') return false;
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  const narrow = Boolean(window.matchMedia?.('(max-width: 720px)').matches);
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: NetworkInformationLike };
+  const narrow = isCompactMobileViewport();
   const coarse = Boolean(window.matchMedia?.('(pointer: coarse)').matches);
   const weak =
     Boolean(nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) ||
     Boolean(nav.deviceMemory && nav.deviceMemory <= 4);
-  return narrow || coarse || weak;
+  const slowNet =
+    Boolean(nav.connection?.saveData) ||
+    nav.connection?.effectiveType === 'slow-2g' ||
+    nav.connection?.effectiveType === '2g' ||
+    nav.connection?.effectiveType === '3g';
+  return narrow || coarse || weak || slowNet;
 }
 
 export function isOsReducedMotion(): boolean {

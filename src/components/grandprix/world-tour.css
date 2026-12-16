@@ -21,21 +21,14 @@ html[data-scrolling='1'] .world-tour-marquee-track {
 }
 
 .world-tour-strip {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .world-tour-strip::-webkit-scrollbar {
-  height: 5px;
-}
-
-.world-tour-strip::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.world-tour-strip::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.16);
-  border-radius: 9999px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 html[data-reduced-motion='true'] .world-tour-marquee-track {

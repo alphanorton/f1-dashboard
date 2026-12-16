@@ -59,13 +59,16 @@ export function Sidebar() {
           to="/"
           end
           className={cn(
-            'font-f1 flex min-w-0 items-center gap-1.5 text-base font-black tracking-[0.06em] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded-lg',
+            'font-f1 flex min-w-0 items-center gap-2 text-base font-black tracking-[0.08em] text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded-lg',
             !navigationExpanded && 'sr-only',
           )}
         >
-          <span>F1</span>
-          <span className="text-f1-red">/</span>
-          <span className="tabular-nums">{selectedSeason}</span>
+          <span className="h-4 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#ff5a5a] to-[#e10600]" aria-hidden="true" />
+          <span className="flex items-center gap-1.5">
+            <span>F1</span>
+            <span className="text-[#FF5A5A]">/</span>
+            <span className="tabular-nums text-gray-100">{selectedSeason}</span>
+          </span>
         </NavLink>
 
         <button
@@ -73,7 +76,7 @@ export function Sidebar() {
           onClick={toggleSidebar}
           aria-label={navigationExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
           aria-expanded={navigationExpanded}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-gray-400 transition-colors hover:border-white/10 hover:bg-white/[0.05] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gray-400 transition-colors hover:border-rose-300/35 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           {navigationExpanded ? (
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -87,7 +90,7 @@ export function Sidebar() {
         {sections.map((section) => (
           <div className="f1-nav-group" key={section.label}>
             <p className={cn('f1-nav-group-label', !navigationExpanded && 'sr-only')}>
-              {section.label}
+              <span>{section.label}</span>
             </p>
             <div className="f1-nav-items">
               {section.items.map(({ name, href, icon: Icon }) => {
@@ -140,7 +143,7 @@ export function Sidebar() {
           className={cn('f1-nav-season', !navigationExpanded && 'justify-center px-0')}
           aria-label="Dashboard platform"
         >
-          <span className="f1-nav-season-dot shrink-0" aria-hidden="true" />
+          <span className="f1-nav-season-bar shrink-0" aria-hidden="true" />
           <span className={!navigationExpanded ? 'sr-only' : undefined}>
             Race intelligence platform
           </span>
