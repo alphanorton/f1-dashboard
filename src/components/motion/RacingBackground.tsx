@@ -89,8 +89,10 @@ const BUNDLES: Bundle[] = [
   { top: 33, w: 70, dur: 44, delay: -8, dir: 'ltr', color: 'red', o: 0.78, ease: 'smooth', sx: 44, rare: true, lines: [{ w: 100, h: 5, dy: 0, g: true }, { w: 80, h: 2, dy: 10 }] },
   { top: 66, w: 64, dur: 57, delay: -31, dir: 'rtl', color: 'red', o: 0.7, ease: 'smooth', sx: 66, rare: true, lines: [{ w: 100, h: 4, dy: 0, g: true }] },
 ];
+const LITE_BUNDLES = new Set([0, 2, 6, 8, 10, 11]);
+
 export function RacingBackground() {
-  const [hardwareMode, setHardwareMode] = useState<Mode>(detectMode);
+  const [hardwareMode] = useState<Mode>(detectMode);
   const motionMode = useAppStore((state) => state.motionMode);
   const mode: Mode =
     motionMode === 'full'
@@ -100,30 +102,30 @@ export function RacingBackground() {
         : hardwareMode;
   const reduced = motionMode === 'reduced';
   const [narrow, setNarrow] = useState<boolean>(() =>
-    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 767px)').matches),
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 720px)').matches),
   );
   const rootRef = useRef<HTMLDivElement>(null);
-  const skipDynamicBackground = reduced || mode === 'lite' || (narrow && motionMode !== 'full');
-  const paths = useMemo(() => (skipDynamicBackground ? [] : RIBBONS.map(ribbonPaths)), [skipDynamicBackground]);
-  const ribbons = skipDynamicBackground ? [] : RIBBONS;
-  const bundles = skipDynamicBackground ? [] : BUNDLES;
+  const paths = useMemo(() => (reduced ? [] : RIBBONS.map(ribbonPaths)), [reduced]);
+  const ribbons = reduced ? [] : mode === 'lite' ? RIBBONS.filter((r) => r.id !== 'c') : RIBBONS;
+  const bundles =
+    (narrow && motionMode !== 'full') || reduced
+      ? []
+      : mode === 'lite'
+        ? BUNDLES.filter((_, i) => LITE_BUNDLES.has(i))
+        : BUNDLES;
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const media = window.matchMedia('(max-width: 767px)');
-    const update = () => {
-      setNarrow(media.matches);
-      setHardwareMode(detectMode());
-      applyMotionAttributes(motionMode);
-    };
+    const media = window.matchMedia('(max-width: 720px)');
+    const update = () => setNarrow(media.matches);
     update();
     media.addEventListener?.('change', update);
     return () => media.removeEventListener?.('change', update);
-  }, [motionMode]);
+  }, []);
 
   useEffect(() => {
     applyMotionAttributes(motionMode);
-    if (skipDynamicBackground) {
+    if (reduced) {
       if (rootRef.current) delete rootRef.current.dataset.scrolling;
       delete document.documentElement.dataset.scrolling;
       return;
@@ -158,7 +160,7 @@ export function RacingBackground() {
       window.clearTimeout(timer);
       delete document.documentElement.dataset.scrolling;
     };
-  }, [motionMode, skipDynamicBackground]);
+  }, [motionMode, reduced]);
 
   return (
     <div ref={rootRef} className="rb-root" data-mode={mode} data-testid="racing-background" aria-hidden="true">
@@ -203,17 +205,13 @@ export function RacingBackground() {
         </span>
       ))}
 
-      {!skipDynamicBackground && (
-        <>
-          <span className="rb-stripe rb-stripe-1" />
-          <span className="rb-stripe rb-stripe-2" />
-          <span className="rb-dashes rb-dashes-1" />
-          <span className="rb-dashes rb-dashes-2" />
-          <span className="rb-ticks" />
-          <span className="rb-kerb rb-kerb-bottom" />
-          <span className="rb-kerb rb-kerb-top" />
-        </>
-      )}
+      <span className="rb-stripe rb-stripe-1" />
+      <span className="rb-stripe rb-stripe-2" />
+      <span className="rb-dashes rb-dashes-1" />
+      <span className="rb-dashes rb-dashes-2" />
+      <span className="rb-ticks" />
+      <span className="rb-kerb rb-kerb-bottom" />
+      <span className="rb-kerb rb-kerb-top" />
     </div>
   );
 }

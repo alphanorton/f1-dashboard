@@ -21,6 +21,7 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
@@ -34,19 +35,6 @@ body {
 
 .font-persian {
   font-family: 'Vazirmatn', system-ui, sans-serif;
-}
-
-html,
-body,
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
 }
 
 input[type="range"] {
@@ -2888,132 +2876,78 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
 }
 
-/* ---- Mobile & Low-Power Hardware Performance Pass (preserves desktop 6.87s choreography) ---- */
-@keyframes dashLiteFade {
-  0% { opacity: 0; transform: scale(0.985); }
-  100% { opacity: 1; transform: scale(1); }
+/* ---- Standings Entrance Hero (Video-Inspired Orbital Matrix Stage in Dashboard Crimson-Obsidian Theme) ---- */
+.standings-hero-stage {
+  background:
+    radial-gradient(640px 320px at 88% 18%, rgba(225, 6, 0, 0.22), transparent 68%),
+    radial-gradient(540px 280px at 14% 84%, rgba(126, 36, 48, 0.16), transparent 70%),
+    radial-gradient(480px 260px at 22% 18%, rgba(62, 92, 134, 0.16), transparent 72%),
+    linear-gradient(125deg, #0b0d14 0%, #10121c 48%, rgba(44, 10, 16, 0.95) 100%);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 205, 210, 0.08);
 }
-@keyframes dashLiteRise {
-  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+.standings-hero-aura {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(420px 340px at 28% 36%, rgba(168, 52, 64, 0.24), transparent 72%),
+    radial-gradient(460px 360px at 72% 48%, rgba(225, 6, 0, 0.18), transparent 72%),
+    radial-gradient(380px 300px at 54% 24%, rgba(92, 132, 178, 0.14), transparent 74%);
+  filter: blur(28px);
+}
+.standings-frosted-nav,
+.standings-frosted-sub {
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-aura {
+  animation: standingsAuraSettle 3280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-orbital-svg {
+  transform-origin: center center;
+  animation: standingsOrbitalEnter 1650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-title {
+  animation: standingsTitleFocus 1150ms cubic-bezier(0.22, 1, 0.36, 1) 240ms backwards;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-proof {
+  animation: standingsProofRise 900ms cubic-bezier(0.22, 1, 0.36, 1) 780ms backwards;
+}
+.standings-hero-stage[data-standings-animate="true"] .standings-hero-top {
+  animation: standingsTopSettle 850ms cubic-bezier(0.22, 1, 0.36, 1) 1080ms backwards;
+}
+
+@keyframes standingsAuraSettle {
+  0% { opacity: 0.35; transform: scale(1.08); }
+  55% { opacity: 0.92; transform: scale(1.01); }
+  100% { opacity: 0.78; transform: scale(1); }
+}
+@keyframes standingsOrbitalEnter {
+  0% { opacity: 0; transform: scale(1.08) rotate(-4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes standingsTitleFocus {
+  0% { opacity: 0; filter: blur(10px); transform: translate3d(0, 14px, 0) scale(0.98); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes standingsProofRise {
+  0% { opacity: 0; filter: blur(6px); transform: translate3d(0, 12px, 0); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
+}
+@keyframes standingsTopSettle {
+  0% { opacity: 0; transform: translate3d(0, -10px, 0); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-html[data-racing-bg="lite"] .dashboard-page .dash-crimson-aura,
-html[data-racing-bg="lite"] .telemetry-page .tel-crimson-aura {
-  animation: none;
-}
-html[data-racing-bg="lite"] .dashboard-page .dash-center-reveal {
-  animation-name: dashLiteFade;
-}
-html[data-racing-bg="lite"] .dashboard-page .dash-hero-settle,
-html[data-racing-bg="lite"] .dashboard-page .dash-rise,
-html[data-racing-bg="lite"] .dashboard-page .dash-stat-rise,
-html[data-racing-bg="lite"] .dashboard-page .dash-leader-rise,
-html[data-racing-bg="lite"] .dashboard-page .dash-tool-rise,
-html[data-racing-bg="lite"] .telemetry-page .tel-rise,
-html[data-racing-bg="lite"] .telemetry-page .tel-hero-main-settle {
-  animation-name: dashLiteRise;
-}
-html[data-racing-bg="lite"] .lgp-panel::before,
-html[data-racing-bg="lite"] .lgp-panel::after {
-  display: none;
+.standings-hero-stage[data-standings-animate="false"] *,
+html[data-reduced-motion="true"] .standings-hero-stage * {
+  animation: none !important;
+  filter: none !important;
 }
 
-@media (max-width: 767px) {
-  .f1-topbar,
-  .f1-mobile-tabbar,
-  .lg-bar,
-  .lg-panel,
-  .lg-dialog,
-  .lgp-panel,
-  .lgp-pill,
-  .glass,
-  .liquid-glass,
-  .grand-prix-page [role="tablist"],
-  [class*="backdrop-blur"] {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-  .f1-topbar,
-  .f1-mobile-tabbar,
-  .lg-bar {
-    background: rgba(10, 11, 17, 0.96) !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24) !important;
-  }
-  .f1-mobile-tabbar a,
-  .f1-mobile-tabbar button {
-    min-height: 52px !important;
-  }
-  .lgp-panel::before,
-  .lgp-panel::after {
-    display: none;
-  }
-
-  /* Fast, blur-free mobile hero & dashboard reveal (~350ms instead of 6.87s desktop stagger) */
-  .dashboard-page .dash-crimson-aura {
-    display: none;
-  }
-  .dashboard-page .dash-beam-sweep,
-  .dashboard-page .dash-calm-surface::before {
-    display: none !important;
-  }
-  .dashboard-page .dashboard-hero {
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28) !important;
-  }
-  .dashboard-page .dash-center-reveal {
-    animation: dashLiteFade 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .dashboard-page .dash-hero-settle {
-    animation: dashLiteRise 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms backwards;
-  }
-  .dashboard-page .dash-rise {
-    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(min(var(--dash-step, 0), 3) * 40ms) backwards;
-  }
-  .dashboard-page .dash-stat-rise {
-    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(70ms + var(--stat-idx, 0) * 35ms) backwards;
-  }
-  .dashboard-page .dash-leader-rise {
-    animation: dashLiteRise 200ms cubic-bezier(0.22, 1, 0.36, 1) calc(110ms + var(--leader-idx, 0) * 40ms) backwards;
-  }
-  .dashboard-page .dash-tool-rise {
-    animation: dashLiteRise 180ms cubic-bezier(0.22, 1, 0.36, 1) calc(130ms + var(--tool-idx, 0) * 25ms) backwards;
-  }
-  .dashboard-page[data-dash-animate="true"] .dx-seg {
-    animation-duration: 200ms;
-    animation-delay: calc(60ms + var(--i, 0) * 12ms);
-  }
-  .dashboard-page[data-dash-animate="true"] .dx-seg[data-state="next"] {
-    animation-duration: 200ms, 1.8s;
-    animation-delay: calc(60ms + var(--i, 0) * 12ms), 460ms;
-  }
-  .dashboard-page[data-dash-animate="true"] .dx-ring-arc {
-    animation-duration: 480ms;
-    animation-delay: 80ms;
-  }
-
-  /* Telemetry & subpage blur-free mobile settle */
-  .telemetry-page .tel-crimson-aura,
-  .telemetry-page .tel-beam-sweep {
-    display: none !important;
-  }
-  .telemetry-page .tel-rise,
-  .telemetry-page .tel-hero-main-settle {
-    animation: dashLiteRise 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  }
-
-  /* Skip layout & paint for offscreen sections until scrolled into view */
-  .dashboard-page .dx-below-fold,
-  .dashboard-page .dashboard-analytics-grid > *,
-  .grand-prix-page .gp-race-card,
-  .standings-page tbody tr {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 260px;
-  }
-  .standings-page tbody tr {
-    contain-intrinsic-size: auto 56px;
+@media (prefers-reduced-motion: reduce) {
+  .standings-hero-stage * {
+    animation: none !important;
+    filter: none !important;
   }
 }
-
-
-
 

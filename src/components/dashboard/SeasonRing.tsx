@@ -5,12 +5,10 @@ import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 export function SeasonRing({
   percent,
   delayMs = 0,
-  durationMs = 1550,
   className = '',
 }: {
   percent: number;
   delayMs?: number;
-  durationMs?: number;
   className?: string;
 }) {
   const r = 52;
@@ -41,7 +39,7 @@ export function SeasonRing({
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center font-f1 text-lg font-black text-white sm:text-2xl">
-        <AnimatedNumber value={percent} suffix="%" durationMs={durationMs} delayMs={delayMs} />
+        <AnimatedNumber value={percent} suffix="%" durationMs={1550} delayMs={delayMs} />
       </div>
     </div>
   );

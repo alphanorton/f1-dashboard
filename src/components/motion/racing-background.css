@@ -90,43 +90,25 @@
 @keyframes rb-kerb-l { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-96px, 0, 0); } }
 @keyframes rb-kerb-r { from { transform: translate3d(-96px, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 
-/* ---- lite mode (phones, weak hardware): static ambient pools/lanes, no GPU backdrop blur ---- */
-.rb-root[data-mode='lite'] .rb-ribbon,
-.rb-root[data-mode='lite'] .rb-ribbon-inner,
-.rb-root[data-mode='lite'] .rb-bundle,
-.rb-root[data-mode='lite'] .rb-stripe,
-.rb-root[data-mode='lite'] .rb-dashes,
-.rb-root[data-mode='lite'] .rb-ticks,
-.rb-root[data-mode='lite'] .rb-kerb { animation: none; will-change: auto; }
+/* ---- lite mode (phones, weak hardware): slower, sparser streaks, no vertical bob, no blur behind glass ---- */
+.rb-root[data-mode='lite'] .rb-ribbon { animation: none; will-change: auto; }
 .rb-root[data-mode='lite'] .rb-ticks,
 .rb-root[data-mode='lite'] .rb-dashes-2,
 .rb-root[data-mode='lite'] .rb-kerb-top,
 .rb-root[data-mode='lite'] .rb-stripe-2 { display: none; }
-/* glass cards and sticky bars re-blur scrolling content on every frame, so lite mode uses clean opaque fills */
+/* glass cards and sticky bars re-blur scrolling content on every frame, so lite mode trades blur for solid fills */
 html[data-racing-bg='lite'] .glass,
 html[data-racing-bg='lite'] .lg-panel,
 html[data-racing-bg='lite'] .liquid-glass,
 html[data-racing-bg='lite'] .lgp-panel,
 html[data-racing-bg='lite'] .card-glass,
 html[data-racing-bg='lite'] .lgp-pill,
-html[data-racing-bg='lite'] .dx-gap-badge { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(14, 16, 24, .92); }
-html[data-racing-bg='lite'] .lg-bar,
-html[data-racing-bg='lite'] .f1-topbar,
-html[data-racing-bg='lite'] .f1-mobile-tabbar,
-html[data-racing-bg='lite'] .lg-dialog { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(10, 11, 17, .96) !important; }
+html[data-racing-bg='lite'] .dx-gap-badge { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(14, 16, 24, .86); }
+html[data-racing-bg='lite'] .lg-bar { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html[data-racing-bg='lite'] .rb-ghost::before { display: none; }
 
-/* ---- small screens: calmer, zero-cost static backdrop ---- */
-@media (max-width: 767px) {
-  .rb-ribbon,
-  .rb-ribbon-inner,
-  .rb-bundle,
-  .rb-stripe,
-  .rb-dashes,
-  .rb-ticks,
-  .rb-kerb { animation: none !important; will-change: auto !important; }
-  .rb-bundle { opacity: 0; }
-}
+/* ---- small screens: ribbons slightly stretched so waves stay broad, no streak clutter ---- */
+@media (max-width: 720px) { .rb-ribbon-inner { width: 260vw; } .rb-bundle { opacity: 0; } }
 
 /* ---- reduced motion: a still, composed frame ---- */
 html[data-reduced-motion='true'] .rb-root * { animation: none !important; }

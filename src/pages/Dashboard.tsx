@@ -6,7 +6,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
-import { isCompactMobileViewport, isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
@@ -514,20 +514,10 @@ export function Dashboard() {
   const introReplayTick = useAppStore((s) => s.introReplayTick);
   const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
-  const [isMobileCompact, setIsMobileCompact] = useState<boolean>(() => isCompactMobileViewport());
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());
     return subscribeReducedMotion(setReducedMotion);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobileCompact(media.matches);
-    sync();
-    media.addEventListener?.('change', sync);
-    return () => media.removeEventListener?.('change', sync);
   }, []);
 
   const seasonQuery = useSeasonBundle(selectedSeason);
@@ -676,14 +666,14 @@ export function Dashboard() {
       className="dashboard-page dash-crimson-stage mo-stage relative space-y-5 overflow-x-clip sm:space-y-8"
       data-dash-animate={animate ? 'true' : 'false'}
     >
-      {!isMobileCompact && <div aria-hidden="true" className="dash-crimson-aura" />}
+      <div aria-hidden="true" className="dash-crimson-aura" />
 
-      {/* Hero — Screenshot layout with 6.87s center-opening video choreography (fast settle on mobile) */}
+      {/* Hero — Screenshot layout with 6.87s center-opening video choreography */}
       <section
         aria-labelledby="dashboard-hero-heading"
         className="dashboard-hero dashboard-command-hero dx-hero dash-center-reveal relative overflow-hidden rounded-2xl border border-white/10"
       >
-        {animate && !isMobileCompact && <div aria-hidden="true" className="dash-beam-sweep" />}
+        {animate && <div aria-hidden="true" className="dash-beam-sweep" />}
         {heroPhoto && (
           <>
             <img
@@ -691,9 +681,7 @@ export function Dashboard() {
               alt=""
               aria-hidden="true"
               referrerPolicy="no-referrer"
-              loading="lazy"
               decoding="async"
-              {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               className="dx-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
             <div aria-hidden="true" className="dx-hero-scrim pointer-events-none absolute inset-0" />
@@ -774,8 +762,7 @@ export function Dashboard() {
               >
                 <SeasonRing
                   percent={seasonProgress}
-                  durationMs={isMobileCompact ? 520 : 1550}
-                  delayMs={animate ? (isMobileCompact ? 80 : 1850) : 0}
+                  delayMs={animate ? 1850 : 0}
                   className="h-[108px] w-[108px] shrink-0 sm:h-[124px] sm:w-[124px]"
                 />
               </div>
@@ -795,8 +782,8 @@ export function Dashboard() {
                     >
                       <AnimatedNumber
                         value={value}
-                        durationMs={isMobileCompact ? 480 : 1350}
-                        delayMs={animate ? (isMobileCompact ? 90 + idx * 40 : 2350 + idx * 240) : 0}
+                        durationMs={1350}
+                        delayMs={animate ? 2350 + idx * 240 : 0}
                       />
                     </dd>
                   </div>

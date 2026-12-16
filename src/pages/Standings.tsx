@@ -6,7 +6,7 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Target, Search, X, Crown } from 'lucide-react';
+import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
@@ -26,6 +26,7 @@ import { ChampionHero } from '@/components/standings/ChampionHero';
 import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
+import { StandingsEntranceHero } from '@/components/standings/StandingsEntranceHero';
 import { findClinchRound } from '@/lib/titleClinch';
 
 interface Constructor {
@@ -57,6 +58,8 @@ function leaderBy<T>(rows: T[], pick: (row: T) => number | null): { row: T; valu
 
 export function Standings() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const introReplayTick = useAppStore((s) => s.introReplayTick);
+  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const data = seasonQuery.data?.standings ?? null;
   const loading = seasonQuery.isLoading;
@@ -214,23 +217,25 @@ export function Standings() {
     setSelectedConstructor(ctor);
   };
 
+  const leadDriver = data.drivers[0] ?? null;
+  const secondDriver = data.drivers[1] ?? null;
+  const driverMargin = leadDriver && secondDriver ? leadDriver.points - secondDriver.points : null;
+
   return (
     <div className="standings-page space-y-6">
-      <div className="standings-overview-layout">
-        <div className="standings-overview-heading">
-          <PageHeader
-            title={`${data.season} Championship Standings`}
-            subtitle={`Round ${data.asOfRound} (${data.asOfRace})`}
-            icon={Trophy}
-            actions={
-              <div className="flex items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-1.5 text-xs text-gray-400">
-                <Target className="h-4 w-4 text-amber-500" />
-                <span>Last updated: {data.lastUpdated}</span>
-              </div>
-            }
-          />
-        </div>
-      </div>
+      <StandingsEntranceHero
+        season={data.season}
+        asOfRound={data.asOfRound}
+        asOfRace={data.asOfRace}
+        lastUpdated={data.lastUpdated}
+        leadDriver={leadDriver}
+        driverMargin={driverMargin}
+        isChampion={Boolean(champion)}
+        activeTab={tab}
+        onSelectTab={changeTab}
+        replayTick={introReplayTick}
+        onReplayIntro={triggerIntroReplay}
+      />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
         <TabsList aria-label="Standings sections" className="flex w-full justify-start gap-1 overflow-x-auto bg-muted border border-gray-700/50 lg:w-auto lg:inline-flex">
