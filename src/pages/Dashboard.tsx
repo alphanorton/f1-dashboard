@@ -62,6 +62,9 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
 });
 
 const NextRaceGlobe = React.lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.NextRaceGlobe })));
+const MiniWorldTourCard = React.lazy(() =>
+  import('@/components/grandprix/worldTour/MiniWorldTourCard').then((module) => ({ default: module.MiniWorldTourCard })),
+);
 
 interface Race {
   round: number;
@@ -194,6 +197,27 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
         </div>
       )}
     </div>
+  );
+});
+
+const DeferredMiniWorldTourCard = React.memo(function DeferredMiniWorldTourCard({
+  race,
+  season,
+}: {
+  race: Race | null;
+  season: number;
+}) {
+  return (
+    <React.Suspense
+      fallback={
+        <div
+          className="mt-4 h-[176px] rounded-2xl border border-white/10 bg-white/[0.035] sm:h-[224px]"
+          aria-label="Loading world tour mini-map"
+        />
+      }
+    >
+      <MiniWorldTourCard race={race} season={season} />
+    </React.Suspense>
   );
 });
 
@@ -800,6 +824,7 @@ export function Dashboard() {
               season={season}
             />
           )}
+          <DeferredMiniWorldTourCard race={nextRace ?? null} season={season} />
           {standingsLoading ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <Skeleton className="h-72 w-full rounded-2xl" />

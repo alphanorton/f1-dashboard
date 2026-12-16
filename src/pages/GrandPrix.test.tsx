@@ -78,4 +78,19 @@ describe('GrandPrix page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(document.activeElement).toBe(card);
   });
+
+  it('renders the close button inside the sticky pin wrapper and closes on click', async () => {
+    await renderPage();
+    const card = screen.getByRole('button', { name: /open australian grand prix details/i });
+    fireEvent.click(card);
+
+    const dialog = screen.getByRole('dialog');
+    const pin = dialog.querySelector('.rd-close-pin');
+    expect(pin).not.toBeNull();
+    const closeButtons = screen.getAllByRole('button', { name: /^Close$/i });
+    expect(pin?.contains(closeButtons[0])).toBe(true);
+
+    fireEvent.click(closeButtons[0]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
 });

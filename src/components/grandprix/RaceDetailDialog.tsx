@@ -91,7 +91,13 @@ export function RaceDetailDialog({ race, season, result, photoSrc, dialogRef, on
           className="rd-panel"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header: part of the normal flow, it scrolls away with the content. */}
+          <div className="rd-close-pin">
+            <button type="button" onClick={onClose} className="rd-close" aria-label="Close">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Header: scrolls with the content while the close button stays pinned. */}
           <header className="rd-hero">
             {photoSrc && <img src={photoSrc} alt="" className="rd-hero-photo" loading="lazy" decoding="async" />}
             <div className="rd-hero-scrim" aria-hidden="true" />
@@ -107,9 +113,6 @@ export function RaceDetailDialog({ race, season, result, photoSrc, dialogRef, on
                   </span>
                 )}
               </div>
-              <button type="button" onClick={onClose} className="rd-close" aria-label="Close">
-                <X className="h-5 w-5" />
-              </button>
             </div>
 
             <div className="rd-hero-title">
