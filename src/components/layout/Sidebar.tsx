@@ -41,12 +41,16 @@ export function Sidebar() {
   const navigationExpanded = useAppStore((state) => state.sidebarOpen);
   const toggleSidebar = useAppStore((state) => state.toggleSidebar);
   const selectedSeason = useAppStore((state) => state.selectedSeason);
+  const introReplayTick = useAppStore((state) => state.introReplayTick);
+
+  let navIndex = 0;
 
   return (
     <nav
+      key={introReplayTick}
       aria-label="Main navigation"
       className={cn(
-        'f1-sidebar hidden lg:flex lg:flex-col',
+        'f1-sidebar f1-sidebar-cascade hidden lg:flex lg:flex-col',
         !navigationExpanded && 'f1-sidebar-compact',
       )}
     >
@@ -86,25 +90,29 @@ export function Sidebar() {
               {section.label}
             </p>
             <div className="f1-nav-items">
-              {section.items.map(({ name, href, icon: Icon }) => (
-                <NavLink
-                  key={href}
-                  to={href}
-                  end={href === '/'}
-                  title={name}
-                  aria-label={name}
-                  className={({ isActive }) =>
-                    cn(
-                      'f1-nav-link',
-                      !navigationExpanded && '!justify-center !px-0',
-                      isActive && 'is-active',
-                    )
-                  }
-                >
-                  <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-                  <span className={!navigationExpanded ? 'sr-only' : undefined}>{name}</span>
-                </NavLink>
-              ))}
+              {section.items.map(({ name, href, icon: Icon }) => {
+                const idx = navIndex++;
+                return (
+                  <NavLink
+                    key={href}
+                    to={href}
+                    end={href === '/'}
+                    title={name}
+                    aria-label={name}
+                    style={{ '--nav-idx': idx } as React.CSSProperties}
+                    className={({ isActive }) =>
+                      cn(
+                        'f1-nav-link f1-sidebar-item-cascade',
+                        !navigationExpanded && '!justify-center !px-0',
+                        isActive && 'is-active',
+                      )
+                    }
+                  >
+                    <Icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+                    <span className={!navigationExpanded ? 'sr-only' : undefined}>{name}</span>
+                  </NavLink>
+                );
+              })}
             </div>
           </div>
         ))}
@@ -115,9 +123,10 @@ export function Sidebar() {
           to="/settings"
           title="Settings"
           aria-label="Settings"
+          style={{ '--nav-idx': navIndex } as React.CSSProperties}
           className={({ isActive }) =>
             cn(
-              'f1-nav-link',
+              'f1-nav-link f1-sidebar-item-cascade',
               !navigationExpanded && '!justify-center !px-0',
               isActive && 'is-active',
             )

@@ -24,7 +24,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -72,9 +71,11 @@ import {
   SegmentedControl,
   TelemetryChartTooltip,
 } from '@/components/telemetry/TelemetryWidgets';
+import { TelemetryShowcaseHero } from '@/components/telemetry/TelemetryShowcaseHero';
 
 export function LapTelemetry() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const [year, setYear] = useState<number>(() => Math.max(FIRST_YEAR, Math.min(YEARS[0], selectedSeason)));
   const [yearTouched, setYearTouched] = useState(false);
   const [selectedMeetingKey, setSelectedMeetingKey] = useState<number | null>(null);
@@ -86,6 +87,7 @@ export function LapTelemetry() {
   const [inputChannel, setInputChannel] = useState<'throttle' | 'brake'>('throttle');
   const [alignBy, setAlignBy] = useState<TelemetryAlignment>('distance');
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+  const [revealRun, setRevealRun] = useState(0);
 
   useEffect(() => {
     const clamped = Math.max(FIRST_YEAR, Math.min(YEARS[0], selectedSeason));
@@ -343,11 +345,52 @@ export function LapTelemetry() {
     return <ErrorState title={copy.title} message={copy.message} onRetry={() => retryFailed(queries)} />;
   };
 
-  return (
-    <div className="telemetry-page space-y-6">
-      <PageHeader title="Lap Telemetry" subtitle="Compare driver pace, speed traces and lap performance." icon={Activity} />
+  const activeSession = sessions.find((s) => s.session_key === effectiveSessionKey) ?? null;
 
-      <div className="telemetry-workspace-grid">
+  const jumpTo = (sectionId: string) => {
+    const el = document.getElementById(sectionId);
+    el?.scrollIntoView({ behavior: animate ? 'smooth' : 'auto', block: 'start' });
+  };
+
+  return (
+    <div
+      className="telemetry-page tel-crimson-stage relative space-y-6 overflow-x-clip"
+      data-tel-animate={animate ? 'true' : 'false'}
+    >
+      <div key={animate ? `aura-${revealRun}` : 'aura'} aria-hidden="true" className="tel-crimson-aura" />
+      {animate && <div key={`beam-${revealRun}`} aria-hidden="true" className="tel-beam-sweep" />}
+
+      <TelemetryShowcaseHero
+        meetingName={activeMeeting?.meeting_name}
+        sessionName={activeSession?.session_name}
+        year={year}
+        labelA={labelA}
+        labelB={labelB}
+        colorA={colorA}
+        colorB={colorB}
+        summaryA={summaryA}
+        summaryB={summaryB}
+        lapGapSec={lapGapSec}
+        coverageA={comparison.coverageA}
+        coverageB={comparison.coverageB}
+        alignedData={alignedData}
+        hasChartData={hasChartData}
+        isLoading={isLoading}
+        animate={animate}
+        revealRun={revealRun}
+        onReplay={() => {
+          setRevealRun((n) => n + 1);
+          triggerIntroReplay();
+        }}
+        onJumpTo={jumpTo}
+      />
+
+      <div
+        id="tel-controls-section"
+        key={animate ? `ws-${revealRun}` : 'ws'}
+        className="telemetry-workspace-grid tel-rise"
+        style={{ '--tel-step': 5.6 } as React.CSSProperties}
+      >
         <section className="telemetry-command" aria-label="Telemetry comparison context">
           <div><span className="gp-control-kicker">Telemetry lab</span><strong>{activeMeeting?.meeting_name ?? 'Select a Grand Prix'}</strong><small>{sessions.length ? `${sessions.length} finished sessions available` : 'Waiting for completed session data'}</small></div>
           <div className="telemetry-driver-pair">
@@ -534,9 +577,9 @@ export function LapTelemetry() {
           />
         )
       ) : (
-        <>
+        <div key={animate ? `data-${revealRun}` : 'data'} className="space-y-6">
           {softFailed.length > 0 && (
-            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-900/50 bg-red-950/20 px-4 py-3 text-sm text-red-200">
+            <div role="alert" className="tel-rise flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-900/50 bg-red-950/20 px-4 py-3 text-sm text-red-200" style={{ '--tel-step': 2 } as React.CSSProperties}>
               <span className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
                 {errorCopy(worstKind(softFailed.map((q) => q.error))).title}: part of the data could not be loaded.
@@ -552,7 +595,7 @@ export function LapTelemetry() {
           )}
 
           {notices.length > 0 && (
-            <ul className="space-y-1.5 rounded-xl border border-amber-700/40 bg-amber-950/20 px-4 py-3 text-xs text-amber-100" aria-label="Data notes">
+            <ul className="tel-rise space-y-1.5 rounded-xl border border-amber-700/40 bg-amber-950/20 px-4 py-3 text-xs text-amber-100" style={{ '--tel-step': 2 } as React.CSSProperties} aria-label="Data notes">
               {notices.map((n) => (
                 <li key={n} className="flex items-start gap-2">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
@@ -563,13 +606,16 @@ export function LapTelemetry() {
           )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <DriverSummaryCard tag="Driver 1" driver={driverA} lap={activeLapA} otherLap={activeLapB} summary={summaryA} color={colorA} gap={lapGapSec} />
-            <DriverSummaryCard tag="Driver 2" driver={driverB} lap={activeLapB} otherLap={activeLapA} summary={summaryB} color={colorB} gap={lapGapSec != null ? -lapGapSec : null} />
+            <DriverSummaryCard tag="Driver 1" driver={driverA} lap={activeLapA} otherLap={activeLapB} summary={summaryA} color={colorA} gap={lapGapSec} step={6.1} />
+            <DriverSummaryCard tag="Driver 2" driver={driverB} lap={activeLapB} otherLap={activeLapA} summary={summaryB} color={colorB} gap={lapGapSec != null ? -lapGapSec : null} step={6.5} />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-800 bg-surface px-4 py-3">
-            <p className="text-xs text-gray-400">
-              <span className="font-semibold text-gray-200">Horizontal axis:</span>{' '}
+          <div
+            className="tel-rise tel-crimson-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/15 bg-surface px-4 py-3"
+            style={{ '--tel-step': 6.9 } as React.CSSProperties}
+          >
+            <p className="text-xs text-gray-300">
+              <span className="font-semibold text-white">Horizontal axis:</span>{' '}
               {byDistance ? 'Estimated lap distance' : 'Share of lap time'}
             </p>
             <SegmentedControl<TelemetryAlignment>
@@ -583,49 +629,56 @@ export function LapTelemetry() {
             />
           </div>
 
-          <ChartCard
-            icon={<Gauge className="h-4 w-4 text-f1-red" aria-hidden="true" />}
-            title="Speed trace (km/h)"
-            right={<DriverLegend colorA={colorA} colorB={colorB} labelA={labelA} labelB={labelB} />}
-            ariaLabel={`Speed trace by ${axisLabel.toLowerCase()}. ${topSpeedText(labelA, summaryA)}. ${topSpeedText(labelB, summaryB)}.`}
-            heightClass="h-64 sm:h-72"
-          >
-            <LineChart data={alignedData} syncId={sync} margin={margin}>
-              {grid}
-              {xAxis}
-              <YAxis stroke="#6B7280" tick={yTick} domain={[40, 'dataMax + 15']} />
-              {tooltip('speed')}
-              <Line type="monotone" dataKey="speedA" stroke={colorA} strokeWidth={2} dot={false} isAnimationActive={animate} />
-              <Line type="monotone" dataKey="speedB" stroke={colorB} strokeWidth={2} dot={false} isAnimationActive={animate} />
-            </LineChart>
-          </ChartCard>
-
-          {hasTimeDelta && (
+          <div id="tel-speed-section">
             <ChartCard
-              icon={<Clock className="h-4 w-4 text-emerald-400" aria-hidden="true" />}
-              title={`Time delta (${labelA} vs ${labelB})`}
-              right={<span className="text-xs text-gray-400">Above 0: {labelB} ahead · Below 0: {labelA} ahead</span>}
-              ariaLabel={`Cumulative time gap between ${labelA} and ${labelB} around the lap. Final gap ${lapGapSec != null ? signedSeconds(lapGapSec) : 'unknown'}.`}
-              heightClass="h-44"
+              icon={<Gauge className="h-4 w-4 text-rose-400" aria-hidden="true" />}
+              title="Speed trace (km/h)"
+              right={<DriverLegend colorA={colorA} colorB={colorB} labelA={labelA} labelB={labelB} />}
+              ariaLabel={`Speed trace by ${axisLabel.toLowerCase()}. ${topSpeedText(labelA, summaryA)}. ${topSpeedText(labelB, summaryB)}.`}
+              heightClass="h-64 sm:h-72"
+              step={7.4}
             >
-              <ComposedChart data={alignedData} syncId={sync} margin={margin}>
+              <LineChart data={alignedData} syncId={sync} margin={margin}>
                 {grid}
                 {xAxis}
-                <YAxis stroke="#6B7280" tick={yTick} tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}s`} />
-                <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
-                {tooltip('time')}
-                <Area type="monotone" dataKey="deltaTime" stroke="#34D399" fill="rgba(52,211,153,0.16)" strokeWidth={1.75} isAnimationActive={animate} />
-              </ComposedChart>
+                <YAxis stroke="#6B7280" tick={yTick} domain={[40, 'dataMax + 15']} />
+                {tooltip('speed')}
+                <Line type="monotone" dataKey="speedA" stroke={colorA} strokeWidth={2} dot={false} isAnimationActive={animate} />
+                <Line type="monotone" dataKey="speedB" stroke={colorB} strokeWidth={2} dot={false} isAnimationActive={animate} />
+              </LineChart>
             </ChartCard>
+          </div>
+
+          {hasTimeDelta && (
+            <div id="tel-delta-section">
+              <ChartCard
+                icon={<Clock className="h-4 w-4 text-rose-400" aria-hidden="true" />}
+                title={`Time delta (${labelA} vs ${labelB})`}
+                right={<span className="text-xs text-gray-400">Above 0: {labelB} ahead · Below 0: {labelA} ahead</span>}
+                ariaLabel={`Cumulative time gap between ${labelA} and ${labelB} around the lap. Final gap ${lapGapSec != null ? signedSeconds(lapGapSec) : 'unknown'}.`}
+                heightClass="h-44"
+                step={8.0}
+              >
+                <ComposedChart data={alignedData} syncId={sync} margin={margin}>
+                  {grid}
+                  {xAxis}
+                  <YAxis stroke="#6B7280" tick={yTick} tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}s`} />
+                  <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
+                  {tooltip('time')}
+                  <Area type="monotone" dataKey="deltaTime" stroke="#d96b76" fill="rgba(205, 86, 98, 0.16)" strokeWidth={1.9} isAnimationActive={animate} />
+                </ComposedChart>
+              </ChartCard>
+            </div>
           )}
 
           {hasDelta && (
             <ChartCard
-              icon={<Timer className="h-4 w-4 text-sky-400" aria-hidden="true" />}
+              icon={<Timer className="h-4 w-4 text-rose-300" aria-hidden="true" />}
               title={`Speed difference (${labelA} − ${labelB})`}
               right={<span className="text-xs text-gray-400">Above 0: {labelA} faster · Below 0: {labelB} faster</span>}
               ariaLabel={`Speed difference between ${labelA} and ${labelB} around the lap`}
               heightClass="h-44"
+              step={8.6}
             >
               <ComposedChart data={alignedData} syncId={sync} margin={margin}>
                 {grid}
@@ -633,14 +686,14 @@ export function LapTelemetry() {
                 <YAxis stroke="#6B7280" tick={yTick} tickFormatter={(v: number) => `${v > 0 ? `+${v}` : v}`} />
                 <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
                 {tooltip('delta')}
-                <Area type="monotone" dataKey="speedDelta" stroke="#38BDF8" fill="rgba(56,189,248,0.16)" strokeWidth={1.75} isAnimationActive={animate} />
+                <Area type="monotone" dataKey="speedDelta" stroke="#e4939c" fill="rgba(228, 147, 156, 0.13)" strokeWidth={1.75} isAnimationActive={animate} />
               </ComposedChart>
             </ChartCard>
           )}
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div id="tel-inputs-section" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <ChartCard
-              icon={<Flame className="h-4 w-4 text-emerald-400" aria-hidden="true" />}
+              icon={<Flame className="h-4 w-4 text-rose-400" aria-hidden="true" />}
               title={inputChannel === 'throttle' ? 'Throttle (%)' : 'Brake (%)'}
               right={
                 <SegmentedControl<'throttle' | 'brake'>
@@ -655,6 +708,7 @@ export function LapTelemetry() {
               }
               ariaLabel={`${inputChannel === 'throttle' ? 'Throttle' : 'Brake'} application around the lap for ${labelA} and ${labelB}`}
               heightClass="h-48"
+              step={9.1}
             >
               <LineChart data={alignedData} syncId={sync} margin={margin}>
                 {grid}
@@ -667,11 +721,12 @@ export function LapTelemetry() {
             </ChartCard>
 
             <ChartCard
-              icon={<Zap className="h-4 w-4 text-amber-400" aria-hidden="true" />}
+              icon={<Zap className="h-4 w-4 text-amber-300" aria-hidden="true" />}
               title="Gear selection (1–8)"
               right={<span className="text-xs text-gray-400">{activeMeeting?.meeting_name ?? 'Session'}</span>}
               ariaLabel={`Gear selection around the lap for ${labelA} and ${labelB}`}
               heightClass="h-48"
+              step={9.5}
             >
               <LineChart data={alignedData} syncId={sync} margin={margin}>
                 {grid}
@@ -683,7 +738,7 @@ export function LapTelemetry() {
               </LineChart>
             </ChartCard>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

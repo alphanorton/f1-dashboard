@@ -62,6 +62,7 @@ export function ChartCard({
   right,
   ariaLabel,
   heightClass,
+  step = 5,
   children,
 }: {
   icon: React.ReactNode;
@@ -69,10 +70,14 @@ export function ChartCard({
   right?: React.ReactNode;
   ariaLabel: string;
   heightClass: string;
+  step?: number;
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-gray-800 bg-surface p-4">
+    <section
+      className="tel-rise tel-crimson-surface min-w-0 rounded-xl border border-rose-300/15 bg-surface p-4"
+      style={{ '--tel-step': step } as React.CSSProperties}
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {icon}
@@ -80,10 +85,13 @@ export function ChartCard({
         </div>
         {right}
       </div>
-      <div role="img" aria-label={ariaLabel} className={`${heightClass} w-full min-w-0`}>
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          {children as React.ReactElement}
-        </ResponsiveContainer>
+      <div role="img" aria-label={ariaLabel} className={`tel-chart-viewport relative ${heightClass} w-full min-w-0 overflow-hidden`}>
+        <div className="tel-chart-trace-sweep h-full w-full">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            {children as React.ReactElement}
+          </ResponsiveContainer>
+        </div>
+        <span aria-hidden="true" className="tel-chart-cursor pointer-events-none" />
       </div>
     </section>
   );
@@ -260,6 +268,7 @@ export function DriverSummaryCard({
   summary,
   color,
   gap,
+  step = 3,
 }: {
   tag: string;
   driver: OpenF1Driver | null;
@@ -268,6 +277,7 @@ export function DriverSummaryCard({
   summary: DriverTelemetrySummary | null;
   color: string;
   gap: number | null;
+  step?: number;
 }) {
   const name = driver?.full_name || driver?.broadcast_name || (driver ? `Driver #${driver.driver_number}` : tag);
   const metric = (label: string, value: string | null, tone = 'text-white') => (
@@ -284,11 +294,14 @@ export function DriverSummaryCard({
   const hasSectors = sectors.some(([, mine]) => typeof mine === 'number');
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-gray-800 bg-surface p-4">
+    <div
+      className="tel-rise tel-crimson-surface relative overflow-hidden rounded-xl border border-rose-300/15 bg-surface p-4"
+      style={{ '--tel-step': step } as React.CSSProperties}
+    >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-        style={{ background: `linear-gradient(90deg, ${color}, transparent 75%)` }}
+        style={{ background: `linear-gradient(90deg, ${color}, rgba(190,72,84,0.35) 48%, transparent 80%)` }}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">

@@ -2431,8 +2431,444 @@ button:focus-visible, a:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .f1-nav-link, .f1-topbar, .f1-mobile-tabbar, .f1-page-icon,
-  .dashboard-page .dashboard-section, .standings-page tbody tr {
+  .f1-sidebar-cascade, .f1-sidebar-item-cascade,
+  .dashboard-page .dashboard-section, .standings-page tbody tr,
+  .dashboard-page .dash-rise, .dashboard-page .dash-tool-rise,
+  .dashboard-page .dash-stat-rise, .dashboard-page .dash-crimson-aura,
+  .dashboard-page .dash-beam-sweep, .dashboard-page .dash-calm-surface::before,
+  .dashboard-page .dash-command-capsule::before, .dashboard-page .dash-calm-focal-card,
+  .dashboard-page .dash-hero-settle, .dashboard-page .dx-ring-arc,
+  .telemetry-page .tel-rise, .telemetry-page .tel-crimson-aura,
+  .telemetry-page .tel-beam-sweep, .telemetry-page .tel-crimson-surface::before,
+  .telemetry-page .tel-command-capsule::before,
+  .telemetry-page .tel-chart-trace-sweep, .telemetry-page .tel-chart-cursor,
+  .telemetry-page .tel-meter-tick, .telemetry-page .tel-calm-focal-card,
+  .telemetry-page .tel-hero-main-settle, .telemetry-page .tel-svg-draw,
+  .telemetry-page .tel-svg-area, .telemetry-page .tel-svg-dot {
     transition: none !important;
     animation: none !important;
+    filter: none !important;
   }
+  .telemetry-page .tel-hero-prelude,
+  .dashboard-page .dash-hero-prelude,
+  .telemetry-page .tel-chart-cursor { display: none !important; }
+  .telemetry-page .tel-chart-trace-sweep { clip-path: none !important; }
+  .telemetry-page .tel-svg-draw { stroke-dashoffset: 0 !important; }
 }
+
+/* ---- Telemetry Calm Crimson Showcase & Multi-Second Video Choreography ---- */
+.telemetry-page.tel-crimson-stage {
+  isolation: isolate;
+}
+.telemetry-page .tel-crimson-aura {
+  position: absolute;
+  inset: -18px -24px auto -24px;
+  height: 540px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(540px 280px at 22% 18%, rgba(168, 52, 64, 0.14), transparent 72%),
+    radial-gradient(620px 300px at 78% 12%, rgba(190, 74, 84, 0.11), transparent 70%),
+    radial-gradient(460px 260px at 50% 42%, rgba(118, 28, 38, 0.13), transparent 75%);
+  animation: telAuraFocus 1550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.telemetry-page .tel-beam-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(196, 66, 78, 0.85) 35%, rgba(235, 134, 142, 0.78) 68%, transparent 100%);
+  box-shadow: 0 0 14px rgba(196, 66, 78, 0.45);
+  transform-origin: left center;
+  animation: telBeamSweep 1750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.telemetry-page .tel-showcase-frame {
+  border-color: rgba(214, 112, 122, 0.18) !important;
+  background:
+    radial-gradient(580px 320px at 50% 0%, rgba(162, 48, 60, 0.15), transparent 70%),
+    radial-gradient(420px 260px at 85% 90%, rgba(132, 34, 46, 0.11), transparent 72%),
+    linear-gradient(168deg, rgba(16, 12, 16, 0.96), rgba(9, 8, 11, 0.97)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 200, 204, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.36) !important;
+}
+.telemetry-page .tel-hero-prelude {
+  opacity: 0;
+  animation: telHeroPrelude 1600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.telemetry-page .tel-hero-main-settle {
+  animation: telHeroMainSettle 1050ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 820ms;
+}
+.telemetry-page .tel-rise {
+  animation: telRise 860ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 0) * 165ms);
+}
+.telemetry-page .tel-command-capsule::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(226, 128, 136, 0.55) 45%, transparent);
+  animation: telEdgeScan 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 2.2) * 165ms + 180ms);
+}
+.telemetry-page .tel-calm-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(214, 112, 122, 0.16) !important;
+  background:
+    radial-gradient(280px 140px at 88% 0%, rgba(176, 56, 68, 0.10), transparent 65%),
+    linear-gradient(160deg, rgba(21, 14, 18, 0.94), rgba(11, 9, 13, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 205, 210, 0.07), 0 14px 34px rgba(0, 0, 0, 0.28) !important;
+}
+.telemetry-page .tel-calm-focal-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 128, 136, 0.32) !important;
+  background:
+    radial-gradient(240px 170px at 80% 18%, rgba(224, 120, 128, 0.24), transparent 65%),
+    linear-gradient(150deg, rgba(148, 40, 52, 0.92) 0%, rgba(98, 24, 34, 0.94) 55%, rgba(40, 11, 17, 0.97) 100%) !important;
+  box-shadow:
+    0 18px 40px rgba(140, 36, 48, 0.24),
+    inset 0 1px 0 rgba(255, 218, 220, 0.2) !important;
+  animation: telGlowPop 1020ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 3.7) * 165ms);
+}
+.telemetry-page .tel-svg-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: telSvgDraw 1650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 1120ms;
+}
+.telemetry-page .tel-svg-area {
+  animation: telSvgAreaFade 1350ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 1320ms;
+}
+.telemetry-page .tel-svg-dot {
+  animation: telSvgDotPop 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 2680ms;
+}
+.telemetry-page .tel-crimson-surface {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(214, 112, 122, 0.16) !important;
+  background:
+    radial-gradient(460px 210px at 90% 0%, rgba(176, 56, 68, 0.09), transparent 65%),
+    linear-gradient(158deg, rgba(19, 13, 17, 0.94), rgba(10, 8, 12, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 190, 196, 0.07), 0 16px 38px rgba(0, 0, 0, 0.30) !important;
+}
+.telemetry-page .tel-crimson-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(218, 114, 124, 0.45) 45%, transparent);
+  transform: translateX(-100%);
+  animation: telEdgeScan 1150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 0) * 165ms + 220ms);
+}
+.telemetry-page .tel-chart-trace-sweep {
+  clip-path: inset(0 0 0 0);
+  animation: telChartTraceSweep 1450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 7.4) * 165ms + 240ms);
+}
+.telemetry-page .tel-chart-cursor {
+  position: absolute;
+  inset: 4px 0 8px 0;
+  z-index: 5;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(214, 112, 122, 0.07) 84%, rgba(235, 148, 156, 0.42) 98%, transparent 100%);
+  animation: telChartCursorSweep 1450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 7.4) * 165ms + 240ms);
+}
+.telemetry-page .tel-meter-tick {
+  animation: telTickOn 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--tel-step, 4.7) * 165ms + 280ms + var(--tick-idx, 0) * 62ms);
+}
+.telemetry-page .telemetry-command {
+  border-color: rgba(214, 112, 122, 0.18) !important;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(176, 54, 66, 0.15), transparent 55%),
+    linear-gradient(128deg, rgba(20, 13, 17, 0.95), rgba(10, 8, 12, 0.95)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 195, 200, 0.08), 0 16px 36px rgba(0, 0, 0, 0.28) !important;
+}
+.telemetry-page > .telemetry-workspace-grid > section[aria-label="Session and driver selectors"],
+.telemetry-page > section[aria-label="Session and driver selectors"] {
+  border-color: rgba(214, 112, 122, 0.16) !important;
+  background:
+    radial-gradient(520px 180px at 14% 0%, rgba(168, 52, 64, 0.08), transparent 65%),
+    linear-gradient(148deg, rgba(18, 12, 16, 0.94), rgba(10, 8, 12, 0.94)) !important;
+}
+.telemetry-page[data-tel-animate="false"] .tel-crimson-aura,
+.telemetry-page[data-tel-animate="false"] .tel-beam-sweep,
+.telemetry-page[data-tel-animate="false"] .tel-rise,
+.telemetry-page[data-tel-animate="false"] .tel-crimson-surface::before,
+.telemetry-page[data-tel-animate="false"] .tel-command-capsule::before,
+.telemetry-page[data-tel-animate="false"] .tel-chart-trace-sweep,
+.telemetry-page[data-tel-animate="false"] .tel-chart-cursor,
+.telemetry-page[data-tel-animate="false"] .tel-calm-focal-card,
+.telemetry-page[data-tel-animate="false"] .tel-meter-tick,
+.telemetry-page[data-tel-animate="false"] .tel-hero-main-settle,
+.telemetry-page[data-tel-animate="false"] .tel-svg-draw,
+.telemetry-page[data-tel-animate="false"] .tel-svg-area,
+.telemetry-page[data-tel-animate="false"] .tel-svg-dot,
+html[data-reduced-motion="true"] .telemetry-page .tel-crimson-aura,
+html[data-reduced-motion="true"] .telemetry-page .tel-beam-sweep,
+html[data-reduced-motion="true"] .telemetry-page .tel-rise,
+html[data-reduced-motion="true"] .telemetry-page .tel-crimson-surface::before,
+html[data-reduced-motion="true"] .telemetry-page .tel-command-capsule::before,
+html[data-reduced-motion="true"] .telemetry-page .tel-chart-trace-sweep,
+html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor,
+html[data-reduced-motion="true"] .telemetry-page .tel-calm-focal-card,
+html[data-reduced-motion="true"] .telemetry-page .tel-meter-tick,
+html[data-reduced-motion="true"] .telemetry-page .tel-hero-main-settle,
+html[data-reduced-motion="true"] .telemetry-page .tel-svg-draw,
+html[data-reduced-motion="true"] .telemetry-page .tel-svg-area,
+html[data-reduced-motion="true"] .telemetry-page .tel-svg-dot {
+  animation: none !important;
+  filter: none !important;
+}
+.telemetry-page[data-tel-animate="false"] .tel-chart-trace-sweep,
+html[data-reduced-motion="true"] .telemetry-page .tel-chart-trace-sweep {
+  clip-path: none !important;
+}
+.telemetry-page[data-tel-animate="false"] .tel-hero-prelude,
+.telemetry-page[data-tel-animate="false"] .tel-chart-cursor,
+html[data-reduced-motion="true"] .telemetry-page .tel-hero-prelude,
+html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
+  display: none !important;
+}
+@keyframes telAuraFocus {
+  0% { opacity: 0.18; filter: blur(18px); transform: scale(1.06); }
+  100% { opacity: 1; filter: blur(0); transform: scale(1); }
+}
+@keyframes telBeamSweep {
+  0% { opacity: 0; transform: scaleX(0.04); }
+  38% { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes telHeroPrelude {
+  0% { opacity: 0; filter: blur(10px); transform: translate3d(0, 16px, 0); }
+  26% { opacity: 0.94; filter: blur(0); transform: translate3d(0, 5px, 0); }
+  66% { opacity: 0.88; filter: blur(0); transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; filter: blur(8px); transform: translate3d(0, -16px, 0) scale(0.96); }
+}
+@keyframes telHeroMainSettle {
+  0% { opacity: 0; filter: blur(8px); transform: translate3d(0, 22px, 0) scale(0.965); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes telRise {
+  0% { opacity: 0; filter: blur(6px); transform: translate3d(0, 22px, 0) scale(0.98); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes telEdgeScan {
+  0% { opacity: 0; transform: translateX(-100%); }
+  50% { opacity: 1; }
+  100% { opacity: 0.4; transform: translateX(0%); }
+}
+@keyframes telChartTraceSweep {
+  0% { clip-path: inset(0 100% 0 0); opacity: 0.6; }
+  18% { opacity: 1; }
+  100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+}
+@keyframes telChartCursorSweep {
+  0% { opacity: 0; transform: translate3d(-96%, 0, 0); }
+  14% { opacity: 1; }
+  84% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate3d(100%, 0, 0); }
+}
+@keyframes telGlowPop {
+  0% { opacity: 0; filter: blur(8px); transform: translate3d(0, 24px, 0) scale(0.91); }
+  68% { opacity: 1; filter: blur(0); transform: translate3d(0, -2px, 0) scale(1.015); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes telSvgDraw {
+  0% { stroke-dashoffset: 100; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes telSvgAreaFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes telSvgDotPop {
+  0% { opacity: 0; transform: scale(0.2); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes telTickOn {
+  0% { opacity: 0.14; transform: scaleY(0.32); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+
+/* ---- Home & Sidebar Video-Inspired Multi-Second Calm Crimson Choreography ---- */
+.f1-sidebar.f1-sidebar-cascade {
+  background:
+    radial-gradient(360px 300px at 0% 0%, rgba(182, 54, 68, 0.11), transparent 72%),
+    linear-gradient(180deg, #0d1018 0%, #090b11 100%) !important;
+  animation: dashSidebarSlide 950ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 420ms;
+}
+.f1-sidebar-item-cascade {
+  animation: dashSidebarItemCascade 680ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(740ms + var(--nav-idx, 0) * 125ms);
+}
+
+.dashboard-page.dash-crimson-stage {
+  isolation: isolate;
+}
+.dashboard-page .dash-crimson-aura {
+  position: absolute;
+  inset: -20px -24px auto -24px;
+  height: 540px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(560px 300px at 18% 12%, rgba(168, 52, 64, 0.14), transparent 72%),
+    radial-gradient(620px 300px at 80% 10%, rgba(190, 74, 84, 0.11), transparent 70%),
+    radial-gradient(480px 260px at 50% 40%, rgba(118, 28, 38, 0.12), transparent 75%);
+  animation: telAuraFocus 1550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.dashboard-page .dashboard-hero {
+  border-color: rgba(214, 112, 122, 0.2) !important;
+  background:
+    radial-gradient(660px 340px at 88% 8%, rgba(168, 52, 64, 0.16), transparent 68%),
+    radial-gradient(460px 280px at 10% 100%, rgba(126, 36, 48, 0.10), transparent 70%),
+    linear-gradient(124deg, #131118 0%, #0d0f16 58%, #181016 100%) !important;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 205, 210, 0.08) !important;
+}
+.dashboard-page .dash-beam-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(196, 66, 78, 0.85) 35%, rgba(235, 134, 142, 0.78) 68%, transparent 100%);
+  box-shadow: 0 0 14px rgba(196, 66, 78, 0.45);
+  transform-origin: left center;
+  animation: telBeamSweep 1750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.dashboard-page .dash-hero-prelude {
+  opacity: 0;
+  animation: telHeroPrelude 1600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.dashboard-page .dash-hero-settle {
+  animation: telHeroMainSettle 1050ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: 820ms;
+}
+.dashboard-page .dash-rise {
+  animation: telRise 860ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dash-step, 0) * 165ms);
+}
+.dashboard-page .dash-command-capsule::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(226, 128, 136, 0.55) 45%, transparent);
+  animation: telEdgeScan 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dash-step, 2.0) * 165ms + 180ms);
+}
+.dashboard-page .dash-stat-rise {
+  animation: telRise 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(680ms + var(--stat-idx, 0) * 105ms);
+}
+.dashboard-page .dx-ring-arc {
+  animation-delay: 860ms;
+}
+.dashboard-page .dash-calm-card {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(214, 112, 122, 0.16) !important;
+  background:
+    radial-gradient(280px 140px at 88% 0%, rgba(176, 56, 68, 0.10), transparent 65%),
+    linear-gradient(160deg, rgba(21, 14, 18, 0.94), rgba(11, 9, 13, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 205, 210, 0.07), 0 14px 34px rgba(0, 0, 0, 0.28) !important;
+}
+.dashboard-page .dash-calm-focal-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(226, 128, 136, 0.32) !important;
+  background:
+    radial-gradient(240px 170px at 80% 18%, rgba(224, 120, 128, 0.24), transparent 65%),
+    linear-gradient(150deg, rgba(148, 40, 52, 0.92) 0%, rgba(98, 24, 34, 0.94) 55%, rgba(40, 11, 17, 0.97) 100%) !important;
+  box-shadow:
+    0 18px 40px rgba(140, 36, 48, 0.24),
+    inset 0 1px 0 rgba(255, 218, 220, 0.2) !important;
+  animation: telGlowPop 1020ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(680ms + var(--stat-idx, 1) * 105ms);
+}
+.dashboard-page .dash-tool-rise {
+  animation: telRise 720ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(740ms + var(--tool-idx, 0) * 95ms);
+}
+.dashboard-page .dash-calm-surface {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(214, 112, 122, 0.16) !important;
+  background:
+    radial-gradient(460px 210px at 90% 0%, rgba(176, 56, 68, 0.09), transparent 65%),
+    linear-gradient(158deg, rgba(19, 13, 17, 0.94), rgba(10, 8, 12, 0.96)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 190, 196, 0.07), 0 16px 38px rgba(0, 0, 0, 0.30) !important;
+}
+.dashboard-page .dash-calm-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(218, 114, 124, 0.45) 45%, transparent);
+  transform: translateX(-100%);
+  animation: telEdgeScan 1150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dash-step, 3.5) * 165ms + 180ms);
+}
+.dashboard-page[data-dash-animate="false"] .dash-crimson-aura,
+.dashboard-page[data-dash-animate="false"] .dash-beam-sweep,
+.dashboard-page[data-dash-animate="false"] .dash-hero-settle,
+.dashboard-page[data-dash-animate="false"] .dash-rise,
+.dashboard-page[data-dash-animate="false"] .dash-stat-rise,
+.dashboard-page[data-dash-animate="false"] .dash-tool-rise,
+.dashboard-page[data-dash-animate="false"] .dash-calm-surface::before,
+.dashboard-page[data-dash-animate="false"] .dash-command-capsule::before,
+.dashboard-page[data-dash-animate="false"] .dash-calm-focal-card,
+.dashboard-page[data-dash-animate="false"] .dx-ring-arc,
+html[data-reduced-motion="true"] .f1-sidebar-cascade,
+html[data-reduced-motion="true"] .f1-sidebar-item-cascade,
+html[data-reduced-motion="true"] .dashboard-page .dash-crimson-aura,
+html[data-reduced-motion="true"] .dashboard-page .dash-beam-sweep,
+html[data-reduced-motion="true"] .dashboard-page .dash-hero-settle,
+html[data-reduced-motion="true"] .dashboard-page .dash-rise,
+html[data-reduced-motion="true"] .dashboard-page .dash-stat-rise,
+html[data-reduced-motion="true"] .dashboard-page .dash-tool-rise,
+html[data-reduced-motion="true"] .dashboard-page .dash-calm-surface::before,
+html[data-reduced-motion="true"] .dashboard-page .dash-command-capsule::before,
+html[data-reduced-motion="true"] .dashboard-page .dash-calm-focal-card,
+html[data-reduced-motion="true"] .dashboard-page .dx-ring-arc {
+  animation: none !important;
+  filter: none !important;
+}
+.dashboard-page[data-dash-animate="false"] .dash-hero-prelude,
+html[data-reduced-motion="true"] .dashboard-page .dash-hero-prelude {
+  display: none !important;
+}
+@keyframes dashSidebarSlide {
+  0% { opacity: 0; filter: blur(6px); transform: translate3d(-20px, 0, 0); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
+}
+@keyframes dashSidebarItemCascade {
+  0% { opacity: 0; filter: blur(5px); transform: translate3d(-16px, 4px, 0) scale(0.97); }
+  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+}
+
+
+
+

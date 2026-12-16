@@ -12,10 +12,12 @@ interface AppState {
   sidebarOpen: boolean;
   motionMode: MotionMode;
   selectedSeason: number;
+  introReplayTick: number;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setMotionMode: (mode: MotionMode) => void;
   setSelectedSeason: (season: number) => void;
+  triggerIntroReplay: () => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -24,6 +26,7 @@ export const useAppStore = create<AppState>()(
       sidebarOpen: true,
       motionMode: 'auto',
       selectedSeason: DEFAULT_SEASON,
+      introReplayTick: 0,
 
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -36,6 +39,7 @@ export const useAppStore = create<AppState>()(
           set({ selectedSeason: season });
         }
       },
+      triggerIntroReplay: () => set((state) => ({ introReplayTick: state.introReplayTick + 1 })),
     }),
     {
       name: STORE_KEY,

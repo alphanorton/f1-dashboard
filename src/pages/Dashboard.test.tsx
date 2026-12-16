@@ -161,5 +161,24 @@ describe('Dashboard page', () => {
     expect(screen.getAllByText(/Japanese Grand Prix/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Upcoming races/i)).toBeInTheDocument();
     expect(screen.getByText(/Recent results/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/F1 Engineering Components/i)).not.toBeInTheDocument();
+  });
+
+  it('replays the home and sidebar intro sequence when Replay intro is clicked', () => {
+    useAppStore.getState().setMotionMode('full');
+    useAppStore.setState({ introReplayTick: 0 });
+    mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    );
+
+    const replayButton = screen.getByRole('button', { name: /replay intro/i });
+    fireEvent.click(replayButton);
+
+    expect(useAppStore.getState().introReplayTick).toBe(1);
+    expect(screen.getByRole('heading', { name: /2026 season overview/i })).toBeInTheDocument();
   });
 });

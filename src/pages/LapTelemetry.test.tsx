@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { LapTelemetry } from './LapTelemetry';
 import { useAppStore } from '@/hooks/useAppStore';
@@ -101,6 +101,14 @@ describe('LapTelemetry page', () => {
     // Wait for the actual chart heading, not the "speed traces" phrase in the page subtitle.
     expect(await screen.findByRole('heading', { name: /speed trace \(km\/h\)/i })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /time delta/i })).toBeInTheDocument();
+    expect(screen.getByText(/peak speed trap/i)).toBeInTheDocument();
+    expect(screen.getByText(/channel fidelity/i)).toBeInTheDocument();
+
+    const replayBtn = screen.queryByRole('button', { name: /replay reveal/i });
+    if (replayBtn) {
+      fireEvent.click(replayBtn);
+      expect(await screen.findByRole('heading', { name: /speed trace \(km\/h\)/i })).toBeInTheDocument();
+    }
   });
 
   it('renders error state when OpenF1 meetings fail', async () => {

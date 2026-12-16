@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
@@ -22,7 +23,6 @@ import { LeaderCard, type LeaderRow } from '@/components/dashboard/LeaderCard';
 import { TitleFightCard, computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
 import { computeConstructorTitle } from '@/lib/constructorTitle';
-import { revealProps } from '@/lib/reveal';
 import { SeasonTimeline } from '@/components/dashboard/SeasonTimeline';
 import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
@@ -40,14 +40,24 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
   ];
 
   return (
-    <nav className="dashboard-tool-rail" aria-label="Explore dashboard analysis">
+    <nav
+      className="dashboard-tool-rail dash-rise dash-calm-surface"
+      style={{ '--dash-step': 3.5 } as React.CSSProperties}
+      aria-label="Explore dashboard analysis"
+    >
       <div className="dashboard-tool-rail-heading">
         <span className="dashboard-tool-rail-kicker">Explore the data</span>
         <span className="dashboard-tool-rail-caption">Choose an analysis workspace</span>
       </div>
       <div className="dashboard-tool-grid">
-        {tools.map(({ label, detail, to, icon: Icon, tone }) => (
-          <Link key={to} to={to} className="dashboard-tool-link" data-tone={tone}>
+        {tools.map(({ label, detail, to, icon: Icon, tone }, idx) => (
+          <Link
+            key={to}
+            to={to}
+            className="dashboard-tool-link dash-tool-rise"
+            data-tone={tone}
+            style={{ '--tool-idx': idx } as React.CSSProperties}
+          >
             <span className="dashboard-tool-icon"><Icon aria-hidden="true" /></span>
             <span className="dashboard-tool-copy">
               <strong>{label}</strong>
@@ -468,6 +478,15 @@ function DashboardSkeleton() {
 export function Dashboard() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
+  const introReplayTick = useAppStore((s) => s.introReplayTick);
+  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
+
   const seasonQuery = useSeasonBundle(selectedSeason);
   const calendarData = seasonQuery.data?.calendar ?? null;
   const standingsData = seasonQuery.data?.standings ?? null;
@@ -606,14 +625,22 @@ export function Dashboard() {
   const season = calendarData?.season ?? selectedSeason;
   const seasonProgress = Math.round((completedRaces.length / Math.max(activeRaces.length, 1)) * 100);
   const lastRound = lastCompletedRace?.round;
+  const animate = !reducedMotion;
 
   return (
-    <div className="dashboard-page mo-stage space-y-5 sm:space-y-8">
+    <div
+      key={animate ? `dash-${introReplayTick}` : 'dash-static'}
+      className="dashboard-page dash-crimson-stage mo-stage relative space-y-5 overflow-x-clip sm:space-y-8"
+      data-dash-animate={animate ? 'true' : 'false'}
+    >
+      <div aria-hidden="true" className="dash-crimson-aura" />
+
       {/* Hero */}
       <section
         aria-labelledby="dashboard-hero-heading"
         className="dashboard-hero dashboard-command-hero dx-hero relative overflow-hidden rounded-2xl border border-white/10"
       >
+        {animate && <div aria-hidden="true" className="dash-beam-sweep" />}
         {heroPhoto && (
           <>
             <img
@@ -629,29 +656,52 @@ export function Dashboard() {
         )}
 
         <div className="relative z-10 p-4 sm:p-6">
-          <div className="dashboard-hero-main grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] xl:items-center xl:gap-7">
-            <div className="min-w-0 space-y-2.5 sm:space-y-3">
-              <div className="space-y-1.5">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold sm:text-xs">
-                  <span className="font-f1 uppercase tracking-[0.2em] text-[#FF5A5A] sm:tracking-[0.22em]">Formula 1</span>
+          <div className="dash-rise mb-4 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold sm:text-xs" style={{ '--dash-step': 0.2 } as React.CSSProperties}>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-f1 uppercase tracking-[0.2em] text-rose-300 sm:tracking-[0.22em]">Formula 1</span>
+              <span aria-hidden="true" className="text-white/30">·</span>
+              <span className="text-gray-300">{season} World Championship</span>
+              {lastRound && (
+                <>
                   <span aria-hidden="true" className="text-white/30">·</span>
-                  <span className="text-gray-300">{season} World Championship</span>
-                  {lastRound && (
-                    <>
-                      <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="tabular-nums text-gray-400">Round {lastRound} of {activeRaces.length}</span>
-                    </>
-                  )}
-                </p>
+                  <span className="tabular-nums text-gray-400">Round {lastRound} of {activeRaces.length}</span>
+                </>
+              )}
+            </p>
 
+            {animate && (
+              <button
+                type="button"
+                onClick={triggerIntroReplay}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/20 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-rose-300" aria-hidden="true" />
+                Replay intro
+              </button>
+            )}
+          </div>
+
+          {/* Centered Video Hero Headline + Opening Prelude Morph */}
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="relative min-h-[82px] sm:min-h-[96px]">
+              {animate && (
+                <p
+                  aria-hidden="true"
+                  className="dash-hero-prelude pointer-events-none absolute inset-x-0 top-1 mx-auto max-w-xl font-f1 text-lg font-bold leading-snug tracking-tight text-rose-100/90 sm:text-2xl"
+                >
+                  Formula 1. Continuous, Precision-Driven and Live.
+                </p>
+              )}
+
+              <div className={animate ? 'dash-hero-settle space-y-1.5' : 'space-y-1.5'}>
                 <h1
                   id="dashboard-hero-heading"
-                  className="text-balance font-f1 text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2rem]"
+                  className="mx-auto text-balance font-f1 text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2.25rem]"
                 >
                   {season} Season Overview
                 </h1>
 
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-300 sm:text-sm">
+                <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-gray-300 sm:text-sm">
                   {lastCompletedRace && (
                     <span>
                       Latest: <span className="font-semibold text-white">{lastCompletedRace.name}</span>
@@ -667,36 +717,66 @@ export function Dashboard() {
                   )}
                 </p>
               </div>
-
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold tracking-wide text-gray-300">Season progress</span>
-                  <span className="tabular-nums text-gray-400">
-                    {completedRaces.length} of {activeRaces.length} races run
-                  </span>
-                </div>
-                <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
-              </div>
             </div>
 
-            <div className="dashboard-hero-stats flex items-center gap-3.5 border-t border-white/10 pt-3.5 sm:gap-5 sm:pt-4 xl:border-t-0 xl:border-l xl:border-white/10 xl:pt-0 xl:pl-7">
-              <SeasonRing percent={seasonProgress} className="h-[78px] w-[78px] shrink-0 sm:h-[104px] sm:w-[104px]" />
+            {/* Centered Command Capsule (video middle status bar) */}
+            <div
+              className="dash-rise dash-command-capsule relative mx-auto mt-4 max-w-xl overflow-hidden rounded-xl border border-rose-300/15 bg-[#120d11]/85 px-4 py-3 text-left shadow-lg"
+              style={{ '--dash-step': 2.0 } as React.CSSProperties}
+            >
+              <div className="mb-1.5 flex items-center justify-between text-xs">
+                <span className="font-semibold tracking-wide text-gray-200">Season progress</span>
+                <span className="tabular-nums text-gray-400">
+                  {completedRaces.length} of {activeRaces.length} races run
+                </span>
+              </div>
+              <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
+            </div>
+          </div>
 
-              <dl className="grid flex-1 grid-cols-2 gap-x-3.5 gap-y-2 sm:gap-x-5 sm:gap-y-3">
-                {stats.map(({ label, value, accent }) => (
-                  <div key={label} className="min-w-0">
-                    <dt className="text-[11px] font-medium leading-tight text-gray-400 sm:truncate sm:text-xs">{label}</dt>
-                    <dd className={`mt-0.5 font-f1 text-lg font-black tabular-nums sm:text-2xl ${accent ? 'text-amber-400' : 'text-white'}`}>
-                      <AnimatedNumber value={value} />
+          {/* Unified Left-to-Right Video Card Wave ("Your System" -> "Season Snapshot") */}
+          <div className="mt-6">
+            <div className="dash-rise mb-2.5 flex items-center justify-between text-xs" style={{ '--dash-step': 2.5 } as React.CSSProperties}>
+              <span className="font-semibold text-gray-200">Season Snapshot</span>
+              <span className="tabular-nums text-[11px] text-gray-400">{seasonProgress}% complete</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div
+                className="dash-stat-rise dash-calm-card col-span-2 flex items-center justify-center gap-3 rounded-xl border p-3.5 sm:col-span-1"
+                style={{ '--stat-idx': 0 } as React.CSSProperties}
+              >
+                <SeasonRing percent={seasonProgress} className="h-[74px] w-[74px] shrink-0 sm:h-[86px] sm:w-[86px]" />
+                <div className="min-w-0 sm:hidden">
+                  <p className="text-[11px] font-medium text-gray-400">Campaign pace</p>
+                  <p className="font-f1 text-sm font-bold text-white">{completedRaces.length}/{activeRaces.length} rounds</p>
+                </div>
+              </div>
+
+              {stats.map(({ label, value, accent }, idx) => {
+                const isFocal = idx === 0;
+                return (
+                  <div
+                    key={label}
+                    className={`dash-stat-rise flex min-w-0 flex-col justify-between rounded-xl p-3.5 ${
+                      isFocal ? 'dash-calm-focal-card' : 'dash-calm-card border'
+                    }`}
+                    style={{ '--stat-idx': idx + 1 } as React.CSSProperties}
+                  >
+                    <dt className={`text-[11px] font-medium leading-tight sm:truncate sm:text-xs ${isFocal ? 'text-rose-100/95' : 'text-gray-400'}`}>
+                      {label}
+                    </dt>
+                    <dd className={`mt-2 font-f1 text-2xl font-black tabular-nums sm:text-3xl ${accent ? 'text-amber-400' : 'text-white'}`}>
+                      <AnimatedNumber value={value} durationMs={1150} />
                     </dd>
                   </div>
-                ))}
-              </dl>
+                );
+              })}
             </div>
           </div>
 
           {(leadDriver || leadConstructor || lastCompletedRace || nextRace) && (
-            <div className="mt-4 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-1 sm:mt-5 sm:pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4">
+            <div className="dash-rise mt-4 grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 pt-1 sm:mt-5 sm:pt-2 xl:grid-cols-3 xl:divide-x xl:divide-y-0 xl:pt-4" style={{ '--dash-step': 3.1 } as React.CSSProperties}>
               {leadDriver && (
                 <div className="flex min-h-[52px] items-center gap-3 py-2.5 sm:min-h-[56px] sm:py-3 xl:py-0 xl:pr-5">
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
@@ -786,29 +866,33 @@ export function Dashboard() {
       <DashboardToolRail />
 
       {/* Primary race action: the upcoming event remains the page's visual anchor. */}
-      {/* The next event is the primary action in the season control room. */}
-      {nextRace ? (
-        <NextRaceCard race={nextRace} season={season} />
-      ) : (
-        <section className="dashboard-archive-panel">
-          <div>
-            <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-[#FF5A5A]">{season} Season Archive</p>
-            <h2 className="font-f1 text-lg font-black text-white sm:text-xl">All {activeRaces.length} Grands Prix completed</h2>
-          </div>
-          <Link to={season === 2026 ? '/standings' : `/standings?season=${season}`} className="dashboard-archive-link">
-            View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </section>
-      )}
+      <div className="dash-rise" style={{ '--dash-step': 4.1 } as React.CSSProperties}>
+        {nextRace ? (
+          <NextRaceCard race={nextRace} season={season} />
+        ) : (
+          <section className="dashboard-archive-panel dash-calm-surface">
+            <div>
+              <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-rose-300">{season} Season Archive</p>
+              <h2 className="font-f1 text-lg font-black text-white sm:text-xl">All {activeRaces.length} Grands Prix completed</h2>
+            </div>
+            <Link to={season === 2026 ? '/standings' : `/standings?season=${season}`} className="dashboard-archive-link">
+              View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+      </div>
 
       {/* Season context stays full-width; analysis is grouped into a two-column workspace. */}
-      {/* Every round is kept in the season timeline for historical context. */}
-      {calendar.length > 0 && <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />}
+      {calendar.length > 0 && (
+        <div className="dash-rise" style={{ '--dash-step': 4.7 } as React.CSSProperties}>
+          <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />
+        </div>
+      )}
 
       <div className="dashboard-analytics-grid">
         <div className="dashboard-main-column">
         {/* Championship leaders */}
-        <div className="mo-reveal dashboard-section dashboard-stagger-champ" {...revealProps(0)}>
+        <div className="dashboard-section dash-rise" style={{ '--dash-step': 5.2 } as React.CSSProperties}>
           <SectionHeading
             title="Championship"
             kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : undefined}
@@ -835,7 +919,7 @@ export function Dashboard() {
               <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
             </div>
           ) : (
-            <div className="stagger-group mt-4 grid items-stretch gap-4 lg:grid-cols-2">
+            <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
               <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
               <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
             </div>
@@ -843,14 +927,14 @@ export function Dashboard() {
         </div>
 
         {/* Recent results */}
-        <section className="mo-reveal dashboard-section dashboard-stagger-2 dx-below-fold" {...revealProps(1)}>
+        <section className="dashboard-section dash-rise dx-below-fold" style={{ '--dash-step': 6.0 } as React.CSSProperties}>
           <SectionHeading title="Recent results" />
           {recentCompletedRaces.length === 0 ? (
             <EmptyState icon={Trophy} title="No results yet" message="Results appear after the first race of the season." />
           ) : (
-            <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {recentCompletedRaces.map((race, i) => (
-                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
+                <div key={race.round} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
                   <ResultCard race={race} season={season} />
                 </div>
               ))}
@@ -860,21 +944,25 @@ export function Dashboard() {
         </div>
         <aside className="dashboard-insight-column" aria-label="Season insights and upcoming events">
         {/* Recent form is factual: derived only from completed race results. */}
-        {formGuide && <FormGuideCard guide={formGuide} circuit={nextCircuit} />}
+        {formGuide && (
+          <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>
+            <FormGuideCard guide={formGuide} circuit={nextCircuit} />
+          </div>
+        )}
 
         {/* Upcoming */}
-        <section className="mo-reveal dashboard-section dashboard-stagger-3 dx-below-fold" {...revealProps(2)}>
+        <section className="dashboard-section dash-rise dx-below-fold" style={{ '--dash-step': 6.4 } as React.CSSProperties}>
           <SectionHeading title="Upcoming races" action={{ to: season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`, label: 'Full calendar' }} />
           {laterRaces.length === 0 ? (
             <EmptyState icon={CalendarDays} title="Nothing left to race" message="All remaining rounds are finished or cancelled." />
           ) : (
-            <div className="stagger-group grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {laterRaces.slice(0, 5).map((race, i) => (
-                <div key={race.round} style={{ '--i': i } as React.CSSProperties} className="flex [&>a]:w-full">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {laterRaces.slice(0, 5).map((race) => (
+                <div key={race.round} className="flex [&>a]:w-full">
                   <UpcomingTile race={race} season={season} />
                 </div>
               ))}
-              <div style={{ '--i': 5 } as React.CSSProperties} className="flex [&>a]:w-full">
+              <div className="flex [&>a]:w-full">
                 <Link
                   to={season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`}
                   className="dx-up group flex min-h-[88px] items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 text-sm font-bold text-gray-300 transition-colors hover:border-f1-red/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
@@ -888,21 +976,6 @@ export function Dashboard() {
         </section>
         </aside>
       </div>
-
-            {/* Replica parts showcase */}
-      <section className="mo-reveal dashboard-section dashboard-stagger-4 dx-below-fold" {...revealProps(3)}>
-        <div className="relative overflow-hidden rounded-2xl border border-white/10">
-          <img
-            src="/hero-parts.webp"
-            alt="F1 Engineering Components"
-            className="h-[180px] w-full object-cover object-center sm:h-[240px] md:h-[300px]"
-            loading="lazy"
-            decoding="async"
-            {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
-            style={{ objectPosition: '60% center' }}
-          />
-        </div>
-      </section>
     </div>
   );
 }
