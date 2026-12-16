@@ -63,10 +63,10 @@ export function FastestLapsBreakdown({
                   width={42}
                 />
                 <Tooltip
-                  cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                  cursor={{ fill: 'rgba(225,6,0,0.06)' }}
                   contentStyle={{
-                    backgroundColor: '#0f172a',
-                    border: '1px solid rgba(255,255,255,0.12)',
+                    backgroundColor: '#130c10',
+                    border: '1px solid rgba(214,112,122,0.28)',
                     borderRadius: '0.75rem',
                     color: '#f8fafc',
                     fontSize: '12px',
@@ -95,7 +95,10 @@ export function FastestLapsBreakdown({
           {teamStats.map((entry) => {
             const pct = totalRaces > 0 ? Math.round((entry.count / totalRaces) * 100) : 0;
             return (
-              <div key={entry.team} className="min-w-0 rounded-xl border border-white/[0.08] bg-surface/80 p-3">
+              <div
+                key={entry.team}
+                className="min-w-0 rounded-xl border border-[rgba(214,112,122,0.16)] bg-[#100b10]/85 p-3"
+              >
                 <div className="mb-2 flex min-w-0 items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <TeamLogo team={entry.team} size={24} />
@@ -105,7 +108,7 @@ export function FastestLapsBreakdown({
                     {entry.count} ({pct}%)
                   </span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-gray-800">
+                <div className="h-2 overflow-hidden rounded-full bg-white/[0.08]">
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${pct}%`, backgroundColor: entry.color }}

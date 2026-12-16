@@ -60,7 +60,6 @@ function leaderBy<T>(rows: T[], pick: (row: T) => number | null): { row: T; valu
 export function Standings() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const introReplayTick = useAppStore((s) => s.introReplayTick);
-  const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const data = seasonQuery.data?.standings ?? null;
   const loading = seasonQuery.isLoading;
@@ -225,8 +224,6 @@ export function Standings() {
   };
 
   const leadDriver = data.drivers[0] ?? null;
-  const secondDriver = data.drivers[1] ?? null;
-  const driverMargin = leadDriver && secondDriver ? leadDriver.points - secondDriver.points : null;
   const animate = !reducedMotion;
 
   return (
@@ -236,16 +233,9 @@ export function Standings() {
     >
       <StandingsEntranceHero
         season={data.season}
-        asOfRound={data.asOfRound}
-        asOfRace={data.asOfRace}
-        lastUpdated={data.lastUpdated}
         leadDriver={leadDriver}
-        driverMargin={driverMargin}
         isChampion={Boolean(champion)}
-        activeTab={tab}
-        onSelectTab={changeTab}
         replayTick={introReplayTick}
-        onReplayIntro={triggerIntroReplay}
       />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">

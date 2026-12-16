@@ -145,18 +145,18 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
           <div className="rc-split-gap-slot">
             <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                <span className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
                   Weekend Spec
                 </span>
-                <span className="rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
+                <span className="shrink-0 rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
                   {spec.range}
                 </span>
               </div>
               <div className="my-2.5 min-w-0">
                 <p className="truncate font-f1 text-lg font-black text-white">{spec.tier}</p>
-                <p className="mt-1 text-xs leading-relaxed text-rose-100/85">{spec.note}</p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-rose-100/85">{spec.note}</p>
               </div>
-              <p className="text-[11px] font-medium text-rose-100/80">
+              <p className="truncate text-[11px] font-medium text-rose-100/80">
                 Confirmed 2026 nomination
               </p>
             </div>

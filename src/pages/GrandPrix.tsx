@@ -354,13 +354,13 @@ export function GrandPrix() {
             <button
               type="button"
               onClick={() => openDetail(spotlightRace, 'card')}
-              className="rc-split-focal-card flex h-full w-full min-w-0 flex-col justify-between rounded-xl p-4 text-left transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="rc-split-focal-card flex h-full w-full min-w-0 flex-col justify-between rounded-xl p-4 text-left transition-[filter,border-color] hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                <span className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
                   {nextRace ? 'Next Round Specs' : 'Featured Round'}
                 </span>
-                <span className="rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
+                <span className="shrink-0 rounded-md bg-black/35 px-2 py-0.5 font-mono text-[11px] font-bold text-rose-100 tabular-nums">
                   R{String(spotlightRace.round).padStart(2, '0')}
                 </span>
               </div>

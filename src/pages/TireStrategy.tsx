@@ -674,7 +674,7 @@ export function TireStrategy() {
 
             <div className="rc-split-gap-slot">
               <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
                   {tyreAllocation?.status === 'confirmed' ? 'Compound Range' : 'Session Spec'}
                 </p>
                 <p className="mt-1 truncate font-f1 text-sm font-black text-white tabular-nums sm:text-base">

@@ -363,8 +363,14 @@ export function TrackMapPage() {
 
   const activeRoster = baselineTelemetry ? sessionDrivers[baselineTelemetry.sessionKey] : undefined;
 
+  const activeCircuitIndex = selectedCircuit ? data.circuits.findIndex((c) => c.id === selectedCircuit.id) : -1;
+  const formatCoords = (lat: number, lon: number) =>
+    `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+
   return (
-    <div className="track-map-page track-explorer-workspace space-y-6">
+    <div className="track-map-page track-explorer-workspace relative space-y-6 overflow-x-clip">
+      <div aria-hidden="true" className="rc-crimson-aura" />
+
       <PageHeader
         title="Circuit maps"
         subtitle={`${data.circuits.length} circuits`}
@@ -375,17 +381,30 @@ export function TrackMapPage() {
         {selectedCircuit && (
           <section className="track-command" aria-label="Selected circuit overview">
             <div className="track-command-mark"><MapIcon aria-hidden="true" /></div>
-            <div className="track-command-name"><span className="gp-control-kicker">Circuit intelligence</span><strong>{selectedCircuit.name}</strong><small>{selectedCircuit.city}, {selectedCircuit.country}</small></div>
-            <div className="track-command-stats"><div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div><div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div><div><strong>{data.circuits.findIndex((c) => c.id === selectedCircuit.id) + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div></div>
+            <div className="track-command-name">
+              <span className="gp-control-kicker">Circuit intelligence</span>
+              <strong>{selectedCircuit.name}</strong>
+              <small>
+                {selectedCircuit.city}, {selectedCircuit.country}
+                {activeCoords ? ` · ${formatCoords(activeCoords.latitude, activeCoords.longitude)}` : ''}
+              </small>
+            </div>
+            <div className="track-command-stats">
+              <div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div>
+              <div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div>
+              <div><strong>{activeCircuitIndex + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div>
+            </div>
           </section>
         )}
       </div>
 
       {/* Circuit Selector */}
       <Card>
-        <CardContent className="p-4">
-          <div className="track-circuit-picker flex min-w-0 items-center gap-4 flex-wrap">
-            <MapPin className="h-5 w-5 text-red-500 shrink-0" />
+        <CardContent className="p-3.5 sm:p-4">
+          <div className="track-circuit-picker flex min-w-0 flex-wrap items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-f1-red/30 bg-f1-red/15 text-[#FF5A5A]">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+            </span>
             <label htmlFor="circuit-select" className="sr-only">Select a circuit</label>
             <select
               id="circuit-select"
@@ -394,7 +413,7 @@ export function TrackMapPage() {
                 const circuit = data.circuits.find((c) => c.id === e.target.value);
                 if (circuit) pick(circuit);
               }}
-              className="w-full min-w-0 flex-1 h-11 px-3 bg-surface border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-[250px]"
+              className="h-11 w-full min-w-0 flex-1 rounded-xl border border-rose-300/20 bg-[#0d090f] px-3.5 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-[250px]"
             >
               {data.circuits.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -402,13 +421,33 @@ export function TrackMapPage() {
                 </option>
               ))}
             </select>
+            {selectedCircuit && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Jump to previous circuit"
+                  onClick={() => pick(data.circuits[(activeCircuitIndex - 1 + data.circuits.length) % data.circuits.length])}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/20 bg-black/35 text-gray-300 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Jump to next circuit"
+                  onClick={() => pick(data.circuits[(activeCircuitIndex + 1) % data.circuits.length])}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/20 bg-black/35 text-gray-300 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
       {/* Live Weather & Tyre Strategy Widget */}
       {selectedCircuit && activeCoords && (
-        <Suspense fallback={<Skeleton className="h-36 w-full rounded-xl" />}>
+        <Suspense fallback={<Skeleton className="h-36 w-full rounded-2xl" />}>
           <TrackWeatherWidget
             circuitId={selectedCircuit.id}
             circuitName={selectedCircuit.name}
@@ -424,26 +463,31 @@ export function TrackMapPage() {
       {/* Track Map Display */}
       {selectedCircuit && (
         <Card className="overflow-hidden scroll-mt-20" ref={mapRef as React.Ref<HTMLDivElement>}>
-          <CardHeader className="border-b border-gray-800">
+          <CardHeader className="border-b border-rose-300/15">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 {getFlagUrl(selectedCircuit.country) ? (
-                  <FlagImage country={selectedCircuit.country} className="w-9 h-6 object-cover rounded-sm" />
+                  <FlagImage country={selectedCircuit.country} className="w-9 h-6 object-cover rounded-sm shadow-sm" />
                 ) : (
                   <span className="text-3xl">🏁</span>
                 )}
                 <div>
-                  <h2 className="text-2xl font-black text-white">{selectedCircuit.name}</h2>
-                  <p className="text-gray-400">
+                  <h2 className="text-2xl font-black tracking-tight text-white">{selectedCircuit.name}</h2>
+                  <p className="text-xs text-gray-400 sm:text-sm">
                     {selectedCircuit.city}, {selectedCircuit.country}
+                    {activeCoords ? (
+                      <span className="ml-2 font-mono text-[11px] text-rose-200/75 tabular-nums">
+                        · {formatCoords(activeCoords.latitude, activeCoords.longitude)}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {(() => {
-                  const i = data.circuits.findIndex((c) => c.id === selectedCircuit.id);
+                  const i = activeCircuitIndex;
                   const btn =
-                    'inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 bg-surface text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red';
+                    'inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-300/20 bg-black/35 text-gray-300 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red';
                   return (
                     <>
                       <button
@@ -465,10 +509,10 @@ export function TrackMapPage() {
                     </>
                   );
                 })()}
-                <span className="px-3 py-1 bg-surface border border-gray-700 rounded-lg text-xs text-gray-300 font-mono tabular-nums">
+                <span className="rounded-lg border border-rose-300/20 bg-black/35 px-3 py-1.5 font-mono text-xs text-gray-200 tabular-nums">
                   {selectedCircuit.length.toFixed(3)} km
                 </span>
-                <span className="px-3 py-1 bg-surface border border-gray-700 rounded-lg text-xs text-gray-300 tabular-nums">
+                <span className="rounded-lg border border-rose-300/20 bg-black/35 px-3 py-1.5 text-xs text-gray-200 tabular-nums">
                   {selectedCircuit.turns} turns
                 </span>
               </div>
@@ -504,7 +548,7 @@ export function TrackMapPage() {
                         value={selectedDriverNum}
                         disabled={liveLoading}
                         onChange={(e) => handleSelectDriver(e.target.value)}
-                        className="h-8 rounded-md border border-gray-700 bg-[#07090c] px-2 text-xs text-gray-200 focus:border-f1-red focus:outline-none"
+                        className="h-8 rounded-lg border border-rose-300/20 bg-[#0d090f] px-2.5 text-xs text-gray-200 focus:border-f1-red focus:outline-none"
                       >
                         <option value="default">
                           Fastest ({baselineTelemetry.driverCode} · {formatLapTime(baselineTelemetry.lapDurationSec)})
@@ -520,7 +564,7 @@ export function TrackMapPage() {
                         type="button"
                         onClick={() => loadDriversForSession(baselineTelemetry.sessionKey)}
                         disabled={liveLoading}
-                        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-gray-700 bg-[#07090c] px-2.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
+                        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-rose-300/20 bg-[#0d090f] px-2.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
                       >
                         {liveLoading ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -566,11 +610,11 @@ export function TrackMapPage() {
             )}
 
             {activeTelemetry && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800 px-4 py-2.5 text-xs text-gray-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rose-300/15 bg-black/25 px-4 py-2.5 text-xs text-gray-400">
                 <span>
                   {activeTelemetry.season} Qualifying ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
                 </span>
-                <span className="font-mono text-[11px] text-gray-400 tabular-nums">
+                <span className="font-mono text-[11px] text-rose-200/80 tabular-nums">
                   {activeTelemetry.corners.length} measured zones
                 </span>
               </div>
@@ -582,8 +626,8 @@ export function TrackMapPage() {
               const s = activeTelemetry.summary;
               const maxGearCount = Math.max(1, ...Object.values(gearBreakdown));
               return (
-                <div className="border-t border-gray-800 bg-[#0b0e13] p-4 sm:p-5">
-                  <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                <div className="border-t border-rose-300/15 bg-[#0e0a0f]/95 p-4 sm:p-5">
+                  <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300">
                     <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Technical corner requirements
                   </p>
                   <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -637,9 +681,9 @@ export function TrackMapPage() {
             })()}
 
             {/* Synchronized Corner Speed & Gear Breakdown */}
-            <div className="border-t border-gray-800 bg-[#0c0e11] p-4 sm:p-5">
+            <div className="border-t border-rose-300/15 bg-[#0b080c] p-4 sm:p-5">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300">
                   <Flag className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />{' '}
                   {activeTelemetry
                     ? `Corner-by-corner speeds & gears (${activeTelemetry.corners.length} measured corners)`
@@ -748,8 +792,8 @@ export function TrackMapPage() {
             })()}
 
             {/* Circuit facts tiles */}
-            <div className="border-t border-gray-800 bg-[#0c0e11] p-4 sm:p-5">
-              <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">
+            <div className="border-t border-rose-300/15 bg-[#0b080c] p-4 sm:p-5">
+              <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
                 <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Circuit facts
               </p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -843,10 +887,10 @@ export function TrackMapPage() {
                   key={c.id}
                   onClick={() => pick(c, true)}
                   aria-pressed={selectedCircuit?.id === c.id}
-                  className={`track-circuit-card min-w-0 min-h-[112px] p-3 rounded-lg text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
+                  className={`track-circuit-card min-w-0 min-h-[114px] rounded-xl border p-3.5 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${
                     selectedCircuit?.id === c.id
-                      ? 'bg-f1-red/15 border-2 border-f1-red/70'
-                      : 'bg-surface border border-gray-700/50 hover:border-gray-500'
+                      ? 'border-f1-red/75 bg-f1-red/[0.14] shadow-[0_0_24px_rgba(225,6,0,0.16)]'
+                      : 'border-rose-300/15 bg-[#120d13]/85 hover:border-rose-300/35 hover:bg-[#171018]'
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">

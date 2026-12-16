@@ -1,8 +1,9 @@
-import React, { lazy, Suspense, useDeferredValue, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
+import { FastestLapsEntranceHero } from '@/components/fastest/FastestLapsEntranceHero';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -26,6 +27,7 @@ import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { formatLapTime } from '@/lib/motion';
+import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { getTeamColor2026 } from '@/lib/teamColors';
 
 const FastestLapsBreakdown = lazy(() =>
@@ -145,6 +147,7 @@ function formatSectorSeconds(seconds: number | null | undefined): string {
 
 export function FastestLaps() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const introReplayTick = useAppStore((s) => s.introReplayTick);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const data = (seasonQuery.data?.fastestLaps ?? null) as FastestLapsData | null;
   const loading = seasonQuery.isLoading;
@@ -159,6 +162,12 @@ export function FastestLaps() {
   const [teamFilter, setTeamFilter] = useState<string>('ALL');
   const [driverFilter, setDriverFilter] = useState<string>('ALL');
   const [expandedRound, setExpandedRound] = useState<number | null>(null);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+
+  useEffect(() => {
+    setReducedMotion(isReducedMotionActive());
+    return subscribeReducedMotion(setReducedMotion);
+  }, []);
 
   React.useEffect(() => {
     setTeamFilter('ALL');
@@ -299,36 +308,28 @@ export function FastestLaps() {
     (best, curr) => (curr.speedKph != null && (!best || curr.speedKph > (best.speedKph ?? 0)) ? curr : best),
     null,
   );
+  const animate = !reducedMotion;
 
   return (
-    <div className="fastest-laps-page fastest-laps-workspace min-w-0 max-w-full space-y-6 overflow-x-clip pb-14">
-      <div className="fastest-overview-layout">
-        <PageHeader
-          title={`${data.season} Fastest Laps`}
-          icon={Zap}
-          actions={
-            <div className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-gray-700/50 bg-muted/40 px-3 py-2 text-xs text-gray-300 tabular-nums">
-              <Timer className="h-4 w-4 shrink-0 text-f1-red" />
-              <span className="min-w-0 break-words">
-                {enrichedRaces.length} {enrichedRaces.length === 1 ? 'race' : 'races'} · Updated {data.asOfDate}
-              </span>
-            </div>
-          }
-        />
-  
-        <section className="fastest-command" aria-label="Fastest lap analysis overview">
-          <div><span className="gp-control-kicker">Performance index</span><strong>One-lap pace, quantified.</strong><small>Season records with explicit verification and sector-data coverage.</small></div>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <div className="fastest-command-total"><strong>{enrichedRaces.length}</strong><span>RECORDED ROUNDS</span></div>
-            <div className="fastest-command-total"><strong>{verifiedCount}</strong><span>VERIFIED RECORDS</span></div>
-            <div className="fastest-command-total"><strong>{sectorCompleteCount}</strong><span>ROUNDS WITH SECTORS</span></div>
-          </div>
-        </section>
-      </div>      {/* KPI Summary Strip */}
+    <div
+      className="fastest-laps-page fastest-crimson-stage fastest-laps-workspace min-w-0 max-w-full space-y-6 overflow-x-clip pb-14"
+      data-fastest-animate={animate ? 'true' : 'false'}
+    >
+      <FastestLapsEntranceHero
+        season={data.season}
+        topDriver={topDriver}
+        totalRaces={enrichedRaces.length}
+        verifiedCount={verifiedCount}
+        sectorCompleteCount={sectorCompleteCount}
+        peakSpeedKph={fastestSpeedRace?.speedKph ?? null}
+        replayTick={introReplayTick}
+      />
+
+      {/* KPI Summary Strip */}
       {enrichedRaces.length > 0 && (
         <section aria-label="Fastest lap season summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Fastest Lap Leader</p>
+          <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">Fastest Lap Leader</p>
             {topDriver ? (
               <div className="mt-2.5 flex min-w-0 items-center gap-3">
                 <DriverAvatar code={topDriver.code} name={topDriver.name} team={topDriver.team} size={40} />
@@ -344,11 +345,11 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Leading Constructor</p>
+          <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">Leading Constructor</p>
             {topTeam ? (
               <div className="mt-2.5 flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-surface p-1.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/40 p-1.5">
                   <TeamLogo team={topTeam.team} size={28} />
                 </div>
                 <div className="min-w-0">
@@ -363,9 +364,9 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-              <Gauge className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+          <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-200/75">
+              <Gauge className="h-3.5 w-3.5 shrink-0 text-[#FF5A5A]" />
               Peak Average Speed
             </p>
             {fastestSpeedRace ? (
@@ -382,8 +383,8 @@ export function FastestLaps() {
             )}
           </div>
 
-          <div className="min-w-0 rounded-xl border border-gray-700/50 bg-muted/40 p-4">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
+          <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-200/75">
               <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               Sector Splits
             </p>
@@ -401,7 +402,7 @@ export function FastestLaps() {
       )}
 
       {/* Filter & View Switcher Toolbar */}
-      <section className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <section className="fastest-toolbar-surface flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border p-3.5 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative min-w-0 flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -410,7 +411,7 @@ export function FastestLaps() {
               placeholder="Search GP, circuit, driver..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-11 w-full bg-surface border-gray-700 pr-9 text-sm text-white placeholder:text-gray-400"
+              className="h-11 w-full border-[rgba(214,112,122,0.22)] bg-[#0c080c]/90 pr-9 text-sm text-white placeholder:text-gray-400"
             />
           </div>
 
@@ -422,7 +423,7 @@ export function FastestLaps() {
                 setTeamFilter(e.target.value);
                 setDriverFilter('ALL');
               }}
-              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
+              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-[rgba(214,112,122,0.22)] bg-[#0c080c]/90 px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
             >
               <option value="ALL">All Constructors ({teamStats.length})</option>
               {teamStats.map((t) => (
@@ -436,7 +437,7 @@ export function FastestLaps() {
               aria-label="Filter by driver"
               value={driverFilter}
               onChange={(e) => setDriverFilter(e.target.value)}
-              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
+              className="h-11 w-full min-w-0 max-w-full truncate rounded-lg border border-[rgba(214,112,122,0.22)] bg-[#0c080c]/90 px-3 text-xs font-semibold text-white outline-none focus:border-f1-red sm:w-auto sm:max-w-[200px]"
             >
               <option value="ALL">All Drivers ({driverStats.length})</option>
               {driverStats.map((d) => (
@@ -451,7 +452,7 @@ export function FastestLaps() {
         <div
           role="tablist"
           aria-label="Fastest laps view"
-          className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-lg border border-gray-700/60 bg-surface p-1 lg:w-auto"
+          className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-xl border border-[rgba(214,112,122,0.2)] bg-[#0d090d]/90 p-1 lg:w-auto"
         >
           <button
             type="button"
@@ -459,8 +460,10 @@ export function FastestLaps() {
             aria-selected={viewMode === 'table'}
             onClick={() => setViewMode('table')}
             className={clsx(
-              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
-              viewMode === 'table' ? 'bg-f1-red text-white' : 'text-gray-300 hover:bg-white/[0.05]',
+              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
+              viewMode === 'table'
+                ? 'bg-gradient-to-br from-[#e10600]/85 to-[#9c0f14] text-white shadow-sm'
+                : 'text-gray-300 hover:bg-white/[0.05]',
             )}
           >
             <Table2 className="h-3.5 w-3.5 shrink-0" />
@@ -472,8 +475,10 @@ export function FastestLaps() {
             aria-selected={viewMode === 'breakdown'}
             onClick={() => setViewMode('breakdown')}
             className={clsx(
-              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
-              viewMode === 'breakdown' ? 'bg-f1-red text-white' : 'text-gray-300 hover:bg-white/[0.05]',
+              'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-center text-xs font-bold leading-tight transition sm:px-3',
+              viewMode === 'breakdown'
+                ? 'bg-gradient-to-br from-[#e10600]/85 to-[#9c0f14] text-white shadow-sm'
+                : 'text-gray-300 hover:bg-white/[0.05]',
             )}
           >
             <BarChart3 className="h-3.5 w-3.5 shrink-0" />

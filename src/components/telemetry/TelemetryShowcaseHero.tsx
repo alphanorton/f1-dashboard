@@ -130,7 +130,7 @@ export function TelemetryShowcaseHero({
       className="tel-showcase-frame relative overflow-hidden rounded-2xl border px-4 py-6 sm:px-8 sm:py-9"
     >
       {/* Top quiet header rail */}
-      <div className="tel-rise relative z-10 mx-auto mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3 text-xs text-gray-400" style={{ '--tel-step': 0.3 } as React.CSSProperties}>
+      <div className="tel-rise relative z-10 mx-auto mb-6 flex max-w-5xl flex-wrap items-center justify-between gap-3 text-xs text-gray-400" style={{ '--tel-base': '0ms', '--tel-step': 0.3 } as React.CSSProperties}>
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-rose-300/20 bg-rose-950/35 text-rose-300">
             <Activity className="h-3.5 w-3.5" aria-hidden="true" />
@@ -222,7 +222,7 @@ export function TelemetryShowcaseHero({
             </div>
             <div className="my-4 flex items-baseline gap-1.5">
               <span className="font-f1 text-3xl font-black tracking-tight text-white tabular-nums">
-                <AnimatedNumber value={peakSpeed} durationMs={1150} />
+                <AnimatedNumber value={peakSpeed} durationMs={1150} delayMs={animate ? 2550 : 0} />
               </span>
               <span className="text-xs font-medium text-gray-400">km/h</span>
             </div>
@@ -247,9 +247,9 @@ export function TelemetryShowcaseHero({
             <div className="my-4 flex items-baseline gap-1.5">
               <span className="font-f1 text-3xl font-black tracking-tight text-white tabular-nums">
                 {hasLapGap ? (
-                  <AnimatedNumber value={Number(Math.abs(lapGapSec).toFixed(3))} durationMs={1250} />
+                  <AnimatedNumber value={Number(Math.abs(lapGapSec).toFixed(3))} durationMs={1250} delayMs={animate ? 2600 : 0} />
                 ) : (
-                  <AnimatedNumber value={speedMargin} durationMs={1250} />
+                  <AnimatedNumber value={speedMargin} durationMs={1250} delayMs={animate ? 2600 : 0} />
                 )}
               </span>
               <span className="text-xs font-medium text-rose-100/85">{hasLapGap ? 'sec' : 'km/h'}</span>

@@ -203,10 +203,10 @@ export function TrackWeatherWidget({
   return (
     <section
       aria-label={`Weather forecast and tyre strategy impact for ${circuitName}`}
-      className="overflow-hidden rounded-xl border border-gray-800 bg-[#0d1015]"
+      className="rc-crimson-surface overflow-hidden rounded-2xl border"
     >
       {/* Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-300/15 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <WeatherConditionIcon kind={weather.visualKind} isDay={weather.isDay} className="h-5 w-5 shrink-0" />
           <div className="min-w-0">
@@ -227,7 +227,7 @@ export function TrackWeatherWidget({
               type="button"
               onClick={loadSessionSensor}
               disabled={sensorLoading}
-              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-gray-700 bg-[#07090c] px-2.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-rose-300/20 bg-black/35 px-2.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
             >
               {sensorLoading ? 'Loading sensor…' : 'Qualifying sensor'}
             </button>
@@ -237,7 +237,7 @@ export function TrackWeatherWidget({
             onClick={() => refetch()}
             disabled={isFetching}
             aria-label="Refresh weather forecast"
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-gray-700 bg-[#07090c] px-2.5 text-xs font-medium text-gray-300 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-rose-300/20 bg-black/35 px-2.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} aria-hidden="true" />
             Refresh
@@ -246,7 +246,7 @@ export function TrackWeatherWidget({
       </div>
 
       {/* Primary Strategy Metrics (Chance of Rain · Track Temp · Humidity) */}
-      <div className="grid grid-cols-1 divide-y divide-gray-800 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-1 divide-y divide-rose-300/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {/* Chance of Rain */}
         <div className="px-4 py-3.5">
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -325,8 +325,8 @@ export function TrackWeatherWidget({
       </div>
 
       {/* Tyre Strategy Impact + Next 6h Hourly Strip */}
-      <div className="grid grid-cols-1 gap-4 border-t border-gray-800 bg-[#090c10] px-4 py-3.5 lg:grid-cols-12 lg:items-center">
-        <div className={cn('rounded-lg border px-3 py-2.5 lg:col-span-6', toneStyle.bg, toneStyle.border)}>
+      <div className="grid grid-cols-1 gap-4 border-t border-rose-300/12 bg-black/25 px-4 py-3.5 lg:grid-cols-12 lg:items-center">
+        <div className={cn('rounded-xl border px-3 py-2.5 lg:col-span-6', toneStyle.bg, toneStyle.border)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className={cn('text-xs font-bold', toneStyle.text)}>
               Tyre strategy impact · {guidance.headline}
@@ -347,7 +347,7 @@ export function TrackWeatherWidget({
               {weather.hourlyNext6h.map((h) => (
                 <div
                   key={h.timeIso}
-                  className="flex flex-col items-center rounded-lg border border-gray-800/80 bg-[#0d1015] px-1.5 py-2 text-center"
+                  className="flex flex-col items-center rounded-lg border border-rose-300/12 bg-[#120d13]/85 px-1.5 py-2 text-center"
                 >
                   <span className="font-mono text-[10px] text-gray-400 tabular-nums">{h.hourLabel}</span>
                   <WeatherConditionIcon kind={h.visualKind} isDay={h.trackTempC - h.airTempC > 3} className="my-1 h-4 w-4" />
@@ -369,7 +369,7 @@ export function TrackWeatherWidget({
         )}
       </div>
 
-      <p className="border-t border-gray-800 px-4 py-2 text-[11px] leading-relaxed text-gray-500">
+      <p className="border-t border-rose-300/12 px-4 py-2 text-[11px] leading-relaxed text-gray-500">
         {weather.source === 'met-no'
           ? 'Source: MET Norway (fallback). Rain outlook is estimated from forecast precipitation, not a model probability. '
           : 'Source: Open-Meteo. '}
