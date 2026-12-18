@@ -71,7 +71,7 @@ export function MobileTabBar() {
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
         <DialogContent
-          className="fixed left-0 right-0 top-auto bottom-0 z-50 max-w-none rounded-b-none rounded-t-2xl translate-x-0 translate-y-0 border-t border-gray-800 bg-[#0B0B14] p-4 pb-6"
+          className="fixed left-0 right-0 top-auto bottom-0 z-50 max-w-none rounded-b-none rounded-t-2xl translate-x-0 translate-y-0 border-t border-gray-800 bg-[#0B0B14] p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
           aria-label="More pages"
         >
           <DialogTitle className="text-base text-white">More pages</DialogTitle>

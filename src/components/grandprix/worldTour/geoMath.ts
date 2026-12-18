@@ -1217,13 +1217,14 @@ export function drawVectorGlobeLand(
   cx: number,
   cy: number,
   radius: number,
+  mobileBoost = false,
 ) {
   const cosY = Math.cos(camera.yaw);
   const sinY = Math.sin(camera.yaw);
   const cosP = Math.cos(camera.pitch);
   const sinP = Math.sin(camera.pitch);
 
-  // Fill subtle obsidian landmass silhouettes
+  // Fill subtle obsidian landmass silhouettes (brighter on mobile so continents read clearly outdoors)
   context.beginPath();
   for (let r = 0; r < mesh.fillRings.length; r += 1) {
     const ring = mesh.fillRings[r];
@@ -1252,7 +1253,7 @@ export function drawVectorGlobeLand(
       }
     }
   }
-  context.fillStyle = '#151018';
+  context.fillStyle = mobileBoost ? '#2c2030' : '#151018';
   context.fill();
 
   // Stroke razor-sharp warm ivory-rose coastlines in a SINGLE GPU path batch
@@ -1284,8 +1285,8 @@ export function drawVectorGlobeLand(
       }
     }
   }
-  context.strokeStyle = 'rgba(244, 218, 210, 0.42)';
-  context.lineWidth = 0.85;
+  context.strokeStyle = mobileBoost ? 'rgba(255, 232, 224, 0.72)' : 'rgba(244, 218, 210, 0.42)';
+  context.lineWidth = mobileBoost ? 1.1 : 0.85;
   context.stroke();
 }
 

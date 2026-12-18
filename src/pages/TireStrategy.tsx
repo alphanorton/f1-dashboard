@@ -522,7 +522,7 @@ export function TireStrategy() {
       <div aria-hidden="true" className="rc-crimson-aura" />
       {animate && <div aria-hidden="true" className="rc-beam-sweep" />}
 
-      <section className="dx-hero tyre-hero-header rc-rise relative overflow-hidden rounded-2xl border border-[rgba(214,112,122,0.22)]" style={{ '--rc-step': 0.2 } as React.CSSProperties}>
+      <section className="dx-hero tyre-hero-header rc-rise relative overflow-hidden rounded-2xl border border-[rgba(214,112,122,0.24)] shadow-[0_18px_48px_-24px_rgba(0,0,0,0.85)]" style={{ '--rc-step': 0.2 } as React.CSSProperties}>
         {!heroImgFailed && (
           <img
             src={tyreHeaderImg}
@@ -536,39 +536,48 @@ export function TireStrategy() {
         )}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(96deg, rgba(11,10,15,0.95) 0%, rgba(16,11,16,0.78) 46%, rgba(16,11,16,0.34) 76%, rgba(44,10,16,0.52) 100%)',
-          }}
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(96deg,rgba(10,9,14,0.96)_0%,rgba(15,10,16,0.82)_44%,rgba(15,10,16,0.32)_74%,rgba(56,12,20,0.52)_100%),linear-gradient(180deg,rgba(10,9,14,0.18)_0%,rgba(10,9,14,0)_42%,rgba(10,9,14,0.72)_100%)]"
         />
-        <div className="relative z-10 flex min-h-[152px] flex-col justify-end p-4 sm:min-h-[188px] sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-rose-300/50 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
+        />
+        <div className="relative z-10 flex min-h-[158px] flex-col justify-end p-4 sm:min-h-[196px] sm:p-6">
+          <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.22em] text-rose-200/80">
+            Pirelli Compound Analysis · {year}
+          </p>
           <PageHeader
             title="Tyre Strategy"
             icon={TrendingUp}
             actions={
-              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                {YEARS.map((y) => (
-                  <button
-                    key={y}
-                    type="button"
-                    onClick={() => changeYear(y)}
-                    aria-pressed={year === y}
-                    className={clsx(
-                      'min-h-11 rounded-lg border px-3.5 py-2 font-f1 text-sm font-bold backdrop-blur-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
-                      year === y
-                        ? 'border-f1-red bg-f1-red text-white shadow-lg shadow-f1-red/25'
-                        : 'border-white/15 bg-black/45 text-gray-200 hover:border-white/35 hover:bg-black/65 hover:text-white',
-                    )}
-                  >
-                    {y}
-                  </button>
-                ))}
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+                <div className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-xl border border-white/10 bg-black/50 p-1 backdrop-blur-sm">
+                  {YEARS.map((y) => (
+                    <button
+                      key={y}
+                      type="button"
+                      onClick={() => changeYear(y)}
+                      aria-pressed={year === y}
+                      className={clsx(
+                        'min-h-11 rounded-lg px-3.5 py-2 font-f1 text-sm font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-4',
+                        year === y
+                          ? 'bg-f1-red text-white shadow-[0_6px_18px_-6px_rgba(225,6,0,0.65)]'
+                          : 'text-gray-300 hover:bg-white/[0.07] hover:text-white',
+                      )}
+                    >
+                      {y}
+                    </button>
+                  ))}
+                </div>
                 {animate && (
                   <button
                     type="button"
                     onClick={triggerIntroReplay}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/25 bg-black/45 px-3 py-2 text-xs font-medium text-gray-200 backdrop-blur-sm transition-colors hover:border-rose-300/45 hover:bg-rose-950/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-rose-300/25 bg-black/50 px-3.5 py-2 text-xs font-medium text-gray-200 backdrop-blur-sm transition-colors hover:border-rose-300/45 hover:bg-rose-950/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                   >
                     <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
                     Replay intro

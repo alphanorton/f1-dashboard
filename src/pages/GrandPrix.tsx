@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   Ban,
@@ -25,6 +25,8 @@ import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
 import { SeasonOverview } from '@/components/grandprix/SeasonOverview';
 import { RaceDetailDialog } from '@/components/grandprix/RaceDetailDialog';
+import { WorldTourGlobe } from '@/components/grandprix/WorldTourGlobe';
+import { fetchCachedGlobeJson } from '@/components/grandprix/worldTour/geoMath';
 import '@/styles/grand-prix-redesign.css';
 import { logger } from '@/lib/logger';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
@@ -42,26 +44,17 @@ type ViewTransitionDocument = Document & {
 
 const GP_HERO_TRANSITION = 'gp-hero-photo';
 
-const WorldTourGlobe = lazy(() =>
-  import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })),
-);
-
 const preloadedSeasons = new Set<number>();
 function preloadWorldTour(season: number) {
   if (preloadedSeasons.has(season) || typeof window === 'undefined') return;
   preloadedSeasons.add(season);
-  void import('@/components/grandprix/WorldTourGlobe').catch(() => undefined);
-  void import('@/components/grandprix/worldTour/geoMath')
-    .then(({ fetchCachedGlobeJson }) => {
-      void fetchCachedGlobeJson('/data/world-countries.geojson').catch(() => undefined);
-      void fetchCachedGlobeJson(`/data/world-tour-locations-${season}.json`).catch(() =>
-        season !== 2026
-          ? fetchCachedGlobeJson('/data/world-tour-locations-2026.json').catch(() => undefined)
-          : undefined,
-      );
-      void fetchCachedGlobeJson('/data/circuits.json').catch(() => undefined);
-    })
-    .catch(() => undefined);
+  void fetchCachedGlobeJson('/data/world-countries.geojson').catch(() => undefined);
+  void fetchCachedGlobeJson(`/data/world-tour-locations-${season}.json`).catch(() =>
+    season !== 2026
+      ? fetchCachedGlobeJson('/data/world-tour-locations-2026.json').catch(() => undefined)
+      : undefined,
+  );
+  void fetchCachedGlobeJson('/data/circuits.json').catch(() => undefined);
 }
 
 function daysUntil(dateStr: string): number | null {
@@ -895,9 +888,7 @@ export function GrandPrix() {
           )}
         </>
       ) : (
-        <Suspense fallback={<PageLoader message="Loading F1 World Tour..." />}>
-          <WorldTourGlobe season={data.season} races={data.races} />
-        </Suspense>
+        <WorldTourGlobe season={data.season} races={data.races} />
       )}
     </div>
   );

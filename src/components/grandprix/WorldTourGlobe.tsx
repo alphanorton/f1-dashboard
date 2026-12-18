@@ -115,7 +115,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   const [autoRotate, setAutoRotate] = useState(true);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
   const [hudVisible, setHudVisible] = useState<boolean>(() => isReducedMotionActive());
-  const [hovered, setHovered] = useState<{ race: GrandPrixRace; x: number; y: number } | null>(null);
+  const [hovered, setHovered] = useState<{ race: GrandPrixRace; x: number; y: number; stageWidth: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchActiveIndex, setSearchActiveIndex] = useState(0);
@@ -306,7 +306,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         camera.targetYaw = -coordinate.longitude * radians;
         camera.targetPitch = Math.max(-1.05, Math.min(1.05, coordinate.latitude * radians));
       }
-      camera.targetZoom = zoomIn ? (isDesktop ? 1.44 : 1.18) : 1;
+      camera.targetZoom = zoomIn ? (isDesktop ? 1.44 : 0.96) : 1;
       camera.targetOffsetX = zoomIn && isDesktop ? -155 : 0;
       camera.focusPending = !reducedMotion;
       if (reducedMotion) {
@@ -435,20 +435,33 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     const nodeWarmSprite = createGlowSprite(32, 'rgba(255, 200, 152, 0.72)', 'rgba(225, 48, 28, 0.25)');
     const nodeActiveSprite = createGlowSprite(48, 'rgba(255, 240, 204, 0.96)', 'rgba(255, 86, 44, 0.56)');
 
-    // Pre-bake 1x128 vertical shadow strip ONCE (zero per-frame createLinearGradient!)
-    const bottomShadowStrip = document.createElement('canvas');
-    bottomShadowStrip.width = 1;
-    bottomShadowStrip.height = 128;
-    const sctx = bottomShadowStrip.getContext('2d');
-    if (sctx) {
-      const grad = sctx.createLinearGradient(0, 0, 0, 128);
-      grad.addColorStop(0, 'rgba(2, 2, 3, 0)');
-      grad.addColorStop(0.42, 'rgba(2, 2, 3, 0.55)');
-      grad.addColorStop(0.75, 'rgba(2, 2, 3, 0.90)');
-      grad.addColorStop(1, 'rgba(2, 2, 3, 1)');
-      sctx.fillStyle = grad;
-      sctx.fillRect(0, 0, 1, 128);
-    }
+    // Pre-bake 1x128 vertical shadow strips ONCE (desktop stays untouched; mobile uses softer fade for clarity)
+    const makeShadowStrip = (stops: Array<[number, string]>) => {
+      const c = document.createElement('canvas');
+      c.width = 1;
+      c.height = 128;
+      const sctx = c.getContext('2d');
+      if (sctx) {
+        const grad = sctx.createLinearGradient(0, 0, 0, 128);
+        stops.forEach(([pos, col]) => grad.addColorStop(pos, col));
+        sctx.fillStyle = grad;
+        sctx.fillRect(0, 0, 1, 128);
+      }
+      return c;
+    };
+    const bottomShadowStrip = makeShadowStrip([
+      [0, 'rgba(2, 2, 3, 0)'],
+      [0.42, 'rgba(2, 2, 3, 0.55)'],
+      [0.75, 'rgba(2, 2, 3, 0.90)'],
+      [1, 'rgba(2, 2, 3, 1)'],
+    ]);
+    const mobileShadowStrip = makeShadowStrip([
+      [0, 'rgba(8, 6, 12, 0)'],
+      [0.45, 'rgba(8, 6, 12, 0.34)'],
+      [0.78, 'rgba(6, 4, 10, 0.62)'],
+      [1, 'rgba(4, 3, 6, 0.80)'],
+    ]);
+    let mobileShiftY = 0;
 
     let haloSprite: ReturnType<typeof createEclipseHaloSprite> | null = null;
     let haloBaseRadius = 0;
@@ -550,11 +563,16 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         camera.targetYaw = camera.yaw;
       }
 
+      const isMobileView = width < 1024;
+      const targetMobileShiftY = cardOpenRef.current && isMobileView ? -height * 0.145 : 0;
+      mobileShiftY += (targetMobileShiftY - mobileShiftY) * damp;
+      if (Math.abs(targetMobileShiftY - mobileShiftY) < 0.4) mobileShiftY = targetMobileShiftY;
+
       const baseRadius = Math.max(128, Math.min(width * 0.36, height * 0.42));
       const introScale = 1 + (1 - scaleT) * 0.34;
       const radius = baseRadius * camera.zoom * introScale;
       const cx = width / 2 + camera.offsetX * (width >= 1024 ? 1 : 0);
-      const finalCy = height * 0.50;
+      const finalCy = height * 0.50 + mobileShiftY;
       const riseStartCy = height + radius * 0.28;
       const cy = riseStartCy + (finalCy - riseStartCy) * riseT;
 
@@ -564,11 +582,11 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         haloBaseRadius = baseRadius;
       }
 
-      // 1) Pure pitch-black obsidian planet disc (occludes stars behind the globe!)
+      // 1) Planet disc (desktop stays pitch-black #030305; mobile lifts slightly for outdoor readability)
       context.save();
       context.beginPath();
       context.arc(cx, cy, radius, 0, radiansPerTurn);
-      context.fillStyle = '#030305';
+      context.fillStyle = isMobileView ? '#0f0b15' : '#030305';
       context.fill();
       context.clip();
 
@@ -578,22 +596,28 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         const landAlpha = reducedMotionNow ? 1 : Math.min(1, (now - landLoadedAtRef.current) / 360);
         if (landAlpha < 1) landFading = true;
         context.globalAlpha = landAlpha;
-        drawVectorGlobeLand(context, vectorMeshNow, camera, cx, cy, radius);
-        context.globalAlpha = 0.22 * landAlpha;
+        drawVectorGlobeLand(context, vectorMeshNow, camera, cx, cy, radius, isMobileView);
+        context.globalAlpha = (isMobileView ? 0.34 : 0.22) * landAlpha;
       } else {
-        context.globalAlpha = 0.16;
+        context.globalAlpha = isMobileView ? 0.24 : 0.16;
       }
       drawGrid(context, camera, cx, cy, radius);
 
-      // Cached 1x128 vertical terminator fade strip (zero per-frame gradient allocation!)
+      // Cached 1x128 vertical terminator fade strip (softer on mobile so southern circuits stay visible)
       context.globalAlpha = 1;
-      context.drawImage(bottomShadowStrip, cx - radius, cy - radius * 0.16, radius * 2, radius * 1.2);
+      context.drawImage(
+        isMobileView ? mobileShadowStrip : bottomShadowStrip,
+        cx - radius,
+        cy - radius * 0.16,
+        radius * 2,
+        radius * 1.2,
+      );
       context.restore();
 
       // 2) Stamp pre-baked photographic multi-layer eclipse horizon plume + geometric offset crescent
       const haloScale = radius / haloSprite.radius;
       context.save();
-      context.globalAlpha = Math.min(1, 0.94 + bloomBoost * 0.18);
+      context.globalAlpha = Math.min(1, (isMobileView ? 1 : 0.94) + bloomBoost * 0.18);
       context.drawImage(
         haloSprite.canvas,
         cx - haloSprite.cx * haloScale,
@@ -688,7 +712,14 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
           }
 
           context.beginPath();
-          context.arc(marker.x, marker.y, active ? 4.2 : isHovered ? 3.6 : isNext ? 3.2 : 2.3, 0, radiansPerTurn);
+          const dotBoost = isMobileView ? 0.7 : 0;
+          context.arc(
+            marker.x,
+            marker.y,
+            (active ? 4.2 : isHovered ? 3.6 : isNext ? 3.2 : 2.3) + dotBoost,
+            0,
+            radiansPerTurn,
+          );
           context.fillStyle = active ? '#fff6dc' : isHovered ? '#ffd4b8' : color;
           context.fill();
 
@@ -724,6 +755,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       const introRunning = !reducedMotionNow && introElapsed < INTRO_DURATION_MS + 100;
       const hasInertia = Math.abs(camera.vx) > 0.0002 || Math.abs(camera.vy) > 0.0002;
       const offsetMoving = Math.abs(camera.targetOffsetX - camera.offsetX) > 0.5;
+      const mobileShiftMoving = Math.abs(targetMobileShiftY - mobileShiftY) > 0.4;
       const hasAmbient =
         !reducedMotionNow &&
         (autoRotateNow ||
@@ -735,6 +767,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
         camera.focusPending ||
         hasInertia ||
         offsetMoving ||
+        mobileShiftMoving ||
         Math.abs(camera.targetZoom - camera.zoom) > 0.001 ||
         hasAmbient;
       if (moving) frame = window.requestAnimationFrame(draw);
@@ -841,7 +874,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       .sort((a, b) => a.distance - b.distance)[0]?.point;
     canvas.style.cursor = marker ? 'pointer' : 'grab';
     if (marker?.race.round !== hoveredRoundRef.current) {
-      setHovered(marker ? { race: marker.race, x, y } : null);
+      setHovered(marker ? { race: marker.race, x, y, stageWidth: rect.width } : null);
       invalidateRef.current();
     }
   };
@@ -1066,7 +1099,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
           aria-hidden="true"
           className="wt-tooltip pointer-events-none absolute z-30 hidden -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-xl px-3 py-2 text-white md:block"
           style={{
-            left: Math.max(96, Math.min(typeof window !== 'undefined' ? window.innerWidth - 180 : 900, hovered.x)),
+            left: Math.max(96, Math.min(Math.max(96, hovered.stageWidth - 96), hovered.x)),
             top: Math.max(72, hovered.y),
           }}
         >

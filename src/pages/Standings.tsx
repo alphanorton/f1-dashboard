@@ -284,7 +284,7 @@ export function Standings() {
                       type="button"
                       onClick={() => setDriverSearch('')}
                       aria-label="Clear driver search"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                      className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -318,7 +318,7 @@ export function Standings() {
 
                       return (
                         <tr
-                          key={driver.position}
+                          key={driver.code}
                           className={`standings-table-row team-row-bar hover:bg-muted/40 transition-colors ${
                             isLeader ? (champion ? 'champ-row' : 'bg-amber-950/20') : ''
                           }`}

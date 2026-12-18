@@ -28,6 +28,7 @@ import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
 import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
+import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
   const tools = [
@@ -71,7 +72,6 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
   );
 });
 
-const NextRaceGlobe = React.lazy(() => import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.NextRaceGlobe })));
 const MiniWorldTourCard = React.lazy(() =>
   import('@/components/grandprix/worldTour/MiniWorldTourCard').then((module) => ({ default: module.MiniWorldTourCard })),
 );
@@ -198,9 +198,7 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
   return (
     <div ref={containerRef} className="h-full min-h-[210px] min-w-0 sm:min-h-[250px]">
       {nearViewport ? (
-        <React.Suspense fallback={<div className="h-full min-h-[210px] rounded-xl border border-white/10 bg-white/[0.035] sm:min-h-[250px]" aria-label="Loading next race globe" />}>
-          <NextRaceGlobe race={race} season={season} />
-        </React.Suspense>
+        <NextRaceGlobe race={race} season={season} />
       ) : (
         <div aria-hidden="true" className="flex h-full min-h-[210px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)] sm:min-h-[250px]">
           <span className="h-20 w-20 rounded-full border border-slate-400/20 border-t-[#ff4b55] shadow-[0_0_24px_rgba(255,75,85,0.08)]" />
