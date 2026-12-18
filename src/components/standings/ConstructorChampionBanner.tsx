@@ -18,11 +18,13 @@ interface Props {
   onlyWhenDecided?: boolean;
   /** championship year for banner labels and share card */
   season?: number;
+  /** Show the official Mercedes team celebration photo on the Home dashboard only. */
+  teamCelebrationPhoto?: boolean;
 }
 
 /** Gold champion banner once the constructors' title is mathematically decided; until then a
  *  compact status card shows how much is still on offer, so the banner appears by itself. */
-export function ConstructorChampionBanner({ constructors, races, results = null, onlyWhenDecided = false, season = 2026 }: Props) {
+export function ConstructorChampionBanner({ constructors, races, results = null, onlyWhenDecided = false, season = 2026, teamCelebrationPhoto = false }: Props) {
   const info = useMemo(() => computeConstructorTitle(constructors, races), [constructors, races]);
   const [shareOpen, setShareOpen] = useState(false);
   const card = useMemo<ConstructorCardData | null>(() => {
@@ -96,6 +98,18 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         <circle cx="290" cy="110" r="126" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
         <circle cx="290" cy="110" r="96" fill="none" stroke="rgba(255, 90, 90, 0.16)" strokeWidth="1" strokeDasharray="3 8" />
       </svg>
+      {teamCelebrationPhoto && (
+        <>
+          <img
+            src="https://images.ctfassets.net/1fvlg6xqnm65/7uKA1rdfAMxO0bLBrW2SXw/5a498407b5461bc2724095403f3ddf0c/top-Homecoming-3---Brixworth.jpg?fm=webp&q=75&w=1273"
+            alt="Toto Wolff, George Russell, Kimi Antonelli and Mercedes team members celebrating the 2026 Constructors’ Championship at Brixworth"
+            loading="lazy"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#100c12] via-[#100c12]/85 to-[#100c12]/20" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a090e]/90 via-transparent to-[#100c12]/20" />
+        </>
+      )}
       <span aria-hidden="true" className="champ-hero-rim" />
       <ConfettiBurst id={`constructors-${season}`} color={color} />
       <div className="relative z-10 p-4 sm:p-7">
@@ -107,6 +121,9 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
             <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor2026(leader.shortName) }}>
               {full?.drivers.join(' | ')} | {leader.points} points
             </p>
+        <p className="mt-4 text-[10px] font-medium tracking-wide text-white/55">
+          Team celebration · Photo: <a href="https://www.mercedesamgf1.com/news/team-celebrates-world-championships-at-brackley-and-brixworth" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">Mercedes-AMG PETRONAS F1 Team</a>
+        </p>
           </div>
           <Trophy className="ml-auto hidden h-14 w-14 shrink-0 text-yellow-300/90 sm:block" aria-hidden="true" />
         </div>
