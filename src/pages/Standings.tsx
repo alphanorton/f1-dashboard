@@ -235,6 +235,8 @@ export function Standings() {
         season={data.season}
         leadDriver={leadDriver}
         isChampion={Boolean(champion)}
+        activeTab={tab}
+        onSelectTab={changeTab}
         replayTick={introReplayTick}
       />
 
@@ -347,7 +349,7 @@ export function Standings() {
                                   {driver.name}
                                   {isLeader && champion && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-300">Champion</span>}
                                 </p>
-                                <p className="text-xs text-gray-400">{driver.team}</p>
+                                <p className="text-xs text-gray-400 md:hidden">{driver.team}</p>
                               </div>
                             </div>
                           </td>
@@ -399,7 +401,7 @@ export function Standings() {
                     })}
                     {filteredDrivers.length === 0 && (
                       <tr>
-                        <td colSpan={driversHaveWins || driversHavePodiums ? 7 : 5} className="px-4 py-8 text-center text-sm text-gray-400">
+                        <td colSpan={5 + (driversHaveWins ? 1 : 0) + (driversHavePodiums ? 1 : 0)} className="px-4 py-8 text-center text-sm text-gray-400">
                           No drivers match “{driverSearch}”.
                         </td>
                       </tr>

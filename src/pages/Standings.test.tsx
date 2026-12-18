@@ -124,4 +124,28 @@ describe('Standings page', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('aligns every column header with its matching data cell in the drivers table', () => {
+    mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter initialEntries={['/standings']}>
+        <Standings />
+      </MemoryRouter>,
+    );
+
+    const table = screen.getByRole('table');
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+    expect(headers).toEqual(['Position', 'Driver', 'Team', 'Points', 'Wins', 'Podium finishes', 'Gap']);
+
+    const firstRowCells = Array.from(table.querySelectorAll('tbody tr')[0].querySelectorAll('td'));
+    expect(firstRowCells).toHaveLength(headers.length);
+    expect(firstRowCells[0].textContent?.trim()).toBe('1');
+    expect(firstRowCells[1].textContent).toContain('Max Verstappen');
+    expect(firstRowCells[2].textContent?.trim()).toBe('Red Bull Racing');
+    expect(firstRowCells[3].textContent?.trim()).toBe('25');
+    expect(firstRowCells[4].textContent?.trim()).toBe('1');
+    expect(firstRowCells[5].textContent?.trim()).toBe('1');
+    expect(firstRowCells[6].textContent?.trim()).toBe('Leader');
+  });
 });

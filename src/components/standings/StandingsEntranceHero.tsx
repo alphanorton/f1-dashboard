@@ -14,6 +14,8 @@ interface StandingsEntranceHeroProps {
   season: number;
   leadDriver?: StandingsLeadDriver | null;
   isChampion?: boolean;
+  activeTab?: string;
+  onSelectTab?: (tab: string) => void;
   replayTick: number;
 }
 
@@ -21,6 +23,8 @@ export function StandingsEntranceHero({
   season,
   leadDriver,
   isChampion = false,
+  activeTab = 'drivers',
+  onSelectTab,
   replayTick,
 }: StandingsEntranceHeroProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
@@ -31,62 +35,83 @@ export function StandingsEntranceHero({
   }, []);
 
   const animate = !reducedMotion;
+  const ctaTarget = activeTab === 'comparison' ? 'drivers' : 'comparison';
+  const ctaLabel = activeTab === 'comparison' ? 'View standings' : 'Compare drivers';
 
   return (
     <section
       key={animate ? `standings-hero-${replayTick}` : 'standings-hero-static'}
       aria-labelledby="standings-hero-heading"
       data-standings-animate={animate ? 'true' : 'false'}
-      className="standings-hero-stage relative overflow-hidden rounded-[24px] border border-[rgba(214,112,122,0.22)]"
+      className="standings-hero-stage relative overflow-hidden rounded-[24px] border border-[rgba(226,118,128,0.28)]"
     >
       <OrbitalHeroBackdrop />
 
+      {/* Top specular rim + bottom edge depth */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-rose-300/50 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-rose-200/45 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-gradient-to-t from-black/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-gradient-to-t from-black/45 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-white/[0.10] to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
       />
 
-      <div className="relative z-10 flex min-h-[260px] flex-col items-center justify-center p-6 sm:min-h-[340px] sm:p-8 lg:min-h-[380px] lg:p-10">
-        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-rose-200/80 sm:mb-4">
-            Formula 1 · {season} World Championship
-          </p>
+      <div className="relative z-10 flex min-h-[300px] flex-col justify-between p-5 sm:min-h-[370px] sm:p-7 lg:min-h-[400px] lg:px-9 lg:py-7">
+        {/* Top chrome: wordmark | solid light CTA */}
+        <div className="flex items-center justify-between gap-4">
+          <span className="standings-hero-brand whitespace-nowrap text-xs font-extrabold uppercase tracking-[0.22em] text-white/95 [text-shadow:0_2px_12px_rgba(0,0,0,0.45)] sm:text-[13px]">
+            F1 Standings
+          </span>
+
+          {onSelectTab && (
+            <button
+              type="button"
+              onClick={() => onSelectTab(ctaTarget)}
+              className="standings-hero-cta inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#160b0f] shadow-[0_10px_26px_rgba(0,0,0,0.32)] transition-colors hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4 sm:py-2 sm:text-xs"
+            >
+              {ctaLabel}
+            </button>
+          )}
+        </div>
+
+        {/* Center focal headline + proof lockup matching the video's exact spatial balance */}
+        <div className="mx-auto my-auto flex max-w-3xl flex-col items-center py-8 text-center sm:py-10">
           <h1
             id="standings-hero-heading"
-            className="standings-hero-title text-balance text-3xl font-normal tracking-[-0.035em] text-white [text-shadow:0_4px_24px_rgba(0,0,0,0.45)] sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
+            className="standings-hero-title text-balance text-3xl font-normal tracking-[-0.03em] text-white [text-shadow:0_6px_28px_rgba(0,0,0,0.5)] sm:text-5xl lg:text-[3.6rem] lg:leading-[1.06]"
           >
             <span className="standings-title-line-1 block">{season} Championship</span>{' '}
-            <span className="standings-title-line-2 block font-light text-white/90">Standings</span>
+            <span className="standings-title-line-2 block font-light text-rose-50/92">Standings</span>
           </h1>
 
           {leadDriver && (
-            <div className="standings-hero-proof mt-6 flex flex-col items-center gap-2 border-t border-white/[0.10] pt-4 sm:mt-7 sm:pt-5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-gray-300/75">
+            <div className="standings-hero-proof mt-6 flex flex-col items-center gap-2 sm:mt-7">
+              <p className="text-[11px] font-medium tracking-[0.06em] text-rose-100/72">
                 {isChampion ? `${season} World Champion` : 'Championship leader'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/15 bg-black/55 p-0.5 shadow-sm">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/95 p-0.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
                   <TeamLogo team={leadDriver.team} size={18} />
                 </span>
                 <span className="font-semibold tracking-[-0.01em] text-white">{leadDriver.name}</span>
-                <span aria-hidden="true" className="text-white/30">·</span>
-                <span className="text-gray-300/90">
-                  {leadDriver.team}{' '}
-                  <span aria-hidden="true" className="mx-1 text-white/25">·</span>
+                <span aria-hidden="true" className="text-white/35">·</span>
+                <span className="text-rose-50/85">
+                  {leadDriver.team}
+                  <span aria-hidden="true" className="mx-1.5 text-white/30">·</span>
                   <span className="font-mono font-semibold tabular-nums text-white">{leadDriver.points} pts</span>
                 </span>
               </div>
             </div>
           )}
         </div>
+
+        {/* Quiet balancing spacer to keep the headline optically centered inside the orbital aperture */}
+        <div aria-hidden="true" className="hidden h-2 md:block" />
       </div>
     </section>
   );
