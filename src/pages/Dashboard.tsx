@@ -996,6 +996,7 @@ export function Dashboard() {
               races={calendar}
               results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
               onlyWhenDecided
+              teamCelebrationPhoto
               season={season}
             />
           )}
