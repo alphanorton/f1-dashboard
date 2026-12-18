@@ -546,8 +546,8 @@ export function TireStrategy() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
         />
-        <div className="relative z-10 flex min-h-[158px] flex-col justify-end p-4 sm:min-h-[196px] sm:p-6">
-          <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.22em] text-rose-200/80">
+        <div className="relative z-10 flex min-h-[124px] flex-col justify-end p-4 sm:min-h-[150px] sm:p-5">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.22em] text-rose-200/80">
             Pirelli Compound Analysis · {year}
           </p>
           <PageHeader
@@ -663,15 +663,15 @@ export function TireStrategy() {
             </div>
           </div>
 
-          {/* 3-card Event Meta Row splitting between 2nd (Country) and 3rd (Weekend date) to reveal Session/Compound Spec */}
+          {/* 3-card Event Meta Row using clean tonal surfaces instead of heavy nested borders */}
           <div className="rc-split-grid">
-            <div className="rc-split-card rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 0.9 } as React.CSSProperties}>
+            <div className="rc-split-card rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 0.9 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Location</p>
               <p className="mt-1.5 truncate text-sm font-semibold text-white" title={activeMeeting?.location ?? ''}>
                 {activeMeeting?.location ?? '—'}
               </p>
             </div>
-            <div className="rc-split-card rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 1.15 } as React.CSSProperties}>
+            <div className="rc-split-card rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 1.15 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Country</p>
               <div className="mt-1.5 flex min-w-0 items-center gap-2">
                 <FlagImage country={activeMeeting?.country_name} decorative className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />
@@ -695,7 +695,7 @@ export function TireStrategy() {
               </div>
             </div>
 
-            <div className="rc-split-card rc-split-card-third rc-rise min-w-0 rounded-xl border p-3.5" style={{ '--rc-step': 1.4 } as React.CSSProperties}>
+            <div className="rc-split-card rc-split-card-third rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 1.4 } as React.CSSProperties}>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Weekend date</p>
               <p className="mt-1.5 truncate text-sm font-semibold text-white tabular-nums">
                 {formatSessionDate(activeMeeting?.date_start ?? null)}
@@ -705,7 +705,7 @@ export function TireStrategy() {
         </div>
 
         {activeSession && (
-          <div className="tyre-selected-session mt-4 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-f1-red/20 bg-f1-red/[0.04] px-3 py-2.5">
+          <div className="tyre-selected-session mt-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">Selected session</span>
             <span className="text-sm font-semibold text-white">
               {activeSession.session_name ?? activeSession.session_type ?? 'Race session'}

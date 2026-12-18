@@ -54,7 +54,7 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-end gap-x-2 gap-y-2">
-            <span className="font-f1 text-4xl font-black leading-none text-white sm:text-5xl">
+            <span className="font-f1 text-4xl font-black leading-none tabular-nums text-white sm:text-5xl">
               <AnimatedNumber value={leader.points} />
             </span>
             <span className="pb-1 text-xs font-bold uppercase tracking-[0.2em] text-gray-400">points</span>

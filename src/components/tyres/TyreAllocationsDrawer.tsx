@@ -78,7 +78,7 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
         key={item.key}
         style={{ '--rc-step': item.step } as React.CSSProperties}
         className={clsx(
-          'rc-split-card rc-rise group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 transition hover:border-rose-300/35',
+          'rc-split-card rc-rise group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl bg-white/[0.03] p-4 transition hover:bg-white/[0.055]',
           extraClass,
         )}
       >

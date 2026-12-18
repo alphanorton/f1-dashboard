@@ -841,7 +841,7 @@ export function Dashboard() {
             <div className="dash-split-grid mt-6 border-t border-white/10 pt-5">
               {leadDriver && (
                 <div
-                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl border p-3"
+                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
                   style={{ '--leader-idx': 0 } as React.CSSProperties}
                 >
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
@@ -887,7 +887,7 @@ export function Dashboard() {
 
               {leadConstructor && (
                 <div
-                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl border p-3"
+                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
                   style={{ '--leader-idx': 1 } as React.CSSProperties}
                 >
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
@@ -913,7 +913,7 @@ export function Dashboard() {
 
               {(lastCompletedRace || nextRace) && (
                 <div
-                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl border p-3"
+                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
                   style={{ '--leader-idx': 2 } as React.CSSProperties}
                 >
                   <FlagImg

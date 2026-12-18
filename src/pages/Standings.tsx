@@ -409,12 +409,12 @@ export function Standings() {
                   </tbody>
                 </table>
               </div>
-              <div className="standings-mobile-list space-y-2 p-3 sm:hidden">
+              <div className="standings-mobile-list divide-y divide-white/[0.08] sm:hidden">
                 {filteredDrivers.map((driver) => {
                   const isLeader = driver.position === 1;
                   const isTop3 = driver.position <= 3;
                   return (
-                    <article key={driver.code} className={"standings-mobile-card team-row-bar rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
+                    <article key={driver.code} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
                           {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
