@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Flag,
   Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Route,
+  Search,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { GrandPrixRace } from '@/models/grandPrix';
@@ -16,18 +16,20 @@ import { getFlagUrl } from '@/lib/flags';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import './world-tour.css';
 import {
-  STAR_FIELD,
-  chooseLabelOffset,
-  drawAtmosphereHalo,
+  buildVectorGlobeMesh,
+  computeSeasonTourLegs,
+  createEclipseHaloSprite,
+  createGlowSprite,
+  createStarfieldSprite,
+  drawFastFiberRoutes,
   drawGrid,
-  drawSeasonRoute,
-  drawTelemetryRing,
+  drawVectorGlobeLand,
   fetchCachedGlobeJson,
+  formatDistanceKm,
   isCompactGlobeHardware,
-  makeWorldTexture,
+  precomputeTourLegs,
   radians,
   radiansPerTurn,
-  renderSphereToCanvas,
   statusColors,
   statusLabels,
   worldPoint,
@@ -35,7 +37,6 @@ import {
   type CircuitSummary,
   type CircuitsData,
   type GeographyData,
-  type GlobeFilter,
   type LocatedRace,
   type LocationData,
   type MarkerPosition,
@@ -44,23 +45,49 @@ import { RaceDetails } from './worldTour/RaceDetailsPanel';
 
 export { NextRaceGlobe } from './worldTour/NextRaceGlobe';
 
+function easeOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return 1 - (1 - c) * (1 - c) * (1 - c);
+}
+
+function easeInOutCubic(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+const INTRO_DURATION_MS = 2050;
+
+function formatDistanceCompact(km: number): string {
+  if (!Number.isFinite(km) || km <= 0) return '0';
+  if (km >= 100000) return `${Math.round(km / 1000)}k`;
+  if (km >= 10000) return `${(km / 1000).toFixed(1)}k`;
+  return Math.round(km).toLocaleString();
+}
+
 export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; season: number }) {
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const stripRef = useRef<HTMLDivElement | null>(null);
-  const cameraRef = useRef<CameraState>({
-    yaw: 0,
-    pitch: 0,
-    targetYaw: 0,
-    targetPitch: 0,
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const cameraRef = useRef<CameraState & { offsetX: number; targetOffsetX: number }>({
+    yaw: -0.22,
+    pitch: 0.42,
+    targetYaw: -0.22,
+    targetPitch: 0.42,
     vx: 0,
     vy: 0,
     zoom: 1,
     targetZoom: 1,
+    offsetX: 0,
+    targetOffsetX: 0,
     focusPending: false,
     pauseUntil: 0,
     dragging: false,
   });
+
+  const introStartRef = useRef<number | null>(null);
+  const hudShownRef = useRef(false);
   const markerPositionsRef = useRef<MarkerPosition[]>([]);
   const draggingPointerRef = useRef<{
     pointerId: number;
@@ -75,38 +102,47 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   } | null>(null);
   const invalidateRef = useRef<() => void>(() => undefined);
   const resumeTimerRef = useRef<number | null>(null);
+  const hoveredRoundRef = useRef<number | null>(null);
+  const cardOpenRef = useRef(false);
 
   const [geography, setGeography] = useState<GeographyData | null>(null);
   const [locations, setLocations] = useState<LocationData | null>(null);
   const [circuitSummaries, setCircuitSummaries] = useState<CircuitSummary[]>([]);
   const [resourceError, setResourceError] = useState<string | null>(null);
-  const [selectedRound, setSelectedRound] = useState<number | null>(() =>
-    races.find((race) => race.status === 'next')?.round ?? races[0]?.round ?? null,
-  );
-  const [statusFilter, setStatusFilter] = useState<GlobeFilter>('all');
+  const [selectedRound, setSelectedRound] = useState<number | null>(null);
+  const [cardOpen, setCardOpen] = useState(false);
   const [showRoute, setShowRoute] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
+  const [hudVisible, setHudVisible] = useState<boolean>(() => isReducedMotionActive());
   const [hovered, setHovered] = useState<{ race: GrandPrixRace; x: number; y: number } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchActiveIndex, setSearchActiveIndex] = useState(0);
+
+  cardOpenRef.current = cardOpen;
+  hoveredRoundRef.current = hovered?.race.round ?? null;
 
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
       fetchCachedGlobeJson<GeographyData>('/data/world-countries.geojson'),
-      fetchCachedGlobeJson<LocationData>(`/data/world-tour-locations-${season}.json`),
+      fetchCachedGlobeJson<LocationData>(`/data/world-tour-locations-${season}.json`).catch(() =>
+        season !== 2026
+          ? fetchCachedGlobeJson<LocationData>('/data/world-tour-locations-2026.json')
+          : Promise.reject(new Error('Locations unavailable')),
+      ),
       fetchCachedGlobeJson<CircuitsData>('/data/circuits.json'),
     ]).then(([worldResult, locationResult, circuitResult]) => {
       if (cancelled) return;
       const messages: string[] = [];
       if (worldResult.status === 'fulfilled') setGeography(worldResult.value);
-      else messages.push('World outlines are unavailable; showing race markers on a plain globe.');
+      else messages.push('World outlines unavailable; displaying orbital sphere.');
 
       if (locationResult.status === 'fulfilled') setLocations(locationResult.value);
-      else messages.push('Verified circuit locations could not be loaded.');
+      else messages.push('Circuit coordinates could not be loaded.');
 
       if (circuitResult.status === 'fulfilled') setCircuitSummaries(circuitResult.value.circuits ?? []);
-      else messages.push('Some local circuit details are unavailable.');
 
       setResourceError(messages.join(' '));
     });
@@ -118,11 +154,31 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());
-    return subscribeReducedMotion(setReducedMotion);
+    return subscribeReducedMotion((val) => {
+      setReducedMotion(val);
+      if (val) setHudVisible(true);
+    });
   }, []);
 
-  const locationLookup = useMemo(() => new Map((locations?.locations ?? []).map((item) => [item.calendarCircuit, item])), [locations]);
-  const circuitLookup = useMemo(() => new Map(circuitSummaries.map((circuit) => [circuit.id, circuit])), [circuitSummaries]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!searchContainerRef.current?.contains(event.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [searchOpen]);
+
+  const locationLookup = useMemo(
+    () => new Map((locations?.locations ?? []).map((item) => [item.calendarCircuit, item])),
+    [locations],
+  );
+  const circuitLookup = useMemo(
+    () => new Map(circuitSummaries.map((circuit) => [circuit.id, circuit])),
+    [circuitSummaries],
+  );
 
   const locatedRaces = useMemo<LocatedRace[]>(
     () =>
@@ -137,58 +193,127 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     [races, locationLookup, circuitLookup],
   );
 
-  const filteredRaces = useMemo(() => {
-    if (statusFilter === 'all') return locatedRaces;
-    if (statusFilter === 'sprint') return locatedRaces.filter((item) => item.race.isSprint);
-    return locatedRaces.filter((item) => item.race.status === statusFilter);
-  }, [locatedRaces, statusFilter]);
+  const seasonTour = useMemo(() => computeSeasonTourLegs(locatedRaces), [locatedRaces]);
+
+  // Precompute all lifted 3D route filament coordinates ONCE (zero trig per frame!)
+  const precomputedLegs = useMemo(() => precomputeTourLegs(seasonTour.legs, 24), [seasonTour.legs]);
+
+  // Build decimated 3D coastline vector mesh ONCE (zero ImageData rasterization!)
+  const vectorMesh = useMemo(() => {
+    if (!geography) return null;
+    return buildVectorGlobeMesh(geography, isCompactGlobeHardware());
+  }, [geography]);
+
+  // Keep live render inputs in refs so the canvas animation loop NEVER tears down or re-bakes sprites mid-animation
+  const vectorMeshRef = useRef(vectorMesh);
+  const locatedRacesRef = useRef(locatedRaces);
+  const precomputedLegsRef = useRef(precomputedLegs);
+  const selectedRoundRef = useRef(selectedRound);
+  const showRouteRef = useRef(showRoute);
+  const autoRotateRef = useRef(autoRotate);
+  const reducedMotionRef = useRef(reducedMotion);
+  const landLoadedAtRef = useRef<number | null>(null);
+
+  if (vectorMesh && !vectorMeshRef.current) landLoadedAtRef.current = null;
+  vectorMeshRef.current = vectorMesh;
+  locatedRacesRef.current = locatedRaces;
+  precomputedLegsRef.current = precomputedLegs;
+  selectedRoundRef.current = selectedRound;
+  showRouteRef.current = showRoute;
+  autoRotateRef.current = autoRotate;
+  reducedMotionRef.current = reducedMotion;
+
+  useEffect(() => {
+    invalidateRef.current();
+  }, [vectorMesh, locatedRaces, precomputedLegs, selectedRound, showRoute, autoRotate, reducedMotion]);
 
   const selectedItem = useMemo(
     () => locatedRaces.find((item) => item.race.round === selectedRound) ?? null,
     [locatedRaces, selectedRound],
   );
 
-  const selectedFilteredIndex = useMemo(
-    () => filteredRaces.findIndex((item) => item.race.round === selectedRound),
-    [filteredRaces, selectedRound],
-  );
+  const selectedLegContext = useMemo(() => {
+    if (selectedRound === null) return undefined;
+    const inbound = seasonTour.legs.find((leg) => leg.toRound === selectedRound);
+    const outbound = seasonTour.legs.find((leg) => leg.fromRound === selectedRound);
+    return {
+      prevRound: inbound?.fromRound,
+      prevCountry: inbound?.from.race.country,
+      prevDistanceKm: inbound?.distanceKm,
+      nextRound: outbound?.toRound,
+      nextCountry: outbound?.to.race.country,
+      nextDistanceKm: outbound?.distanceKm,
+    };
+  }, [seasonTour.legs, selectedRound]);
 
-  const locatedCount = locatedRaces.filter((item) => item.location).length;
-  const filterCounts = useMemo(
-    () => ({
-      all: races.length,
-      completed: races.filter((r) => r.status === 'completed').length,
-      next: races.filter((r) => r.status === 'next').length,
-      upcoming: races.filter((r) => r.status === 'upcoming').length,
-      sprint: races.filter((r) => r.isSprint).length,
-    }),
-    [races],
-  );
+  const regionMix = useMemo(() => {
+    const totals = { europe: 0, asiaPacific: 0, americas: 0, middleEast: 0 };
+    let mapped = 0;
+    locatedRaces.forEach(({ location }) => {
+      if (!location) return;
+      mapped += 1;
+      const { latitude: lat, longitude: lon } = location;
+      if (lon < -20) totals.americas += 1;
+      else if (lon >= -12 && lon <= 52 && lat >= 34) totals.europe += 1;
+      else if (lon >= 34 && lon <= 65 && lat >= 12 && lat < 34) totals.middleEast += 1;
+      else totals.asiaPacific += 1;
+    });
+    const denom = Math.max(1, mapped);
+    return [
+      { key: 'europe', label: 'Europe', pct: Math.round((totals.europe / denom) * 100), color: '#ff8a5b' },
+      { key: 'asia', label: 'Asia-Pacific', pct: Math.round((totals.asiaPacific / denom) * 100), color: '#ffc08a' },
+      { key: 'americas', label: 'Americas', pct: Math.round((totals.americas / denom) * 100), color: '#e14228' },
+      { key: 'me', label: 'Middle East', pct: Math.round((totals.middleEast / denom) * 100), color: '#f5b076' },
+    ];
+  }, [locatedRaces]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = !q
+      ? locatedRaces
+      : locatedRaces.filter(({ race }) => {
+          return (
+            race.name.toLowerCase().includes(q) ||
+            race.circuit.toLowerCase().includes(q) ||
+            race.country.toLowerCase().includes(q) ||
+            race.locality.toLowerCase().includes(q) ||
+            `r${String(race.round).padStart(2, '0')}`.includes(q) ||
+            `round ${race.round}`.includes(q)
+          );
+        });
+    return list.slice(0, 8);
+  }, [locatedRaces, searchQuery]);
+
+  useEffect(() => {
+    setSearchActiveIndex(0);
+  }, [searchQuery]);
 
   const scheduleResume = useCallback(() => {
     if (resumeTimerRef.current !== null) window.clearTimeout(resumeTimerRef.current);
     if (reducedMotion || !autoRotate) return;
-    resumeTimerRef.current = window.setTimeout(() => invalidateRef.current(), 5200);
+    resumeTimerRef.current = window.setTimeout(() => invalidateRef.current(), 6000);
   }, [reducedMotion, autoRotate]);
 
-  const selectRace = useCallback(
-    (race: GrandPrixRace, openMobilePanel = true) => {
+  const focusCameraOnRace = useCallback(
+    (race: GrandPrixRace, zoomIn: boolean) => {
       const coordinate = locationLookup.get(race.circuit);
-      setSelectedRound(race.round);
-      if (openMobilePanel) setMobilePanelOpen(true);
-      setHovered(null);
       const camera = cameraRef.current;
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
       camera.vx = 0;
       camera.vy = 0;
-      camera.pauseUntil = performance.now() + 5000;
+      camera.pauseUntil = performance.now() + 9000;
       if (coordinate) {
         camera.targetYaw = -coordinate.longitude * radians;
-        camera.targetPitch = Math.max(-1.15, Math.min(1.15, coordinate.latitude * radians));
-        camera.focusPending = !reducedMotion;
-        if (reducedMotion) {
-          camera.yaw = camera.targetYaw;
-          camera.pitch = camera.targetPitch;
-        }
+        camera.targetPitch = Math.max(-1.05, Math.min(1.05, coordinate.latitude * radians));
+      }
+      camera.targetZoom = zoomIn ? (isDesktop ? 1.44 : 1.18) : 1;
+      camera.targetOffsetX = zoomIn && isDesktop ? -155 : 0;
+      camera.focusPending = !reducedMotion;
+      if (reducedMotion) {
+        camera.yaw = camera.targetYaw;
+        camera.pitch = camera.targetPitch;
+        camera.zoom = camera.targetZoom;
+        camera.offsetX = camera.targetOffsetX;
       }
       invalidateRef.current();
       scheduleResume();
@@ -196,73 +321,174 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     [locationLookup, reducedMotion, scheduleResume],
   );
 
-  const stepRound = useCallback(
-    (delta: -1 | 1) => {
-      const pool = filteredRaces.length > 0 ? filteredRaces : locatedRaces;
-      if (pool.length === 0) return;
-      const currentIndex = pool.findIndex((item) => item.race.round === selectedRound);
-      const nextIndex = currentIndex === -1 ? 0 : Math.max(0, Math.min(pool.length - 1, currentIndex + delta));
-      selectRace(pool[nextIndex].race, false);
+  const selectRace = useCallback(
+    (race: GrandPrixRace, openDetails = true) => {
+      setSelectedRound(race.round);
+      setCardOpen(openDetails);
+      setHovered(null);
+      setSearchOpen(false);
+      focusCameraOnRace(race, openDetails);
     },
-    [filteredRaces, locatedRaces, selectedRound, selectRace],
+    [focusCameraOnRace],
   );
 
-  useEffect(() => {
-    if (!stripRef.current || selectedRound === null) return;
-    const target = stripRef.current.querySelector<HTMLElement>(`[data-round="${selectedRound}"]`);
-    target?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-  }, [selectedRound, reducedMotion]);
-
-  useEffect(() => {
-    if (!locations || selectedRound === null) return;
-    const race = races.find((item) => item.round === selectedRound);
-    const location = race ? locationLookup.get(race.circuit) : undefined;
-    if (!location) return;
+  const closeCard = useCallback(() => {
+    setCardOpen(false);
     const camera = cameraRef.current;
-    camera.targetYaw = -location.longitude * radians;
-    camera.targetPitch = Math.max(-1.15, Math.min(1.15, location.latitude * radians));
+    camera.targetZoom = 1;
+    camera.targetOffsetX = 0;
+    camera.focusPending = !reducedMotion;
+    camera.pauseUntil = performance.now() + 2400;
+    if (reducedMotion) {
+      camera.zoom = 1;
+      camera.offsetX = 0;
+    }
+    invalidateRef.current();
+    scheduleResume();
+  }, [reducedMotion, scheduleResume]);
+
+  const stepRound = useCallback(
+    (delta: -1 | 1) => {
+      if (locatedRaces.length === 0) return;
+      const currentIndex = locatedRaces.findIndex((item) => item.race.round === selectedRound);
+      const nextIndex = currentIndex === -1 ? 0 : (currentIndex + delta + locatedRaces.length) % locatedRaces.length;
+      selectRace(locatedRaces[nextIndex].race, true);
+    },
+    [locatedRaces, selectedRound, selectRace],
+  );
+
+  const replayIntro = useCallback(() => {
+    setCardOpen(false);
+    setSelectedRound(null);
+    setHovered(null);
+    const camera = cameraRef.current;
+    camera.vx = 0;
+    camera.vy = 0;
+    camera.yaw = -0.26;
+    camera.pitch = 0.44;
+    camera.targetYaw = -0.26;
+    camera.targetPitch = 0.44;
+    camera.zoom = 1;
+    camera.targetZoom = 1;
+    camera.offsetX = 0;
+    camera.targetOffsetX = 0;
+    camera.focusPending = false;
+    camera.pauseUntil = performance.now() + INTRO_DURATION_MS + 1200;
+    introStartRef.current = null;
+    hudShownRef.current = false;
+    setHudVisible(reducedMotion);
+    invalidateRef.current();
+  }, [reducedMotion]);
+
+  const resetCamera = useCallback(() => {
+    setCardOpen(false);
+    setHovered(null);
+    const camera = cameraRef.current;
+    camera.vx = 0;
+    camera.vy = 0;
+    camera.targetYaw = -0.22;
+    camera.targetPitch = 0.42;
+    camera.targetZoom = 1;
+    camera.targetOffsetX = 0;
     camera.focusPending = !reducedMotion;
     if (reducedMotion) {
       camera.yaw = camera.targetYaw;
       camera.pitch = camera.targetPitch;
+      camera.zoom = 1;
+      camera.offsetX = 0;
     }
-    camera.pauseUntil = performance.now() + 5000;
+    camera.pauseUntil = performance.now() + 2400;
     invalidateRef.current();
     scheduleResume();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locations]);
+  }, [reducedMotion, scheduleResume]);
 
+  const changeZoom = useCallback(
+    (amount: number) => {
+      const camera = cameraRef.current;
+      camera.targetZoom = Math.max(0.78, Math.min(2.15, camera.targetZoom + amount));
+      camera.pauseUntil = performance.now() + 6000;
+      invalidateRef.current();
+      scheduleResume();
+    },
+    [scheduleResume],
+  );
+
+  // Ultra-Lightweight 60fps Vector Globe + Pre-Baked Sprite Loop (mounts ONCE, zero mid-animation restarts!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    let frame = 0;
-    let lastTime = 0;
-    let disposed = false;
-    let projectedCanvas: HTMLCanvasElement | null = null;
-    let projectedContext: CanvasRenderingContext2D | null = null;
-    let projectedImage: ImageData | null = null;
-    const compact = isCompactGlobeHardware();
-    const frameInterval = compact ? 38 : 28;
-    const texture = geography ? makeWorldTexture(geography, compact) : null;
     const context = canvas.getContext('2d');
     if (!context) {
       setResourceError('Canvas drawing is unavailable in this browser.');
       return;
     }
 
+    let frame = 0;
+    let lastTime = 0;
+    let disposed = false;
+    const compact = isCompactGlobeHardware();
+    const haloResScale = compact ? 0.68 : 0.9;
+
+    // Bake reusable radial glow sprites ONCE (zero createRadialGradient per frame!)
+    const packetSprite = createGlowSprite(24, 'rgba(255, 224, 185, 0.92)', 'rgba(255, 102, 54, 0.42)');
+    const focusPacketSprite = createGlowSprite(32, 'rgba(255, 250, 224, 1)', 'rgba(255, 108, 48, 0.65)');
+    const nodeWarmSprite = createGlowSprite(32, 'rgba(255, 200, 152, 0.72)', 'rgba(225, 48, 28, 0.25)');
+    const nodeActiveSprite = createGlowSprite(48, 'rgba(255, 240, 204, 0.96)', 'rgba(255, 86, 44, 0.56)');
+
+    // Pre-bake 1x128 vertical shadow strip ONCE (zero per-frame createLinearGradient!)
+    const bottomShadowStrip = document.createElement('canvas');
+    bottomShadowStrip.width = 1;
+    bottomShadowStrip.height = 128;
+    const sctx = bottomShadowStrip.getContext('2d');
+    if (sctx) {
+      const grad = sctx.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, 'rgba(2, 2, 3, 0)');
+      grad.addColorStop(0.42, 'rgba(2, 2, 3, 0.55)');
+      grad.addColorStop(0.75, 'rgba(2, 2, 3, 0.90)');
+      grad.addColorStop(1, 'rgba(2, 2, 3, 1)');
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, 1, 128);
+    }
+
+    let haloSprite: ReturnType<typeof createEclipseHaloSprite> | null = null;
+    let haloBaseRadius = 0;
+    let starSprite: { canvas: HTMLCanvasElement; w: number; h: number } | null = null;
+
     const draw = (now: number) => {
       if (disposed || document.hidden) {
         frame = 0;
         return;
       }
-      if (lastTime && now - lastTime < frameInterval) {
-        frame = window.requestAnimationFrame(draw);
-        return;
+      // Native VSync pacing (no artificial frame-skipping threshold that causes micro-stutter)
+      const dtMs = lastTime ? Math.min(48, now - lastTime) : 16.67;
+      lastTime = now;
+
+      const reducedMotionNow = reducedMotionRef.current;
+      const vectorMeshNow = vectorMeshRef.current;
+      const locatedRacesNow = locatedRacesRef.current;
+      const precomputedLegsNow = precomputedLegsRef.current;
+      const selectedRoundNow = selectedRoundRef.current;
+      const showRouteNow = showRouteRef.current;
+      const autoRotateNow = autoRotateRef.current;
+
+      if (introStartRef.current === null) introStartRef.current = now;
+      const introElapsed = reducedMotionNow ? INTRO_DURATION_MS : Math.max(0, now - introStartRef.current);
+
+      const riseT = reducedMotionNow ? 1 : easeOutCubic(Math.min(1, introElapsed / 1200));
+      const scaleT = reducedMotionNow ? 1 : easeInOutCubic(Math.min(1, Math.max(0, (introElapsed - 120) / 1300)));
+      const routeIntroT = reducedMotionNow ? 1 : easeOutCubic(Math.min(1, Math.max(0, (introElapsed - 750) / 1150)));
+      const markerAlphaT = reducedMotionNow ? 1 : easeOutCubic(Math.min(1, Math.max(0, (introElapsed - 900) / 680)));
+      const bloomBoost = reducedMotionNow ? 0 : Math.pow(1 - Math.min(1, introElapsed / 1450), 1.55);
+
+      if (!hudShownRef.current && introElapsed >= 1250) {
+        hudShownRef.current = true;
+        setHudVisible(true);
       }
+
       const camera = cameraRef.current;
       const width = canvas.clientWidth || 360;
-      const height = canvas.clientHeight || 420;
-      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.85 : 2);
+      const height = canvas.clientHeight || 520;
+      const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 2);
       const pixelWidth = Math.max(1, Math.round(width * dpr));
       const pixelHeight = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -272,218 +498,245 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
 
-      context.save();
-      for (const star of STAR_FIELD) {
-        const twinkle = reducedMotion ? 0.48 : 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(now * 0.0014 + star.phase));
-        context.fillStyle = `rgba(210, 232, 255, ${twinkle.toFixed(2)})`;
-        context.beginPath();
-        context.arc(star.nx * width, star.ny * height, star.size, 0, radiansPerTurn);
-        context.fill();
+      // Cached rich deep-space white starfield (ignore tiny mobile address-bar jitter)
+      if (!starSprite || Math.abs(starSprite.w - width) > 24 || Math.abs(starSprite.h - height) > 24) {
+        starSprite = { canvas: createStarfieldSprite(width, height, compact), w: width, h: height };
       }
-      context.restore();
+      context.drawImage(starSprite.canvas, 0, 0, width, height);
 
-      const cx = width / 2;
-      const cy = height / 2;
-      const baseRadius = Math.max(118, Math.min(width * 0.39, height * 0.43));
-      const radius = baseRadius * camera.zoom;
-
+      // Smooth frame-rate-independent damped camera focus / zoom / offset
+      const damp = 1 - Math.pow(0.89, dtMs / 16.67);
       if (camera.focusPending) {
         let yawDelta = camera.targetYaw - camera.yaw;
         yawDelta = Math.atan2(Math.sin(yawDelta), Math.cos(yawDelta));
-        camera.yaw += yawDelta * 0.1;
-        camera.pitch += (camera.targetPitch - camera.pitch) * 0.1;
+        camera.yaw += yawDelta * damp;
+        camera.pitch += (camera.targetPitch - camera.pitch) * damp;
         if (Math.abs(yawDelta) < 0.002 && Math.abs(camera.targetPitch - camera.pitch) < 0.002) {
           camera.yaw = camera.targetYaw;
           camera.pitch = camera.targetPitch;
           camera.focusPending = false;
         }
       } else if (!camera.dragging && (Math.abs(camera.vx) > 0.0002 || Math.abs(camera.vy) > 0.0002)) {
-        camera.yaw += camera.vx;
-        camera.pitch = Math.max(-1.2, Math.min(1.2, camera.pitch + camera.vy));
+        const frameScale = dtMs / 16.67;
+        camera.yaw += camera.vx * frameScale;
+        camera.pitch = Math.max(-1.15, Math.min(1.15, camera.pitch + camera.vy * frameScale));
         camera.targetYaw = camera.yaw;
         camera.targetPitch = camera.pitch;
-        camera.vx *= 0.92;
-        camera.vy *= 0.9;
+        const frictionX = Math.pow(0.92, frameScale);
+        const frictionY = Math.pow(0.9, frameScale);
+        camera.vx *= frictionX;
+        camera.vy *= frictionY;
         if (Math.abs(camera.vx) <= 0.0002) camera.vx = 0;
         if (Math.abs(camera.vy) <= 0.0002) camera.vy = 0;
       }
 
-      camera.zoom += (camera.targetZoom - camera.zoom) * 0.18;
+      camera.zoom += (camera.targetZoom - camera.zoom) * (1 - Math.pow(0.88, dtMs / 16.67));
       if (Math.abs(camera.targetZoom - camera.zoom) < 0.001) camera.zoom = camera.targetZoom;
 
+      camera.offsetX += (camera.targetOffsetX - camera.offsetX) * damp;
+      if (Math.abs(camera.targetOffsetX - camera.offsetX) < 0.5) camera.offsetX = camera.targetOffsetX;
+
       const shouldAutoSpin =
-        !reducedMotion && autoRotate && !camera.focusPending && !camera.dragging && Math.abs(camera.vx) < 0.0004 && now >= camera.pauseUntil;
-      if (shouldAutoSpin && lastTime) {
-        camera.yaw += Math.min(0.08, (now - lastTime) / 1000) * 0.075;
+        !reducedMotionNow &&
+        autoRotateNow &&
+        !camera.focusPending &&
+        !camera.dragging &&
+        !cardOpenRef.current &&
+        introElapsed > 1200 &&
+        Math.abs(camera.vx) < 0.0004 &&
+        now >= camera.pauseUntil;
+      if (shouldAutoSpin) {
+        camera.yaw += (dtMs / 1000) * 0.05;
+        camera.targetYaw = camera.yaw;
       }
-      lastTime = now;
 
-      drawAtmosphereHalo(context, cx, cy, radius);
+      const baseRadius = Math.max(128, Math.min(width * 0.36, height * 0.42));
+      const introScale = 1 + (1 - scaleT) * 0.34;
+      const radius = baseRadius * camera.zoom * introScale;
+      const cx = width / 2 + camera.offsetX * (width >= 1024 ? 1 : 0);
+      const finalCy = height * 0.50;
+      const riseStartCy = height + radius * 0.28;
+      const cy = riseStartCy + (finalCy - riseStartCy) * riseT;
 
-      if (texture) {
-        const maxDim = compact ? 560 : 720;
-        const dimension = Math.min(maxDim, Math.max(240, Math.ceil(radius * 2 * dpr)));
-        if (!projectedCanvas) {
-          projectedCanvas = document.createElement('canvas');
-          projectedContext = projectedCanvas.getContext('2d');
+      // Bake eclipse halo sprite ONCE at the actual viewport baseRadius (zero wasted 220px bake!)
+      if (!haloSprite || Math.abs(haloBaseRadius - baseRadius) > 28) {
+        haloSprite = createEclipseHaloSprite(baseRadius, haloResScale);
+        haloBaseRadius = baseRadius;
+      }
+
+      // 1) Pure pitch-black obsidian planet disc (occludes stars behind the globe!)
+      context.save();
+      context.beginPath();
+      context.arc(cx, cy, radius, 0, radiansPerTurn);
+      context.fillStyle = '#030305';
+      context.fill();
+      context.clip();
+
+      let landFading = false;
+      if (vectorMeshNow) {
+        if (landLoadedAtRef.current === null) landLoadedAtRef.current = now;
+        const landAlpha = reducedMotionNow ? 1 : Math.min(1, (now - landLoadedAtRef.current) / 360);
+        if (landAlpha < 1) landFading = true;
+        context.globalAlpha = landAlpha;
+        drawVectorGlobeLand(context, vectorMeshNow, camera, cx, cy, radius);
+        context.globalAlpha = 0.22 * landAlpha;
+      } else {
+        context.globalAlpha = 0.16;
+      }
+      drawGrid(context, camera, cx, cy, radius);
+
+      // Cached 1x128 vertical terminator fade strip (zero per-frame gradient allocation!)
+      context.globalAlpha = 1;
+      context.drawImage(bottomShadowStrip, cx - radius, cy - radius * 0.16, radius * 2, radius * 1.2);
+      context.restore();
+
+      // 2) Stamp pre-baked photographic multi-layer eclipse horizon plume + geometric offset crescent
+      const haloScale = radius / haloSprite.radius;
+      context.save();
+      context.globalAlpha = Math.min(1, 0.94 + bloomBoost * 0.18);
+      context.drawImage(
+        haloSprite.canvas,
+        cx - haloSprite.cx * haloScale,
+        cy - haloSprite.cy * haloScale,
+        haloSprite.width * haloScale,
+        haloSprite.height * haloScale,
+      );
+      context.restore();
+
+      // 3) Ultra-fast batched great-circle fiber routes & sprite light packets
+      if (showRouteNow && routeIntroT > 0.01 && precomputedLegsNow.length > 0) {
+        drawFastFiberRoutes(
+          context,
+          precomputedLegsNow,
+          selectedRoundNow,
+          hoveredRoundRef.current,
+          camera,
+          cx,
+          cy,
+          radius,
+          now,
+          routeIntroT,
+          reducedMotionNow,
+          packetSprite,
+          focusPacketSprite,
+        );
+      }
+
+      // 4) Circuit node beacons stamped via pre-baked radial sprites
+      const markerPositions: MarkerPosition[] = [];
+      if (markerAlphaT > 0.02) {
+        for (let i = 0; i < locatedRacesNow.length; i += 1) {
+          const { race, location } = locatedRacesNow[i];
+          if (!location) continue;
+          const point = worldPoint(location.latitude, location.longitude, camera, cx, cy, radius);
+          if (point.depth <= 0.02) continue;
+          markerPositions.push({
+            race,
+            x: point.x,
+            y: point.y,
+            depth: point.depth,
+            radius: race.round === selectedRoundNow ? 9 : 6,
+          });
         }
-        if (projectedCanvas && projectedContext) {
-          if (projectedCanvas.width !== dimension || projectedCanvas.height !== dimension) {
-            projectedCanvas.width = dimension;
-            projectedCanvas.height = dimension;
-            projectedImage = projectedContext.createImageData(dimension, dimension);
+
+        markerPositions.sort((a, b) => {
+          if (a.race.round === selectedRoundNow) return 1;
+          if (b.race.round === selectedRoundNow) return -1;
+          return a.depth - b.depth;
+        });
+        markerPositionsRef.current = markerPositions;
+
+        let activeAnchor = { x: 0, y: 0, visible: false };
+        const pulsePhase = reducedMotionNow ? 0 : (now % 1900) / 1900;
+
+        context.save();
+        context.globalAlpha = markerAlphaT;
+
+        for (let i = 0; i < markerPositions.length; i += 1) {
+          const marker = markerPositions[i];
+          const active = marker.race.round === selectedRoundNow;
+          const isNext = marker.race.status === 'next';
+          const isHovered = hoveredRoundRef.current === marker.race.round;
+          const color = statusColors[marker.race.status];
+
+          const sprite = active || isHovered ? nodeActiveSprite : nodeWarmSprite;
+          const half = active ? 20 : isHovered || isNext ? 15 : 10;
+          context.drawImage(sprite, marker.x - half, marker.y - half, half * 2, half * 2);
+
+          if (!reducedMotionNow && (active || isNext)) {
+            const ringR = 5 + pulsePhase * (active ? 20 : 14);
+            context.beginPath();
+            context.arc(marker.x, marker.y, ringR, 0, radiansPerTurn);
+            context.strokeStyle = active
+              ? `rgba(255, 134, 88, ${(1 - pulsePhase) * 0.72})`
+              : `rgba(255, 86, 72, ${(1 - pulsePhase) * 0.45})`;
+            context.lineWidth = 1.2;
+            context.stroke();
           }
-          if (projectedImage) {
-            renderSphereToCanvas(projectedImage, texture, camera.yaw, camera.pitch, dimension);
-            projectedContext.putImageData(projectedImage, 0, 0);
+
+          if (marker.race.isSprint) {
+            const d = active ? 8.5 : 6;
+            context.beginPath();
+            context.moveTo(marker.x, marker.y - d);
+            context.lineTo(marker.x + d, marker.y);
+            context.lineTo(marker.x, marker.y + d);
+            context.lineTo(marker.x - d, marker.y);
+            context.closePath();
+            context.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+            context.lineWidth = 0.9;
+            context.stroke();
+          }
+
+          context.beginPath();
+          context.arc(marker.x, marker.y, active ? 4.2 : isHovered ? 3.6 : isNext ? 3.2 : 2.3, 0, radiansPerTurn);
+          context.fillStyle = active ? '#fff6dc' : isHovered ? '#ffd4b8' : color;
+          context.fill();
+
+          if (active) activeAnchor = { x: marker.x, y: marker.y, visible: true };
+        }
+
+        context.restore();
+
+        // 5) Clean hairline leader line connecting active globe pin to desktop floating card
+        if (cardOpenRef.current && activeAnchor.visible && width >= 1024) {
+          const cardLeftX = width - 356;
+          const cardMidY = Math.max(180, Math.min(height - 190, height * 0.44));
+          if (activeAnchor.x < cardLeftX - 18) {
+            const elbowX = activeAnchor.x + (cardLeftX - activeAnchor.x) * 0.56;
             context.save();
             context.beginPath();
-            context.arc(cx, cy, radius, 0, radiansPerTurn);
-            context.clip();
-            context.drawImage(projectedCanvas, cx - radius, cy - radius, radius * 2, radius * 2);
-            drawGrid(context, camera, cx, cy, radius);
-            if (showRoute) {
-              drawSeasonRoute(context, filteredRaces, selectedRound, camera, cx, cy, radius, now, reducedMotion);
-            }
+            context.moveTo(activeAnchor.x + 8, activeAnchor.y);
+            context.lineTo(elbowX, activeAnchor.y);
+            context.lineTo(cardLeftX, cardMidY);
+            context.strokeStyle = 'rgba(255, 168, 128, 0.62)';
+            context.lineWidth = 1;
+            context.stroke();
+
+            context.beginPath();
+            context.arc(cardLeftX, cardMidY, 2.5, 0, radiansPerTurn);
+            context.fillStyle = 'rgba(255, 206, 168, 0.92)';
+            context.fill();
             context.restore();
           }
         }
-      } else {
-        const gradient = context.createRadialGradient(cx - radius * 0.32, cy - radius * 0.35, radius * 0.08, cx, cy, radius);
-        gradient.addColorStop(0, '#1c2230');
-        gradient.addColorStop(0.68, '#0c0f17');
-        gradient.addColorStop(1, '#07090d');
-        context.fillStyle = gradient;
-        context.beginPath();
-        context.arc(cx, cy, radius, 0, radiansPerTurn);
-        context.fill();
-        drawGrid(context, camera, cx, cy, radius);
-        if (showRoute) {
-          drawSeasonRoute(context, filteredRaces, selectedRound, camera, cx, cy, radius, now, reducedMotion);
-        }
       }
 
-      drawTelemetryRing(context, cx, cy, radius, camera.yaw);
-
-      const markerPositions: MarkerPosition[] = [];
-      filteredRaces.forEach(({ race, location }) => {
-        if (!location) return;
-        const point = worldPoint(location.latitude, location.longitude, camera, cx, cy, radius);
-        if (point.depth <= 0.025) return;
-        markerPositions.push({
-          race,
-          x: point.x,
-          y: point.y,
-          depth: point.depth,
-          radius: race.round === selectedRound ? 8.5 : 6,
-        });
-      });
-
-      markerPositions.sort((a, b) => {
-        if (a.race.round === selectedRound) return 1;
-        if (b.race.round === selectedRound) return -1;
-        return a.depth - b.depth;
-      });
-      markerPositionsRef.current = markerPositions;
-
-      const labels: Array<{ left: number; top: number; right: number; bottom: number }> = [];
-      const pulsePhase = (now % 1800) / 1800;
-
-      markerPositions.forEach((marker) => {
-        const active = marker.race.round === selectedRound;
-        const isNext = marker.race.status === 'next';
-        const isHovered = hovered?.race.round === marker.race.round;
-        const color = statusColors[marker.race.status];
-
-        context.save();
-        context.globalAlpha = Math.min(1, 0.56 + marker.depth * 0.44);
-
-        if (!reducedMotion && (active || isNext)) {
-          const ringR = 7 + pulsePhase * (active ? 16 : 12);
-          context.beginPath();
-          context.arc(marker.x, marker.y, ringR, 0, radiansPerTurn);
-          context.strokeStyle = active
-            ? `rgba(255, 75, 85, ${(1 - pulsePhase) * 0.72})`
-            : `rgba(255, 110, 110, ${(1 - pulsePhase) * 0.45})`;
-          context.lineWidth = 1.4;
-          context.stroke();
-        }
-
-        context.beginPath();
-        context.arc(marker.x, marker.y, active ? 11.5 : isHovered ? 9.5 : 7.5, 0, radiansPerTurn);
-        context.fillStyle = active ? 'rgba(255, 67, 78, 0.25)' : 'rgba(4, 10, 17, 0.78)';
-        context.fill();
-
-        context.beginPath();
-        context.arc(marker.x, marker.y, active ? 5.2 : 3.9, 0, radiansPerTurn);
-        context.fillStyle = color;
-        context.fill();
-
-        context.lineWidth = active ? 1.8 : 1.25;
-        context.strokeStyle = marker.race.isSprint ? '#fbbf24' : '#e2edf7';
-        context.beginPath();
-        context.arc(marker.x, marker.y, active ? 8 : 6.2, 0, radiansPerTurn);
-        context.stroke();
-
-        const forceLabel = active || isHovered || isNext;
-        if (forceLabel || marker.depth > 0.22) {
-          const text = active
-            ? `R${String(marker.race.round).padStart(2, '0')} · ${marker.race.country}`
-            : `R${String(marker.race.round).padStart(2, '0')}`;
-          context.font = active
-            ? '700 10px ui-monospace, SFMono-Regular, Menlo, monospace'
-            : '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
-          const labelWidth = context.measureText(text).width + 12;
-          const labelHeight = active ? 20 : 17;
-          const offset = chooseLabelOffset(marker.x, marker.y, labelWidth, labelHeight, labels, forceLabel);
-          if (offset) {
-            const labelX = marker.x + offset[0];
-            const labelY = marker.y + offset[1];
-            context.beginPath();
-            context.moveTo(marker.x, marker.y);
-            context.lineTo(labelX, labelY);
-            context.strokeStyle = active ? 'rgba(255, 89, 97, 0.9)' : 'rgba(196, 210, 223, 0.5)';
-            context.lineWidth = 0.85;
-            context.stroke();
-
-            context.beginPath();
-            context.roundRect(labelX - labelWidth / 2, labelY - labelHeight / 2, labelWidth, labelHeight, 5);
-            context.fillStyle = active ? 'rgba(94, 17, 25, 0.95)' : 'rgba(7, 14, 22, 0.88)';
-            context.fill();
-            context.strokeStyle = active ? 'rgba(255, 95, 104, 0.9)' : `${color}88`;
-            context.lineWidth = 0.9;
-            context.stroke();
-
-            context.fillStyle = '#f8fafc';
-            context.textAlign = 'center';
-            context.textBaseline = 'middle';
-            context.fillText(text, labelX, labelY + 0.5);
-          }
-        }
-        context.restore();
-      });
-
-      const edge = context.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 1.02);
-      edge.addColorStop(0, 'rgba(5, 12, 21, 0)');
-      edge.addColorStop(0.88, 'rgba(6, 12, 20, 0.04)');
-      edge.addColorStop(1, 'rgba(2, 6, 12, 0.5)');
-      context.fillStyle = edge;
-      context.beginPath();
-      context.arc(cx, cy, radius, 0, radiansPerTurn);
-      context.fill();
-
-      context.beginPath();
-      context.arc(cx, cy, radius, 0, radiansPerTurn);
-      context.strokeStyle = 'rgba(226, 232, 240, 0.24)';
-      context.lineWidth = 1.2;
-      context.stroke();
-
+      const introRunning = !reducedMotionNow && introElapsed < INTRO_DURATION_MS + 100;
       const hasInertia = Math.abs(camera.vx) > 0.0002 || Math.abs(camera.vy) > 0.0002;
-      const hasAmbientAnimation =
-        !reducedMotion &&
-        (autoRotate || showRoute || markerPositions.some((m) => m.race.round === selectedRound || m.race.status === 'next'));
+      const offsetMoving = Math.abs(camera.targetOffsetX - camera.offsetX) > 0.5;
+      const hasAmbient =
+        !reducedMotionNow &&
+        (autoRotateNow ||
+          showRouteNow ||
+          markerPositions.some((m) => m.race.round === selectedRoundNow || m.race.status === 'next'));
       const moving =
-        camera.focusPending || hasInertia || Math.abs(camera.targetZoom - camera.zoom) > 0.001 || hasAmbientAnimation;
+        introRunning ||
+        landFading ||
+        camera.focusPending ||
+        hasInertia ||
+        offsetMoving ||
+        Math.abs(camera.targetZoom - camera.zoom) > 0.001 ||
+        hasAmbient;
       if (moving) frame = window.requestAnimationFrame(draw);
       else frame = 0;
     };
@@ -503,7 +756,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       document.removeEventListener('visibilitychange', onVisibility);
       if (invalidateRef.current === invalidate) invalidateRef.current = () => undefined;
     };
-  }, [geography, filteredRaces, reducedMotion, selectedRound, showRoute, autoRotate, hovered]);
+  }, []);
 
   useEffect(
     () => () => {
@@ -518,44 +771,14 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const camera = cameraRef.current;
-      camera.targetZoom = Math.max(0.78, Math.min(1.75, camera.targetZoom + (event.deltaY < 0 ? 0.1 : -0.1)));
-      camera.pauseUntil = performance.now() + 5000;
+      camera.targetZoom = Math.max(0.78, Math.min(2.15, camera.targetZoom + (event.deltaY < 0 ? 0.12 : -0.12)));
+      camera.pauseUntil = performance.now() + 6000;
       invalidateRef.current();
       scheduleResume();
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', onWheel);
   }, [scheduleResume]);
-
-  const resetCamera = useCallback(() => {
-    const camera = cameraRef.current;
-    const selectedLoc = selectedItem?.location;
-    camera.vx = 0;
-    camera.vy = 0;
-    camera.targetYaw = selectedLoc ? -selectedLoc.longitude * radians : 0;
-    camera.targetPitch = selectedLoc ? Math.max(-1.15, Math.min(1.15, selectedLoc.latitude * radians)) : 0;
-    camera.targetZoom = 1;
-    camera.focusPending = !reducedMotion;
-    if (reducedMotion) {
-      camera.yaw = camera.targetYaw;
-      camera.pitch = camera.targetPitch;
-      camera.zoom = 1;
-    }
-    camera.pauseUntil = performance.now() + 5000;
-    invalidateRef.current();
-    scheduleResume();
-  }, [reducedMotion, scheduleResume, selectedItem]);
-
-  const changeZoom = useCallback(
-    (amount: number) => {
-      const camera = cameraRef.current;
-      camera.targetZoom = Math.max(0.78, Math.min(1.75, camera.targetZoom + amount));
-      camera.pauseUntil = performance.now() + 5000;
-      invalidateRef.current();
-      scheduleResume();
-    },
-    [scheduleResume],
-  );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -574,7 +797,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       moved: false,
     };
     camera.dragging = true;
-    camera.pauseUntil = performance.now() + 5000;
+    camera.pauseUntil = performance.now() + 6500;
     event.currentTarget.setPointerCapture(event.pointerId);
     invalidateRef.current();
     scheduleResume();
@@ -589,7 +812,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       const dy = event.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
       const camera = cameraRef.current;
-      const scale = Math.max(150, Math.min(rect.width, rect.height) * 0.42) * camera.zoom;
+      const scale = Math.max(160, Math.min(rect.width, rect.height) * 0.44) * camera.zoom;
       const now = performance.now();
       const dt = Math.max(8, now - drag.lastT);
       const stepDx = event.clientX - drag.lastX;
@@ -602,7 +825,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
       camera.yaw = drag.yaw + dx / scale;
       camera.targetYaw = camera.yaw;
-      camera.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + dy / scale));
+      camera.pitch = Math.max(-1.15, Math.min(1.15, drag.pitch + dy / scale));
       camera.targetPitch = camera.pitch;
       camera.focusPending = false;
       setHovered(null);
@@ -614,10 +837,13 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     const y = event.clientY - rect.top;
     const marker = markerPositionsRef.current
       .map((point) => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
-      .filter(({ point, distance }) => distance <= Math.max(16, point.radius + 8))
+      .filter(({ point, distance }) => distance <= Math.max(16, point.radius + 9))
       .sort((a, b) => a.distance - b.distance)[0]?.point;
     canvas.style.cursor = marker ? 'pointer' : 'grab';
-    setHovered(marker ? { race: marker.race, x, y } : null);
+    if (marker?.race.round !== hoveredRoundRef.current) {
+      setHovered(marker ? { race: marker.race, x, y } : null);
+      invalidateRef.current();
+    }
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -634,9 +860,13 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
       const y = event.clientY - rect.top;
       const marker = markerPositionsRef.current
         .map((point) => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
-        .filter(({ point, distance }) => distance <= Math.max(18, point.radius + 9))
+        .filter(({ point, distance }) => distance <= Math.max(19, point.radius + 10))
         .sort((a, b) => a.distance - b.distance)[0]?.point;
-      if (marker) selectRace(marker.race);
+      if (marker) {
+        selectRace(marker.race, true);
+      } else if (cardOpen) {
+        closeCard();
+      }
     }
     invalidateRef.current();
   };
@@ -650,8 +880,15 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-    if (event.target instanceof HTMLSelectElement || event.target instanceof HTMLInputElement) return;
-    if (event.key === 'ArrowLeft') {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+    if (event.key === '/') {
+      event.preventDefault();
+      searchInputRef.current?.focus();
+      setSearchOpen(true);
+    } else if (event.key === 'Escape') {
+      if (searchOpen) setSearchOpen(false);
+      else if (cardOpen) closeCard();
+    } else if (event.key === 'ArrowLeft') {
       event.preventDefault();
       stepRound(-1);
     } else if (event.key === 'ArrowRight') {
@@ -660,318 +897,415 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
     }
   };
 
+  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSearchOpen(true);
+      setSearchActiveIndex((prev) => Math.min(searchResults.length - 1, prev + 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setSearchActiveIndex((prev) => Math.max(0, prev - 1));
+    } else if (event.key === 'Enter' && searchResults[searchActiveIndex]) {
+      event.preventDefault();
+      selectRace(searchResults[searchActiveIndex].race, true);
+    } else if (event.key === 'Escape') {
+      setSearchOpen(false);
+      event.currentTarget.blur();
+    }
+  };
+
   const onExplore = (id: string) => navigate(`/track-map?circuit=${encodeURIComponent(id)}`);
   const onViewTyres = (round: number) => navigate(`/tyres?round=${round}`);
-  const hoveredCity = hovered?.race.locality.split(',')[0].trim();
-  const hoverLabel = hovered ? `R${String(hovered.race.round).padStart(2, '0')} · ${hoveredCity}, ${hovered.race.country}` : null;
-  const selectedVenueLabel = selectedItem
-    ? `${selectedItem.race.locality.split(',')[0].trim()}, ${selectedItem.race.country}`
-    : null;
 
-  const filterPool = filteredRaces.length > 0 ? filteredRaces : locatedRaces;
-  const hasPrev = selectedFilteredIndex > 0;
-  const hasNext = selectedFilteredIndex !== -1 && selectedFilteredIndex < filterPool.length - 1;
+  const hasPrev = locatedRaces.length > 1;
+  const hasNext = locatedRaces.length > 1;
+  const hudClass = `wt-hud-layer ${hudVisible ? 'wt-hud-visible' : 'wt-hud-hidden'}`;
+
+  const activeCalloutRace =
+    selectedItem?.race ??
+    races.find((r) => r.status === 'next') ??
+    races[0] ??
+    null;
+
+  const hoveredLegKm = hovered
+    ? seasonTour.legs.find((l) => l.toRound === hovered.race.round)?.distanceKm ??
+      seasonTour.legs.find((l) => l.fromRound === hovered.race.round)?.distanceKm
+    : undefined;
 
   return (
     <section
       aria-label={`${season} F1 World Tour`}
+      tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0d14]/95 shadow-[0_22px_80px_rgba(0,0,0,0.42)]"
+      className="wt-stage relative h-[520px] w-full overflow-hidden rounded-2xl border border-white/[0.08] sm:h-[640px] xl:h-[720px] focus:outline-none"
     >
-      <div className="flex flex-col gap-4 border-b border-white/[0.07] px-4 py-4 sm:px-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-red-400">
-              {season} Championship Map
-            </p>
-            <h2 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">F1 World Tour</h2>
-          </div>
+      <canvas
+        ref={canvasRef}
+        aria-label={`Interactive ${season} F1 World Tour globe. Drag to rotate, scroll to zoom, and click any glowing circuit beacon.`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onPointerLeave={() => {
+          setHovered(null);
+          invalidateRef.current();
+        }}
+        className="absolute inset-0 h-full w-full cursor-grab touch-none"
+      />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3 sm:min-w-[250px] sm:flex-initial">
-              <Flag className="h-4 w-4 shrink-0 text-red-400" />
-              <span className="sr-only">Select a Grand Prix</span>
-              <select
-                value={selectedRound ?? ''}
-                onChange={(event) => {
-                  const round = Number(event.target.value);
-                  const race = races.find((item) => item.round === round);
-                  if (race) selectRace(race);
-                }}
-                className="h-full min-w-0 flex-1 appearance-none bg-transparent text-xs font-semibold text-white outline-none [&>option]:bg-gray-900"
-              >
-                {races.map((race) => (
-                  <option key={race.round} value={race.round}>
-                    R{String(race.round).padStart(2, '0')} · {race.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <button
-              type="button"
-              aria-pressed={showRoute}
-              onClick={() => setShowRoute((current) => !current)}
-              className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                showRoute
-                  ? 'border-red-400/40 bg-red-500/15 text-red-100'
-                  : 'border-white/10 bg-white/[0.035] text-gray-300 hover:bg-white/[0.07]'
-              }`}
-            >
-              <Route className="h-4 w-4" />
-              Season route
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Filter globe markers" className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'all', label: 'All stops', count: filterCounts.all },
-                { id: 'completed', label: 'Completed', count: filterCounts.completed },
-                { id: 'next', label: 'Next', count: filterCounts.next },
-                { id: 'upcoming', label: 'Upcoming', count: filterCounts.upcoming },
-                { id: 'sprint', label: 'Sprint', count: filterCounts.sprint },
-              ] as Array<{ id: GlobeFilter; label: string; count: number }>
-            ).map((chip) => {
-              const active = statusFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStatusFilter(chip.id)}
-                  className={`min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                    active
-                      ? 'border-red-500/60 bg-red-500/15 text-white'
-                      : 'border-white/10 bg-white/[0.025] text-gray-400 hover:bg-white/[0.06] hover:text-gray-200'
-                  }`}
-                >
-                  {chip.label} <span className="ml-1 font-mono text-[11px] tabular-nums opacity-75">{chip.count}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="font-mono text-[11px] text-gray-400 tabular-nums">
-            {locatedCount}/{races.length} mapped · Showing {filteredRaces.filter((r) => r.location).length}
-          </p>
-        </div>
+      {/* Editorial Top-Left Title */}
+      <div className="pointer-events-none absolute left-5 top-5 z-20 sm:left-7 sm:top-6">
+        <h2 className="text-[19px] font-bold leading-[1.06] tracking-[-0.02em] text-white sm:text-[23px]">
+          F1 World Tour
+        </h2>
+        <p className="mt-1 text-[11px] font-medium tracking-[0.04em] text-zinc-400">
+          {season} Global Calendar
+        </p>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(0,1fr)_330px] xl:gap-5 xl:p-5">
-        <div className="min-w-0 space-y-3">
-          <div className="world-tour-globe relative h-[430px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[radial-gradient(ellipse_at_50%_40%,rgba(225,6,0,0.11),rgba(7,9,13,0.98)_72%)] sm:h-[500px] xl:h-[560px]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-30"
-              style={{
-                backgroundImage:
-                  'linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px)',
-                backgroundSize: '32px 32px',
-              }}
-            />
-            <canvas
-              ref={canvasRef}
-              aria-label={`Interactive ${season} race globe. Drag to rotate, scroll or use controls to zoom, and click any visible round marker.`}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerCancel}
-              onPointerLeave={() => setHovered(null)}
-              className="absolute inset-0 h-full w-full cursor-grab touch-none"
-            />
-
-            <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5 sm:right-4 sm:top-4">
-              <button
-                type="button"
-                onClick={() => changeZoom(0.14)}
-                aria-label="Zoom in"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => changeZoom(-0.14)}
-                aria-label="Zoom out"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setAutoRotate((current) => !current)}
-                aria-pressed={autoRotate}
-                aria-label={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
-                title={autoRotate ? 'Pause auto-rotation' : 'Resume auto-rotation'}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                  autoRotate
-                    ? 'border-white/10 bg-gray-950/80 text-gray-200 hover:bg-gray-800'
-                    : 'border-red-400/40 bg-red-950/80 text-red-200 hover:bg-red-900/80'
-                }`}
-              >
-                {autoRotate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={resetCamera}
-                aria-label="Reset globe view"
-                title="Focus selected race & reset zoom"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-gray-950/80 text-gray-200 shadow-lg backdrop-blur hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-              >
-                <RotateCcw className="h-4 w-4" />
-              </button>
-            </div>
-
-            {selectedVenueLabel && (
-              <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-72px)] items-center gap-2.5 rounded-xl border border-white/10 bg-gray-950/80 px-3 py-2 shadow-lg backdrop-blur sm:left-4 sm:top-4">
-                <div className="min-w-0">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-red-400 tabular-nums">
-                    R{String(selectedItem?.race.round).padStart(2, '0')} · Selected stop
-                  </p>
-                  <p className="truncate text-xs font-bold text-white sm:text-sm">{selectedVenueLabel}</p>
-                </div>
-              </div>
-            )}
-
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/[0.08] bg-gray-950/75 px-2.5 py-2 text-[10px] font-medium text-gray-300 backdrop-blur sm:bottom-4 sm:left-4 sm:gap-x-4">
-              {(['completed', 'next', 'upcoming', 'cancelled'] as const).map((status) => (
-                <span key={status} className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: statusColors[status] }} />
-                  {statusLabels[status]}
-                </span>
-              ))}
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="h-2 w-2 rounded-full border border-amber-300" />
-                Sprint
-              </span>
-            </div>
-
-            {hoverLabel && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute z-20 max-w-[240px] -translate-x-1/2 -translate-y-[calc(100%+12px)] truncate rounded-lg border border-white/15 bg-gray-950/95 px-3 py-1.5 text-xs font-semibold text-white shadow-xl"
-                style={{ left: hovered?.x, top: hovered?.y }}
-              >
-                {hoverLabel}
-              </div>
-            )}
-
-            {resourceError && (
-              <div
-                role="status"
-                className="absolute bottom-16 left-3 right-3 z-10 rounded-lg border border-amber-500/20 bg-gray-950/90 px-3 py-2 text-xs text-amber-200 sm:left-4 sm:right-4"
-              >
-                {resourceError}
-              </div>
-            )}
-
-            {mobilePanelOpen && selectedItem && (
-              <div className="absolute inset-x-2 bottom-2 z-20 max-h-[68%] overflow-y-auto rounded-2xl shadow-2xl xl:hidden">
-                <RaceDetails
-                  item={selectedItem}
-                  season={season}
-                  mobile
-                  onClose={() => setMobilePanelOpen(false)}
-                  onExplore={onExplore}
-                  onViewTyres={onViewTyres}
-                  onStepRound={stepRound}
-                  hasPrev={hasPrev}
-                  hasNext={hasNext}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-2">
+      {/* Top-Right Search Capsule */}
+      <div
+        ref={searchContainerRef}
+        className={`absolute right-4 top-4 z-30 w-[calc(100%-175px)] max-w-[260px] sm:right-6 sm:top-5 sm:w-[300px] sm:max-w-[300px] ${hudClass}`}
+      >
+        <div className="wt-search-capsule flex h-10 items-center gap-2 rounded-full px-3.5">
+          <Search className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onFocus={() => setSearchOpen(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setSearchOpen(true);
+            }}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search circuits"
+            aria-label="Search circuits, Grand Prix, or countries"
+            className="h-full min-w-0 flex-1 bg-transparent text-xs text-white placeholder:text-zinc-500 focus:outline-none"
+          />
+          {searchQuery && (
             <button
               type="button"
-              onClick={() => stepRound(-1)}
-              disabled={!hasPrev}
-              aria-label="Previous round"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gray-950/60 text-gray-200 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              onClick={() => {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              }}
+              aria-label="Clear search"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <X className="h-3 w-3" />
             </button>
+          )}
+        </div>
 
-            <div
-              ref={stripRef}
-              className="world-tour-strip flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
-              role="listbox"
-              aria-label="Chronological Grand Prix stops"
-            >
-              {filterPool.map(({ race }) => {
-                const active = race.round === selectedRound;
+        {searchOpen && (
+          <div
+            role="listbox"
+            aria-label="Circuit search results"
+            className="wt-search-dropdown wt-scroll-thin mt-2 max-h-[280px] overflow-y-auto rounded-2xl p-1.5"
+          >
+            {searchResults.length > 0 ? (
+              searchResults.map(({ race }, index) => {
+                const isActiveIdx = index === searchActiveIndex;
                 const flagUrl = getFlagUrl(race.country);
                 return (
                   <button
                     key={race.round}
                     type="button"
-                    data-round={race.round}
                     role="option"
-                    aria-selected={active}
-                    onClick={() => selectRace(race, false)}
-                    className={`flex h-10 shrink-0 items-center gap-2 rounded-lg border px-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
-                      active
-                        ? 'border-red-500/70 bg-red-500/15 text-white shadow-sm'
-                        : 'border-white/[0.07] bg-gray-950/40 text-gray-300 hover:border-white/20 hover:bg-white/[0.05]'
+                    aria-selected={isActiveIdx}
+                    onMouseEnter={() => setSearchActiveIndex(index)}
+                    onClick={() => selectRace(race, true)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition ${
+                      isActiveIdx ? 'bg-red-500/20 text-white' : 'text-zinc-200 hover:bg-white/[0.06]'
                     }`}
                   >
-                    {flagUrl ? (
-                      <img src={flagUrl} alt="" className="h-3.5 w-5 rounded-[2px] object-cover" />
-                    ) : (
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: statusColors[race.status] }} />
-                    )}
-                    <span className="font-mono text-[11px] font-bold tabular-nums">
+                    <span className="w-7 shrink-0 font-mono text-[10px] font-semibold tabular-nums text-amber-200/90">
                       R{String(race.round).padStart(2, '0')}
                     </span>
-                    <span className="max-w-[92px] truncate text-xs font-medium">{race.country}</span>
+                    {flagUrl && (
+                      <img src={flagUrl} alt="" className="h-3 w-4 shrink-0 rounded-[1px] object-cover" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium leading-tight">{race.name}</p>
+                      <p className="truncate text-[10px] text-zinc-400">
+                        {race.locality.split(',')[0].trim()}, {race.country}
+                      </p>
+                    </div>
                   </button>
                 );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => stepRound(1)}
-              disabled={!hasNext}
-              aria-label="Next round"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-gray-950/60 text-gray-200 transition hover:bg-white/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              })
+            ) : (
+              <p className="px-3 py-4 text-center text-xs text-zinc-400">No circuits match “{searchQuery}”.</p>
+            )}
           </div>
-        </div>
+        )}
+      </div>
 
-        <aside className="hidden min-w-0 xl:block">
+      {/* Desktop Floating Circuit Detail Card */}
+      {cardOpen && selectedItem && (
+        <div className="absolute right-6 top-[78px] z-20 hidden w-[328px] lg:block xl:w-[342px]">
           <RaceDetails
             item={selectedItem}
             season={season}
+            legContext={selectedLegContext}
+            onClose={closeCard}
             onExplore={onExplore}
             onViewTyres={onViewTyres}
             onStepRound={stepRound}
             hasPrev={hasPrev}
             hasNext={hasNext}
           />
-        </aside>
+        </div>
+      )}
 
-        <div className="xl:hidden">
-          {!mobilePanelOpen && selectedItem && (
+      {/* Hover Tooltip */}
+      {hovered && !cardOpen && (
+        <div
+          aria-hidden="true"
+          className="wt-tooltip pointer-events-none absolute z-30 hidden -translate-x-1/2 -translate-y-[calc(100%+14px)] rounded-xl px-3 py-2 text-white md:block"
+          style={{
+            left: Math.max(96, Math.min(typeof window !== 'undefined' ? window.innerWidth - 180 : 900, hovered.x)),
+            top: Math.max(72, hovered.y),
+          }}
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span className="font-mono text-[10px] text-amber-200 tabular-nums">
+              R{String(hovered.race.round).padStart(2, '0')}
+            </span>
+            <span>{hovered.race.locality.split(',')[0].trim()}</span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-zinc-400 tabular-nums">
+            {statusLabels[hovered.race.status]}
+            {hoveredLegKm != null ? ` · ${formatDistanceKm(hoveredLegKm)}` : ''}
+          </p>
+        </div>
+      )}
+
+      {/* Bottom-Left Editorial Distance Readout, Timeline & Regional Mix */}
+      {races.length > 0 && (
+        <div
+          className={`absolute bottom-4 left-4 z-20 w-[calc(100%-210px)] min-w-[180px] max-w-[330px] sm:bottom-6 sm:left-7 ${
+            cardOpen ? 'hidden lg:block' : 'block'
+          } ${hudClass}`}
+        >
+          {/* Distance headline */}
+          <div className="pointer-events-none mb-2 flex items-baseline gap-1.5">
+            <span className="font-mono text-[32px] font-light leading-none tracking-[-0.04em] text-white tabular-nums sm:text-[42px]">
+              {formatDistanceCompact(seasonTour.totalDistanceKm)}
+            </span>
+            <span className="text-[12px] font-medium text-zinc-400 sm:text-[13px]">km/season</span>
+          </div>
+          <p className="pointer-events-none mb-2.5 text-[10px] tracking-[0.02em] text-zinc-400 tabular-nums sm:text-[11px]">
+            {season} circuit tour
+            {seasonTour.legs.length > 0
+              ? ` · longest leg ${formatDistanceKm(
+                  seasonTour.legs.reduce((max, leg) => Math.max(max, leg.distanceKm), 0),
+                )}`
+              : ''}
+          </p>
+
+          {/* Hairline season timeline scrubber */}
+          <div className="relative flex h-5 items-center">
+            <div className="h-[1px] w-full bg-white/15" aria-hidden="true" />
+            {(() => {
+              const activeIdx = activeCalloutRace
+                ? Math.max(0, races.findIndex((r) => r.round === activeCalloutRace.round))
+                : 0;
+              const fillPct = races.length > 1 ? (activeIdx / (races.length - 1)) * 100 : 100;
+              return (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-0 h-[1.5px] bg-gradient-to-r from-[#ff4a32] to-[#ffd2a6]"
+                  style={{ width: `${fillPct}%` }}
+                />
+              );
+            })()}
+            <div
+              className="absolute inset-0 flex items-center justify-between"
+              role="listbox"
+              aria-label="Season round timeline"
+            >
+              {races.map((race) => {
+                const isSelected = race.round === selectedRound;
+                const isNext = race.status === 'next';
+                const isCancelled = race.status === 'cancelled';
+                return (
+                  <button
+                    key={race.round}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    aria-label={`Round ${race.round}: ${race.name}`}
+                    title={`R${String(race.round).padStart(2, '0')} · ${race.country}`}
+                    onClick={() => selectRace(race, true)}
+                    className="group relative flex h-5 w-3 items-center justify-center focus:outline-none focus-visible:ring-1 focus-visible:ring-red-400"
+                  >
+                    <span
+                      className={`rounded-full transition-transform duration-150 ${
+                        isSelected
+                          ? 'h-2.5 w-2.5 bg-[#fff0d4]'
+                          : isNext
+                            ? 'h-2 w-2 bg-[#ff4a32]'
+                            : isCancelled
+                              ? 'h-1 w-1 bg-zinc-600'
+                              : 'h-1.5 w-1.5 bg-white/35 group-hover:scale-125 group-hover:bg-amber-200'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {activeCalloutRace && (
             <button
               type="button"
-              onClick={() => setMobilePanelOpen(true)}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 text-left text-xs font-semibold text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              onClick={() => selectRace(activeCalloutRace, true)}
+              className="mt-1.5 flex w-full items-center gap-2 text-left text-[11px] text-zinc-300 transition hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-red-400"
             >
-              <span className="min-w-0 truncate">
-                R{String(selectedItem.race.round).padStart(2, '0')} · {selectedItem.race.name}
+              <span className="h-[1.5px] w-3 shrink-0 bg-[#ff5a3c]" aria-hidden="true" />
+              <span className="truncate font-medium">
+                R{String(activeCalloutRace.round).padStart(2, '0')} · {activeCalloutRace.country}
               </span>
-              <span className="shrink-0 text-red-400">Open details</span>
+              {(() => {
+                const leg = seasonTour.legs.find((l) => l.toRound === activeCalloutRace.round);
+                return leg ? (
+                  <span className="ml-auto shrink-0 font-mono text-[10px] text-zinc-400 tabular-nums">
+                    {formatDistanceKm(leg.distanceKm)}
+                  </span>
+                ) : null;
+              })()}
             </button>
           )}
+
+          {/* Hairline regional route mix bars */}
+          <div className="pointer-events-none mt-3.5 hidden border-t border-white/[0.08] pt-3 sm:block">
+            <p className="mb-2 text-[10px] font-medium tracking-[0.06em] text-zinc-400 uppercase">
+              Regional mix
+            </p>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-2">
+              {regionMix.map((row) => (
+                <div key={row.key}>
+                  <div className="mb-1 flex items-center justify-between text-[10px]">
+                    <span className="text-zinc-300">{row.label}</span>
+                    <span className="font-mono text-zinc-400 tabular-nums">{row.pct}%</span>
+                  </div>
+                  <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/[0.10]">
+                    <div
+                      className="h-full rounded-full"
+                      style={{ width: `${row.pct}%`, backgroundColor: row.color }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+      )}
+
+      {/* Minimal Bottom-Right Orbital Controls (zero count text clutter) */}
+      <div
+        className={`absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-full border border-white/[0.12] bg-black/75 p-1 sm:bottom-6 sm:right-7 ${
+          cardOpen ? 'hidden lg:flex' : 'flex'
+        } ${hudClass}`}
+      >
+        <button
+          type="button"
+          onClick={() => setShowRoute((v) => !v)}
+          aria-pressed={showRoute}
+          aria-label={showRoute ? 'Hide season route arcs' : 'Show season route arcs'}
+          title="Toggle season route arcs"
+          className={`flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+            showRoute ? 'bg-red-500/25 text-amber-200' : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Route className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setAutoRotate((v) => !v)}
+          aria-pressed={autoRotate}
+          aria-label={autoRotate ? 'Pause rotation' : 'Resume rotation'}
+          title={autoRotate ? 'Pause rotation' : 'Resume rotation'}
+          className={`flex h-8 w-8 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+            autoRotate ? 'text-zinc-200 hover:bg-white/10' : 'bg-red-500/25 text-red-200'
+          }`}
+        >
+          {autoRotate ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => changeZoom(0.18)}
+          aria-label="Zoom in"
+          title="Zoom in"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => changeZoom(-0.18)}
+          aria-label="Zoom out"
+          title="Zoom out"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={resetCamera}
+          aria-label="Reset view"
+          title="Reset globe view"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </button>
+        {!reducedMotion && (
+          <button
+            type="button"
+            onClick={replayIntro}
+            aria-label="Replay sunrise intro"
+            title="Replay entrance animation"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-amber-200/90 transition hover:bg-red-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+          </button>
+        )}
       </div>
+
+      {resourceError && (
+        <div
+          role="status"
+          className="absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-full border border-amber-500/25 bg-black/85 px-3.5 py-1.5 text-[11px] text-amber-200"
+        >
+          {resourceError}
+        </div>
+      )}
+
+      {cardOpen && selectedItem && (
+        <div className="absolute inset-x-3 bottom-3 z-30 lg:hidden">
+          <RaceDetails
+            item={selectedItem}
+            season={season}
+            legContext={selectedLegContext}
+            mobile
+            onClose={closeCard}
+            onExplore={onExplore}
+            onViewTyres={onViewTyres}
+            onStepRound={stepRound}
+            hasPrev={hasPrev}
+            hasNext={hasNext}
+          />
+        </div>
+      )}
+
+      <p className="sr-only" aria-live="polite">
+        {cardOpen && selectedItem
+          ? `Selected Round ${selectedItem.race.round}: ${selectedItem.race.name}`
+          : `${season} World Tour overview.`}
+      </p>
     </section>
   );
 }

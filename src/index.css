@@ -2690,12 +2690,12 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   100% { opacity: 0; filter: blur(8px); transform: translate3d(0, -14px, 0) scale(0.96); }
 }
 @keyframes telHeroMainSettle {
-  0% { opacity: 0; filter: blur(8px); transform: translate3d(0, 22px, 0) scale(0.965); }
-  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.972); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes telRise {
-  0% { opacity: 0; filter: blur(6px); transform: translate3d(0, 22px, 0) scale(0.98); }
-  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes telEdgeScan {
   0% { opacity: 0; transform: translateX(-100%); }
@@ -2752,12 +2752,15 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
 @media (min-width: 1024px) {
   .f1-sidebar.f1-sidebar-cascade[data-home-entrance="true"] {
     overflow: hidden;
-    animation: dashSidebarHomeExpand 1050ms cubic-bezier(0.16, 1, 0.3, 1) 2250ms backwards;
+    contain: layout style;
+    will-change: width, opacity, transform;
+    animation: dashSidebarHomeExpand 1050ms cubic-bezier(0.22, 1, 0.36, 1) 2250ms backwards;
   }
   .f1-sidebar.f1-sidebar-cascade[data-home-entrance="true"].f1-sidebar-compact {
-    animation: dashSidebarCompactHomeExpand 1050ms cubic-bezier(0.16, 1, 0.3, 1) 2250ms backwards;
+    animation: dashSidebarCompactHomeExpand 1050ms cubic-bezier(0.22, 1, 0.36, 1) 2250ms backwards;
   }
   .f1-sidebar[data-home-entrance="true"] .f1-sidebar-item-cascade {
+    will-change: transform, opacity;
     animation: dashSidebarItemCascade 640ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     animation-delay: calc(2550ms + var(--nav-idx, 0) * 85ms);
   }
@@ -2851,14 +2854,19 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   .dash-split-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 14px;
+    contain: layout style;
   }
   .dashboard-page[data-dash-animate="true"] .dash-split-grid {
+    will-change: grid-template-columns;
     animation: dashSplitGridExpand 3900ms linear both;
   }
   .dashboard-page[data-dash-animate="true"] .dash-split-gap-slot {
     min-width: 0;
     overflow: hidden;
     border-radius: 0.75rem;
+    contain: layout paint;
+    transform-origin: left center;
+    will-change: transform, opacity;
     animation: dashSplitSlotReveal 3900ms linear both;
   }
 }
@@ -2866,12 +2874,16 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   min-width: 0;
   overflow: hidden;
   border-radius: 0.75rem;
+  contain: layout paint;
+  backface-visibility: hidden;
 }
 .dash-split-card {
   border-color: rgba(214, 112, 122, 0.16);
   background:
     radial-gradient(240px 120px at 90% 0%, rgba(176, 56, 68, 0.08), transparent 65%),
     linear-gradient(158deg, rgba(20, 14, 18, 0.88), rgba(10, 9, 13, 0.92));
+  contain: layout paint;
+  backface-visibility: hidden;
 }
 .dash-split-focal-card {
   position: relative;
@@ -2883,9 +2895,11 @@ html[data-reduced-motion="true"] .telemetry-page .tel-chart-cursor {
   box-shadow:
     inset 0 1px 0 rgba(255, 218, 220, 0.24),
     inset 0 0 28px rgba(225, 6, 0, 0.14);
+  backface-visibility: hidden;
 }
 .dashboard-page[data-dash-animate="true"] .dash-split-focal-card {
-  animation: rcSplitFocalPop 1500ms cubic-bezier(0.16, 1, 0.3, 1) 2450ms backwards;
+  will-change: transform, opacity;
+  animation: rcSplitFocalPop 1500ms cubic-bezier(0.22, 1, 0.36, 1) 2450ms backwards;
 }
 .dashboard-page .dash-leader-rise {
   animation: telRise 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -2959,15 +2973,15 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   transform: none !important;
 }
 @keyframes dashHeroPrelude {
-  0% { opacity: 0; filter: blur(12px); transform: translate3d(0, 10px, 0); }
-  16% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
-  78% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
-  100% { opacity: 0; filter: blur(10px); transform: translate3d(0, -12px, 0) scale(0.98); }
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  16% { opacity: 1; transform: translate3d(0, 0, 0); }
+  78% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.985); }
 }
 @keyframes dashSplitGridExpand {
   0%, 58% {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0fr) minmax(0, 1fr) minmax(0, 1fr);
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -2976,11 +2990,13 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
 @keyframes dashSplitSlotReveal {
   0%, 58% {
     margin-left: -14px;
+    transform: scaleX(0.94);
     opacity: 0;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
     margin-left: 0;
+    transform: scaleX(1);
     opacity: 1;
   }
 }
@@ -2988,15 +3004,11 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   0% {
     width: 0;
     opacity: 0;
-    border-right-width: 0;
-    filter: blur(6px);
-    transform: translate3d(-18px, 0, 0);
+    transform: translate3d(-14px, 0, 0);
   }
   100% {
     width: 256px;
     opacity: 1;
-    border-right-width: 1px;
-    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
@@ -3004,15 +3016,11 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   0% {
     width: 0;
     opacity: 0;
-    border-right-width: 0;
-    filter: blur(6px);
-    transform: translate3d(-18px, 0, 0);
+    transform: translate3d(-14px, 0, 0);
   }
   100% {
     width: 80px;
     opacity: 1;
-    border-right-width: 1px;
-    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
@@ -3020,8 +3028,7 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   0% {
     opacity: 0;
     clip-path: inset(0 50% 0 50% round 24px);
-    transform: scaleX(0.88) scaleY(0.97);
-    filter: blur(6px);
+    transform: scaleX(0.9) scaleY(0.98);
   }
   22% {
     opacity: 1;
@@ -3030,7 +3037,6 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
     opacity: 1;
     clip-path: inset(0 0% 0 0% round 24px);
     transform: scaleX(1) scaleY(1);
-    filter: blur(0);
   }
 }
 @keyframes dashCenterBeamSweep {
@@ -3039,12 +3045,12 @@ html[data-reduced-motion="true"] .dashboard-page .dash-center-reveal {
   100% { opacity: 0; transform: scaleX(1); }
 }
 @keyframes dashSidebarSlide {
-  0% { opacity: 0; filter: blur(6px); transform: translate3d(-20px, 0, 0); }
-  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0); }
+  0% { opacity: 0; transform: translate3d(-16px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes dashSidebarItemCascade {
-  0% { opacity: 0; filter: blur(5px); transform: translate3d(-16px, 4px, 0) scale(0.97); }
-  100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+  0% { opacity: 0; transform: translate3d(-12px, 3px, 0) scale(0.98); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 /* ---- Standings Entrance Hero (Video-2 Radial Iris & Optical Focus-Pull in Crimson-Obsidian Theme) ---- */
@@ -3437,12 +3443,10 @@ html[data-reduced-motion="true"] .standings-crimson-stage .standings-card-rise {
 @keyframes rcSplitFocalPop {
   0% {
     opacity: 0;
-    filter: blur(10px);
-    transform: translate3d(0, 8px, 0) scale(0.92);
+    transform: translate3d(0, 8px, 0) scale(0.94);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
     transform: translate3d(0, 0, 0) scale(1);
   }
 }

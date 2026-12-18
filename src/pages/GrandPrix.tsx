@@ -46,6 +46,24 @@ const WorldTourGlobe = lazy(() =>
   import('@/components/grandprix/WorldTourGlobe').then((module) => ({ default: module.WorldTourGlobe })),
 );
 
+const preloadedSeasons = new Set<number>();
+function preloadWorldTour(season: number) {
+  if (preloadedSeasons.has(season) || typeof window === 'undefined') return;
+  preloadedSeasons.add(season);
+  void import('@/components/grandprix/WorldTourGlobe').catch(() => undefined);
+  void import('@/components/grandprix/worldTour/geoMath')
+    .then(({ fetchCachedGlobeJson }) => {
+      void fetchCachedGlobeJson('/data/world-countries.geojson').catch(() => undefined);
+      void fetchCachedGlobeJson(`/data/world-tour-locations-${season}.json`).catch(() =>
+        season !== 2026
+          ? fetchCachedGlobeJson('/data/world-tour-locations-2026.json').catch(() => undefined)
+          : undefined,
+      );
+      void fetchCachedGlobeJson('/data/circuits.json').catch(() => undefined);
+    })
+    .catch(() => undefined);
+}
+
 function daysUntil(dateStr: string): number | null {
   const [y, m, d] = dateStr.split('-').map(Number);
   if (!y || !m || !d) return null;
@@ -188,6 +206,22 @@ export function GrandPrix() {
       cancelled = true;
     };
   }, [selectedSeason, reloadTick]);
+
+  // Warm the World Map chunk & data silently during idle time so switching tabs is instant
+  useEffect(() => {
+    if (loading || !data) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const seasonToWarm = data.season ?? selectedSeason;
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => preloadWorldTour(seasonToWarm), { timeout: 1400 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => preloadWorldTour(seasonToWarm), 750);
+    return () => window.clearTimeout(timer);
+  }, [loading, data, selectedSeason]);
 
   const races = useMemo(() => data?.races ?? [], [data]);
   const query = search.trim().toLowerCase();
@@ -434,6 +468,8 @@ export function GrandPrix() {
           type="button"
           role="tab"
           aria-selected={activeView === 'world'}
+          onPointerEnter={() => preloadWorldTour(data.season ?? selectedSeason)}
+          onFocus={() => preloadWorldTour(data.season ?? selectedSeason)}
           onClick={() => {
             setSelectedRace(null);
             setActiveView('world');
