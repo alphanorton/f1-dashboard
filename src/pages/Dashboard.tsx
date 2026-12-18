@@ -43,7 +43,7 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
   return (
     <nav
       className="dashboard-tool-rail dash-rise dash-calm-surface"
-      style={{ '--dash-step': 5.75 } as React.CSSProperties}
+      style={{ '--dash-step': 1.35 } as React.CSSProperties}
       aria-label="Explore dashboard analysis"
     >
       <div className="dashboard-tool-rail-heading">
@@ -687,34 +687,53 @@ export function Dashboard() {
         )}
 
         <div className="dashboard-hero-main relative z-10 p-4 sm:p-6">
-          {/* Phase 1 -> Phase 2 Hero Header Transition (Video 1: 4-line prelude dissolves as main Home header & ring expand in) */}
+          {/* Phase 1 -> Phase 2 Hero Header Transition (matches reference video: staggered 4-line editorial prelude dissolves as main overview morphs in) */}
           <div className="relative">
             {animate && (
               <div
                 aria-hidden="true"
-                className="dash-hero-prelude pointer-events-none absolute inset-0 z-20 flex flex-col justify-between gap-4 py-2 sm:flex-row sm:items-start"
+                className="dash-hero-prelude pointer-events-none absolute inset-0 z-20 flex flex-col justify-between gap-5 py-2 sm:flex-row sm:items-center"
               >
-                <div className="max-w-lg space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#FF5A5A]">
+                <div className="max-w-lg">
+                  <p
+                    className="dash-prelude-line mb-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#FF5A5A]"
+                    style={{ '--p-idx': 0 } as React.CSSProperties}
+                  >
                     Formula 1 · {season}
                   </p>
-                  <p className="font-f1 text-2xl font-light leading-[1.15] tracking-tight text-white sm:text-3xl lg:text-[2.35rem]">
-                    Formula 1 Analytics.{' '}
-                    <span className="block text-gray-300/80">
-                      Live Pace, Strategy and Precision.
+                  <p className="font-f1 text-[1.65rem] font-light leading-[1.14] tracking-[-0.025em] text-white sm:text-3xl lg:text-[2.45rem]">
+                    <span className="dash-prelude-line" style={{ '--p-idx': 1 } as React.CSSProperties}>
+                      Formula 1 Analytics.
+                    </span>
+                    <span className="dash-prelude-line text-gray-300/90" style={{ '--p-idx': 2 } as React.CSSProperties}>
+                      Live Pace,
+                    </span>
+                    <span className="dash-prelude-line text-gray-300/80" style={{ '--p-idx': 3 } as React.CSSProperties}>
+                      Strategy and Precision.
                     </span>
                   </p>
                 </div>
-                <p className="max-w-xs text-xs leading-relaxed text-gray-300/80 sm:text-right sm:text-sm">
-                  Real-time championship standings, race weekend momentum, and trackside pace telemetry.
-                </p>
+                <div
+                  className="dash-prelude-line flex max-w-[260px] flex-col gap-3 sm:items-end sm:text-right"
+                  style={{ '--p-idx': 3 } as React.CSSProperties}
+                >
+                  <p className="text-xs leading-relaxed text-gray-300/80 sm:text-sm">
+                    Championship standings, race weekend momentum, and trackside pace telemetry.
+                  </p>
+                  <div className="flex items-center gap-2.5">
+                    <span className="h-[2px] w-10 rounded-full bg-gradient-to-r from-[#e10600] to-rose-300/90" />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-200/85">
+                      {season} Season Live
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
 
             <div className={animate ? 'dash-hero-main-settle' : ''}>
               <div
                 className="dash-rise mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold sm:mb-4 sm:text-xs"
-                style={{ '--dash-step': 2.8 } as React.CSSProperties}
+                style={{ '--dash-step': 3.9 } as React.CSSProperties}
               >
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-f1 uppercase tracking-[0.2em] text-[#FF5A5A] sm:tracking-[0.24em]">Formula 1</span>
@@ -767,7 +786,7 @@ export function Dashboard() {
                     </p>
                   </div>
 
-                  <div className="dash-rise" style={{ '--dash-step': 3.1 } as React.CSSProperties}>
+                  <div className="dash-rise" style={{ '--dash-step': 4.1 } as React.CSSProperties}>
                     <div className="mb-1.5 flex items-center justify-between text-xs">
                       <span className="font-semibold tracking-wide text-gray-200">Season progress</span>
                       <span className="tabular-nums text-gray-400">
@@ -785,7 +804,7 @@ export function Dashboard() {
                   >
                     <SeasonRing
                       percent={seasonProgress}
-                      delayMs={animate ? 2650 : 0}
+                      delayMs={animate ? 3050 : 0}
                       className="h-[108px] w-[108px] shrink-0 sm:h-[124px] sm:w-[124px]"
                     />
                   </div>
@@ -805,8 +824,8 @@ export function Dashboard() {
                         >
                           <AnimatedNumber
                             value={value}
-                            durationMs={1350}
-                            delayMs={animate ? 2750 + idx * 180 : 0}
+                            durationMs={1250}
+                            delayMs={animate ? 3120 + idx * 140 : 0}
                           />
                         </dd>
                       </div>
