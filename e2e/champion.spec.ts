@@ -90,9 +90,9 @@ test.describe('Belgium track map', () => {
 
   test('next and previous buttons change the circuit in the URL', async ({ page }) => {
     await page.goto('/track-map?circuit=spa');
-    await page.getByRole('button', { name: 'Next circuit' }).click();
+    await page.getByRole('button', { name: 'Next circuit', exact: true }).click();
     await expect(page).not.toHaveURL(/circuit=spa/);
-    await page.getByRole('button', { name: 'Previous circuit' }).click();
+    await page.getByRole('button', { name: 'Previous circuit', exact: true }).click();
     await expect(page).toHaveURL(/circuit=spa/);
   });
 });
