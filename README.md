@@ -1,13 +1,10 @@
 # F1 Dashboard (2021–2026)
 
-[![F1dashlab Preview](https://img.shields.io/badge/F1dashlab-Preview-00A98F?style=for-the-badge&logo=vercel&logoColor=white)](https://f1dashlab-git-feature-canva-design-system-mehraj6.vercel.app/)
 [![Production dashboard](https://img.shields.io/badge/Production%20dashboard-Open-DC0000?style=for-the-badge)](https://f1-dashboard-taupe.vercel.app/)
 [![Dashboard CI](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/alphanorton/f1-dashboard/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white)
-
-> **Experimental preview:** This Vercel deployment is connected to the separate `F1dashlab` repository and the `feature/canva-design-system` branch. It is isolated from the original production project.
 
 ![F1 Dashboard preview](public/og-image.png)
 
