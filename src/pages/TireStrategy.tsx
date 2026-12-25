@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
-import tyreHeaderImg from '@/assets/images/f1_tyre_header_1797417684630.jpg';
+import tyreHeaderImg from '@/assets/images/f1_tyre_header_1797417684630.webp';
 import {
   TYRE_COMPOUND_ORDER,
   tyreDefaultMeetingKey,
