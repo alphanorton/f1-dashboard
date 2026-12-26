@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "start": "vite --host 0.0.0.0 --port 3000",
-    "build": "npx vite build",
+    "build": "npx vite build && node tools/prerender-seo.mjs",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "preview": "npx vite preview",
@@ -19,9 +19,10 @@
     "test:api": "node tools/api-proxy.test.mjs",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test": "vitest run && npm run test:data && npm run test:api",
+    "test": "vitest run && npm run test:data && npm run test:api && npm run test:seo",
     "tyre:add": "node tyre-preset.cjs",
-    "stats:derive": "node tools/derive-standings-stats.cjs --write"
+    "stats:derive": "node tools/derive-standings-stats.cjs --write",
+    "test:seo": "node --test tools/prerender-seo.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.0.5",
