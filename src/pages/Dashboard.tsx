@@ -990,6 +990,7 @@ export function Dashboard() {
             action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
           />
           <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
+          <div className="mt-8">
           {standingsData && (
             <ConstructorChampionBanner
               constructors={standingsData.constructors}
@@ -1000,6 +1001,7 @@ export function Dashboard() {
               season={season}
             />
           )}
+          </div>
           <DeferredMiniWorldTourCard race={nextRace ?? null} season={season} />
           {standingsLoading ? (
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -1007,7 +1009,7 @@ export function Dashboard() {
               <Skeleton className="h-72 w-full rounded-2xl" />
             </div>
           ) : driverRows.length === 0 ? (
-            <div className="mt-4">
+            <div className="mt-8">
               <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
             </div>
           ) : (
