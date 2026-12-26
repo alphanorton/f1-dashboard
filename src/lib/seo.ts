@@ -41,7 +41,7 @@ function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): str
   return `${window.location.origin}${pathname}${qs ? `?${qs}` : ''}`;
 }
 
-function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta & { isNotFound?: boolean } {
+function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta & { isNotFound?: boolean; isNoIndex?: boolean } {
   if (!KNOWN_PATHS.has(pathname)) {
     return {
       title: 'Page Not Found | F1 Dashboard',
@@ -113,6 +113,7 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
       return {
         title: `Dashboard Settings | F1 Dashboard`,
         description: `Configure motion preferences, cached season bundles, and live data synchronization for F1 Dashboard.`,
+        isNoIndex: true,
       };
     default:
       return {
@@ -155,12 +156,18 @@ export function SeoManager() {
     const canonicalUrl = buildCanonicalUrl(pathname, searchParams);
 
     document.title = meta.title;
-    upsertLink('canonical', canonicalUrl);
-    upsertMeta('meta[name="robots"]', { name: 'robots' }, meta.isNotFound ? 'noindex, nofollow' : 'index, follow');
+    if (meta.isNotFound) {
+      // A 404 must not canonicalize anywhere (the static 404.html has none).
+      document.head.querySelector('link[rel="canonical"]')?.remove();
+      document.head.querySelector('meta[property="og:url"]')?.remove();
+    } else {
+      upsertLink('canonical', canonicalUrl);
+      upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
+    }
+    upsertMeta('meta[name="robots"]', { name: 'robots' }, meta.isNotFound || meta.isNoIndex ? 'noindex, nofollow' : 'index, follow');
     upsertMeta('meta[name="description"]', { name: 'description' }, meta.description);
     upsertMeta('meta[property="og:title"]', { property: 'og:title' }, meta.title);
     upsertMeta('meta[property="og:description"]', { property: 'og:description' }, meta.description);
-    upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, meta.title);
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, meta.description);
   }, [pathname, activeSeason, searchParams]);

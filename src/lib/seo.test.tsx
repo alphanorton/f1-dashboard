@@ -33,6 +33,8 @@ describe('SeoManager', () => {
     document.head.innerHTML = `
       <title>Default</title>
       <meta name="robots" content="index, follow" />
+      <meta property="og:url" content="https://f1-dashboard-taupe.vercel.app/" />
+      <link rel="canonical" href="https://f1-dashboard-taupe.vercel.app/" />
     `;
 
     render(
@@ -42,6 +44,25 @@ describe('SeoManager', () => {
     );
 
     expect(document.title).toContain('Page Not Found');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:url"]')).toBeNull();
+  });
+
+  it('keeps /settings noindex, nofollow after JS runs', () => {
+    document.head.innerHTML = `
+      <title>Default</title>
+      <meta name="robots" content="noindex, nofollow" />
+      <link rel="canonical" href="https://f1-dashboard-taupe.vercel.app/settings" />
+    `;
+
+    render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain('Dashboard Settings');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
   });
 });
