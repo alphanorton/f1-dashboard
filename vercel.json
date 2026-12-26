@@ -1,6 +1,10 @@
 {
-  "rewrites": [
-    { "source": "/((?!api/|.*\\.).*)", "destination": "/index.html" }
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/results", "destination": "/grand-prix", "permanent": true },
+    { "source": "/calendar", "destination": "/grand-prix", "permanent": true },
+    { "source": "/drivers", "destination": "/standings", "permanent": true }
   ],
   "headers": [
     {
