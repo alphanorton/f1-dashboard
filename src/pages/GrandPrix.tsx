@@ -85,6 +85,8 @@ export function GrandPrix() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  // Phones only: which months are expanded (desktop always shows every month)
+  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<RaceFilter>('all');
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
   const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
@@ -654,13 +656,28 @@ export function GrandPrix() {
 
           {/* Race Cards Grid */}
           <div className="gp-calendar space-y-8">
-            {monthGroups.map((group) => (
+            {monthGroups.map((group) => {
+              // Searching or filtering always reveals the matches
+              const isOpen =
+                search.trim() !== '' ||
+                filter !== 'all' ||
+                (openMonths[group.key] ?? group.races.some((r) => r.round === spotlightRace?.round));
+              return (
               <section key={group.key} aria-label={`${group.label} Grand Prix`}>
                 <div className="gp-month-heading">
                   <h2>{group.label}</h2>
                   <span>{group.races.length} {group.races.length === 1 ? 'race' : 'races'}</span>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-label={`${isOpen ? 'Hide' : 'Show'} ${group.label} races`}
+                    onClick={() => setOpenMonths((m) => ({ ...m, [group.key]: !isOpen }))}
+                    className="min-h-[44px] shrink-0 rounded-lg border border-white/10 px-4 text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-f1-red md:hidden"
+                  >
+                    {isOpen ? 'Hide' : 'Show'}
+                  </button>
                 </div>
-                <div className="gp-race-grid grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div className={`gp-race-grid ${isOpen ? 'grid' : 'hidden md:grid'} grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3`}>
             {group.races.map((race, raceIdx) => {
               const isNext = race.status === 'next';
               const isDone = race.status === 'completed';
@@ -853,7 +870,8 @@ export function GrandPrix() {
             })}
                 </div>
               </section>
-            ))}
+            );
+            })}
           </div>
 
           {filteredRaces.length === 0 && (

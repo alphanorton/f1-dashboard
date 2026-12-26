@@ -38,7 +38,7 @@ export function NotFoundPoster() {
           <div aria-hidden="true" className="nf-poster-glow pointer-events-none absolute inset-0" />
 
           {/* Top editorial bar */}
-          <div className="relative z-10 flex items-center justify-between gap-4 text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2bfc4] sm:text-[11px]">
+          <div className="relative z-10 flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[#f2bfc4] sm:text-[11px]">
             <span>F1 RACE CONTROL</span>
             <span className="tabular-nums">404</span>
           </div>
@@ -68,13 +68,13 @@ export function NotFoundPoster() {
               <div aria-hidden="true" className="nf-warp-vignette pointer-events-none absolute inset-0 z-20" />
             </div>
 
-            <p className="mt-7 max-w-[260px] text-[9px] font-bold uppercase leading-relaxed tracking-[0.14em] text-[#f2bfc4]/85 sm:mt-9 sm:max-w-[310px] sm:text-[10px]">
+            <p className="mt-7 max-w-[260px] text-[11px] font-bold uppercase leading-relaxed tracking-[0.14em] text-[#f2bfc4]/85 sm:mt-9 sm:max-w-[310px] sm:text-[11px]">
               THIS PAGE ISN&apos;T AVAILABLE ANYMORE OR AN ERROR OCCURRED.
             </p>
           </div>
 
           {/* Bottom 3-part footer bar */}
-          <div className="relative z-10 grid grid-cols-1 items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#f2bfc4] sm:grid-cols-3 sm:text-[11px]">
+          <div className="relative z-10 grid grid-cols-1 items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f2bfc4] sm:grid-cols-3 sm:text-[11px]">
             <span className="text-center font-mono tabular-nums sm:text-left">
               PIT_WALL_404_{clock}
             </span>
@@ -82,7 +82,7 @@ export function NotFoundPoster() {
             <div className="flex justify-center">
               <Link
                 to="/"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-transparent px-5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#f7d5d8] transition-colors hover:border-[#e10600]/45 hover:bg-[#e10600]/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:text-[11px]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-transparent px-5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#f7d5d8] transition-colors hover:border-[#e10600]/45 hover:bg-[#e10600]/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:text-[11px]"
               >
                 TAKE ME BACK
               </Link>

@@ -586,14 +586,14 @@ export function MiniWorldTourCard({ race, season }: MiniWorldTourCardProps) {
 
         <div className="w-full min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-f1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#FF5A5A] sm:tracking-[0.2em]">
+            <span className="inline-flex items-center gap-1.5 font-f1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#FF5A5A] sm:tracking-[0.2em]">
               <Compass className="h-3 w-3 shrink-0" aria-hidden="true" />
               World Tour Mini-Map
             </span>
 
             {race ? (
               <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] ${
                   isLocked
                     ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
                     : 'border-red-400/30 bg-red-500/10 text-red-200'
@@ -608,7 +608,7 @@ export function MiniWorldTourCard({ race, season }: MiniWorldTourCardProps) {
                 {statusBadgeText}
               </span>
             ) : (
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300">
                 <Radio className="h-3 w-3 text-[#ff5a5a]" aria-hidden="true" />
                 No Race
               </span>
@@ -636,7 +636,7 @@ export function MiniWorldTourCard({ race, season }: MiniWorldTourCardProps) {
             className="group flex min-h-[44px] w-full items-center gap-2 rounded-lg border border-white/[0.08] bg-black/30 px-2.5 py-1.5 text-left text-xs transition-colors hover:border-white/25 hover:bg-black/45 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
           >
             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#ff5a5a]" aria-hidden="true" />
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.14em]">
+            <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.14em]">
               {race ? 'Coords' : 'Status'}
             </span>
             <span className="ml-auto truncate font-mono text-[11px] font-bold tabular-nums text-slate-100 sm:text-xs">
@@ -648,7 +648,7 @@ export function MiniWorldTourCard({ race, season }: MiniWorldTourCardProps) {
             />
           </button>
 
-          <p className="text-center text-[10px] text-slate-500 sm:text-left">
+          <p className="text-center text-[11px] text-slate-500 sm:text-left">
             Drag globe to inspect · Tap globe or coordinates to re-spin
           </p>
         </div>

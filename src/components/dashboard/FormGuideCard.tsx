@@ -109,19 +109,19 @@ export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit 
             <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {circuit.length != null && (
                 <div className="fg-fact">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Length</p>
+                  <p className="text-[11px] uppercase tracking-wider text-gray-400">Length</p>
                   <p className="font-f1 text-sm font-bold text-white">{circuit.length} km</p>
                 </div>
               )}
               {circuit.laps != null && (
                 <div className="fg-fact">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Race laps</p>
+                  <p className="text-[11px] uppercase tracking-wider text-gray-400">Race laps</p>
                   <p className="font-f1 text-sm font-bold text-white">{circuit.laps}</p>
                 </div>
               )}
               {circuit.turns != null && (
                 <div className="fg-fact">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-400">Turns</p>
+                  <p className="text-[11px] uppercase tracking-wider text-gray-400">Turns</p>
                   <p className="font-f1 text-sm font-bold text-white">{circuit.turns}</p>
                 </div>
               )}

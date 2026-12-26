@@ -149,7 +149,7 @@ export function CircuitTelemetryHud({
             <div className="flex items-baseline gap-3 font-mono tabular-nums">
               <span className="text-sm font-bold text-white">
                 {inspectedCorner.avgSpeedKmh}{' '}
-                <span className="text-[10px] font-normal text-gray-400">km/h avg</span>
+                <span className="text-[11px] font-normal text-gray-400">km/h avg</span>
               </span>
               <span className="text-sm font-bold text-amber-400">G{inspectedCorner.gearLabel}</span>
             </div>
@@ -173,7 +173,7 @@ export function CircuitTelemetryHud({
                 <span
                   key={g}
                   className={cn(
-                    'inline-flex h-4 w-5 items-center justify-center rounded text-[9px] font-mono font-bold tabular-nums transition-colors',
+                    'inline-flex h-4 w-5 items-center justify-center rounded text-[11px] font-mono font-bold tabular-nums transition-colors',
                     engaged ? 'text-[#090b0f]' : 'bg-white/5 text-gray-500',
                   )}
                   style={engaged ? { backgroundColor: gearToColor(g) } : undefined}
@@ -182,7 +182,7 @@ export function CircuitTelemetryHud({
                 </span>
               );
             })}
-            <span className="ml-2 text-[10px] font-sans text-gray-400">
+            <span className="ml-2 text-[11px] font-sans text-gray-400">
               {TIER_LABEL[inspectedCorner.speedTier]} corner · {inspectedCorner.lapPct}% lap
             </span>
           </div>
@@ -206,7 +206,7 @@ export function CircuitTelemetryHud({
           )}
         </div>
       ) : (
-        <div className="rounded-lg border border-white/10 bg-[#090c11]/85 px-2.5 py-1.5 text-[10.5px] text-gray-400 backdrop-blur-sm">
+        <div className="rounded-lg border border-white/10 bg-[#090c11]/85 px-2.5 py-1.5 text-[11px] text-gray-400 backdrop-blur-sm">
           {overlayMode === 'gear' ? (
             <span className="flex flex-wrap items-center gap-2 font-mono tabular-nums">
               <span className="font-sans text-gray-300">Gear scale:</span>

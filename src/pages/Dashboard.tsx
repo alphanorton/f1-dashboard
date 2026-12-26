@@ -722,7 +722,7 @@ export function Dashboard() {
                   </p>
                   <div className="flex items-center gap-2.5">
                     <span className="h-[2px] w-10 rounded-full bg-gradient-to-r from-[#e10600] to-rose-300/90" />
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-rose-200/85">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-200/85">
                       {season} Season Live
                     </span>
                   </div>
@@ -742,7 +742,7 @@ export function Dashboard() {
                   {lastRound && (
                     <>
                       <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="tabular-nums text-gray-400">Round {lastRound} of {activeRaces.length}</span>
+                      <span className="tabular-nums text-gray-400">Race {completedRaces.length} of {activeRaces.length}</span>
                     </>
                   )}
                 </p>
@@ -816,7 +816,7 @@ export function Dashboard() {
                         className="dash-stat-rise min-w-0 border-b border-white/10 pb-2.5"
                         style={{ '--stat-idx': idx + 1 } as React.CSSProperties}
                       >
-                        <dt className="truncate text-xs font-medium text-gray-400">{label}</dt>
+                        <dt className="text-xs font-medium text-gray-400">{label}</dt>
                         <dd
                           className={`mt-1 font-f1 text-2xl font-black tabular-nums sm:text-3xl ${
                             accent ? 'text-amber-400' : 'text-white'
@@ -869,7 +869,7 @@ export function Dashboard() {
               <div className="dash-split-gap-slot">
                 <div className="dash-split-focal-card flex h-full min-h-[68px] items-center justify-between gap-3 rounded-xl px-3.5 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-rose-100/85">
+                    <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/85">
                       Season Pace
                     </p>
                     <p className="mt-0.5 truncate font-f1 text-xl font-black text-white tabular-nums">

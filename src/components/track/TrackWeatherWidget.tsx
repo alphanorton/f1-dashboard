@@ -173,15 +173,14 @@ export function TrackWeatherWidget({
   }
 
   if (error || !weather) {
-    const reason = error instanceof Error ? error.message : 'Network or service error';
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-800 bg-[#0d1015] px-4 py-3 text-xs text-gray-300">
         <div className="min-w-0">
           <p className="font-medium text-gray-200">
             Real-time weather forecast is temporarily unavailable for {circuitName}.
           </p>
-          <p className="mt-0.5 truncate text-[11px] text-gray-400" title={reason}>
-            Reason: {reason}
+          <p className="mt-0.5 text-[11px] text-gray-400">
+            Check your internet connection, then retry.
           </p>
         </div>
         <button
@@ -349,14 +348,14 @@ export function TrackWeatherWidget({
                   key={h.timeIso}
                   className="flex flex-col items-center rounded-lg border border-rose-300/12 bg-[#120d13]/85 px-1.5 py-2 text-center"
                 >
-                  <span className="font-mono text-[10px] text-gray-400 tabular-nums">{h.hourLabel}</span>
+                  <span className="font-mono text-[11px] text-gray-400 tabular-nums">{h.hourLabel}</span>
                   <WeatherConditionIcon kind={h.visualKind} isDay={h.trackTempC - h.airTempC > 3} className="my-1 h-4 w-4" />
                   <span className="font-mono text-xs font-bold text-white tabular-nums">
                     {Math.round(h.trackTempC)}°
                   </span>
                   <span
                     className={cn(
-                      'font-mono text-[10px] tabular-nums',
+                      'font-mono text-[11px] tabular-nums',
                       h.rainProbabilityPct >= 40 ? 'text-sky-300' : 'text-gray-400',
                     )}
                   >

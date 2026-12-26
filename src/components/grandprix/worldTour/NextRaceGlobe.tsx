@@ -278,25 +278,25 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
             aria-label={`Rotating globe locating ${race.circuit}`}
             role="img"
           />
-          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-slate-400 sm:text-[9px]">
+          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 sm:text-[11px]">
             {locationLoaded && location ? (focused ? 'Venue locked' : 'Locating venue') : 'Race location'}
           </span>
         </div>
 
         <div className="min-w-0 flex-[0.95] border-l border-white/10 py-2 pl-2 sm:pl-3">
-          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#ff626a] sm:text-[10px] sm:tracking-[0.2em]">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ff626a] sm:text-[11px] sm:tracking-[0.2em]">
             <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" /> Race venue
           </p>
           <h3 className="mt-2 break-words font-f1 text-xs font-black uppercase leading-snug text-white sm:text-sm">
             {race.circuit}
           </h3>
           <p className="mt-1 break-words text-[11px] leading-snug text-slate-300 sm:text-xs">{locationText}</p>
-          <p className="mt-3 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-[10px]">
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-[11px]">
             Round {race.round} · {season}
           </p>
           {!locationLoaded && <span className="sr-only">Loading venue coordinates</span>}
           {locationLoaded && !location && (
-            <p className="mt-2 text-[10px] leading-snug text-amber-300/80">Coordinates unavailable for this venue.</p>
+            <p className="mt-2 text-[11px] leading-snug text-amber-300/80">Coordinates unavailable for this venue.</p>
           )}
         </div>
       </div>
@@ -307,7 +307,7 @@ export function NextRaceGlobe({ race, season }: { race: NextRaceGlobeRace; seaso
             <span
               key={copy}
               aria-hidden={copy === 1}
-              className="flex items-center gap-3 px-4 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400 sm:text-[10px]"
+              className="flex items-center gap-3 px-4 text-[11px] font-black uppercase tracking-[0.18em] text-slate-400 sm:text-[11px]"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#ff4b55] shadow-[0_0_8px_rgba(255,75,85,0.8)]" />
               {marqueeText}

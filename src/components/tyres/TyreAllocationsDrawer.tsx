@@ -111,7 +111,7 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
             <Layers className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-f1-red">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-f1-red">
               2026 Pirelli allocation
             </p>
             <h2 className="mt-1 break-words font-f1 text-base font-bold text-white">{allocation.label}</h2>
@@ -253,14 +253,14 @@ export function SeasonAllocationsDrawer({
               >
                 <div className="mb-3 flex min-w-0 items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.06] font-mono text-[10px] font-bold text-gray-300 tabular-nums">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.06] font-mono text-[11px] font-bold text-gray-300 tabular-nums">
                       {String(slotNum).padStart(2, '0')}
                     </span>
                     <h3 className="truncate text-xs font-bold leading-5 text-white">{allocation.label}</h3>
                   </div>
                   <span
                     className={clsx(
-                      'shrink-0 font-mono text-[10px] font-bold uppercase',
+                      'shrink-0 font-mono text-[11px] font-bold uppercase',
                       allocation.status === 'confirmed'
                         ? 'text-emerald-400'
                         : allocation.status === 'cancelled'
@@ -290,7 +290,7 @@ export function SeasonAllocationsDrawer({
                           size="xs"
                           codeLabel={compound.value ?? '—'}
                         />
-                        <span className="text-[10px] font-bold tracking-wider text-gray-300">
+                        <span className="text-[11px] font-bold tracking-wider text-gray-300">
                           {compound.name}
                         </span>
                       </div>

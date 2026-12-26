@@ -81,7 +81,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
           <span className="font-f1 text-xs font-black text-white">R{sel.round}</span>
           <span className="mx-2 text-gray-500">·</span>
           <span className="font-semibold text-white">{sel.name}</span>
-          {sel.isSprint && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-300">Sprint</span>}
+          {sel.isSprint && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300">Sprint</span>}
           <span className="ml-2 text-gray-400">
             {sel.status === 'completed' && sel.winnerName ? <>Won by <span className="font-semibold" style={{ color: getTeamColor2026(sel.winnerTeam) }}>{sel.winnerName}</span> ({sel.winnerTeam})</> : STATUS_WORD[sel.status]}
           </span>

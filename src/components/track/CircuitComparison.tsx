@@ -99,7 +99,7 @@ export function CircuitComparison({
           <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF5A5A]">Circuit analytics</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF5A5A]">Circuit analytics</p>
           <h2 id="circuit-comparison-title" className="text-base font-extrabold tracking-tight text-white sm:text-lg">Circuit face-off</h2>
           <p className="text-xs text-gray-400">Compare verified circuit specifications and available telemetry</p>
         </div>
@@ -107,7 +107,7 @@ export function CircuitComparison({
 
       <div className="grid gap-3 p-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:p-5">
         <label className="block min-w-0">
-          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">Circuit A</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.15em] text-gray-400">Circuit A</span>
           <select aria-label="First circuit" value={leftId} onChange={(event) => handleLeftChange(event.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-rose-300/20 bg-[#100b12] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">
             {circuits.map((circuit) => <option key={circuit.id} value={circuit.id} disabled={circuit.id === rightId}>{circuit.name}</option>)}
           </select>
@@ -116,7 +116,7 @@ export function CircuitComparison({
           <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
         </span>
         <label className="block min-w-0">
-          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">Circuit B</span>
+          <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.15em] text-gray-400">Circuit B</span>
           <select aria-label="Second circuit" value={rightId} onChange={(event) => handleRightChange(event.target.value)} className="min-h-11 w-full min-w-0 rounded-lg border border-rose-300/20 bg-[#100b12] px-3 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">
             {circuits.map((circuit) => <option key={circuit.id} value={circuit.id} disabled={circuit.id === leftId}>{circuit.name}</option>)}
           </select>
@@ -127,7 +127,7 @@ export function CircuitComparison({
         <table className="w-full min-w-[540px] border-collapse text-left">
           <thead>
             <tr className="bg-[#140f15]">
-              <th scope="col" className="w-[34%] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400 sm:px-5">Metric</th>
+              <th scope="col" className="w-[34%] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 sm:px-5">Metric</th>
               <th scope="col" className="px-3 py-3 text-xs font-bold text-white">{left.name}</th>
               <th scope="col" className="px-3 py-3 text-xs font-bold text-white">{right.name}</th>
             </tr>
@@ -139,9 +139,9 @@ export function CircuitComparison({
                 <tr key={row.label} className="border-t border-white/[0.06] transition-colors hover:bg-white/[0.025]">
                   <th scope="row" className="px-4 py-3 text-xs font-medium text-gray-300 sm:px-5">
                     {row.label}
-                    <span className="mt-0.5 block text-[9px] uppercase tracking-wide text-gray-500">{row.unit}</span>
+                    <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-gray-500">{row.unit}</span>
                     {difference && (
-                      <span className="mt-1 block text-[9px] font-semibold text-rose-300">
+                      <span className="mt-1 block text-[11px] font-semibold text-rose-300">
                         {difference === 'Equal' ? 'Equal' : `A − B: ${difference} ${row.unit}`}
                       </span>
                     )}
@@ -154,7 +154,7 @@ export function CircuitComparison({
           </tbody>
         </table>
       </div>
-      <p className="border-t border-white/[0.06] px-4 py-3 text-[10px] leading-relaxed text-gray-500 sm:px-5">
+      <p className="border-t border-white/[0.06] px-4 py-3 text-[11px] leading-relaxed text-gray-500 sm:px-5">
         A dash means the source dataset does not provide that metric for the selected circuit. Telemetry values are shown only when available in the bundled circuit dataset.
       </p>
     </section>

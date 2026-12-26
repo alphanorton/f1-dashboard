@@ -666,13 +666,13 @@ export function TireStrategy() {
           {/* 3-card Event Meta Row using clean tonal surfaces instead of heavy nested borders */}
           <div className="rc-split-grid">
             <div className="rc-split-card rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 0.9 } as React.CSSProperties}>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Location</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Location</p>
               <p className="mt-1.5 truncate text-sm font-semibold text-white" title={activeMeeting?.location ?? ''}>
                 {activeMeeting?.location ?? '—'}
               </p>
             </div>
             <div className="rc-split-card rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 1.15 } as React.CSSProperties}>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Country</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Country</p>
               <div className="mt-1.5 flex min-w-0 items-center gap-2">
                 <FlagImage country={activeMeeting?.country_name} decorative className="h-3.5 w-5 shrink-0 rounded-[2px] object-cover" />
                 <p className="truncate text-sm font-semibold text-white" title={activeMeeting?.country_name ?? ''}>
@@ -683,7 +683,7 @@ export function TireStrategy() {
 
             <div className="rc-split-gap-slot">
               <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-3.5">
-                <p className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
+                <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">
                   {tyreAllocation?.status === 'confirmed' ? 'Compound Range' : 'Session Spec'}
                 </p>
                 <p className="mt-1 truncate font-f1 text-sm font-black text-white tabular-nums sm:text-base">
@@ -696,7 +696,7 @@ export function TireStrategy() {
             </div>
 
             <div className="rc-split-card rc-split-card-third rc-rise min-w-0 rounded-xl bg-white/[0.035] p-3.5" style={{ '--rc-step': 1.4 } as React.CSSProperties}>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Weekend date</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Weekend date</p>
               <p className="mt-1.5 truncate text-sm font-semibold text-white tabular-nums">
                 {formatSessionDate(activeMeeting?.date_start ?? null)}
               </p>

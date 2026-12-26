@@ -241,7 +241,7 @@ export function Standings() {
       />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
-        <TabsList aria-label="Standings sections" className="standings-card-rise flex w-full justify-start gap-1 overflow-x-auto border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
+        <TabsList aria-label="Standings sections" className="standings-card-rise flex h-auto w-full flex-wrap justify-start gap-1 border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
           <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Drivers
           </TabsTrigger>
@@ -347,7 +347,7 @@ export function Standings() {
                               <div>
                                 <p className="font-bold text-white text-sm">
                                   {driver.name}
-                                  {isLeader && champion && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-yellow-300">Champion</span>}
+                                  {isLeader && champion && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300">Champion</span>}
                                 </p>
                                 <p className="text-xs text-gray-400 md:hidden">{driver.team}</p>
                               </div>
@@ -423,19 +423,19 @@ export function Standings() {
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-bold text-white">{driver.name}</p>
-                            {isLeader && champion && <span className="rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-yellow-300">Champion</span>}
+                            {isLeader && champion && <span className="rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[11px] font-bold uppercase text-yellow-300">Champion</span>}
                           </div>
                           <p className="truncate text-xs text-gray-400">{driver.team} · {driver.driverNumber ?? driver.code}</p>
                         </div>
                         <div className="shrink-0 text-right">
                           <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{driver.points}</strong>
-                          <span className="ml-1 text-[10px] font-semibold uppercase text-gray-500">pts</span>
+                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + driver.name} aria-valuemin={0} aria-valuemax={maxDriverPoints} aria-valuenow={driver.points}>
                         <div className="h-full rounded-full" style={{ width: (maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(driver.team) }} />
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-medium text-gray-400">
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-gray-400">
                         {driversHaveWins && <span>{driver.wins ?? "—"} wins</span>}
                         {driversHavePodiums && <span>{driver.podiums ?? "—"} podiums</span>}
                         <span className="ml-auto tabular-nums">{driver.gap === null ? "—" : driver.gap === 0 ? (champion ? "Champion" : "Leader") : "−" + driver.gap + " pts"}</span>
@@ -678,14 +678,14 @@ export function Standings() {
                         </div>
                         <div className="shrink-0 text-right">
                           <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{team.points}</strong>
-                          <span className="ml-1 text-[10px] font-semibold uppercase text-gray-500">pts</span>
+                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + team.name} aria-valuemin={0} aria-valuemax={maxConstructorPoints} aria-valuenow={team.points}>
                         <div className="h-full rounded-full" style={{ width: (maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(team.shortName) }} />
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-3">
-                        <span className="text-[10px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? (ctorChampion ? "Champion" : "Leader") : "−" + team.gap + " pts"}</span>
+                        <span className="text-[11px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? (ctorChampion ? "Champion" : "Leader") : "−" + team.gap + " pts"}</span>
                         <button type="button" onClick={() => openConstructorDialog(team)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-xs font-semibold text-gray-200 hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red" aria-label={"View details for " + team.name}>
                           Details <ChevronRight className="h-3.5 w-3.5" />
                         </button>

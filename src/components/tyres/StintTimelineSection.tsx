@@ -52,11 +52,11 @@ export function CompoundSummarySection({
         <div className="flex gap-5 text-left sm:text-right">
           <div>
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{verifiedStintCount}</p>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Stints</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Stints</p>
           </div>
           <div>
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{totalVerifiedLaps}</p>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Laps</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Laps</p>
           </div>
         </div>
       </div>
@@ -146,6 +146,7 @@ export function DriverStintTimelineSection({
   onInspectStint?: (driverNumber: number, stintKey: string) => void;
 }) {
   const [hoveredStint, setHoveredStint] = useState<{ driverName: string; stint: StintRow } | null>(null);
+  const [showAllMobile, setShowAllMobile] = useState(false);
 
   const handleStintPress = (driverNumber: number, stintKey: string) => {
     if (onInspectStint) {
@@ -249,8 +250,9 @@ export function DriverStintTimelineSection({
 
       {/* Mobile Driver Stint Cards */}
       <div className="space-y-2.5 md:hidden">
-        {filteredDriverRows.map((row) => {
+        {filteredDriverRows.map((row, index) => {
           const isSelected = row.driverNumber === selectedDriverNumber;
+          if (!showAllMobile && index >= 6 && !isSelected) return null;
           return (
             <article
               key={`mobile-${row.driverNumber}`}
@@ -324,12 +326,12 @@ export function DriverStintTimelineSection({
                     >
                       <span className={clsx('absolute inset-x-0 top-0 h-[2px]', theme.topStripe)} aria-hidden="true" />
                       {widthPct >= 14 ? (
-                        <span className="flex items-center gap-1 truncate font-mono text-[10px] font-bold tabular-nums">
+                        <span className="flex items-center gap-1 truncate font-mono text-[11px] font-bold tabular-nums">
                           <PirelliTyreGraphic compound={stint.compoundKey} size="xs" />
                           <span>{stint.lapCount > 0 ? `${stint.lapCount}L` : meta.short}</span>
                         </span>
                       ) : widthPct >= 7 ? (
-                        <span className="truncate font-mono text-[10px] font-black">{meta.short}</span>
+                        <span className="truncate font-mono text-[11px] font-black">{meta.short}</span>
                       ) : null}
                       {idx < row.stints.length - 1 && stint.lapEnd != null && (
                         <span className="absolute inset-y-0 right-0 w-[2px] bg-f1-red/85" aria-hidden="true" />
@@ -353,7 +355,7 @@ export function DriverStintTimelineSection({
                         </span>
                       </span>
                       {pitAfter != null && (
-                        <span className="font-mono text-[10px] text-gray-400">→ Pit L{pitAfter}</span>
+                        <span className="font-mono text-[11px] text-gray-400">→ Pit L{pitAfter}</span>
                       )}
                     </React.Fragment>
                   );
@@ -362,6 +364,16 @@ export function DriverStintTimelineSection({
             </article>
           );
         })}
+        {filteredDriverRows.length > 6 && (
+          <button
+            type="button"
+            aria-expanded={showAllMobile}
+            onClick={() => setShowAllMobile((v) => !v)}
+            className="min-h-[44px] w-full rounded-xl border border-gray-700/60 text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-f1-red"
+          >
+            {showAllMobile ? 'Show fewer drivers' : `Show all ${filteredDriverRows.length} drivers`}
+          </button>
+        )}
 
         {filteredDriverRows.length === 0 && (
           <p className="py-6 text-center text-sm text-gray-400">No drivers match the current filter.</p>
@@ -404,7 +416,7 @@ export function DriverStintTimelineSection({
                           <PirelliTyreGraphic key={`dtrail-${stint.key}`} compound={stint.compoundKey} size="xs" />
                         ))}
                       </span>
-                      <span className="ml-auto font-mono text-[10px] text-gray-400 tabular-nums">
+                      <span className="ml-auto font-mono text-[11px] text-gray-400 tabular-nums">
                         {row.totalStints}S{row.pitLaps.length > 0 ? ` · ${row.pitLaps.length}P` : ''}
                       </span>
                     </span>
@@ -471,7 +483,7 @@ export function DriverStintTimelineSection({
                           ) : widthPct >= 5.5 ? (
                             <PirelliTyreGraphic compound={stint.compoundKey} size="xs" />
                           ) : widthPct >= 3 ? (
-                            <span className="font-mono text-[10px] font-black">{meta.short}</span>
+                            <span className="font-mono text-[11px] font-black">{meta.short}</span>
                           ) : null}
 
                           {idx < row.stints.length - 1 && stint.lapEnd != null && (
@@ -499,7 +511,7 @@ export function DriverStintTimelineSection({
                               </span>
                             </span>
                             {pitAfter != null && (
-                              <span className="font-mono text-[10px] text-gray-400">→ Pit L{pitAfter}</span>
+                              <span className="font-mono text-[11px] text-gray-400">→ Pit L{pitAfter}</span>
                             )}
                           </React.Fragment>
                         );
@@ -593,7 +605,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
               <p className="truncate text-xs text-gray-400">{driver.team}</p>
             </div>
           </div>
-          <span className="shrink-0 rounded-md border border-gray-700/70 px-2 py-1 font-mono text-[10px] font-bold text-gray-300">
+          <span className="shrink-0 rounded-md border border-gray-700/70 px-2 py-1 font-mono text-[11px] font-bold text-gray-300">
             DRIVER {side}
           </span>
         </div>
@@ -601,20 +613,20 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2.5">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.totalStints}</p>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Stints</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Stints</p>
           </div>
           <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2.5">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.pitLaps.length}</p>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Pit stops</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Pit stops</p>
           </div>
           <div className="rounded-lg border border-gray-700/50 bg-white/[0.025] p-2.5">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.maxLap}</p>
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Laps</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Laps</p>
           </div>
         </div>
 
         <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-gray-400">
+          <div className="mb-2 flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-gray-400">
             <span>Race stint sequence</span>
             <span className="font-mono tabular-nums">L1–{maxLap}</span>
           </div>
@@ -631,7 +643,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
                   key={stint.key}
                   title={`Stint ${stint.stintNumber}: ${meta.label}, laps ${stint.lapStart}–${stint.lapEnd ?? 'in progress'}`}
                   className={clsx(
-                    'absolute inset-y-1 flex items-center justify-center gap-1 overflow-hidden rounded border px-1 text-[10px] font-bold',
+                    'absolute inset-y-1 flex items-center justify-center gap-1 overflow-hidden rounded border px-1 text-[11px] font-bold',
                     theme.segmentBg,
                     theme.segmentText,
                   )}
@@ -667,7 +679,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
                     </span>
                   </span>
                   {pitAfter != null && (
-                    <span className="font-mono text-[10px] font-bold text-gray-400 tabular-nums">→ L{pitAfter}</span>
+                    <span className="font-mono text-[11px] font-bold text-gray-400 tabular-nums">→ L{pitAfter}</span>
                   )}
                 </React.Fragment>
               );
@@ -695,12 +707,12 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
     <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
       <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-f1-red">Strategy intelligence</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-red">Strategy intelligence</p>
           <h2 className="mt-1 font-f1 text-sm font-bold uppercase tracking-wider text-white">Driver strategy comparison</h2>
           <p className="mt-1 text-xs text-gray-400">{meetingTitle} · compare actual stint sequences side by side</p>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2">
-          <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+          <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             Driver A
             <select
               aria-label="Select first driver for tyre strategy comparison"
@@ -715,7 +727,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+          <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
             Driver B
             <select
               aria-label="Select second driver for tyre strategy comparison"

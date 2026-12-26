@@ -101,18 +101,18 @@ export function Podium({ entries, title, className = '', leaderLabel = 'Leader' 
                     {e.position}
                   </span>
                 )}
-                <p className="mt-2 text-balance font-f1 text-[10px] font-black uppercase leading-tight text-white sm:text-sm">
+                <p className="mt-2 text-balance font-f1 text-[11px] font-black uppercase leading-tight text-white sm:text-sm">
                   {e.name}
                 </p>
                 {e.sub && (
-                  <p className="mt-0.5 truncate text-[10px] font-semibold sm:text-xs" style={{ color: e.textColor }}>
+                  <p className="mt-0.5 truncate text-[11px] font-semibold sm:text-xs" style={{ color: e.textColor }}>
                     {e.sub}
                   </p>
                 )}
                 <p className="mt-1.5 font-f1 text-lg font-black text-white sm:text-3xl">
                   <AnimatedNumber value={e.points} durationMs={1800} />
                 </p>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-gray-400 sm:text-[10px]">points</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gray-400 sm:text-[11px]">points</p>
               </div>
 
               <div className="fx-pod-block">

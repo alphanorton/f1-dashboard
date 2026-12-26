@@ -121,7 +121,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
             <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor2026(leader.shortName) }}>
               {full?.drivers.join(' | ')} | {leader.points} points
             </p>
-        <p className="mt-4 text-[10px] font-medium tracking-wide text-white/55">
+        <p className="mt-4 text-[11px] font-medium tracking-wide text-white/55">
           Team celebration · Photo: <a href="https://www.mercedesamgf1.com/news/team-celebrates-world-championships-at-brackley-and-brixworth" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">Mercedes-AMG PETRONAS F1 Team</a>
         </p>
           </div>

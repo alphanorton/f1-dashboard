@@ -67,7 +67,7 @@ export function CircuitImage({ circuitId, name, trackMapUrl, className, badge }:
       {state === 'loaded' && badge && <div className="absolute left-3 top-3 z-10">{badge}</div>}
 
       {state === 'loaded' && (
-        <p className="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-1 text-[10px] text-gray-300">
+        <p className="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-1 text-[11px] text-gray-300">
           Circuit layout
         </p>
       )}

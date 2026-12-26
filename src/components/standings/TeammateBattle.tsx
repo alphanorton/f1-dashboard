@@ -55,7 +55,7 @@ function PairCard({ pair }: { pair: TeammatePair }) {
 
       <dl className="mt-3 grid min-w-0 grid-cols-[minmax(2.25rem,1fr)_minmax(0,1.4fr)_minmax(2.25rem,1fr)] items-center gap-1.5 text-center text-sm tabular-nums sm:gap-2">
         <dd className={cn('min-w-0 font-semibold', aBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.aAvg)}</dd>
-        <dt className="min-w-0 break-words text-[10px] leading-tight uppercase tracking-[0.08em] text-gray-500 sm:text-[11px] sm:tracking-widest">Average finishing position</dt>
+        <dt className="min-w-0 break-words text-[11px] leading-tight uppercase tracking-[0.08em] text-gray-500 sm:text-[11px] sm:tracking-widest">Average finishing position</dt>
         <dd className={cn('min-w-0 font-semibold', bBetterAvg ? 'text-white' : 'text-gray-400')}>{avg(pair.bAvg)}</dd>
       </dl>
     </article>

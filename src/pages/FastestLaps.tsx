@@ -558,7 +558,7 @@ export function FastestLaps() {
                                 )}
                               </div>
                               {isRecordMatch && (
-                                <span className="font-mono text-[10px] font-bold text-amber-300">LAP RECORD</span>
+                                <span className="font-mono text-[11px] font-bold text-amber-300">LAP RECORD</span>
                               )}
                             </div>
                           </div>
@@ -603,7 +603,7 @@ export function FastestLaps() {
                         {isExpanded && (
                           <div className="space-y-3 border-t border-white/[0.06] bg-black/25 px-3.5 py-3.5">
                             <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                                 Sector Breakdown
                               </p>
                               {race.hasSectors ? (
@@ -617,17 +617,17 @@ export function FastestLaps() {
                                     <div>
                                       <span className="text-purple-300">S1</span>{' '}
                                       <span className="text-white">{formatSectorSeconds(race.s1)}</span>
-                                      <span className="block text-[10px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
+                                      <span className="block text-[11px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
                                     </div>
                                     <div>
                                       <span className="text-sky-300">S2</span>{' '}
                                       <span className="text-white">{formatSectorSeconds(race.s2)}</span>
-                                      <span className="block text-[10px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
+                                      <span className="block text-[11px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
                                     </div>
                                     <div>
                                       <span className="text-emerald-300">S3</span>{' '}
                                       <span className="text-white">{formatSectorSeconds(race.s3)}</span>
-                                      <span className="block text-[10px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
+                                      <span className="block text-[11px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
                                     </div>
                                   </div>
                                 </div>
@@ -640,7 +640,7 @@ export function FastestLaps() {
 
                             <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
                               <div className="space-y-1.5">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                                   Circuit &amp; Benchmark
                                 </p>
                                 <p className="text-xs text-gray-300 tabular-nums">
@@ -771,7 +771,7 @@ export function FastestLaps() {
                                   {formatLapTime(race.lap_time)}
                                 </span>
                                 {isRecordMatch && (
-                                  <span className="mt-0.5 block font-mono text-[10px] font-bold text-amber-300">
+                                  <span className="mt-0.5 block font-mono text-[11px] font-bold text-amber-300">
                                     LAP RECORD
                                   </span>
                                 )}
@@ -814,7 +814,7 @@ export function FastestLaps() {
                                 <td colSpan={12} className="px-4 py-4">
                                   <div className="grid gap-4 md:grid-cols-2">
                                     <div className="space-y-1.5 rounded-xl border border-white/[0.07] bg-surface/80 p-3">
-                                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                      <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                                         Sector Breakdown
                                       </p>
                                       {race.hasSectors ? (
@@ -828,17 +828,17 @@ export function FastestLaps() {
                                             <div>
                                               <span className="text-purple-300">S1</span>{' '}
                                               <span className="text-white">{formatSectorSeconds(race.s1)}</span>
-                                              <span className="block text-[10px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
+                                              <span className="block text-[11px] text-gray-500">{race.s1Pct.toFixed(1)}%</span>
                                             </div>
                                             <div>
                                               <span className="text-sky-300">S2</span>{' '}
                                               <span className="text-white">{formatSectorSeconds(race.s2)}</span>
-                                              <span className="block text-[10px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
+                                              <span className="block text-[11px] text-gray-500">{race.s2Pct.toFixed(1)}%</span>
                                             </div>
                                             <div>
                                               <span className="text-emerald-300">S3</span>{' '}
                                               <span className="text-white">{formatSectorSeconds(race.s3)}</span>
-                                              <span className="block text-[10px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
+                                              <span className="block text-[11px] text-gray-500">{race.s3Pct.toFixed(1)}%</span>
                                             </div>
                                           </div>
                                         </div>
@@ -851,7 +851,7 @@ export function FastestLaps() {
 
                                     <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/[0.07] bg-surface/80 p-3 sm:flex-row sm:items-end">
                                       <div className="space-y-1.5">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                                           Circuit &amp; Benchmark
                                         </p>
                                         <p className="text-xs text-gray-300 tabular-nums">

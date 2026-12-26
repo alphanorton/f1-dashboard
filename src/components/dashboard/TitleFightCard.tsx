@@ -106,11 +106,11 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
               </div>
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-yellow-300/60 bg-yellow-400/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.16em] text-yellow-300 sm:tracking-[0.2em]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-yellow-300/60 bg-yellow-400/15 px-2 py-0.5 text-[11px] font-black uppercase tracking-[0.16em] text-yellow-300 sm:tracking-[0.2em]">
                     <Crown className="h-3 w-3 shrink-0" />
                     {season} Champion
                   </span>
-                  <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[10px] font-bold text-gray-200">
+                  <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[11px] font-bold text-gray-200">
                     +{gapToSecond} points
                   </span>
                 </div>
@@ -152,7 +152,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={40} className="shrink-0 sm:h-12 sm:w-12" />
           <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Leader</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">Leader</span>
             <p className="truncate text-sm font-black text-white sm:text-base">{leader.name}</p>
             <p className="font-mono text-[11px] font-bold text-gray-300 sm:text-xs">{leader.points} pts</p>
           </div>
@@ -160,12 +160,12 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
 
         <div className="order-3 col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-center backdrop-blur-md sm:order-none sm:col-span-1 sm:block sm:shrink-0 sm:py-2">
           <p className="font-f1 text-lg font-black tabular-nums text-amber-400 sm:text-2xl">+{gapToSecond}</p>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Gap</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Gap</p>
         </div>
 
         <div className="flex min-w-0 items-center justify-end gap-2.5 text-right sm:gap-3">
           <div className="min-w-0">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Challenger</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Challenger</span>
             <p className="truncate text-sm font-black text-white sm:text-base">{second.name}</p>
             <p className="font-mono text-[11px] font-bold text-gray-300 sm:text-xs">{second.points} pts</p>
           </div>

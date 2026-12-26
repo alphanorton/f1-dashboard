@@ -669,7 +669,7 @@ export function TrackMapPage() {
                                   }}
                                 />
                               </div>
-                              <span className="font-mono text-[9px] text-gray-400 tabular-nums">{g}</span>
+                              <span className="font-mono text-[11px] text-gray-400 tabular-nums">{g}</span>
                             </div>
                           );
                         })}
@@ -724,13 +724,13 @@ export function TrackMapPage() {
                                 : 'Right turn'}{' '}
                             · {c.turnAngleDeg}°
                           </span>
-                          <span className="block truncate font-mono text-[10px] text-gray-400 tabular-nums">
+                          <span className="block truncate font-mono text-[11px] text-gray-400 tabular-nums">
                             {c.entrySpeedKmh} → {c.minSpeedKmh} km/h{drop >= 15 ? ` (Δ -${drop})` : ''}
                           </span>
                         </span>
                         <span className="shrink-0 text-right font-mono tabular-nums">
                           <span className="block text-xs font-bold text-white">{c.avgSpeedKmh} km/h</span>
-                          <span className="block text-[10px] text-gray-400">avg speed</span>
+                          <span className="block text-[11px] text-gray-400">avg speed</span>
                         </span>
                         <span
                           className="w-9 shrink-0 text-right font-mono text-xs font-bold tabular-nums"
@@ -749,12 +749,12 @@ export function TrackMapPage() {
                       <span className="tmx-cr-num">{corner.number}</span>
                       <span className="min-w-0 flex-1 text-left">
                         <span className="block truncate text-xs font-semibold text-white">{corner.name}</span>
-                        {corner.notes && <span className="block truncate text-[10px] text-gray-500">{corner.notes}</span>}
+                        {corner.notes && <span className="block truncate text-[11px] text-gray-500">{corner.notes}</span>}
                       </span>
-                      <span className={`shrink-0 text-[10px] font-bold uppercase ${getSpeedColor(corner.speed)}`}>
+                      <span className={`shrink-0 text-[11px] font-bold uppercase ${getSpeedColor(corner.speed)}`}>
                         {getSpeedLabel(corner.speed)}
                       </span>
-                      <span className="w-10 shrink-0 text-right font-mono text-[10px] text-amber-400 tabular-nums">
+                      <span className="w-10 shrink-0 text-right font-mono text-[11px] text-amber-400 tabular-nums">
                         G{corner.gear}
                       </span>
                     </div>
@@ -902,7 +902,7 @@ export function TrackMapPage() {
                     <p className="font-bold text-white text-sm">{c.name}</p>
                     {champion && winAt(c) && (
                       <span
-                        className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[10px] font-bold text-yellow-300"
+                        className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[11px] font-bold text-yellow-300"
                         title={`${champion.name} won the ${winAt(c)!.race}`}
                       >
                         <Crown className="h-3 w-3" aria-hidden="true" />

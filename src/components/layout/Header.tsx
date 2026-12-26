@@ -72,9 +72,9 @@ export function Header() {
             <p className="font-f1 truncate whitespace-nowrap text-sm font-black uppercase tracking-[0.08em] text-white sm:text-base">
               F1 <span className="text-f1-red">/</span> {selectedSeason}
             </p>
-            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:inline-flex">Analytics</span>
+            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:inline-flex">Analytics</span>
           </div>
-          <p className="mt-1 hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.19em] text-gray-400 sm:flex">
+          <p className="mt-1 hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.19em] text-gray-400 sm:flex">
             <Icon className="h-3 w-3 shrink-0 text-f1-red" aria-hidden="true" />
             <span>{meta.label}</span>
           </p>

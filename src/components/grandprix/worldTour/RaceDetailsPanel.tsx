@@ -95,7 +95,7 @@ export function RaceDetails({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-medium text-zinc-300">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
               <span className="font-mono font-bold tabular-nums text-white">R{String(race.round).padStart(2, '0')}</span>
               <span className="text-zinc-600" aria-hidden="true">·</span>
               <span className={statusAccent}>{statusLabels[race.status]}</span>
@@ -131,20 +131,20 @@ export function RaceDetails({
             <span className="font-mono text-[13px] font-semibold text-white tabular-nums">
               {circuit?.length != null ? `${circuit.length.toFixed(2)}` : '—'}
             </span>
-            {circuit?.length != null && <span className="ml-0.5 text-[10px] text-zinc-400">km</span>}
-            <span className="ml-1.5 text-[10px] text-zinc-500">Len</span>
+            {circuit?.length != null && <span className="ml-0.5 text-[11px] text-zinc-400">km</span>}
+            <span className="ml-1.5 text-[11px] text-zinc-500">Len</span>
           </div>
           <div className="min-w-0">
             <span className="font-mono text-[13px] font-semibold text-white tabular-nums">
               {circuit?.laps != null ? circuit.laps : '—'}
             </span>
-            <span className="ml-1 text-[10px] text-zinc-500">Laps</span>
+            <span className="ml-1 text-[11px] text-zinc-500">Laps</span>
           </div>
           <div className="min-w-0">
             <span className="font-mono text-[13px] font-semibold text-white tabular-nums">
               {circuit?.turns != null ? circuit.turns : '—'}
             </span>
-            <span className="ml-1 text-[10px] text-zinc-500">Turns</span>
+            <span className="ml-1 text-[11px] text-zinc-500">Turns</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <button
@@ -179,7 +179,7 @@ export function RaceDetails({
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
-            <span className="flex min-h-9 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-[10px] text-zinc-400">
+            <span className="flex min-h-9 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-[11px] text-zinc-400">
               No local map for {season}
             </span>
           )}
@@ -290,7 +290,7 @@ export function RaceDetails({
         {/* Bottom-edge hairline gradient label */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between bg-gradient-to-t from-[#0d0a0f] via-[#0d0a0f]/75 to-transparent px-4 pb-2.5 pt-6">
           <span className="truncate text-[11px] text-zinc-300/90">{race.circuit}</span>
-          <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-400">
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-400">
             {formatRaceDate(race)}
           </span>
         </div>
@@ -354,7 +354,7 @@ export function RaceDetails({
             <p className="font-mono text-[19px] font-semibold leading-none tracking-tight text-white tabular-nums sm:text-[21px]">
               {circuit?.length != null ? circuit.length.toFixed(3) : '—'}
               {circuit?.length != null && (
-                <span className="ml-0.5 text-[10px] font-normal text-zinc-400">km</span>
+                <span className="ml-0.5 text-[11px] font-normal text-zinc-400">km</span>
               )}
             </p>
             <p className="mt-1.5 text-[11px] text-zinc-400">Length</p>

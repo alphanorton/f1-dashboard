@@ -97,7 +97,7 @@ export function WorldTourGlobe({
             <Globe2 className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-red-300">Season geography</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-red-300">Season geography</p>
             <h2 className="text-base font-extrabold tracking-tight text-white sm:text-lg">F1 World Tour</h2>
             <p className="text-xs text-slate-400">Explore verified 2026 circuit coordinates</p>
           </div>
@@ -162,19 +162,19 @@ export function WorldTourGlobe({
               })}
             </g>
           </svg>
-          <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#07111d]/85 px-3 py-1 text-[10px] font-semibold tracking-wide text-slate-400">
+          <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#07111d]/85 px-3 py-1 text-[11px] font-semibold tracking-wide text-slate-400">
             ROTATE TO EXPLORE THE FAR SIDE · ORTHOGRAPHIC VIEW
           </div>
         </div>
 
         <aside className="flex flex-col gap-3 lg:border-l lg:border-white/[0.08] lg:pl-5">
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Visible hemisphere</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Visible hemisphere</p>
             <p data-testid="visible-circuit-count" className="mt-1 font-mono text-2xl font-black tabular-nums text-white">{plotted.length}<span className="ml-1 text-xs font-semibold text-slate-500">/ {circuits.length}</span></p>
             <p className="mt-1 text-xs text-slate-400">Circuits currently in view</p>
           </div>
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.025] p-3">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Selected circuit</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">Selected circuit</p>
             {selectedCircuitId && circuits.find((c) => c.id === selectedCircuitId) ? (
               <>
                 <p className="mt-1 text-sm font-bold text-white">{circuits.find((c) => c.id === selectedCircuitId)?.name}</p>

@@ -186,7 +186,7 @@ export function TelemetryShowcaseHero({
           <div className="flex min-w-0 items-center gap-2.5 text-left">
             <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorA }} />
             <span className="truncate font-semibold text-white">{labelA}</span>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-rose-300/75">vs</span>
+            <span className="text-[11px] font-bold uppercase tracking-widest text-rose-300/75">vs</span>
             <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: colorB }} />
             <span className="truncate font-semibold text-white">{labelB}</span>
           </div>
@@ -306,7 +306,7 @@ export function TelemetryShowcaseHero({
             <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/25 px-3 py-2">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold text-gray-200">Channel fidelity</p>
-                <p className="text-[10px] text-gray-400">{hasChartData ? 'Telemetry synchronized' : 'Standby'}</p>
+                <p className="text-[11px] text-gray-400">{hasChartData ? 'Telemetry synchronized' : 'Standby'}</p>
               </div>
               <span className="shrink-0 font-mono text-xs font-semibold text-rose-200 tabular-nums">
                 {avgCoveragePct}%

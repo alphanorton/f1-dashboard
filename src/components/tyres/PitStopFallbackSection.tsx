@@ -63,12 +63,12 @@ export function PitStopFallbackSection({
 
         <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <div className="min-w-0 rounded-xl border border-gray-700/60 bg-surface px-3.5 py-2">
-            <p className="text-[10px] uppercase tracking-wider text-gray-400">Total pit stops</p>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400">Total pit stops</p>
             <p className="font-f1 text-lg font-black text-white tabular-nums">{totalPitStopsCount}</p>
           </div>
           {fastestPitStop && (
             <div className="min-w-0 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-emerald-300">
+              <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-emerald-300">
                 <Timer className="h-3 w-3 shrink-0" /> Shortest stop
               </p>
               <p className="truncate font-mono text-sm font-black text-white tabular-nums">
@@ -143,7 +143,7 @@ export function PitStopFallbackSection({
                         key={`${driver.driverId}-bar-${stint.stintNumber}`}
                         style={{ width: `${pct}%` }}
                         title={`Stint ${stint.stintNumber}: Laps ${stint.lapStart}${stint.lapEnd != null ? `-${stint.lapEnd}` : '+'}`}
-                        className="relative flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-md border border-dashed border-slate-500/50 bg-slate-800/70 px-1.5 font-mono text-[10px] font-bold text-slate-100 tabular-nums"
+                        className="relative flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-md border border-dashed border-slate-500/50 bg-slate-800/70 px-1.5 font-mono text-[11px] font-bold text-slate-100 tabular-nums"
                       >
                         <PirelliTyreGraphic compound="UNKNOWN" size="xs" codeLabel={`S${stint.stintNumber}`} />
                         <span className="truncate">

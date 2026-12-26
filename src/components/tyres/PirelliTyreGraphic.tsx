@@ -79,8 +79,8 @@ export const COMPOUND_THEMES: Record<StintCompoundKey, CompoundVisualTheme> = {
 };
 
 const SIZE_MAP: Record<PirelliTyreSize, { px: number; fontSize: string; strokeSidewall: number }> = {
-  xs: { px: 20, fontSize: 'text-[9px]', strokeSidewall: 3.1 },
-  sm: { px: 28, fontSize: 'text-[10px]', strokeSidewall: 2.8 },
+  xs: { px: 20, fontSize: 'text-[11px]', strokeSidewall: 3.1 },
+  sm: { px: 28, fontSize: 'text-[11px]', strokeSidewall: 2.8 },
   md: { px: 40, fontSize: 'text-xs', strokeSidewall: 2.6 },
   lg: { px: 54, fontSize: 'text-sm', strokeSidewall: 2.4 },
 };

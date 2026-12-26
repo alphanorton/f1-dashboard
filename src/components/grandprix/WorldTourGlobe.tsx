@@ -1054,7 +1054,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
                       isActiveIdx ? 'bg-red-500/20 text-white' : 'text-zinc-200 hover:bg-white/[0.06]'
                     }`}
                   >
-                    <span className="w-7 shrink-0 font-mono text-[10px] font-semibold tabular-nums text-amber-200/90">
+                    <span className="w-7 shrink-0 font-mono text-[11px] font-semibold tabular-nums text-amber-200/90">
                       R{String(race.round).padStart(2, '0')}
                     </span>
                     {flagUrl && (
@@ -1062,7 +1062,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium leading-tight">{race.name}</p>
-                      <p className="truncate text-[10px] text-zinc-400">
+                      <p className="truncate text-[11px] text-zinc-400">
                         {race.locality.split(',')[0].trim()}, {race.country}
                       </p>
                     </div>
@@ -1104,12 +1104,12 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
           }}
         >
           <div className="flex items-center gap-2 text-xs font-semibold">
-            <span className="font-mono text-[10px] text-amber-200 tabular-nums">
+            <span className="font-mono text-[11px] text-amber-200 tabular-nums">
               R{String(hovered.race.round).padStart(2, '0')}
             </span>
             <span>{hovered.race.locality.split(',')[0].trim()}</span>
           </div>
-          <p className="mt-0.5 text-[10px] text-zinc-400 tabular-nums">
+          <p className="mt-0.5 text-[11px] text-zinc-400 tabular-nums">
             {statusLabels[hovered.race.status]}
             {hoveredLegKm != null ? ` · ${formatDistanceKm(hoveredLegKm)}` : ''}
           </p>
@@ -1130,7 +1130,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
             </span>
             <span className="text-[12px] font-medium text-zinc-400 sm:text-[13px]">km/season</span>
           </div>
-          <p className="pointer-events-none mb-2.5 text-[10px] tracking-[0.02em] text-zinc-400 tabular-nums sm:text-[11px]">
+          <p className="pointer-events-none mb-2.5 text-[11px] tracking-[0.02em] text-zinc-400 tabular-nums sm:text-[11px]">
             {season} circuit tour
             {seasonTour.legs.length > 0
               ? ` · longest leg ${formatDistanceKm(
@@ -1205,7 +1205,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
               {(() => {
                 const leg = seasonTour.legs.find((l) => l.toRound === activeCalloutRace.round);
                 return leg ? (
-                  <span className="ml-auto shrink-0 font-mono text-[10px] text-zinc-400 tabular-nums">
+                  <span className="ml-auto shrink-0 font-mono text-[11px] text-zinc-400 tabular-nums">
                     {formatDistanceKm(leg.distanceKm)}
                   </span>
                 ) : null;
@@ -1215,13 +1215,13 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
 
           {/* Hairline regional route mix bars */}
           <div className="pointer-events-none mt-3.5 hidden border-t border-white/[0.08] pt-3 sm:block">
-            <p className="mb-2 text-[10px] font-medium tracking-[0.06em] text-zinc-400 uppercase">
+            <p className="mb-2 text-[11px] font-medium tracking-[0.06em] text-zinc-400 uppercase">
               Regional mix
             </p>
             <div className="grid grid-cols-2 gap-x-5 gap-y-2">
               {regionMix.map((row) => (
                 <div key={row.key}>
-                  <div className="mb-1 flex items-center justify-between text-[10px]">
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
                     <span className="text-zinc-300">{row.label}</span>
                     <span className="font-mono text-zinc-400 tabular-nums">{row.pct}%</span>
                   </div>
