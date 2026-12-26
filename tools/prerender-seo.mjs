@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +14,16 @@ export const SEO_ROUTES = [
   { path: '/telemetry', title: '2026 F1 Lap Telemetry & Corner Comparison | F1 Dashboard', description: 'Inspect 2026 Formula 1 lap traces, sector splits, and corner-speed telemetry powered by OpenF1.' },
   { path: '/settings', title: 'Dashboard Settings | F1 Dashboard', description: 'Configure motion preferences, cached season bundles, and live data synchronization for F1 Dashboard.', indexable: false },
 ];
+
+// Served by Vercel (with a real 404 status) for unknown paths, now that the
+// SPA catch-all rewrite is gone. It must not canonicalize to the homepage.
+export const NOT_FOUND_ROUTE = {
+  path: '/404',
+  title: 'Page Not Found | F1 Dashboard',
+  description: 'The requested Formula 1 Dashboard page could not be found.',
+  indexable: false,
+  omitCanonical: true,
+};
 
 function escapeHtml(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -41,20 +51,44 @@ function setCanonical(html, canonicalUrl) {
   return replaceOrInsert(html, matcher, `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`);
 }
 
+function removeTag(html, matcher) {
+  return html.replace(matcher, '');
+}
+
 export function renderRouteHtml(template, route) {
   const canonicalUrl = new URL(route.path, SITE_URL).toString();
   const robots = route.indexable === false ? 'noindex, nofollow' : 'index, follow';
   let html = template.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(route.title)}</title>`);
 
-  html = setCanonical(html, canonicalUrl);
+  if (route.omitCanonical) {
+    html = removeTag(html, /<link\b(?=[^>]*\brel\s*=\s*["']canonical["'])[^>]*>\s*/i);
+    html = removeTag(html, /<meta\b(?=[^>]*\bproperty\s*=\s*["']og:url["'])[^>]*>\s*/i);
+  } else {
+    html = setCanonical(html, canonicalUrl);
+    html = setMeta(html, 'property', 'og:url', canonicalUrl);
+  }
   html = setMeta(html, 'name', 'robots', robots);
   html = setMeta(html, 'name', 'description', route.description);
   html = setMeta(html, 'property', 'og:title', route.title);
   html = setMeta(html, 'property', 'og:description', route.description);
-  html = setMeta(html, 'property', 'og:url', canonicalUrl);
   html = setMeta(html, 'name', 'twitter:title', route.title);
   html = setMeta(html, 'name', 'twitter:description', route.description);
+  if (!route.omitCanonical) {
+    // Point the WebApplication JSON-LD at this route, not always the homepage.
+    html = html.replace(
+      /("url"\s*:\s*")https:\/\/f1-dashboard-taupe\.vercel\.app\/?(")/,
+      `$1${canonicalUrl}$2`,
+    );
+  }
   return html;
+}
+
+// Flat files (dist/standings.html, ...) so Vercel's cleanUrls serves each
+// route at its extensionless canonical URL (/standings) and 308-redirects
+// /standings.html and /standings/ to it. The filesystem takes precedence
+// over rewrites on Vercel, so these files win without any SPA fallback.
+export function routeOutputFile(route) {
+  return route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
 }
 
 async function main() {
@@ -64,15 +98,13 @@ async function main() {
 
   for (const route of SEO_ROUTES) {
     const html = renderRouteHtml(template, route);
-    if (route.path === '/') {
-      await writeFile(path.join(distDirectory, 'index.html'), html);
-      continue;
-    }
-    const outputDirectory = path.join(distDirectory, route.path.slice(1));
-    await mkdir(outputDirectory, { recursive: true });
-    await writeFile(path.join(outputDirectory, 'index.html'), html);
+    await writeFile(path.join(distDirectory, routeOutputFile(route)), html);
   }
-  console.log(`Generated route-specific SEO HTML for ${SEO_ROUTES.length} routes.`);
+  await writeFile(
+    path.join(distDirectory, '404.html'),
+    renderRouteHtml(template, NOT_FOUND_ROUTE),
+  );
+  console.log(`Generated route-specific SEO HTML for ${SEO_ROUTES.length} routes plus 404.html.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
