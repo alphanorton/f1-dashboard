@@ -1009,7 +1009,7 @@
         }
       ],
       "capacity": 110000,
-      "trackMapUrl": "https://media.formula1.com/image/upload/c_fit%2Ch_704/q_auto/v1740000001/common/f1/2026/track/2026trackmadringdetailed.webp",
+      "trackMapUrl": "/data/track-maps/madrid.png",
       "trackMapStatus": "official-remote",
       "trackMapNote": "Official Formula 1 2026 MADRING circuit map; accessed from Formula1.com CDN"
     },
