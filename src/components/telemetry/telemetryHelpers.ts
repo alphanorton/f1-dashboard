@@ -55,11 +55,39 @@ export interface OpenF1Driver {
 
 export type TooltipMode = 'speed' | 'delta' | 'time' | 'inputs' | 'gear';
 
-/** Locked access is permanent until the live session ends; a network blip deserves one retry. */
+/** Locked access lasts until the running session ends; a network blip deserves one retry. */
 export const retryPolicy = (failureCount: number, error: unknown) =>
   error instanceof OpenF1Error && error.kind === 'network' && failureCount < 1;
 
 export const orEmpty = <T,>(list: T[] | undefined): T[] => list ?? (EMPTY as T[]);
+
+export const OPENF1_TIMEOUT_MS = 20_000;
+
+/**
+ * fetchOpenF1 with a hard timeout, so a hung request becomes a retryable
+ * error state instead of an endless loading spinner. Historical data only:
+ * OpenF1's free tier is restricted while a session is running.
+ */
+export async function fetchOpenF1WithTimeout<T>(
+  pathAndQuery: string,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<T[]> {
+  const timeoutMs = options.timeoutMs ?? OPENF1_TIMEOUT_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      fetchOpenF1<T>(pathAndQuery, { signal: options.signal }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new OpenF1Error('network', `OpenF1 request timed out after ${Math.round(timeoutMs / 1000)}s`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 export function useLaps(sessionKey: number | null, driverNumber: number | null) {
   return useQuery({
@@ -69,7 +97,7 @@ export function useLaps(sessionKey: number | null, driverNumber: number | null) 
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1<TelemetryLap>(
+      const list = await fetchOpenF1WithTimeout<TelemetryLap>(
         `/laps?session_key=${sessionKey}&driver_number=${driverNumber}`,
         { signal },
       );
@@ -92,7 +120,7 @@ export function useCarData(
     retry: retryPolicy,
     queryFn: ({ signal }) =>
       // A single lap window is about 350 samples per driver.
-      fetchOpenF1<TelemetryCarSample>(
+      fetchOpenF1WithTimeout<TelemetryCarSample>(
         `/car_data?session_key=${sessionKey}&driver_number=${driverNumber}` +
           `&date>=${encodeURIComponent(win!.startIso)}&date<=${encodeURIComponent(win!.endIso)}`,
         { signal },
@@ -163,9 +191,9 @@ export function errorCopy(kind: OpenF1ErrorKind): { title: string; message: stri
   switch (kind) {
     case 'locked':
       return {
-        title: 'Live session locked by OpenF1',
+        title: 'OpenF1 unavailable while a session is running',
         message:
-          'OpenF1 restricts access while a live session is running. Try again after the session ends, or pick an older season for free post-session telemetry.',
+          'OpenF1 restricts its free historical access while a session is running, and this dashboard has no live timing. Try again after the session ends, or pick an older season for post-session telemetry.',
       };
     case 'rate_limited':
       return {
@@ -175,7 +203,7 @@ export function errorCopy(kind: OpenF1ErrorKind): { title: string; message: stri
     default:
       return {
         title: 'Could not reach OpenF1',
-        message: 'Check your connection and retry. OpenF1 is a community service and can be briefly unavailable.',
+        message: 'The request failed or timed out. Check your connection and retry; OpenF1 is a community service and can be briefly unavailable.',
       };
   }
 }
