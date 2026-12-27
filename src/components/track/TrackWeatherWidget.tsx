@@ -29,6 +29,8 @@ export interface TrackWeatherWidgetProps {
   latitude: number | null;
   longitude: number | null;
   sessionKey?: number | null;
+  /** Clarifies that this is today's forecast at the circuit, not race-day weather. */
+  contextNote?: string;
 }
 
 interface OpenF1WeatherSample {
@@ -108,6 +110,7 @@ export function TrackWeatherWidget({
   latitude,
   longitude,
   sessionKey,
+  contextNote,
 }: TrackWeatherWidgetProps) {
   const [sensorBySession, setSensorBySession] = useState<Record<number, OpenF1WeatherSample | null>>({});
   const [sensorLoading, setSensorLoading] = useState(false);
@@ -209,7 +212,7 @@ export function TrackWeatherWidget({
         <div className="flex min-w-0 items-center gap-2.5">
           <WeatherConditionIcon kind={weather.visualKind} isDay={weather.isDay} className="h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white">Circuit weather forecast</h3>
+            <h3 className="text-sm font-bold text-white">Current weather at circuit</h3>
             <p className="truncate text-xs text-gray-400">
               {city}, {country} · Now at the circuit ·{' '}
               {weather.source === 'met-no'
@@ -217,6 +220,7 @@ export function TrackWeatherWidget({
                 : `Local ${weather.observedHourLabel} (${weather.timezone})`}{' '}
               · {weather.conditionLabel}
             </p>
+            {contextNote && <p className="text-[11px] font-medium text-amber-200/90">{contextNote}</p>}
           </div>
         </div>
 

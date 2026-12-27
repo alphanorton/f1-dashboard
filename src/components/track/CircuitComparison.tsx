@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { computeRaceDistanceKm } from '@/components/track/seasonCircuits';
 import { ArrowLeftRight, GitCompareArrows } from 'lucide-react';
 
 interface CircuitComparisonItem {
@@ -72,11 +73,11 @@ export function CircuitComparison({
 
   const rows: MetricRow[] = [
     { label: 'Lap length', left: left.length, right: right.length, unit: 'km', precision: 3 },
-    { label: 'Race distance', left: left.raceDistance, right: right.raceDistance, unit: 'km', precision: 3 },
+    { label: 'Race distance', left: computeRaceDistanceKm(left) ?? undefined, right: computeRaceDistanceKm(right) ?? undefined, unit: 'km', precision: 3 },
     { label: 'Race laps', left: left.laps, right: right.laps, unit: 'laps' },
     { label: 'Turns', left: left.turns, right: right.turns, unit: 'turns' },
     { label: 'Sectors', left: left.sectors, right: right.sectors, unit: 'sectors' },
-    { label: 'Spectator capacity', left: left.capacity, right: right.capacity, unit: 'people' },
+    { label: 'Spectator capacity', left: left.capacity > 0 ? left.capacity : undefined, right: right.capacity > 0 ? right.capacity : undefined, unit: 'people' },
     { label: 'Average corner speed', left: leftTelemetry?.avgCornerSpeedKmh, right: rightTelemetry?.avgCornerSpeedKmh, unit: 'km/h' },
     { label: 'Top speed', left: leftTelemetry?.topSpeedKmh, right: rightTelemetry?.topSpeedKmh, unit: 'km/h' },
     { label: 'Heavy braking zones', left: leftTelemetry?.heavyBrakingZones, right: rightTelemetry?.heavyBrakingZones, unit: 'zones' },
