@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Trophy, Crown, ShieldCheck } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { championImageFor } from '@/hooks/useChampion';
 
 interface DriverRow { code: string; name: string; team: string; points: number }
 interface RaceRow { status?: string; isSprint?: boolean }
@@ -19,8 +20,6 @@ const SPRINT_MAX = 8;   // sprint win
 // <logic>
 /** Championship maths from the standings and the remaining calendar: points still available,
  *  who is still alive, whether the title is decided, and how much the leader can afford to lose next race. */
-/** Hero artwork per driver code. Drivers without artwork get the plain gradient banner, never someone else's picture. */
-const CHAMPION_HERO: Record<string, string> = { ANT: '/hero-champion.webp' };
 
 export function computeTitleFight(drivers: DriverRow[], races: RaceRow[]) {
   if (drivers.length < 2) return null;
@@ -50,7 +49,11 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
 
   // ---- The title is decided: World Champion Banner ----
   if (clinched) {
-    const heroArtwork = season === 2026 ? CHAMPION_HERO[leader.code] : undefined;
+    // Only this season's champion photo, from the championImages manifest.
+    // No entry for the season means the plain gradient banner — never
+    // another season's (or another driver's) picture.
+    const heroImage = championImageFor(season, 'driver');
+    const heroArtwork = heroImage?.src;
     return (
       <section
         aria-label={`${leader.name} is the ${season} World Champion`}
@@ -65,7 +68,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           <div className="relative h-[176px] w-full overflow-hidden sm:absolute sm:inset-0 sm:h-full">
             <img
               src={heroArtwork}
-              alt={`${leader.name} ${season} World Champion`}
+              alt={heroImage?.alt ?? `${leader.name} ${season} World Champion`}
               className="h-full w-full object-cover object-[66%_50%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_36%] lg:object-[64%_40%]"
               loading="lazy"
               decoding="async"
@@ -121,6 +124,9 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                   <span aria-hidden="true" className="text-white/30">|</span>
                   <span className="font-mono font-bold text-yellow-300">{leader.points} points</span>
                 </p>
+                {(heroImage?.credit ?? heroImage?.license) && (
+                  <p className="mt-1 text-[11px] font-medium text-white/55">Photo: {heroImage.credit ?? heroImage.license}</p>
+                )}
               </div>
               {!heroArtwork && (
                 <Trophy className="ml-auto hidden h-9 w-9 shrink-0 text-yellow-300 drop-shadow-[0_0_15px_rgba(250,204,21,0.6)] sm:block" aria-hidden="true" />

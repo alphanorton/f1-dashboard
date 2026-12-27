@@ -7,8 +7,14 @@ import { cn } from '@/lib/utils';
 
 const STATUS_WORD: Record<TimelineSegment['status'], string> = { completed: 'Completed', next: 'Next race', upcoming: 'Upcoming', cancelled: 'Cancelled' };
 
-function describe(s: TimelineSegment): string {
-  const bits = [`Round ${s.round}`, s.name, STATUS_WORD[s.status]];
+function describe(s: TimelineSegment, heldNumber: number | null): string {
+  const bits = [
+    heldNumber != null && heldNumber !== s.round
+      ? `Held race ${heldNumber}, scheduled round ${s.round}`
+      : `Round ${s.round}`,
+    s.name,
+    STATUS_WORD[s.status],
+  ];
   if (s.isSprint) bits.push('sprint weekend');
   if (s.winnerName) bits.push(`won by ${s.winnerName} (${s.winnerTeam})`);
   if (s.driversTitle) bits.push("drivers' title decided here");
@@ -28,6 +34,12 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
   const [picked, setPicked] = useState<number | null>(null);
   if (segments.length === 0) return null;
   const sel = segments.find((s) => s.round === (picked ?? defaultSel)) ?? segments[0];
+  // Held-race numbering ignores cancelled rounds (2026: round 25 is held race 23).
+  const heldNumberFor = (seg: TimelineSegment): number | null =>
+    seg.status === 'cancelled'
+      ? null
+      : segments.filter((x) => x.round < seg.round && x.status !== 'cancelled').length + 1;
+  const selHeld = heldNumberFor(sel);
   const selIndex = segments.findIndex((s) => s.round === sel.round);
   const step = (d: number) => setPicked(segments[Math.min(segments.length - 1, Math.max(0, selIndex + d))].round);
   const stepBtn = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-40';
@@ -40,7 +52,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
           <div>
             <h2 id="season-timeline-heading" className="font-f1 text-xs font-black uppercase tracking-[0.28em] text-[#FF5A5A]">Season timeline</h2>
             <p className="mt-0.5 text-xs text-gray-400">
-              <span className="font-semibold text-gray-300">{summary.run} of {summary.total} races run</span> · {summary.toGo} to go{summary.cancelled ? ` · ${summary.cancelled} cancelled` : ''}
+              <span className="font-semibold text-gray-300">{summary.run} of {summary.total} held races run</span> · {summary.toGo} to go{summary.cancelled ? ` · ${summary.cancelled} of ${summary.total + summary.cancelled} scheduled rounds cancelled` : ''}
             </p>
           </div>
         </div>
@@ -58,7 +70,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
             <li
               key={s.round}
               tabIndex={0}
-              aria-label={describe(s)}
+              aria-label={describe(s, heldNumberFor(s))}
               data-status={s.status}
               data-round={s.round}
               className={cn('st-seg', `st-${s.status}`, sel.round === s.round && 'is-sel')}
@@ -78,7 +90,9 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
 
       <div className="mt-3 flex items-start gap-3">
         <p className="st-detail min-h-[2.75rem] min-w-0 flex-1 text-sm text-gray-300" role="status" aria-live="polite">
-          <span className="font-f1 text-xs font-black text-white">R{sel.round}</span>
+          <span className="font-f1 text-xs font-black text-white">
+            {selHeld != null && selHeld !== sel.round ? `Held race ${selHeld} · scheduled round ${sel.round}` : `R${sel.round}`}
+          </span>
           <span className="mx-2 text-gray-500">·</span>
           <span className="font-semibold text-white">{sel.name}</span>
           {sel.isSprint && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300">Sprint</span>}
