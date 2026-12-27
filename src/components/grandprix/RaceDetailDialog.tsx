@@ -1,10 +1,18 @@
 import type { RefObject } from 'react';
-import { Award, CalendarDays, Clock, Flag, MapPin, Route, Timer, Trophy, X, Zap } from 'lucide-react';
+import { Award, CalendarDays, Clock, Flag, Lightbulb, MapPin, Route, Share2, Timer, Trophy, X, Zap } from 'lucide-react';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
 import { getTeamColor2026 } from '@/lib/teamColors';
-import type { GrandPrixRace, RaceResultEntry, RaceResults } from '@/models/grandPrix';
+import {
+  buildRaceReportPath,
+  formatClassificationEntry,
+  winnerLapCount,
+  type GrandPrixRace,
+  type RaceResultEntry,
+  type RaceResults,
+} from '@/models/grandPrix';
+import { buildRaceInsights } from '@/components/grandprix/raceReport';
 
 type RaceResult = RaceResults['races'][string];
 
@@ -225,6 +233,23 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
               </section>
             )}
 
+            {isCompleted && entries.length > 0 && (
+              <section className="rd-section" aria-label="Race insights">
+                <h3 className="rd-section-title">
+                  <Lightbulb className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                  Insights
+                </h3>
+                <ul className="space-y-2 text-sm leading-relaxed text-gray-200">
+                  {buildRaceInsights(race, result).map((insight) => (
+                    <li key={insight} className="flex gap-2">
+                      <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-f1-red" />
+                      <span className="min-w-0">{insight}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {/* Full classification: one flowing list, no inner scrollbar. */}
             {isCompleted && entries.length > 0 && (
               <section className="rd-section" aria-label="Full classification">
@@ -235,14 +260,15 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
                 </h3>
                 <ol className="rd-table">
                   {entries.map((r, idx) => {
-                    const out = r.status === 'DNF' || r.status === 'DNS' || r.status === 'NC' || r.status === 'NC/DNS';
+                    const display = formatClassificationEntry(r, winnerLapCount(entries, result?.raceLaps));
+                    const out = display.isRetirement;
                     const color = getTeamColor2026(r.team);
                     const posCls =
                       r.pos === 1 ? 'rd-pos-1' : r.pos === 2 ? 'rd-pos-2' : r.pos === 3 ? 'rd-pos-3' : '';
                     return (
                       <li
                         key={`${r.code}-${idx}`}
-                        className={`rd-row${out ? ' rd-row-out' : ''}${r.status === 'DNF' ? ' rd-row-dnf' : ''}`}
+                        className={`rd-row${out ? ' rd-row-out' : ''}${display.badge === 'DNF' ? ' rd-row-dnf' : ''}`}
                         style={{ ['--team' as string]: color }}
                       >
                         <span className={`rd-row-pos ${posCls}`}>{r.pos ?? '—'}</span>
@@ -251,8 +277,13 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
                           <small>{r.team}</small>
                         </span>
                         <span className="rd-row-gap">
-                          {out && <em className={r.status === 'DNF' ? 'rd-badge-dnf' : 'rd-badge-nc'}>{r.status}</em>}
-                          {r.gap && <span>{r.gap}</span>}
+                          {display.badge && (
+                            <em className={display.badge === 'DNF' ? 'rd-badge-dnf' : 'rd-badge-nc'}>{display.badge}</em>
+                          )}
+                          <span>
+                            {display.primary}
+                            {display.detail ? <small className="block text-[11px] font-normal text-gray-500">{display.detail}</small> : null}
+                          </span>
                         </span>
                         <span className="rd-row-pts">{r.points > 0 ? `+${r.points}` : '—'}</span>
                       </li>
@@ -276,6 +307,13 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
 
             {race.notes && <div className="rd-note">📌 {race.notes}</div>}
 
+            <a
+              href={buildRaceReportPath(season, race.round)}
+              className="mb-2 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              Open shareable race report
+            </a>
             <button type="button" onClick={onClose} className="rd-footer-close">
               Close
             </button>
