@@ -22,12 +22,12 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 - **Driver & Constructor Analytics**: Bar chart race, championship progression, teammate battles, qualifying/race head-to-head breakdowns, and URL-shareable comparisons (`?d1=ANT&d2=RUS`).
 - **1080×1350 Social Share Cards**: Export custom champion cards and driver head-to-head graphics directly to PNG or Web Share.
 - **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, and corner telemetry.
-- **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, and lap/sector comparisons (`2023–2026`).
+- **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, race pace & tyre degradation, and lap/sector comparisons (`2023–2026`, post-session only).
 - **Zero-dependency Unit Tests & Automated Sync**: Built-in Node test suite (`npm test`), Playwright E2E coverage, plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
 
 ## Run locally
 
-**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve historical Jolpica / live OpenF1 API data.
+**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve historical Jolpica / OpenF1 API data. There is no live timing: OpenF1's free tier is restricted while a session is running, so tyre/telemetry pages are post-session analysis.
 
 ```bash
 npm install
@@ -51,10 +51,10 @@ npm run preview -- --host 127.0.0.1 --port 3001
 | `/grand-prix` | Race calendar, sprint details, and Grand Prix weekend classifications |
 | `/standings` | Drivers, Constructors, Bar Chart Race, Teammates, and Driver/Team Comparison |
 | `/track-map` | Interactive circuit maps and World Tour Globe |
-| `/tyres` | OpenF1 tyre stint and strategy analysis (`2023–2026`) |
+| `/tyres` | OpenF1 tyre stint, strategy, race-pace, and degradation analysis (`2023–2026`) |
 | `/fastest-laps` | Fastest lap records and constructor benchmarks |
 | `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
-| `/settings` | Motion preferences, cached season bundles, and data sync controls |
+| `/settings` | Motion preferences, data sources & methodology, image credits, and cache controls |
 
 ## Project checks
 
@@ -69,9 +69,10 @@ npm run audit
 ## Data sources
 
 - [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for historical 2021–2025 schedules, race/sprint results, standings, qualifying, and fastest laps
-- [OpenF1](https://openf1.org/) for live session, tyre stint, and lap telemetry data (`2023–2026`)
+- [OpenF1](https://openf1.org/) for historical (post-session) tyre stint, race-pace, and lap telemetry data (`2023–2026`, because its archive starts in 2023; free access is restricted while a session is running)
 - [Open-Meteo](https://open-meteo.com/) (primary) and [MET Norway](https://api.met.no/) (fallback) for the circuit weather widget. It shows the **current** forecast at the circuit's location, not the race-weekend forecast. Track temperature and the tyre guidance are **model estimates**, not sensor readings, and MET Norway rain figures are derived from forecast precipitation rather than true probabilities
 - Bundled JSON snapshots in `public/data/` for the 2026 season and circuit assets
+- Driver/champion photos from Wikimedia Commons under their original licences; see `CREDITS.md` for the full per-image attribution list
 
 ## License
 
