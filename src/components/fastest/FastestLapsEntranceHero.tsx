@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import clsx from 'clsx';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 
 interface FastestLapHeroLeader {
@@ -11,11 +10,17 @@ interface FastestLapHeroLeader {
 
 interface FastestLapsEntranceHeroProps {
   season: number;
-  topDriver?: FastestLapHeroLeader | null;
+  /** All drivers tied on the highest fastest-lap count (usually one). */
+  leaders?: FastestLapHeroLeader[];
+  /** Races with a recorded fastest lap (the coverage denominator). */
   totalRaces: number;
-  activeView: 'table' | 'breakdown';
-  onSelectView: (view: 'table' | 'breakdown') => void;
   replayTick: number;
+}
+
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 interface WaveDot {
@@ -100,10 +105,8 @@ function buildTopographicWaveDots(): { ribbonA: WaveDot[]; ribbonB: WaveDot[] } 
 
 export function FastestLapsEntranceHero({
   season,
-  topDriver,
+  leaders = [],
   totalRaces,
-  activeView,
-  onSelectView,
   replayTick,
 }: FastestLapsEntranceHeroProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
@@ -116,11 +119,13 @@ export function FastestLapsEntranceHero({
   const { ribbonA, ribbonB } = useMemo(() => buildTopographicWaveDots(), []);
   const animate = !reducedMotion;
 
-  const subtitle = topDriver
-    ? `${topDriver.name} leads ${topDriver.team} with ${topDriver.count} fastest ${
-        topDriver.count === 1 ? 'lap' : 'laps'
-      } across ${totalRaces} ${totalRaces === 1 ? 'race' : 'races'}`
-    : `One-lap pace telemetry across ${totalRaces} ${totalRaces === 1 ? 'Grand Prix' : 'Grands Prix'}`;
+  const topCount = leaders[0]?.count ?? 0;
+  const subtitle =
+    leaders.length > 1
+      ? `${joinNames(leaders.map((d) => d.name))} are tied with ${topCount} fastest laps each across ${totalRaces} recorded fastest ${totalRaces === 1 ? 'lap' : 'laps'}`
+      : leaders.length === 1
+        ? `${leaders[0].name} leads ${leaders[0].team} with ${topCount} fastest ${topCount === 1 ? 'lap' : 'laps'} across ${totalRaces} recorded fastest ${totalRaces === 1 ? 'lap' : 'laps'}`
+        : `One-lap pace telemetry across ${totalRaces} recorded fastest ${totalRaces === 1 ? 'lap' : 'laps'}`;
 
   return (
     <section
@@ -178,35 +183,6 @@ export function FastestLapsEntranceHero({
             {subtitle}
           </p>
 
-          <div className="fl-wave-actions mt-4 flex flex-col items-center gap-2 sm:mt-5">
-            <button
-              type="button"
-              onClick={() => onSelectView('table')}
-              aria-pressed={activeView === 'table'}
-              className={clsx(
-                'inline-flex min-h-[38px] min-w-[172px] items-center justify-center rounded-full px-5 text-[11px] font-bold uppercase tracking-[0.14em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300',
-                activeView === 'table'
-                  ? 'bg-[#e10600] text-white shadow-[0_8px_22px_rgba(225,6,0,0.38)] hover:bg-[#ff241e]'
-                  : 'bg-[#e10600]/90 text-white shadow-[0_6px_18px_rgba(225,6,0,0.28)] hover:bg-[#e10600]',
-              )}
-            >
-              Race Telemetry
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('breakdown')}
-              aria-pressed={activeView === 'breakdown'}
-              className={clsx(
-                'inline-flex min-h-[38px] min-w-[172px] items-center justify-center rounded-full border px-5 text-[11px] font-bold uppercase tracking-[0.14em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300',
-                activeView === 'breakdown'
-                  ? 'border-[#ff5a5a] bg-white/[0.12] text-white'
-                  : 'border-[rgba(226,128,136,0.52)] bg-[#0b0a10]/75 text-gray-100 hover:border-[#ff5a5a] hover:bg-white/[0.06]',
-              )}
-            >
-              Driver &amp; Team
-            </button>
-          </div>
         </div>
       </div>
     </section>
