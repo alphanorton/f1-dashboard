@@ -12,13 +12,33 @@ function getCached<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + key);
     if (!raw) return null;
-    const entry: CacheEntry<T> = JSON.parse(raw);
+    const entry = JSON.parse(raw) as Partial<CacheEntry<T>> | null;
+    // Corrupt entries are evicted, never served: a missing/NaN timestamp used
+    // to look fresh forever, and a missing `data` was returned as `undefined`
+    // payload to callers that only check for null.
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.timestamp !== 'number' ||
+      !Number.isFinite(entry.timestamp) ||
+      entry.timestamp > Date.now() + 60_000 ||
+      entry.data === undefined ||
+      entry.data === null
+    ) {
+      localStorage.removeItem(CACHE_PREFIX + key);
+      return null;
+    }
     if (Date.now() - entry.timestamp > CACHE_EXPIRY_MS) {
       localStorage.removeItem(CACHE_PREFIX + key);
       return null;
     }
     return entry.data;
   } catch {
+    try {
+      localStorage.removeItem(CACHE_PREFIX + key);
+    } catch {
+      // Storage may be unavailable; cache cleanup is best-effort.
+    }
     return null;
   }
 }
@@ -53,53 +73,56 @@ export interface SyncStatus {
   timestamp: string;
 }
 
+let inflightSync: Promise<SyncStatus> | null = null;
+
+/**
+ * Refreshes only the small core datasets (seasons, calendar, qualifying,
+ * standings) — at most a handful of Jolpica requests through the shared
+ * rate limiter.
+ *
+ * This previously fired 77 tasks at once (results + pitstops + laps for all
+ * 24 rounds), saturating the limiter's concurrency slots and its
+ * 22-requests-per-10s window and starving the season bundle the pages were
+ * actually waiting on. Per-round data is fetched on demand by the
+ * getRaceResults/getPitStops/getLaps getters instead. Concurrent calls
+ * share one in-flight sync.
+ */
 export async function syncAllData(season: number = 2026): Promise<SyncStatus> {
-  const updatedKeys: string[] = [];
-  const failedKeys: string[] = [];
+  if (inflightSync) return inflightSync;
+  const run = (async (): Promise<SyncStatus> => {
+    const updatedKeys: string[] = [];
+    const failedKeys: string[] = [];
 
-  const tasks: Array<{ key: string; url: string; label: string }> = [
-    { key: 'seasons', url: `${jolpica}/seasons.json?limit=100`, label: 'seasons' },
-    { key: `races_${season}`, url: `${jolpica}/${season}/races.json?limit=30`, label: 'races' },
-    { key: `qualifying_${season}`, url: `${jolpica}/${season}/qualifying.json?limit=500`, label: 'qualifying' },
-    { key: `driverStandings_${season}`, url: `${jolpica}/${season}/driverStandings.json`, label: 'driverStandings' },
-    { key: `constructorStandings_${season}`, url: `${jolpica}/${season}/constructorStandings.json`, label: 'constructorStandings' },
-  ];
+    const tasks: Array<{ label: string; run: () => Promise<unknown> }> = [
+      { label: 'seasons', run: () => getSeasons() },
+      { label: 'races', run: () => getRaces(season) },
+      { label: 'qualifying', run: () => getQualifying(season) },
+      { label: 'driverStandings', run: () => getDriverStandings(season) },
+      { label: 'constructorStandings', run: () => getConstructorStandings(season) },
+    ];
 
-  for (let round = 1; round <= 24; round++) {
-    tasks.push({
-      key: `results_${season}_${round}`,
-      url: `${jolpica}/${season}/${round}/results.json`,
-      label: `results round ${round}`,
-    });
-    tasks.push({
-      key: `pitstops_${season}_${round}`,
-      url: `${jolpica}/${season}/${round}/pitstops.json?limit=100`,
-      label: `pitstops round ${round}`,
-    });
-    tasks.push({
-      key: `laps_${season}_${round}`,
-      url: `${jolpica}/${season}/${round}/laps.json?limit=2000`,
-      label: `laps round ${round}`,
-    });
-  }
+    await Promise.allSettled(
+      tasks.map(async (t) => {
+        try {
+          await t.run();
+          updatedKeys.push(t.label);
+        } catch {
+          failedKeys.push(t.label);
+        }
+      })
+    );
 
-  await Promise.allSettled(
-    tasks.map(async (t) => {
-      try {
-        await fetchWithCache(t.key, t.url);
-        updatedKeys.push(t.label);
-      } catch {
-        failedKeys.push(t.label);
-      }
-    })
-  );
-
-  return {
-    success: failedKeys.length === 0,
-    updatedKeys,
-    failedKeys,
-    timestamp: new Date().toISOString(),
-  };
+    return {
+      success: failedKeys.length === 0,
+      updatedKeys,
+      failedKeys,
+      timestamp: new Date().toISOString(),
+    };
+  })();
+  inflightSync = run.finally(() => {
+    inflightSync = null;
+  });
+  return inflightSync;
 }
 
 export interface JolpicaMRDataResponse<T = Record<string, unknown>> {
@@ -153,22 +176,27 @@ function mergeRacePages<T extends PaginatableRace>(pages: T[][]): T[] {
 async function fetchPaginatedRaceTable<T extends PaginatableRace>(
   cacheKey: string,
   basePath: string,
-  pageSize = 100
+  pageSize = 1000
 ): Promise<JolpicaMRDataResponse<T>> {
   const cached = getCached<JolpicaMRDataResponse<T>>(cacheKey);
   if (cached !== null) return cached;
 
+  // Ask for a large page first (a season of qualifying/sprint rows fits in one
+  // request); if the server caps the page size, MRData.limit reports the cap
+  // actually applied and pagination steps by that so no rows are dropped.
   const first = await fetchJson<JolpicaMRDataResponse<T>>(`${basePath}?limit=${pageSize}&offset=0`);
   const firstRaces = first.MRData?.RaceTable?.Races ?? [];
   const total = Number.parseInt(first.MRData?.total ?? '0', 10);
+  const appliedLimit = Number.parseInt(first.MRData?.limit ?? '', 10);
+  const step = Number.isFinite(appliedLimit) && appliedLimit > 0 ? appliedLimit : pageSize;
 
-  if (!Number.isFinite(total) || total <= pageSize) {
+  if (!Number.isFinite(total) || total <= step || firstRaces.length === 0) {
     setCached(cacheKey, first);
     return first;
   }
 
   const offsets: number[] = [];
-  for (let offset = pageSize; offset < total && offset < 1200; offset += pageSize) {
+  for (let offset = step; offset < total && offset < 3000; offset += step) {
     offsets.push(offset);
   }
 
@@ -205,11 +233,11 @@ export async function getRaceResults(season: number, round: number) {
 }
 
 export async function getQualifying<T extends PaginatableRace = Record<string, unknown>>(season: number) {
-  return fetchPaginatedRaceTable<T>(`qualifying_v2_${season}`, `${jolpica}/${season}/qualifying.json`, 100);
+  return fetchPaginatedRaceTable<T>(`qualifying_v2_${season}`, `${jolpica}/${season}/qualifying.json`);
 }
 
 export async function getSprint<T extends PaginatableRace = Record<string, unknown>>(season: number) {
-  return fetchPaginatedRaceTable<T>(`sprint_v2_${season}`, `${jolpica}/${season}/sprint.json`, 100);
+  return fetchPaginatedRaceTable<T>(`sprint_v2_${season}`, `${jolpica}/${season}/sprint.json`);
 }
 
 export async function getDriverStandings(season: number) {

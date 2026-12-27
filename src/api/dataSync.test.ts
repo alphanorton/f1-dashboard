@@ -64,6 +64,7 @@ describe('dataSync API module', () => {
       .mockResolvedValueOnce({
         MRData: {
           total: '150',
+          limit: '100', // server capped the requested limit=1000 page size
           RaceTable: {
             Races: [{ round: '1', QualifyingResults: [{ position: '1' }] }],
           },
@@ -72,6 +73,7 @@ describe('dataSync API module', () => {
       .mockResolvedValueOnce({
         MRData: {
           total: '150',
+          limit: '100',
           RaceTable: {
             Races: [
               { round: '1', QualifyingResults: [{ position: '2' }] },
@@ -85,6 +87,8 @@ describe('dataSync API module', () => {
     const races = quali.MRData?.RaceTable?.Races ?? [];
     expect(races).toHaveLength(2);
     expect((races[0] as { QualifyingResults?: unknown[] }).QualifyingResults).toHaveLength(2);
+    // Stepped by the server-applied limit, not the requested page size.
+    expect(mockFetchJolpicaJson.mock.calls[1][0]).toContain('offset=100');
 
     mockFetchJolpicaJson.mockResolvedValueOnce({
       MRData: { total: '20', RaceTable: { Races: [{ round: '3', SprintResults: [{ position: '1' }] }] } },
@@ -93,18 +97,46 @@ describe('dataSync API module', () => {
     expect(sprint.MRData?.RaceTable?.Races).toHaveLength(1);
   });
 
-  it('tracks syncAllData successes and failures and persists sync status', async () => {
+  it('syncAllData only refreshes core datasets (no per-round stampede) and tracks failures', async () => {
     mockFetchJolpicaJson.mockImplementation(async (url: string) => {
-      if (url.includes('/24/laps.json')) throw new Error('rate limited');
-      return { MRData: {} };
+      if (url.includes('qualifying')) throw new Error('rate limited');
+      return { MRData: { total: '0', RaceTable: { Races: [] } } };
     });
 
     const status = await syncAllData(2026);
     expect(status.success).toBe(false);
-    expect(status.updatedKeys.length).toBeGreaterThan(10);
-    expect(status.failedKeys).toEqual(['laps round 24']);
+    expect(status.failedKeys).toEqual(['qualifying']);
+    expect(status.updatedKeys).toEqual(
+      expect.arrayContaining(['seasons', 'races', 'driverStandings', 'constructorStandings']),
+    );
+    // Bounded request count: no results/pitstops/laps fan-out over 24 rounds.
+    const urls = mockFetchJolpicaJson.mock.calls.map((c) => String(c[0]));
+    expect(urls.length).toBeLessThanOrEqual(6);
+    expect(urls.some((u) => u.includes('laps') || u.includes('pitstops'))).toBe(false);
 
     setLastSyncStatus(status);
-    expect(getLastSyncStatus()?.failedKeys).toEqual(['laps round 24']);
+    expect(getLastSyncStatus()?.failedKeys).toEqual(['qualifying']);
+  });
+
+  it('evicts corrupt cache entries instead of serving them forever', async () => {
+    // Missing timestamp used to look fresh forever (NaN comparison).
+    localStorage.setItem(
+      'f1_data_sync_races_2025',
+      JSON.stringify({ data: { MRData: { RaceTable: { Races: [{ round: '99' }] } } } }),
+    );
+    expect(isCacheExpired('races_2025')).toBe(true);
+    expect(localStorage.getItem('f1_data_sync_races_2025')).toBeNull();
+
+    // Unparseable JSON is evicted too.
+    localStorage.setItem('f1_data_sync_seasons', '{not json');
+    expect(isCacheExpired('seasons')).toBe(true);
+    expect(localStorage.getItem('f1_data_sync_seasons')).toBeNull();
+
+    // Entry without data is not returned as an undefined payload.
+    localStorage.setItem('f1_data_sync_races_2024', JSON.stringify({ timestamp: Date.now() }));
+    mockFetchJolpicaJson.mockResolvedValue({ MRData: { RaceTable: { Races: [{ round: '1' }] } } });
+    const races = await getRaces(2024);
+    expect(races.MRData?.RaceTable?.Races).toHaveLength(1);
+    expect(mockFetchJolpicaJson).toHaveBeenCalled();
   });
 });
