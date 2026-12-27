@@ -8,6 +8,8 @@ import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColo
 import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import type { ResultsFile } from '@/lib/teammates';
 import { findClinchRound, clinchHeadline } from '@/lib/titleClinch';
+import { championImageFor } from '@/hooks/useChampion';
+import { seasonDriverNumber } from '@/lib/points';
 
 interface DriverRow { code: string; name: string; team: string; points: number; driverNumber?: number | null; nationality?: string | null; sprintPoints?: number | null }
 interface RaceRow { round?: number; status?: string; isSprint?: boolean }
@@ -70,7 +72,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
       team: leader.team,
       teamColor: getTeamColor2026(leader.team),
       code: leader.code,
-      number: full?.driverNumber ?? null,
+      number: seasonDriverNumber(season, leader.code, full?.driverNumber),
       points: leader.points,
       wins: line.wins,
       podiums: line.podiums,
@@ -84,11 +86,14 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
       headline: clinchHeadline({ clinch, remainingCount }),
       sprintPoints: drivers.find((d) => d.code === leader.code)?.sprintPoints ?? null,
     };
-  }, [info, line, drivers, clinch]);
+  }, [info, line, drivers, clinch, season]);
   if (!info || !info.clinched || !card) return null;
 
   const { leader } = info;
   const fullLeader = drivers.find((d) => d.code === leader.code);
+  const leaderNumber = seasonDriverNumber(season, leader.code, fullLeader?.driverNumber);
+  // Only this season's champion photo; otherwise the gradient + avatar.
+  const championPhoto = championImageFor(season, 'driver');
   const color = getTeamColor2026(leader.team);
   const stats = [
     { icon: Flag, label: 'GP wins', value: line.wins },
@@ -120,6 +125,17 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
         <circle cx="290" cy="120" r="112" fill="none" stroke="rgba(255, 90, 90, 0.16)" strokeWidth="1" strokeDasharray="3 8" />
         <circle cx="290" cy="120" r="82" fill="none" stroke={teamTint(color, 0.34)} strokeWidth="1" strokeDasharray="2 7" />
       </svg>
+      {championPhoto && (
+        <>
+          <img
+            src={championPhoto.src}
+            alt={championPhoto.alt}
+            loading="lazy"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-40"
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#100c12]/95 via-[#100c12]/60 to-transparent" />
+        </>
+      )}
       <span aria-hidden="true" className="champ-hero-rim" />
       <span aria-hidden="true" className="dx-ghost pointer-events-none absolute -bottom-3 right-3 text-[96px] sm:text-[150px]">{leader.code}</span>
       <ConfettiBurst id={`drivers-${season}`} color={color} />
@@ -139,7 +155,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           <div className="min-w-0">
             <h2 className="text-balance font-f1 text-2xl font-black uppercase leading-tight text-white sm:text-4xl">{leader.name}</h2>
             <p className="mt-1 text-sm font-semibold" style={{ color: getTeamTextColor2026(leader.team) }}>
-              {leader.team}{fullLeader?.driverNumber ? ` · #${fullLeader.driverNumber}` : ''}{fullLeader?.nationality ? ` · ${fullLeader.nationality}` : ''}
+              {leader.team}{leaderNumber ? ` · #${leaderNumber}` : ''}{fullLeader?.nationality ? ` · ${fullLeader.nationality}` : ''}
             </p>
             <p className="mt-2 flex items-end gap-2">
               <span className="font-f1 text-4xl font-black tabular-nums text-white sm:text-5xl"><AnimatedNumber value={leader.points} /></span>
@@ -185,6 +201,9 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
               <p className="mt-2 text-[11px] text-gray-500">Includes {sprintPts} sprint points.</p>
             ) : null}
           </div>
+        )}
+        {(championPhoto?.credit ?? championPhoto?.license) && (
+          <p className="mt-3 text-[11px] font-medium tracking-wide text-white/55">Photo: {championPhoto.credit ?? championPhoto.license}</p>
         )}
       </div>
     </section>

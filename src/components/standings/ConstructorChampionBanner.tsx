@@ -8,6 +8,7 @@ import { assetUrl, teamSlug } from '@/lib/teamAssets';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
 import { computeConstructorTitle, type ConstructorRow, type CalendarRaceRow } from '@/lib/constructorTitle';
+import { championImageFor } from '@/hooks/useChampion';
 
 interface Props {
   constructors: Array<ConstructorRow & { drivers: string[] }>;
@@ -18,13 +19,15 @@ interface Props {
   onlyWhenDecided?: boolean;
   /** championship year for banner labels and share card */
   season?: number;
-  /** Show the official Mercedes team celebration photo on the Home dashboard only. */
-  teamCelebrationPhoto?: boolean;
+  /** Show this season's constructors' champion photo (from the championImages
+   *  manifest) when one exists. Seasons without an entry get the plain
+   *  gradient + team logo — never another season's celebration photo. */
+  showChampionPhoto?: boolean;
 }
 
 /** Gold champion banner once the constructors' title is mathematically decided; until then a
  *  compact status card shows how much is still on offer, so the banner appears by itself. */
-export function ConstructorChampionBanner({ constructors, races, results = null, onlyWhenDecided = false, season = 2026, teamCelebrationPhoto = false }: Props) {
+export function ConstructorChampionBanner({ constructors, races, results = null, onlyWhenDecided = false, season = 2026, showChampionPhoto = false }: Props) {
   const info = useMemo(() => computeConstructorTitle(constructors, races), [constructors, races]);
   const [shareOpen, setShareOpen] = useState(false);
   const card = useMemo<ConstructorCardData | null>(() => {
@@ -58,6 +61,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   const { leader, second, gap, maxLeft, remainingCount, clinched } = info;
   const full = constructors.find((c) => c.shortName === leader.shortName);
   const color = getTeamColor2026(leader.shortName);
+  const championPhoto = showChampionPhoto ? championImageFor(season, 'constructor') : null;
 
   if (!clinched) {
     const pct = Math.min(100, Math.round((gap / Math.max(maxLeft, 1)) * 100));
@@ -81,7 +85,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   return (
     <section
       aria-label={`${leader.name}, ${season} Constructors' Champion`}
-      className={`champ-hero standings-card-rise relative flex flex-col justify-center overflow-hidden rounded-2xl border ${teamCelebrationPhoto ? 'sm:min-h-[240px] lg:min-h-[268px]' : ''}`}
+      className={`champ-hero standings-card-rise relative flex flex-col justify-center overflow-hidden rounded-2xl border ${championPhoto ? 'sm:min-h-[240px] lg:min-h-[268px]' : ''}`}
       style={
         {
           '--champ': color,
@@ -98,11 +102,11 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         <circle cx="290" cy="110" r="126" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="1" />
         <circle cx="290" cy="110" r="96" fill="none" stroke="rgba(255, 90, 90, 0.16)" strokeWidth="1" strokeDasharray="3 8" />
       </svg>
-      {teamCelebrationPhoto && (
+      {championPhoto && (
         <>
           <img
-            src="https://images.ctfassets.net/1fvlg6xqnm65/7uKA1rdfAMxO0bLBrW2SXw/5a498407b5461bc2724095403f3ddf0c/top-Homecoming-3---Brixworth.jpg?fm=webp&q=75&w=1273"
-            alt="Toto Wolff, George Russell, Kimi Antonelli and Mercedes team members celebrating the 2026 Constructors’ Championship at Brixworth"
+            src={championPhoto.src}
+            alt={championPhoto.alt}
             loading="lazy"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-50"
           />
@@ -142,9 +146,14 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
           />
         </div>
       )}
-      {teamCelebrationPhoto && (
+      {(championPhoto?.credit ?? championPhoto?.license) && (
         <p className="relative z-10 px-4 pb-3 sm:px-7 text-[11px] font-medium tracking-wide text-white/55">
-          Team celebration · Photo: <a href="https://www.mercedesamgf1.com/news/team-celebrates-world-championships-at-brackley-and-brixworth" target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">Mercedes-AMG PETRONAS F1 Team</a>
+          Photo:{' '}
+          {championPhoto.sourceUrl ? (
+            <a href={championPhoto.sourceUrl} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">{championPhoto.credit ?? championPhoto.license}</a>
+          ) : (
+            championPhoto.credit ?? championPhoto.license
+          )}
         </p>
       )}
     </section>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DriverFaceOffCards } from './DriverComparisonPanels';
+import { DriverFaceOffCards, HeadToHeadSummaryStrip } from './DriverComparisonPanels';
+import { withTimeout } from './DriverComparison';
 import type { ComparisonDriver } from './driverComparisonStats';
 
 const drivers: ComparisonDriver[] = [
@@ -46,5 +47,66 @@ describe('DriverFaceOffCards component', () => {
 
     fireEvent.change(screen.getByLabelText('Select second driver'), { target: { value: 'RUS' } });
     expect(selectRight).toHaveBeenCalledWith('RUS');
+  });
+});
+
+describe('qualifying head-to-head states', () => {
+  const computed = {
+    raceH2H: { left: 5, right: 3, total: 8 },
+    qualiH2H: { left: 0, right: 0, total: 0, leftAvg: null, rightAvg: null },
+    sprintAvailable: false,
+    leftStats: { sprintPoints: null, sprintWins: null },
+    rightStats: { sprintPoints: null, sprintWins: null },
+  } as never;
+
+  it('shows an error with retry instead of loading forever', () => {
+    const onRetry = vi.fn();
+    render(
+      <HeadToHeadSummaryStrip
+        left={drivers[0]}
+        right={drivers[1]}
+        leftColor="#27F4D2"
+        rightColor="#3671C6"
+        computed={computed}
+        qualifyingAvailable={false}
+        qualifyingState="error"
+        onRetryQualifying={onRetry}
+        hasLocalSprints={false}
+        apiSprintAvailable={false}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByText(/Fetching qualifying/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /retry qualifying data/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an empty state when no qualifying sessions exist yet', () => {
+    render(
+      <HeadToHeadSummaryStrip
+        left={drivers[0]}
+        right={drivers[1]}
+        leftColor="#27F4D2"
+        rightColor="#3671C6"
+        computed={computed}
+        qualifyingAvailable={false}
+        qualifyingState="empty"
+        hasLocalSprints={false}
+        apiSprintAvailable={false}
+      />,
+    );
+    expect(screen.getByText(/No shared qualifying sessions/)).toBeInTheDocument();
+  });
+
+  it('withTimeout rejects a fetch that never settles', async () => {
+    vi.useFakeTimers();
+    try {
+      const promise = withTimeout(new Promise(() => undefined), 12_000, 'Qualifying data');
+      const assertion = expect(promise).rejects.toThrow(/timed out/);
+      await vi.advanceTimersByTimeAsync(12_000);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

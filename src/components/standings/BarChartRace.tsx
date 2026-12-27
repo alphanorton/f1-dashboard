@@ -152,7 +152,22 @@ export function BarChartRace({
     if (playing && idx >= last && last > 0) setPlaying(false);
   }, [idx, playing, last]);
 
-  if (error) return null;
+  if (error) {
+    return (
+      <Card className="mt-6">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5" role="alert">
+          <p className="text-sm text-gray-300">The championship race chart could not load.</p>
+          <button
+            type="button"
+            onClick={() => void bundleQuery.refetch()}
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          >
+            Retry
+          </button>
+        </CardContent>
+      </Card>
+    );
+  }
   if (loading || frames.length === 0) {
     return <Skeleton className="mt-6 h-96 w-full rounded-xl" />;
   }
@@ -286,9 +301,11 @@ export function BarChartRace({
               setIdx(Number(e.target.value));
             }}
             className="h-2 w-full cursor-pointer accent-[#E10600]"
+            aria-valuetext={`Step ${Math.min(idx, last) + 1} of ${frames.length}: ${frame.label}`}
           />
-          <span className="w-16 shrink-0 text-right font-mono text-xs tabular-nums text-gray-400">
-            {Math.min(idx, last)}/{last}
+          <span className="shrink-0 text-right font-mono text-xs tabular-nums text-gray-400">
+            Step {Math.min(idx, last) + 1} of {frames.length}
+            <span className="hidden sm:inline"> · {frame.label}</span>
           </span>
         </div>
       </CardContent>

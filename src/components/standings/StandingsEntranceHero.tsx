@@ -92,7 +92,7 @@ export function StandingsEntranceHero({
           {leadDriver && (
             <div className="standings-hero-proof mt-3.5 flex flex-col items-center gap-1.5 sm:mt-4">
               <p className="text-[11px] font-medium tracking-[0.04em] text-rose-100/75">
-                {isChampion ? `${season} World Champion` : 'Championship leader'}
+                {isChampion ? `${season} title decided` : 'Championship leader'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/95 p-0.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)]">

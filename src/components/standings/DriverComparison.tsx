@@ -41,6 +41,22 @@ import {
 
 export type { ComparisonDriver };
 
+/** Qualifying/sprint lookups must never spin forever: give up after this
+ *  long and show an error state with a retry instead. */
+export const QUALIFYING_TIMEOUT_MS = 12_000;
+
+export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (err) => { clearTimeout(timer); reject(err); },
+    );
+  });
+}
+
+export type QualifyingLoadState = 'loading' | 'ready' | 'empty' | 'error';
+
 export function DriverComparison({
   drivers,
   results,
@@ -68,6 +84,8 @@ export function DriverComparison({
 
   const [qualifyingRaces, setQualifyingRaces] = useState<QualifyingApiRace[]>([]);
   const [qualifyingAvailable, setQualifyingAvailable] = useState<boolean | null>(null);
+  const [qualifyingState, setQualifyingState] = useState<QualifyingLoadState>('loading');
+  const [qualifyingRetryTick, setQualifyingRetryTick] = useState(0);
   const [apiSprintRaces, setApiSprintRaces] = useState<SprintApiRace[]>([]);
   const [apiSprintAvailable, setApiSprintAvailable] = useState<boolean | null>(null);
 
@@ -108,21 +126,26 @@ export function DriverComparison({
     let cancelled = false;
     setQualifyingRaces([]);
     setQualifyingAvailable(null);
-    getQualifying(season)
+    setQualifyingState('loading');
+    withTimeout(getQualifying(season), QUALIFYING_TIMEOUT_MS, 'Qualifying data')
       .then((response) => {
         const list = response?.MRData?.RaceTable?.Races ?? [];
         if (!cancelled) {
           setQualifyingRaces(list);
           setQualifyingAvailable(list.length > 0);
+          setQualifyingState(list.length > 0 ? 'ready' : 'empty');
         }
       })
       .catch(() => {
-        if (!cancelled) setQualifyingAvailable(false);
+        if (!cancelled) {
+          setQualifyingAvailable(false);
+          setQualifyingState('error');
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [season]);
+  }, [season, qualifyingRetryTick]);
 
   useEffect(() => {
     if (hasLocalSprints) {
@@ -133,7 +156,7 @@ export function DriverComparison({
     let cancelled = false;
     setApiSprintRaces([]);
     setApiSprintAvailable(null);
-    getSprint(season)
+    withTimeout(getSprint(season), QUALIFYING_TIMEOUT_MS, 'Sprint data')
       .then((response) => {
         const list = response?.MRData?.RaceTable?.Races ?? [];
         if (!cancelled) {
@@ -300,6 +323,7 @@ export function DriverComparison({
       </div>
 
       <DriverFaceOffCards
+        season={season}
         drivers={drivers}
         left={left}
         right={right}
@@ -322,6 +346,8 @@ export function DriverComparison({
         rightColor={rightColor}
         computed={computed}
         qualifyingAvailable={qualifyingAvailable}
+        qualifyingState={qualifyingState}
+        onRetryQualifying={() => setQualifyingRetryTick((t) => t + 1)}
         hasLocalSprints={hasLocalSprints}
         apiSprintAvailable={apiSprintAvailable}
       />

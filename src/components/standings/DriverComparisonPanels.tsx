@@ -12,6 +12,7 @@ import {
   type ComparisonResult,
   type MetricRow,
 } from './driverComparisonStats';
+import { seasonDriverNumber } from '@/lib/points';
 
 export function ComparisonTooltip({
   active,
@@ -68,6 +69,7 @@ export function ComparisonTooltip({
 }
 
 export function DriverFaceOffCards({
+  season = 2026,
   drivers,
   left,
   right,
@@ -82,6 +84,7 @@ export function DriverFaceOffCards({
   rightTextColor,
   pointsGap,
 }: {
+  season?: number;
   drivers: ComparisonDriver[];
   left: ComparisonDriver;
   right: ComparisonDriver;
@@ -175,7 +178,7 @@ export function DriverFaceOffCards({
                 <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={56} />
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-xs text-gray-400 tabular-nums">
-                    {driver.driverNumber != null ? `#${driver.driverNumber} · ` : ''}
+                    {(() => { const n = seasonDriverNumber(season, driver.code, driver.driverNumber); return n != null ? `#${n} · ` : ''; })()}
                     {driver.code}
                   </p>
                   <p className="truncate text-base font-black text-white sm:text-lg" title={driver.name}>
@@ -204,6 +207,8 @@ export function HeadToHeadSummaryStrip({
   rightColor,
   computed,
   qualifyingAvailable,
+  qualifyingState,
+  onRetryQualifying,
   hasLocalSprints,
   apiSprintAvailable,
 }: {
@@ -213,9 +218,12 @@ export function HeadToHeadSummaryStrip({
   rightColor: string;
   computed: ComparisonResult;
   qualifyingAvailable: boolean | null;
+  qualifyingState?: 'loading' | 'ready' | 'empty' | 'error';
+  onRetryQualifying?: () => void;
   hasLocalSprints: boolean;
   apiSprintAvailable: boolean | null;
 }) {
+  const qualiState = qualifyingState ?? (qualifyingAvailable === null ? 'loading' : qualifyingAvailable ? 'ready' : 'error');
   const raceH2HLeftPct = computed.raceH2H.total ? (computed.raceH2H.left / computed.raceH2H.total) * 100 : 50;
   const qualiH2HLeftPct = computed.qualiH2H.total ? (computed.qualiH2H.left / computed.qualiH2H.total) * 100 : 50;
 
@@ -259,14 +267,16 @@ export function HeadToHeadSummaryStrip({
               Qualifying H2H
             </span>
             <span className="tabular-nums">
-              {qualifyingAvailable
+              {qualiState === 'ready'
                 ? `${computed.qualiH2H.total} sessions`
-                : qualifyingAvailable === null
-                  ? 'Loading...'
-                  : 'Unavailable'}
+                : qualiState === 'loading'
+                  ? 'Loading…'
+                  : qualiState === 'empty'
+                    ? 'No sessions yet'
+                    : 'Unavailable'}
             </span>
           </div>
-          {qualifyingAvailable === true && computed.qualiH2H.total > 0 ? (
+          {qualiState === 'ready' && computed.qualiH2H.total > 0 ? (
             <>
               <div className="mt-3 flex items-baseline justify-between gap-2 tabular-nums">
                 <span className="font-f1 text-2xl font-black text-white">
@@ -290,11 +300,24 @@ export function HeadToHeadSummaryStrip({
               <p className="mt-2 text-[11px] text-gray-500">Lower grid position wins; ties do not count.</p>
             </>
           ) : (
-            <p className="mt-4 text-xs text-gray-400">
-              {qualifyingAvailable === null
-                ? 'Fetching qualifying classifications...'
-                : 'Qualifying data is unavailable for comparison.'}
-            </p>
+            <div className="mt-4">
+              <p className="text-xs text-gray-400" role={qualiState === 'error' ? 'alert' : undefined}>
+                {qualiState === 'loading'
+                  ? 'Fetching qualifying classifications…'
+                  : qualiState === 'empty' || qualiState === 'ready'
+                    ? 'No shared qualifying sessions for these two drivers yet.'
+                    : 'Qualifying data could not be loaded (it may have timed out). Race and sprint comparisons above still work.'}
+              </p>
+              {qualiState === 'error' && onRetryQualifying && (
+                <button
+                  type="button"
+                  onClick={onRetryQualifying}
+                  className="mt-2 inline-flex min-h-[40px] items-center rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:border-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  Retry qualifying data
+                </button>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
