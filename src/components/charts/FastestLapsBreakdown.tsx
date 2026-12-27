@@ -40,6 +40,19 @@ export function FastestLapsBreakdown({
   teamStats,
   totalRaces,
 }: FastestLapsBreakdownProps) {
+  const topCount = driverStats[0]?.count ?? 0;
+  const leaders = driverStats.filter((d) => d.count === topCount && topCount > 0);
+  const topTeamCount = teamStats[0]?.count ?? 0;
+  const leadingTeams = teamStats.filter((t) => t.count === topTeamCount && topTeamCount > 0);
+  if (driverStats.length === 0 && teamStats.length === 0) {
+    return (
+      <Card className="min-w-0">
+        <CardContent className="p-6 text-sm text-gray-400">
+          No fastest laps are recorded for {season} yet, so there is no driver or constructor breakdown.
+        </CardContent>
+      </Card>
+    );
+  }
   return (
     <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
       <Card className="min-w-0 overflow-hidden">
@@ -48,6 +61,11 @@ export function FastestLapsBreakdown({
             <Award className="h-5 w-5 shrink-0 text-purple-400" />
             {season} Fastest Laps by Driver
           </CardTitle>
+          {leaders.length > 1 && (
+            <p className="pt-1 text-xs font-semibold text-purple-300">
+              Tied at the top: {leaders.map((d) => d.name).join(' and ')} ({topCount} each)
+            </p>
+          )}
         </CardHeader>
         <CardContent className="p-3 pt-0 sm:p-6 sm:pt-0">
           <div className="h-[300px] w-full min-w-0 sm:h-[320px]">
@@ -90,6 +108,12 @@ export function FastestLapsBreakdown({
       <Card className="min-w-0 overflow-hidden">
         <CardHeader className="p-4 sm:p-6">
           <CardTitle className="text-lg sm:text-xl">Constructor Breakdown</CardTitle>
+          {leadingTeams.length > 1 && (
+            <p className="pt-1 text-xs font-semibold text-emerald-300">
+              Tied at the top: {leadingTeams.map((t) => t.team).join(' and ')} ({topTeamCount} each of{' '}
+              {totalRaces} recorded fastest laps)
+            </p>
+          )}
         </CardHeader>
         <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
           {teamStats.map((entry) => {

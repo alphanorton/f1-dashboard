@@ -34,5 +34,7 @@ describe('FastestLapsBreakdown component', () => {
     expect(screen.getByText(/Constructor Breakdown/i)).toBeInTheDocument();
     expect(screen.getByText('McLaren')).toBeInTheDocument();
     expect(screen.getAllByText('2 (50%)').length).toBe(2);
+    expect(screen.getByText(/tied at the top: lando norris and max verstappen \(2 each\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/tied at the top: mclaren and red bull racing/i)).toBeInTheDocument();
   });
 });
