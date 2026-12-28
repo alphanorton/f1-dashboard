@@ -20,7 +20,7 @@ test.describe('Standings', () => {
 
     const search = page.getByLabel(/search drivers/i);
     await search.fill('verstappen');
-    await expect(page.getByText('Max Verstappen').first()).toBeVisible();
+    await expect(page.locator('span:visible', { hasText: 'Max Verstappen' }).first()).toBeVisible();
 
     await search.fill('');
     await expect(page.getByText('No drivers match')).not.toBeVisible();
