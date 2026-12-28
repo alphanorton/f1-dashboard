@@ -27,7 +27,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 
 ## Run locally
 
-**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve historical Jolpica / OpenF1 API data. There is no live timing: OpenF1's free tier is restricted while a session is running, so tyre/telemetry pages are post-session analysis.
+**Requirements:** Node.js 22 or newer and npm. An internet connection is needed to install packages and retrieve historical Jolpica / OpenF1 API data. The Live page uses the public Formula 1 timing feed (no account or paid API). OpenF1's free tier is restricted while a session is running, so tyre/telemetry pages are post-session analysis.
 
 ```bash
 npm install
@@ -48,12 +48,12 @@ npm run preview -- --host 127.0.0.1 --port 3001
 | Route | What it contains |
 | --- | --- |
 | `/` | Multi-season overview, title fight hero, recent form, and standings preview |
-| [Grand Prix](https://f1-dashboard-taupe.vercel.app/grand-prix) | Race calendar, sprint details, and Grand Prix weekend classifications |
-| [Standings](https://f1-dashboard-taupe.vercel.app/standings) | Drivers, Constructors, Bar Chart Race, Teammates, and Driver/Team Comparison |
-| [Track Map](https://f1-dashboard-taupe.vercel.app/track-map) | Interactive circuit maps and World Tour Globe |
-| [Tyres](https://f1-dashboard-taupe.vercel.app/tyres) | OpenF1 tyre stint, strategy, race-pace, and degradation analysis (`2023–2026`) |
-| [Fastest Laps](https://f1-dashboard-taupe.vercel.app/fastest-laps) | Fastest lap records and constructor benchmarks |
-| [Telemetry](https://f1-dashboard-taupe.vercel.app/telemetry) | Lap time traces and corner speed comparison (`2023–2026`) |
+| `/grand-prix` | Race calendar, sprint details, and Grand Prix weekend classifications |
+| `/standings` | Drivers, Constructors, Bar Chart Race, Teammates, and Driver/Team Comparison |
+| `/track-map` | Interactive circuit maps and World Tour Globe |
+| `/tyres` | OpenF1 tyre stint, strategy, race-pace, and degradation analysis (`2023–2026`) |
+| `/fastest-laps` | Fastest lap records and constructor benchmarks |
+| `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
 | `/settings` | Motion preferences, data sources & methodology, image credits, and cache controls |
 
 ## Project checks
