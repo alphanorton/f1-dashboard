@@ -33,8 +33,14 @@ describe('championImages manifest', () => {
     for (const season of SEASONS.slice(0, -1)) {
       for (const kind of ['driver', 'constructor'] as const) {
         const image = championImages[season][kind]!;
+        if (/graphic/i.test(image.alt)) {
+          // Original team graphic: labelled as such, no Commons photo credit.
+          expect(image.alt, `${season} ${kind} graphic label`).toMatch(/not a photograph/i);
+          expect(image.license, `${season} ${kind} licence`).toMatch(/Original F1 Dashboard artwork/);
+          continue;
+        }
         expect(image.credit, `${season} ${kind} credit`).toBeTruthy();
-        expect(image.license, `${season} ${kind} licence`).toMatch(/^CC BY/);
+        expect(image.license, `${season} ${kind} licence`).toMatch(/^(CC BY|CC0)/);
         expect(image.sourceUrl, `${season} ${kind} source`).toMatch(
           /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/,
         );
@@ -45,6 +51,32 @@ describe('championImages manifest', () => {
   it('labels the 2026 entries as graphics, not photographs', () => {
     expect(championImages[2026].driver!.alt).toMatch(/graphic/i);
     expect(championImages[2026].constructor!.alt).toMatch(/graphic/i);
+  });
+
+  it('shows the whole team for constructors, never a single driver or car', () => {
+    const teams: Record<number, RegExp> = {
+      2021: /Mercedes/,
+      2022: /Red Bull/,
+      2023: /Red Bull/,
+      2024: /McLaren/,
+      2025: /McLaren/,
+      2026: /Mercedes/,
+    };
+    for (const season of SEASONS) {
+      const alt = championImages[season].constructor!.alt;
+      expect(alt, `${season} constructor team`).toMatch(teams[season]);
+      // Garage/crew photograph or a labelled team graphic naming both drivers.
+      expect(alt, `${season} constructor whole-team subject`).toMatch(
+        /mechanics|garage|graphic/i,
+      );
+      expect(alt, `${season} constructor not a lone driver`).not.toMatch(
+        /^(Lewis Hamilton|Sergio Pérez|Max Verstappen|Lando Norris|Oscar Piastri) driving/,
+      );
+    }
+    // Graphics name both of the team's drivers.
+    expect(championImages[2023].constructor!.alt).toMatch(/Verstappen.*Pérez/);
+    expect(championImages[2024].constructor!.alt).toMatch(/Norris.*Piastri/);
+    expect(championImages[2026].constructor!.alt).toMatch(/Antonelli.*Russell/);
   });
 
   it('lists a credit with licence and source URL for every image', () => {

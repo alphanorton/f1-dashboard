@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
-// Real circuit centre-lines, traced from the PNG track maps in /public/data/track-maps
-// (see /public/data/track-paths.json). Coordinates are in the PNG's own pixel space.
+// Circuit centre-line coordinates bundled in /public/data/track-paths.json.
+// The schematic is rendered as original SVG from these coordinates; no
+// official/media track-map image is loaded, hotlinked or reproduced.
 export interface TrackPath {
   w: number;
   h: number;
@@ -63,6 +64,52 @@ const CIRCUIT_SLUGS: Array<[RegExp, string]> = [
   [/n[uü]rburgring/i, 'nurburgring'],
 ];
 
+/** Archive circuit id -> centre-line slug in track-paths.json. */
+export const TRACK_PATH_SLUG_BY_CIRCUIT_ID: Record<string, string> = {
+  albert_park: 'albert_park',
+  shanghai: 'shanghai',
+  suzuka: 'suzuka',
+  miami: 'miami',
+  gilles_villeneuve: 'montreal',
+  monaco: 'monaco',
+  catalunya: 'barcelona',
+  red_bull_ring: 'red_bull_ring',
+  silverstone: 'silverstone',
+  spa: 'spa',
+  hungaroring: 'hungaroring',
+  zandvoort: 'zandvoort',
+  monza: 'monza',
+  madring: 'madrid',
+  baku: 'baku',
+  sepang: 'sepang',
+  marina_bay: 'singapore',
+  cota: 'cota',
+  rodriguez: 'mexico',
+  interlagos: 'interlagos',
+  las_vegas: 'las_vegas',
+  lusail: 'losail',
+  yas_marina: 'yas_marina',
+};
+
+export function trackPathSlugForCircuitId(circuitId: string): string | null {
+  return TRACK_PATH_SLUG_BY_CIRCUIT_ID[circuitId] ?? null;
+}
+
+/** Shape guard so a malformed outline falls back to "no outline" UI. */
+export function isValidTrackPath(value: unknown): value is TrackPath {
+  if (!value || typeof value !== 'object') return false;
+  const t = value as Partial<TrackPath>;
+  return (
+    typeof t.d === 'string' &&
+    t.d.startsWith('M') &&
+    typeof t.w === 'number' && t.w > 0 &&
+    typeof t.h === 'number' && t.h > 0 &&
+    Array.isArray(t.bbox) && t.bbox.length === 4 &&
+    t.bbox.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+    t.bbox[2] > t.bbox[0] && t.bbox[3] > t.bbox[1]
+  );
+}
+
 export function circuitSlug(circuitName: string): string | null {
   for (const [pattern, slug] of CIRCUIT_SLUGS) {
     if (pattern.test(circuitName)) return slug;
@@ -75,7 +122,22 @@ export async function getTrackPath(circuitName?: string): Promise<TrackPath | nu
   const slug = circuitName ? circuitSlug(circuitName) : null;
   if (!slug) return null;
   const all = await loadTrackPaths();
-  return all[slug] ?? null;
+  const found = all[slug];
+  return isValidTrackPath(found) ? found : null;
+}
+
+/** Id-first lookup (stable across name variants), name as fallback. */
+export async function getTrackPathForCircuit(
+  circuitId?: string,
+  circuitName?: string,
+): Promise<TrackPath | null> {
+  const slug =
+    (circuitId ? trackPathSlugForCircuitId(circuitId) : null) ??
+    (circuitName ? circuitSlug(circuitName) : null);
+  if (!slug) return null;
+  const all = await loadTrackPaths();
+  const found = all[slug];
+  return isValidTrackPath(found) ? found : null;
 }
 
 /** Returns the traced layout for a circuit, or null while loading / when none was traced. */
@@ -90,7 +152,7 @@ export function useTrackPath(circuitName?: string): TrackPath | null {
       return;
     }
     loadTrackPaths().then((all) => {
-      if (!cancelled) setTrack(all[slug] ?? null);
+      if (!cancelled) setTrack(isValidTrackPath(all[slug]) ? all[slug] : null);
     });
     return () => {
       cancelled = true;

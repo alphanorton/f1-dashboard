@@ -195,6 +195,8 @@ const CURRENT_SEASON_CACHE_MS = 5 * 60 * 1000;
  * and if core data is missing it throws a typed timeout error for error+retry UI.
  */
 export const SEASON_BUNDLE_DEADLINE_MS = 12_000;
+/** Background retry cadence while a bundle is partial. */
+export const PARTIAL_BUNDLE_REFETCH_MS = 15_000;
 const inflightBundles = new Map<number, Promise<SeasonBundle>>();
 
 function isValidBundle(data: SeasonBundle | null | undefined, season?: number): data is SeasonBundle {
@@ -213,6 +215,133 @@ function isValidBundle(data: SeasonBundle | null | undefined, season?: number): 
       typeof data.results.races === 'object' &&
       Array.isArray(data.fastestLaps?.races),
   );
+}
+
+/**
+ * Completed seasons with a bundled snapshot in `public/data/seasons/<year>.json`
+ * (built by tools/build-season-snapshots.mjs). These load instantly from our own
+ * static hosting; Jolpica is only a fallback if the snapshot is missing/invalid,
+ * so archive seasons no longer depend on runtime rate limits or latency.
+ */
+export const SNAPSHOT_SEASONS = [2021, 2022, 2023, 2024, 2025] as const;
+
+export function isSnapshotSeason(season: number): boolean {
+  return (SNAPSHOT_SEASONS as readonly number[]).includes(season);
+}
+
+export function seasonSnapshotPath(season: number): string {
+  return `/data/seasons/${season}.json`;
+}
+
+export type SeasonPhaseLabel = 'Season Live' | 'Season Archive' | 'Season Complete' | 'Season Preview';
+
+/**
+ * Wording for the hero season label. Only an in-progress current season may say
+ * "Live": past seasons are an archive, a current season whose races are all run
+ * (or cancelled) is complete, and one that has not started is a preview.
+ */
+export function seasonPhaseLabel(
+  season: number,
+  races?: Array<{ status: string }> | null,
+  now: Date = new Date(),
+): SeasonPhaseLabel {
+  const currentYear = now.getFullYear();
+  if (season < currentYear) return 'Season Archive';
+  if (season > currentYear) return 'Season Preview';
+  if (races && races.length > 0) {
+    const completed = races.filter((r) => r.status === 'completed').length;
+    const remaining = races.filter((r) => r.status === 'upcoming' || r.status === 'next').length;
+    if (completed > 0 && remaining === 0) return 'Season Complete';
+    if (completed === 0) return 'Season Preview';
+  }
+  return 'Season Live';
+}
+
+export interface SeasonDataAvailability {
+  hasDriverStandings: boolean;
+  hasConstructorStandings: boolean;
+  /** At least one race classification is present (drives form guide/timeline winners). */
+  hasResults: boolean;
+  /** At least one completed race has a known winner. */
+  hasWinners: boolean;
+  /** The most recent completed race has a known winner. */
+  latestWinnerAvailable: boolean;
+}
+
+/**
+ * Which dashboard sections have real data behind them, so partial bundles can
+ * hide or label sections instead of rendering empty/zero cards unexplained.
+ */
+export function seasonDataAvailability(input: {
+  calendar?: { races: Array<{ status: string; winner?: string; podium?: string[] }> } | null;
+  standings?: {
+    drivers: Array<{ name?: string }>;
+    constructors: Array<{ name?: string; shortName?: string }>;
+  } | null;
+  results?: { races: Record<string, { results: Array<{ pos: number | null }> }> } | null;
+}): SeasonDataAvailability {
+  const races = input.calendar?.races ?? [];
+  const completed = races.filter((r) => r.status === 'completed');
+  const lastCompleted = completed[completed.length - 1];
+  const resultBlocks = Object.values(input.results?.races ?? {});
+  const hasResults = resultBlocks.some((block) => Array.isArray(block.results) && block.results.length > 0);
+  const hasWinners =
+    races.some((r) => Boolean(r.winner || r.podium?.[0])) ||
+    resultBlocks.some((block) => block.results?.some((entry) => entry.pos === 1));
+  return {
+    hasDriverStandings: (input.standings?.drivers ?? []).some((d) => Boolean(d.name?.trim())),
+    hasConstructorStandings: (input.standings?.constructors ?? []).some((c) =>
+      Boolean(c.shortName?.trim() || c.name?.trim()),
+    ),
+    hasResults,
+    hasWinners,
+    latestWinnerAvailable: Boolean(lastCompleted && (lastCompleted.winner || lastCompleted.podium?.[0])),
+  };
+}
+
+/**
+ * Stricter than `isValidBundle`: a snapshot is only served when every section
+ * the dashboard renders is actually populated (named constructors, race
+ * classifications, fastest laps, a winner for every completed race). Anything
+ * less falls through to the network path instead of showing partial cards.
+ */
+function isCompleteBundle(data: SeasonBundle | null | undefined, season: number): data is SeasonBundle {
+  if (!isValidBundle(data, season)) return false;
+  return (
+    data.standings.drivers.every((d) => Boolean(d.name?.trim())) &&
+    data.standings.constructors.length > 0 &&
+    data.standings.constructors.every((c) => Boolean(c.shortName?.trim() || c.name?.trim())) &&
+    Object.keys(data.results.races).length > 0 &&
+    data.fastestLaps.races.length > 0 &&
+    data.calendar.races.every((r) => r.status !== 'completed' || Boolean(r.winner || r.podium?.[0]))
+  );
+}
+
+/**
+ * Loads the bundled snapshot for a completed season. Returns null (never
+ * throws) when the file is missing/invalid/incomplete, so the caller can fall
+ * back to Jolpica and, if that also fails, surface the existing error+retry UI.
+ */
+async function loadSnapshotBundle(season: number): Promise<SeasonBundle | null> {
+  try {
+    const raw = await fetchStaticJson<SeasonBundle & { qualifying?: unknown; snapshot?: unknown }>(
+      seasonSnapshotPath(season),
+    );
+    if (!isCompleteBundle(raw, season)) return null;
+    // Strip snapshot-only extras (qualifying, provenance) from the runtime bundle.
+    const bundle: SeasonBundle = {
+      season,
+      calendar: raw.calendar,
+      standings: raw.standings,
+      results: raw.results,
+      fastestLaps: raw.fastestLaps,
+      partial: false,
+    };
+    writeStoredBundle(season, bundle);
+    return bundle;
+  } catch {
+    return null;
+  }
 }
 
 function readStoredBundle(
@@ -354,6 +483,13 @@ async function loadHistoricalBundle(season: number, deadlineMs: number): Promise
   const cached = readStoredBundle(season);
   if (cached) return cached;
 
+  // Completed seasons are immutable: serve the bundled snapshot instantly and
+  // only touch Jolpica if the snapshot is missing or fails validation.
+  if (isSnapshotSeason(season)) {
+    const snapshot = await loadSnapshotBundle(season);
+    if (snapshot) return snapshot;
+  }
+
   const controller = new AbortController();
   let deadlineHit = false;
   try {
@@ -478,6 +614,9 @@ export function useSeasonBundle(season: number) {
     },
     gcTime: 1000 * 60 * 60 * 24,
     retry: false,
+    // A partial bundle keeps completing itself in the background (snapshot
+    // first, then Jolpica) instead of staying partial until a manual retry.
+    refetchInterval: (query) => (query.state.data?.partial ? PARTIAL_BUNDLE_REFETCH_MS : false),
     refetchOnWindowFocus: false,
   });
 }
