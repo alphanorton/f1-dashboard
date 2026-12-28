@@ -808,8 +808,7 @@
 
 .grand-prix-page .gp-race-grid > .gp-race-card.gpc-card-cancelled {
   border-color: rgba(148, 163, 184, 0.12);
-  background: linear-gradient(165deg, rgba(16, 22, 33, 0.7), rgba(8, 11, 18, 0.85));
-  opacity: 0.76;
+  background: linear-gradient(165deg, rgba(16, 22, 33, 0.96), rgba(8, 11, 18, 0.98));
 }
 
 .gpc-top-rim {
