@@ -84,7 +84,7 @@ const sampleBundle = {
 describe('Standings page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ selectedSeason: 2026, favouriteDriver: null, favouriteTeam: null });
+    useAppStore.setState({ selectedSeason: 2026 });
   });
 
   it('renders drivers table, filters by search, and supports / keyboard shortcut', () => {

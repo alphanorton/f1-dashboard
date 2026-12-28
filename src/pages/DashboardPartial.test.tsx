@@ -112,7 +112,7 @@ describe('Dashboard partial-data and season label handling', () => {
     vi.clearAllMocks();
     // Pin "current year" so label assertions stay valid after 2026.
     vi.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2026);
-    useAppStore.setState({ selectedSeason: 2023, favouriteDriver: null, favouriteTeam: null });
+    useAppStore.setState({ selectedSeason: 2023 });
     mockUseCachedData.mockReturnValue({ data: { circuits: [] }, loading: false, error: null, refetch: vi.fn() });
   });
 

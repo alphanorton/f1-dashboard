@@ -13,16 +13,10 @@ interface AppState {
   motionMode: MotionMode;
   selectedSeason: number;
   introReplayTick: number;
-  /** Favourite driver code (e.g. 'NOR') and team short name, kept only in
-   *  this browser's localStorage — no account involved. */
-  favouriteDriver: string | null;
-  favouriteTeam: string | null;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setMotionMode: (mode: MotionMode) => void;
   setSelectedSeason: (season: number) => void;
-  setFavouriteDriver: (code: string | null) => void;
-  setFavouriteTeam: (team: string | null) => void;
   triggerIntroReplay: () => void;
 }
 
@@ -33,8 +27,6 @@ export const useAppStore = create<AppState>()(
       motionMode: 'auto',
       selectedSeason: DEFAULT_SEASON,
       introReplayTick: 0,
-      favouriteDriver: null,
-      favouriteTeam: null,
 
       toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
@@ -47,8 +39,6 @@ export const useAppStore = create<AppState>()(
           set({ selectedSeason: season });
         }
       },
-      setFavouriteDriver: (code) => set({ favouriteDriver: code ? code.toUpperCase() : null }),
-      setFavouriteTeam: (team) => set({ favouriteTeam: team || null }),
       triggerIntroReplay: () => set((state) => ({ introReplayTick: state.introReplayTick + 1 })),
     }),
     {
@@ -57,8 +47,6 @@ export const useAppStore = create<AppState>()(
         sidebarOpen: state.sidebarOpen,
         motionMode: state.motionMode,
         selectedSeason: state.selectedSeason,
-        favouriteDriver: state.favouriteDriver,
-        favouriteTeam: state.favouriteTeam,
       }),
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<AppState>;
@@ -68,12 +56,6 @@ export const useAppStore = create<AppState>()(
           selectedSeason: isSupportedSeason(Number(persisted.selectedSeason))
             ? Number(persisted.selectedSeason)
             : DEFAULT_SEASON,
-          favouriteDriver: typeof persisted.favouriteDriver === 'string' && persisted.favouriteDriver
-            ? persisted.favouriteDriver.toUpperCase()
-            : null,
-          favouriteTeam: typeof persisted.favouriteTeam === 'string' && persisted.favouriteTeam
-            ? persisted.favouriteTeam
-            : null,
         };
       },
       onRehydrateStorage: () => (state) => {
