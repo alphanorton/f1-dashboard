@@ -38,7 +38,7 @@ html,body{background:var(--rc-bg)}
 .f1-sidebar-footer{flex-shrink:0;display:flex;flex-direction:column;gap:10px;padding:14px;border-top:1px solid var(--rc-line)}
 .f1-nav-season{display:flex;align-items:center;gap:8px;padding:0 12px;color:#7e899b;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
 .f1-nav-season-bar{width:14px;height:2px;border-radius:999px;background:linear-gradient(90deg,#e10600,#ff5a5a);box-shadow:0 0 10px rgba(225,6,0,.55)}
-.race-control-main{width:min(100%,1760px);margin:0 auto;padding:clamp(18px,2.5vw,32px) clamp(16px,2.8vw,40px) 56px!important}
+.race-control-main{width:min(100%,1760px);margin:0 auto;padding:clamp(18px,2.5vw,32px) clamp(16px,2.8vw,40px) 96px!important}
 .race-control-main :is(table td,table th,.standings-stat-card,.gp-stat-card,.mo-num){font-variant-numeric:tabular-nums}
 .f1-page-header{border-bottom-color:var(--rc-line)!important;padding-bottom:18px!important;margin-bottom:20px!important}
 .f1-page-header h1{font-family:var(--f1-display-font,'Orbitron',system-ui,sans-serif)!important;font-size:clamp(1.4rem,2.1vw,1.9rem)!important;font-weight:900!important;letter-spacing:-.02em!important;line-height:1.18!important;overflow-wrap:normal!important;word-break:normal!important}

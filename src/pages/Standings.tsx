@@ -229,7 +229,7 @@ export function Standings() {
 
   return (
     <div
-      className="standings-page standings-crimson-stage space-y-4"
+      className="standings-page standings-crimson-stage space-y-4 pb-10 lg:pb-16"
       data-standings-animate={animate ? 'true' : 'false'}
     >
       <StandingsEntranceHero
