@@ -26,6 +26,7 @@ vi.mock('@/lib/tyrePresets', async () => {
 });
 
 import { OpenF1Error } from '@/lib/openf1Client';
+import { configureJolpicaClient } from '@/lib/jolpicaClient';
 import {
   analyseRacePace,
   buildDriverRows,
@@ -54,6 +55,9 @@ import {
 describe('tyreStrategyApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
+    // Fast, deterministic shared-client behaviour (no pacing delays in tests).
+    configureJolpicaClient({ minGapMs: 0, maxRetries: 2, timeoutMs: 1000, tryProxy: false });
     mockLoadTyrePresets.mockResolvedValue([]);
   });
 
@@ -248,6 +252,96 @@ describe('tyreStrategyApi', () => {
     );
 
     await expect(fetchJolpicaPitStops(2026, 1, 1, 'Albert Park')).rejects.toThrow(/non-JSON/i);
+  });
+
+  it('retries transient network failures instead of surfacing "Failed to fetch"', async () => {
+    let pitAttempts = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('pitstops.json')) {
+          pitAttempts += 1;
+          if (pitAttempts < 3) throw new TypeError('Failed to fetch');
+          return new Response(
+            JSON.stringify({
+              MRData: {
+                RaceTable: {
+                  Races: [
+                    {
+                      PitStops: [
+                        { driverId: 'verstappen', lap: '18', stop: '1', time: '15:25:00', duration: '21.450' },
+                      ],
+                    },
+                  ],
+                },
+              },
+            }),
+            { status: 200, headers: { 'content-type': 'application/json' } },
+          );
+        }
+        return new Response(JSON.stringify({ MRData: { RaceTable: { Races: [{ Results: [] }] } } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }),
+    );
+    mockFetchStaticJson.mockResolvedValue(null);
+
+    const summaries = await fetchJolpicaPitStops(2025, 3, 3, 'Suzuka');
+    expect(pitAttempts).toBe(3);
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0].code).toBe('VER');
+  });
+
+  it('throws a friendly, actionable message when the network is unreachable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+
+    const err = await fetchJolpicaPitStops(2025, 4, 4, 'Sakhir').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/couldn't reach the pit-stop data service/i);
+    expect((err as Error).message).not.toMatch(/^failed to fetch$/i);
+  });
+
+  it('serves a repeat visit from the localStorage cache without refetching', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('pitstops.json')) {
+        return new Response(
+          JSON.stringify({
+            MRData: {
+              RaceTable: {
+                Races: [
+                  {
+                    PitStops: [
+                      { driverId: 'norris', lap: '20', stop: '1', time: '15:30:00', duration: '20.900' },
+                    ],
+                  },
+                ],
+              },
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ MRData: { RaceTable: { Races: [{ Results: [] }] } } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mockFetchStaticJson.mockResolvedValue(null);
+
+    const first = await fetchJolpicaPitStops(2024, 5, 5, 'Shanghai');
+    const callsAfterFirst = fetchMock.mock.calls.length;
+    const second = await fetchJolpicaPitStops(2024, 5, 5, 'Shanghai');
+    expect(second).toEqual(first);
+    expect(fetchMock.mock.calls.length).toBe(callsAfterFirst);
   });
 });
 

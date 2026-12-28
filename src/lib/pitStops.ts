@@ -606,7 +606,9 @@ export async function fetchRacePitStopDataset(
   options: { includeLapPositions?: boolean; signal?: AbortSignal } = {},
 ): Promise<RacePitStopDataset> {
   const [summaries, lapPositions] = await Promise.all([
-    fetchJolpicaPitStops(season, meta.officialRound, meta.round, meta.circuit),
+    fetchJolpicaPitStops(season, meta.officialRound, meta.round, meta.circuit, {
+      signal: options.signal,
+    }),
     options.includeLapPositions
       ? fetchJolpicaLapPositions(season, meta.officialRound, options.signal)
       : Promise.resolve(null),

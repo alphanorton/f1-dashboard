@@ -2,6 +2,10 @@ import type { CSSProperties } from 'react';
 import { fetchStaticJson } from '@/hooks/useCachedData';
 import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
 import {
+  fetchJolpicaJson as fetchSharedJolpicaJson,
+  JolpicaClientError,
+} from '@/lib/jolpicaClient';
+import {
   tyreCompoundKey,
   tyreNormalizeStint,
   type TyreCompoundKey,
@@ -420,53 +424,109 @@ export async function fetchStints(sessionKey: number): Promise<OpenF1Stint[]> {
   return Array.isArray(data) ? data : [];
 }
 
+/** Versioned localStorage cache for successful pit-stop summaries (completed races are stable). */
+const PIT_STOP_CACHE_PREFIX = 'f1-pitstops-v1';
+const PIT_STOP_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function pitStopCacheKey(year: number, officialRound: number): string {
+  return `${PIT_STOP_CACHE_PREFIX}:${year}:${officialRound}`;
+}
+
+function readCachedPitStops(year: number, officialRound: number): PitStopDriverSummary[] | null {
+  try {
+    const raw = window.localStorage.getItem(pitStopCacheKey(year, officialRound));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; summaries?: unknown };
+    if (!parsed || typeof parsed.savedAt !== 'number') return null;
+    if (Date.now() - parsed.savedAt > PIT_STOP_CACHE_TTL_MS) return null;
+    if (!Array.isArray(parsed.summaries) || parsed.summaries.length === 0) return null;
+    const valid = parsed.summaries.every(
+      (entry) =>
+        entry != null &&
+        typeof entry === 'object' &&
+        typeof (entry as PitStopDriverSummary).driverId === 'string' &&
+        Array.isArray((entry as PitStopDriverSummary).stops) &&
+        Array.isArray((entry as PitStopDriverSummary).stints),
+    );
+    return valid ? (parsed.summaries as PitStopDriverSummary[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPitStops(
+  year: number,
+  officialRound: number,
+  summaries: PitStopDriverSummary[],
+): void {
+  if (summaries.length === 0) return;
+  try {
+    window.localStorage.setItem(
+      pitStopCacheKey(year, officialRound),
+      JSON.stringify({ savedAt: Date.now(), summaries }),
+    );
+  } catch {
+    // Quota / private-mode failures must never break the data path.
+  }
+}
+
+/** Maps low-level Jolpica failures to a message a fan can act on (never raw "Failed to fetch"). */
+export function pitStopErrorMessage(err: unknown): string {
+  if (err instanceof JolpicaClientError) {
+    switch (err.kind) {
+      case 'rate_limited':
+        return 'The pit-stop data service is busy right now (rate limit). Wait a few seconds and press Retry.';
+      case 'timeout':
+        return 'Pit-stop data took too long to load. Check your connection and press Retry.';
+      case 'invalid_response':
+        return 'Pit-stop data came back in an unexpected (non-JSON) format. Press Retry in a moment.';
+      case 'http':
+        return `The pit-stop data service returned an error${err.status ? ` (HTTP ${err.status})` : ''}. Press Retry in a moment.`;
+      case 'network':
+      default:
+        return "Couldn't reach the pit-stop data service. Check your connection and press Retry.";
+    }
+  }
+  return "Couldn't load pit-stop data. Check your connection and press Retry.";
+}
+
+function friendlyPitStopError(err: unknown): Error {
+  const friendly = new Error(pitStopErrorMessage(err));
+  friendly.name = 'PitStopDataError';
+  (friendly as Error & { cause?: unknown }).cause = err;
+  return friendly;
+}
+
 export async function fetchJolpicaPitStops(
   year: number,
   officialRound: number,
   projectRound: number | null,
   circuitHint?: string | null,
+  options: { signal?: AbortSignal } = {},
 ): Promise<PitStopDriverSummary[]> {
-  const pitUrls = [
-    `/api/jolpica/${year}/${officialRound}/pitstops.json?limit=100`,
-    `https://api.jolpi.ca/ergast/f1/${year}/${officialRound}/pitstops.json?limit=100`,
-  ];
+  const cached = readCachedPitStops(year, officialRound);
+  if (cached) return cached;
 
   let rawStops: JolpicaPitStop[] = [];
-  let gotValidResponse = false;
-  let lastError: Error | null = null;
-
-  for (const url of pitUrls) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        lastError = new Error(`Pit stops request failed (HTTP ${response.status})`);
-        continue;
-      }
-      const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
-      if (contentType.includes('text/html') || (contentType && !contentType.includes('json'))) {
-        lastError = new Error('Unexpected non-JSON pit stop response');
-        continue;
-      }
-      const json = (await response.json()) as {
-        MRData?: { RaceTable?: { Races?: Array<{ PitStops?: JolpicaPitStop[] }> } };
-      };
-      if (!json || typeof json !== 'object' || !json.MRData) {
-        lastError = new Error('Malformed pit stop payload');
-        continue;
-      }
-      gotValidResponse = true;
-      const stops = json.MRData.RaceTable?.Races?.[0]?.PitStops;
-      if (Array.isArray(stops)) {
-        rawStops = stops;
-      }
-      break;
-    } catch (err) {
-      lastError = err instanceof Error ? err : new Error('Failed to fetch pit stops');
+  try {
+    // Shared client: rate limiting, retry with backoff, per-phase timeouts, and it
+    // skips the dev-only /api/jolpica proxy in production (where it 404s as HTML).
+    const json = await fetchSharedJolpicaJson<{
+      MRData?: { RaceTable?: { Races?: Array<{ PitStops?: JolpicaPitStop[] }> } };
+    }>(`/${year}/${officialRound}/pitstops.json?limit=100`, { signal: options.signal });
+    if (!json || typeof json !== 'object' || !json.MRData) {
+      throw new JolpicaClientError(
+        'invalid_response',
+        'Jolpica F1 API returned an unexpected (non-JSON) pit-stop payload.',
+      );
     }
-  }
-
-  if (!gotValidResponse && lastError) {
-    throw lastError;
+    const stops = json.MRData.RaceTable?.Races?.[0]?.PitStops;
+    if (Array.isArray(stops)) {
+      rawStops = stops;
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') throw err;
+    throw friendlyPitStopError(err);
   }
 
   if (rawStops.length === 0) return [];
@@ -476,21 +536,22 @@ export async function fetchJolpicaPitStops(
   const driverLapsMap = new Map<string, number>();
   let raceTotalLaps: number | null = null;
 
-  const fetchJolpicaJson = async (url: string) => {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    const type = res.headers.get('content-type') ?? '';
-    if (!type.toLowerCase().includes('json')) return null;
-    return res.json();
+  // Enrichment is best-effort: same shared client (retry/timeout), failures degrade to null.
+  const fetchResultsJson = async () => {
+    try {
+      return await fetchSharedJolpicaJson<{
+        MRData?: { RaceTable?: { Races?: Array<{ Results?: unknown[] }> } };
+      }>(`/${year}/${officialRound}/results.json?limit=30`, { signal: options.signal });
+    } catch {
+      return null;
+    }
   };
 
   const [driversRes, resultsRes, circuitsRes, jolpicaResultsRes] = await Promise.allSettled([
     year === 2026 ? fetchStaticJson<LocalDriversJson>('/data/drivers.json') : Promise.resolve(null),
     year === 2026 ? fetchStaticJson<LocalResultsJson>('/data/results.json') : Promise.resolve(null),
     fetchStaticJson<{ circuits?: Array<{ name?: string; laps?: number }> }>('/data/circuits.json'),
-    fetchJolpicaJson(`/api/jolpica/${year}/${officialRound}/results.json?limit=30`)
-      .then((json) => json ?? fetchJolpicaJson(`https://api.jolpi.ca/ergast/f1/${year}/${officialRound}/results.json?limit=30`))
-      .catch(() => null),
+    fetchResultsJson(),
   ]);
 
   if (driversRes.status === 'fulfilled' && driversRes.value?.MRData?.DriverTable?.Drivers) {
@@ -576,7 +637,7 @@ export async function fetchJolpicaPitStops(
     });
   }
 
-  return Array.from(grouped.values())
+  const summaries = Array.from(grouped.values())
     .map((entry) => {
       const sortedStops = entry.stops.sort((a, b) => a.stop - b.stop || a.lap - b.lap);
       const maxLaps = entry.totalLaps ?? raceTotalLaps;
@@ -617,6 +678,9 @@ export async function fetchJolpicaPitStops(
       if (b.position != null) return 1;
       return b.stops.length - a.stops.length || a.name.localeCompare(b.name);
     });
+
+  writeCachedPitStops(year, officialRound, summaries);
+  return summaries;
 }
 
 export function formatSessionDate(value: string | null): string {
