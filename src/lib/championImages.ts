@@ -4,13 +4,17 @@
  * Driver entries are freely licensed Wikimedia Commons photographs of that
  * season's champion, verified against the Commons API licence metadata
  * before download. Constructors' entries show the whole team — garage/pit
- * crew photographs where a freely licensed season-correct one exists
- * (Mercedes 2021, Red Bull 2022, McLaren 2025), never a single driver or
- * car. Where no suitable free whole-team photograph exists (Red Bull 2023,
- * McLaren 2024, and 2026, this dashboard's bundled snapshot season), the
- * entry is an original typographic team graphic naming both drivers,
- * clearly labelled as not a photograph — never another season's picture
- * presented as that season.
+ * crew photographs, never a single driver or car: season-correct for
+ * Mercedes 2021, Red Bull 2022, McLaren 2024 and McLaren 2025. No freely
+ * licensed 2026 Mercedes whole-team photograph exists on Commons (all 741
+ * files in the seventeen 2026 Grand Prix categories were checked; only
+ * single-car/driver shots), so the 2026 constructors' entry uses a
+ * whole-team Mercedes garage photograph taken at the 2025 Japanese Grand
+ * Prix, labelled with its actual year in the alt text and credits — never
+ * presented as a 2026 photograph. For Red Bull 2023 no suitable free
+ * whole-team photograph exists at all (927 files across the 2023 Grand
+ * Prix categories checked), so that entry remains an original typographic
+ * team graphic naming both drivers, clearly labelled as not a photograph.
  *
  * Full attribution, source URLs and modifications: see CREDITS.md.
  * Only ever look up the exact season being displayed; a missing entry must
@@ -82,8 +86,10 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
     },
     constructor: {
       src: '/champions/2024-constructor.webp',
-      alt: "Graphic celebrating McLaren, 2024 Constructors' Champion, with Lando Norris and Oscar Piastri (original artwork, not a photograph)",
-      license: 'Original F1 Dashboard artwork — see CREDITS.md',
+      alt: "McLaren team mechanics working in the team garage beneath the Lando Norris and Oscar Piastri bay signage at the 2024 Singapore Grand Prix — McLaren won the 2024 Constructors' Championship",
+      credit: 'Asalover2004, CC BY 4.0, via Wikimedia Commons',
+      license: 'CC BY 4.0',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg',
     },
   },
   2025: {
@@ -105,13 +111,19 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
   2026: {
     driver: {
       src: '/champions/2026-driver.webp',
-      alt: "Graphic celebrating Andrea Kimi Antonelli, 2026 World Champion in this dashboard's bundled season snapshot (original artwork, not a photograph)",
-      license: 'Original F1 Dashboard artwork — see CREDITS.md',
+      alt: 'Andrea Kimi Antonelli in his Mercedes race suit and team cap at the 2026 Dutch Grand Prix, where he qualified third — Antonelli is the 2026 World Champion in this dashboard’s bundled season snapshot',
+      credit: 'Steffen Prößdorf, CC BY-SA 4.0, via Wikimedia Commons',
+      license: 'CC BY-SA 4.0',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg',
     },
     constructor: {
       src: '/champions/2026-constructor.webp',
-      alt: "Graphic celebrating Mercedes, 2026 Constructors' Champion in this dashboard's bundled season snapshot, with Andrea Kimi Antonelli and George Russell (original artwork, not a photograph)",
-      license: 'Original F1 Dashboard artwork — see CREDITS.md',
+      // No freely licensed 2026 Mercedes whole-team photo exists on Commons;
+      // this garage-crew photograph was taken in 2025 and is labelled as such.
+      alt: "Mercedes team mechanics working on a car in the team garage at the 2025 Japanese Grand Prix at Suzuka (photographed in 2025; no freely licensed 2026 whole-team photo exists) — Mercedes won the 2026 Constructors' Championship in this dashboard's bundled season snapshot",
+      credit: 'Liauzh, CC BY-SA 4.0, via Wikimedia Commons (photographed 2025)',
+      license: 'CC BY-SA 4.0',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Mercedes_-_W16_-_Thursday.jpg',
     },
   },
 };
@@ -166,9 +178,10 @@ export const imageCredits: Array<{ title: string; author?: string; license: stri
     usedFor: '2024 drivers’ champion image (public/champions/2024-driver.webp)',
   },
   {
-    title: '2024 Constructors’ Champion graphic — McLaren, Norris · Piastri (original artwork, not a photograph)',
-    license: 'Original F1 Dashboard artwork',
-    sourceUrl: 'https://github.com/alphanorton/f1-dashboard/blob/main/CREDITS.md',
+    title: '2024 Singapore Grand Prix - Mclaren Pit Garage',
+    author: 'Asalover2004',
+    license: 'CC BY 4.0',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg',
     usedFor: '2024 constructors’ champion image, McLaren (public/champions/2024-constructor.webp)',
   },
   {
@@ -186,15 +199,17 @@ export const imageCredits: Array<{ title: string; author?: string; license: stri
     usedFor: '2025 constructors’ champion image, McLaren (public/champions/2025-constructor.webp)',
   },
   {
-    title: '2026 World Champion graphic — Andrea Kimi Antonelli (original artwork, not a photograph)',
-    license: 'Original F1 Dashboard artwork',
-    sourceUrl: 'https://github.com/alphanorton/f1-dashboard/blob/main/CREDITS.md',
-    usedFor: '2026 drivers’ champion image (public/champions/2026-driver.webp)',
+    title: '2026-08-22 Motorsport, Formel 1, Großer Preis der Niederlande 2026 STP 2547',
+    author: 'Steffen Prößdorf',
+    license: 'CC BY-SA 4.0',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg',
+    usedFor: '2026 drivers’ champion image, Andrea Kimi Antonelli (public/champions/2026-driver.webp)',
   },
   {
-    title: '2026 Constructors’ Champion graphic — Mercedes (original artwork, not a photograph)',
-    license: 'Original F1 Dashboard artwork',
-    sourceUrl: 'https://github.com/alphanorton/f1-dashboard/blob/main/CREDITS.md',
-    usedFor: '2026 constructors’ champion image (public/champions/2026-constructor.webp)',
+    title: '2025 Japan GP - Mercedes - W16 - Thursday (photographed 2025; no freely licensed 2026 Mercedes whole-team photo exists)',
+    author: 'Liauzh',
+    license: 'CC BY-SA 4.0',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Mercedes_-_W16_-_Thursday.jpg',
+    usedFor: '2026 constructors’ champion image, Mercedes (public/champions/2026-constructor.webp)',
   },
 ];

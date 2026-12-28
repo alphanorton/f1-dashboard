@@ -8,6 +8,10 @@ export interface TrackPath {
   h: number;
   d: string;
   bbox: [number, number, number, number];
+  /** Provenance when the outline was generated from telemetry (see tools/build-track-geometry.mjs). */
+  source?: string;
+  sourceSeason?: number;
+  sessionKey?: number;
 }
 
 type TrackPathMap = Record<string, TrackPath>;
@@ -89,6 +93,16 @@ export const TRACK_PATH_SLUG_BY_CIRCUIT_ID: Record<string, string> = {
   las_vegas: 'las_vegas',
   lusail: 'losail',
   yas_marina: 'yas_marina',
+  // Outlines generated from OpenF1 location traces (tools/build-track-geometry.mjs).
+  bahrain: 'bahrain',
+  jeddah: 'jeddah',
+  imola: 'imola',
+  // No free outline sourced yet; slugs reserved so the lookup is stable
+  // when one is added to track-paths.json.
+  paul_ricard: 'paul_ricard',
+  portimao: 'portimao',
+  sochi: 'sochi',
+  istanbul_park: 'istanbul',
 };
 
 export function trackPathSlugForCircuitId(circuitId: string): string | null {
