@@ -52,8 +52,12 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
     // Only this season's champion photo, from the championImages manifest.
     // No entry for the season means the plain gradient banner — never
     // another season's (or another driver's) picture.
+    // Exception at the site owner's request (2026-12-28): the home banner
+    // shows the previous bundled Antonelli artwork again for 2026. The
+    // Standings champion hero keeps the freely licensed photograph.
     const heroImage = championImageFor(season, 'driver');
-    const heroArtwork = heroImage?.src;
+    const restoredArtwork = season === 2026 && leader.code === 'ANT' ? '/hero-champion.webp' : undefined;
+    const heroArtwork = restoredArtwork ?? heroImage?.src;
     return (
       <section
         aria-label={`${leader.name} is the ${season} World Champion`}
@@ -68,7 +72,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           <div className="relative h-[176px] w-full overflow-hidden sm:absolute sm:inset-0 sm:h-full">
             <img
               src={heroArtwork}
-              alt={heroImage?.alt ?? `${leader.name} ${season} World Champion`}
+              alt={restoredArtwork ? `${leader.name} ${season} World Champion artwork` : heroImage?.alt ?? `${leader.name} ${season} World Champion`}
               className="h-full w-full object-cover object-[66%_50%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_36%] lg:object-[64%_40%]"
               style={heroImage?.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
               loading="lazy"
@@ -125,7 +129,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                   <span aria-hidden="true" className="text-white/30">|</span>
                   <span className="font-mono font-bold text-yellow-300">{leader.points} points</span>
                 </p>
-                {(heroImage?.credit ?? heroImage?.license) && (
+                {!restoredArtwork && (heroImage?.credit ?? heroImage?.license) && (
                   <p className="mt-1 text-[11px] font-medium text-white/55">{heroImage.sourceUrl ? 'Photo:' : 'Graphic:'} {heroImage.credit ?? heroImage.license}</p>
                 )}
               </div>
