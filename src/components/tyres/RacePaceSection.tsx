@@ -149,7 +149,7 @@ export function RacePaceSection({
             onClick={() => setRequested(true)}
             className="min-h-11 shrink-0 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            Load race pace
+            Show race pace &amp; degradation
           </button>
         )}
       </div>
