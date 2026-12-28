@@ -65,7 +65,13 @@ test('vercel.json redirects legacy paths permanently and has no SPA catch-all re
   const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.cleanUrls, true);
   assert.equal(config.trailingSlash, false);
-  assert.equal(config.rewrites, undefined);
+    // Only the dynamic routes rewrite to the SPA entry; no catch-all,
+    // unknown paths still return a real 404.
+    assert.deepEqual(config.rewrites, [
+      { source: '/grand-prix/:round', destination: '/' },
+      { source: '/drivers/:driverId', destination: '/' },
+      { source: '/teams/:teamId', destination: '/' },
+    ]);
   const redirects = Object.fromEntries(config.redirects.map((r) => [r.source, r]));
   assert.deepEqual(redirects['/results'], { source: '/results', destination: '/grand-prix', permanent: true });
   assert.deepEqual(redirects['/calendar'], { source: '/calendar', destination: '/grand-prix', permanent: true });
