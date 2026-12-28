@@ -5,16 +5,19 @@
  * season's champion, verified against the Commons API licence metadata
  * before download. Constructors' entries show the whole team — garage/pit
  * crew photographs, never a single driver or car: season-correct for
- * Mercedes 2021, Red Bull 2022, McLaren 2024 and McLaren 2025. No freely
+ * Mercedes 2021, McLaren 2024 and McLaren 2025. No freely
  * licensed 2026 Mercedes whole-team photograph exists on Commons (all 741
  * files in the seventeen 2026 Grand Prix categories were checked; only
  * single-car/driver shots), so the 2026 constructors' entry uses a
  * whole-team Mercedes garage photograph taken at the 2025 Japanese Grand
  * Prix, labelled with its actual year in the alt text and credits — never
- * presented as a 2026 photograph. For Red Bull 2023 no suitable free
- * whole-team photograph exists at all (927 files across the 2023 Grand
- * Prix categories checked), so that entry remains an original typographic
- * team graphic naming both drivers, clearly labelled as not a photograph.
+ * presented as a 2026 photograph. For Red Bull 2022 and 2023 no suitable
+ * free whole-team photograph exists: the 2023 search checked 927 files
+ * across the 2023 Grand Prix categories, and the 2022 Monaco garage photo
+ * previously used showed only signage/equipment with no visible crew
+ * group, while the 2022 Monaco/French/British/Austrian categories contain
+ * no Red Bull crew shot. Those entries are original typographic team
+ * graphics naming both drivers, clearly labelled as not photographs.
  *
  * Full attribution, source URLs and modifications: see CREDITS.md.
  * Only ever look up the exact season being displayed; a missing entry must
@@ -61,13 +64,8 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
     },
     constructor: {
       src: '/champions/2022-constructor.webp',
-      alt: "Red Bull Racing's pit garage at the 2022 Monaco Grand Prix, with Sergio Pérez and Max Verstappen signage above the bays — Red Bull won the 2022 Constructors' Championship",
-      credit: 'crash71100, CC0, via Wikimedia Commons',
-      license: 'CC0',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Redbull_box_(54799616884).jpg',
-      // Crew are in the lower half below the bay signage; the default
-      // centre_35% banner crop showed signage only, no team members.
-      objectPosition: '50% 65%',
+      alt: "Graphic celebrating Red Bull Racing, 2022 Constructors' Champion, with Max Verstappen and Sergio Pérez (original artwork, not a photograph)",
+      license: 'Original F1 Dashboard artwork — see CREDITS.md',
     },
   },
   2023: {
@@ -166,10 +164,9 @@ export const imageCredits: Array<{ title: string; author?: string; license: stri
     usedFor: '2022 drivers’ champion image (public/champions/2022-driver.webp)',
   },
   {
-    title: 'Circuit de Monaco - Redbull box (54799616884)',
-    author: 'crash71100',
-    license: 'CC0',
-    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Redbull_box_(54799616884).jpg',
+    title: '2022 Constructors’ Champion graphic — Red Bull Racing, Verstappen · Pérez (original artwork, not a photograph)',
+    license: 'Original F1 Dashboard artwork',
+    sourceUrl: 'https://github.com/alphanorton/f1-dashboard/blob/main/CREDITS.md',
     usedFor: '2022 constructors’ champion image, Red Bull (public/champions/2022-constructor.webp)',
   },
   {
