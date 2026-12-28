@@ -16,6 +16,7 @@ const KNOWN_PATHS = new Set([
   '/tyres',
   '/fastest-laps',
   '/telemetry',
+  '/live',
   '/settings',
 ]);
 
@@ -109,6 +110,11 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
         description: `Inspect ${telemetrySeason} Formula 1 lap time traces, sector splits, and corner speed telemetry powered by OpenF1.`,
       };
     }
+    case '/live':
+      return {
+        title: `Formula 1 Live Timing, Sectors & Race Control | F1 Dashboard`,
+        description: `Live Formula 1 timing tower with gaps, sector times, tyre stints, track status, weather and race control messages during every session.`,
+      };
     case '/settings':
       return {
         title: `Dashboard Settings | F1 Dashboard`,
