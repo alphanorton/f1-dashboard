@@ -70,11 +70,29 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
         <ConfettiBurst id={`drivers-${season}`} />
         {heroArtwork && (
           <div className="relative h-[176px] w-full overflow-hidden sm:absolute sm:inset-0 sm:h-full">
+            {restoredArtwork && (
+              /* The restored artwork is 16:9 with Antonelli and the car spanning
+                 most of its height, while the desktop banner is ~6:1 — object-cover
+                 cropped it down to flag/helmet and cut the car off. Show the whole
+                 artwork contained on the right over a blurred cover backdrop. */
+              <img
+                src={restoredArtwork}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full scale-110 object-cover object-[72%_42%] opacity-45 blur-md"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
             <img
               src={heroArtwork}
               alt={restoredArtwork ? `${leader.name} ${season} World Champion artwork` : heroImage?.alt ?? `${leader.name} ${season} World Champion`}
-              className="h-full w-full object-cover object-[66%_50%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_36%] lg:object-[64%_40%]"
-              style={heroImage?.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
+              className={
+                restoredArtwork
+                  ? 'relative h-full w-full object-contain object-right'
+                  : 'h-full w-full object-cover object-[66%_50%] transition-transform duration-700 hover:scale-[1.02] sm:object-[64%_36%] lg:object-[64%_40%]'
+              }
+              style={!restoredArtwork && heroImage?.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
               loading="lazy"
               decoding="async"
               {...({ fetchpriority: 'low' } as React.ImgHTMLAttributes<HTMLImageElement>)}
