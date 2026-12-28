@@ -82,9 +82,11 @@ with freely licensed equivalents or removed; this change does not alter them.
 - `public/hero-champion.webp` (1920×1080) — composite promo-style artwork of
   Andrea Kimi Antonelli with Italian flag and Mercedes car, used as the 2026
   champion hero. No source/licence recorded; looks like official team/F1
-  artwork. The season-correct replacement is
-  `public/champions/2026-driver.webp` (freely licensed photograph, above)
-  via the manifest.
+  artwork. It was replaced by `public/champions/2026-driver.webp` (freely
+  licensed photograph, above) via the manifest, then restored on the home
+  champion banner only at the site owner's request on 2026-12-28; the
+  Standings champion hero keeps the freely licensed photograph. Provenance
+  remains unclear.
 - `public/hero-parts.webp` (1920×1080) — interior scene with F1 car parts and
   sponsor logos; not referenced by any source file found in the audit.
   Provenance unclear (possibly AI-generated); candidate for removal.
