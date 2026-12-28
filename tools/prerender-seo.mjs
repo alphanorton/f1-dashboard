@@ -13,6 +13,8 @@ export const SEO_ROUTES = [
   { path: '/fastest-laps', title: '2026 F1 Fastest Laps & Speed Records | F1 Dashboard', description: 'Browse 2026 Formula 1 fastest laps, lap numbers, average speeds, and constructor benchmarks.' },
   { path: '/telemetry', title: '2026 F1 Lap Telemetry & Corner Comparison | F1 Dashboard', description: 'Inspect 2026 Formula 1 lap traces, sector splits, and corner-speed telemetry powered by OpenF1.' },
   { path: '/live', title: 'Formula 1 Live Timing, Sectors & Race Control | F1 Dashboard', description: 'Live Formula 1 timing tower with gaps, sector times, tyre stints, track status, weather and race control messages during every session.' },
+  { path: '/pit-stops', title: 'Formula 1 Pit Stop Analysis & Fastest Stops | F1 Dashboard', description: 'Analyze Formula 1 pit lane transit times, fastest stops, team pit crew pace, and time lost in the pits across every Grand Prix.' },
+  { path: '/replay', title: 'Formula 1 Session Replay & Timing Tower | F1 Dashboard', description: 'Replay finished Formula 1 races and sessions like live, with an updating timing tower, gaps, tyres, race control messages, and adjustable playback speed.' },
   { path: '/settings', title: 'Dashboard Settings | F1 Dashboard', description: 'Configure motion preferences, cached season bundles, and live data synchronization for F1 Dashboard.', indexable: false },
 ];
 
