@@ -117,21 +117,84 @@ async function fetchAllRaces(basePath, pageSize = 1000) {
   return [...byRound.values()].sort((a, b) => Number(a.round) - Number(b.round));
 }
 
-/** Compact qualifying classification (not part of SeasonBundle; kept for archive completeness). */
+/**
+ * Compact qualifying classification (not part of SeasonBundle; consumed by
+ * src/lib/snapshotQualifying.ts for the DriverComparison qualifying H2H).
+ *
+ * This is Grand Prix qualifying only: the Jolpica (Ergast) qualifying
+ * endpoint has no sprint qualifying / sprint shootout sessions, so sprint
+ * weekends contribute exactly one session (the Grand Prix qualifying).
+ * Rows are sorted into classification order because upstream order is
+ * occasionally scrambled (Austria and São Paulo 2024); duplicate positions
+ * (disqualified drivers kept at their on-track position) order by code.
+ */
 function compactQualifying(qualifyingRaces, normalizeTeamName) {
-  return qualifyingRaces.map((race) => ({
-    round: Number.parseInt(race.round, 10),
-    name: race.raceName,
-    results: (race.QualifyingResults ?? []).map((q) => ({
-      pos: Number.parseInt(q.position, 10) || null,
-      driver: `${q.Driver.givenName} ${q.Driver.familyName}`.trim(),
-      code: q.Driver.code || q.Driver.driverId.slice(0, 3).toUpperCase(),
-      team: normalizeTeamName(q.Constructor?.name),
-      ...(q.Q1 ? { q1: q.Q1 } : {}),
-      ...(q.Q2 ? { q2: q.Q2 } : {}),
-      ...(q.Q3 ? { q3: q.Q3 } : {}),
-    })),
-  }));
+  return qualifyingRaces
+    .map((race) => ({
+      round: Number.parseInt(race.round, 10),
+      name: race.raceName,
+      results: (race.QualifyingResults ?? [])
+        .map((q) => ({
+          pos: Number.parseInt(q.position, 10) || null,
+          driver: `${q.Driver.givenName} ${q.Driver.familyName}`.trim(),
+          code: q.Driver.code || q.Driver.driverId.slice(0, 3).toUpperCase(),
+          team: normalizeTeamName(q.Constructor?.name),
+          ...(q.Q1 ? { q1: q.Q1 } : {}),
+          ...(q.Q2 ? { q2: q.Q2 } : {}),
+          ...(q.Q3 ? { q3: q.Q3 } : {}),
+        }))
+        .sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99) || a.code.localeCompare(b.code)),
+    }))
+    .sort((a, b) => a.round - b.round);
+}
+
+/**
+ * Per-round qualifying completeness. Every calendar round must be present
+ * exactly once with a plausible full classification (19-20 entries; 19 is a
+ * genuine non-entry/withdrawal, anything smaller is truncation), unique
+ * driver codes, integer positions in 1..20 and a P1. Duplicate positions
+ * are allowed (disqualified drivers retained at their on-track position).
+ * Missing Q times are reported, not fatal: no-time entries are classified
+ * last after a crash/no-run, and Miami 2025 has positions but no times
+ * upstream at all. Returns { errors, warnings }.
+ */
+function validateQualifying(bundle, qualifying) {
+  const errors = [];
+  const warnings = [];
+  const calendarRounds = bundle.calendar.races.map((r) => r.round);
+  const qualifyingRounds = qualifying.map((q) => q.round);
+  if (JSON.stringify(qualifyingRounds) !== JSON.stringify([...calendarRounds].sort((a, b) => a - b))) {
+    errors.push(
+      `qualifying rounds [${qualifyingRounds.join(',')}] do not match calendar rounds [${calendarRounds.join(',')}]`,
+    );
+  }
+  for (const race of qualifying) {
+    const label = `qualifying R${race.round} ${race.name}`;
+    if (race.results.length < 19 || race.results.length > 20) {
+      errors.push(`${label}: ${race.results.length} entries, expected 19-20`);
+    }
+    const codes = race.results.map((r) => r.code);
+    if (new Set(codes).size !== codes.length) errors.push(`${label}: duplicate driver codes`);
+    if (race.results.some((r) => !Number.isInteger(r.pos) || r.pos < 1 || r.pos > 20)) {
+      errors.push(`${label}: position outside 1..20`);
+    }
+    if (!race.results.some((r) => r.pos === 1)) errors.push(`${label}: no P1`);
+    const positions = race.results.map((r) => r.pos);
+    const duplicates = positions.filter((pos, i) => positions.indexOf(pos) !== i);
+    if (duplicates.length > 0) {
+      warnings.push(`${label}: duplicate position(s) ${[...new Set(duplicates)].join(', ')} (disqualified driver retained)`);
+    }
+    const noTime = race.results.filter((r) => !r.q1 && !r.q2 && !r.q3);
+    if (noTime.length === race.results.length && race.results.length > 0) {
+      warnings.push(`${label}: no Q times upstream for the whole session (positions only)`);
+    } else if (noTime.length > 0) {
+      warnings.push(`${label}: no Q time for ${noTime.map((r) => `${r.code} P${r.pos}`).join(', ')}`);
+    }
+    if (race.results.length === 19) {
+      warnings.push(`${label}: 19 entries (one driver did not enter qualifying)`);
+    }
+  }
+  return { errors, warnings };
 }
 
 function validateSeason(season, bundle, qualifying, expectedFastestRounds) {
@@ -181,9 +244,9 @@ function validateSeason(season, bundle, qualifying, expectedFastestRounds) {
   }
   const sprintRounds = Object.values(bundle.results.races).filter((r) => r.sprint?.length).length;
   if (sprintRounds === 0) errors.push('no sprint results found');
-  if (qualifying.length !== rounds || qualifying.some((q) => q.results.length === 0)) {
-    errors.push(`qualifying incomplete (${qualifying.length} rounds for ${rounds} races)`);
-  }
+  const qualifyingCheck = validateQualifying(bundle, qualifying);
+  errors.push(...qualifyingCheck.errors);
+  for (const warning of qualifyingCheck.warnings) console.warn(`  warning: ${warning}`);
   if (bundle.standings.drivers.length < 10 || bundle.standings.constructors.length < 5) {
     errors.push('standings look truncated');
   }
@@ -243,7 +306,9 @@ async function buildSeason(season, normalize) {
   const champion = standings.drivers[0];
   const constructorChampion = standings.constructors[0];
   console.log(
-    `${season}: OK ${calendar.totalRounds} rounds, champion ${champion.code} ${champion.points}pts, ` +
+    `${season}: OK ${calendar.totalRounds} rounds, qualifying ${qualifying.length} rounds/` +
+      `${qualifying.reduce((sum, q) => sum + q.results.length, 0)} entries, ` +
+      `champion ${champion.code} ${champion.points}pts, ` +
       `constructors ${constructorChampion.shortName} ${constructorChampion.points}pts -> ` +
       `public/data/seasons/${season}.json ${(bytes / 1024).toFixed(1)} KiB (${(gz / 1024).toFixed(1)} KiB gzip)`,
   );
