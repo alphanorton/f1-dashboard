@@ -352,7 +352,7 @@ export function FastestLaps() {
               <div className="mt-2.5 space-y-2">
                 {topDrivers.map((driver) => (
                   <div key={driver.code} className="flex min-w-0 items-center gap-3">
-                    <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={40} />
+                    <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={40} season={data.season} />
                     <div className="min-w-0">
                       <p className="truncate font-bold text-white">{driver.name}</p>
                       <p className="truncate font-mono text-xs text-purple-300 tabular-nums">
@@ -598,6 +598,7 @@ export function FastestLaps() {
                                   name={race.driver_name ?? race.driver_code}
                                   team={race.team ?? ''}
                                   size={26}
+                                  season={data.season}
                                 />
                               )}
                               {race.team && (
@@ -764,6 +765,7 @@ export function FastestLaps() {
                                       name={race.driver_name ?? race.driver_code}
                                       team={race.team ?? ''}
                                       size={28}
+                                      season={data.season}
                                     />
                                   )}
                                   <span className="rounded border border-gray-700/50 bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-gray-300">

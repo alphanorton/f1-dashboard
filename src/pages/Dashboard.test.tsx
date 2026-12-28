@@ -197,7 +197,9 @@ describe('Dashboard page', () => {
     expect(screen.getByText(/in your timezone/)).toBeInTheDocument();
     // Favourite summary + picker reflect the stored choice.
     expect(screen.getByLabelText(/your favourites this season/i)).toHaveTextContent(/Lando Norris is P1 with 25 points/);
-    expect((screen.getByLabelText(/favourite driver/i) as HTMLSelectElement).value).toBe('NOR');
+    // Picker starts collapsed with both favourites set; expand to see the pressed chip.
+    fireEvent.click(screen.getByRole('button', { name: /your favourites/i }));
+    expect(screen.getByRole('button', { name: /lando norris.*favourite driver/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByText('Favourite').length).toBeGreaterThan(0);
   });
 

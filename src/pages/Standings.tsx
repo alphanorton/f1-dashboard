@@ -241,6 +241,27 @@ export function Standings() {
         season={data.season}
         leadDriver={leadDriver}
         isChampion={Boolean(champion)}
+        topDrivers={data.drivers.slice(0, 3)}
+        leadConstructor={
+          data.constructors[0]
+            ? {
+                name: data.constructors[0].shortName,
+                points: data.constructors[0].points,
+                gapToSecond: data.constructors[1]?.gap ?? null,
+                isChampion: Boolean(ctorChampion),
+              }
+            : null
+        }
+        rounds={
+          calendarData
+            ? {
+                completed: calendarData.races.filter(
+                  (r) => r.status !== 'cancelled' && r.status !== 'upcoming' && r.status !== 'next',
+                ).length,
+                total: calendarData.races.filter((r) => r.status !== 'cancelled').length,
+              }
+            : null
+        }
         activeTab={tab}
         onSelectTab={changeTab}
         replayTick={introReplayTick}
@@ -375,7 +396,7 @@ export function Standings() {
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
-                              <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={36} />
+                              <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={36} season={data.season} />
                               <span className="px-2 py-0.5 rounded text-xs font-bold bg-surface text-gray-300 border border-gray-700 font-mono tabular-nums" title={driverNumber != null ? `${driver.name} raced with #${driverNumber} in ${data.season}` : driver.code}>
                                 {driverNumber != null ? `#${driverNumber}` : driver.code}
                               </span>
@@ -472,7 +493,7 @@ export function Standings() {
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
                           {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
                         </span>
-                        <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={38} />
+                        <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={38} season={data.season} />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-bold text-white">{driver.name}</p>
@@ -522,7 +543,7 @@ export function Standings() {
                       key={driver.code}
                       className="flex items-center gap-3 rounded-xl border border-white/10 bg-surface/60 px-3.5 py-2.5"
                     >
-                      <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={34} />
+                      <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={34} season={data.season} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-white">{driver.name}</p>
                         <p className="truncate text-xs text-gray-400">
@@ -839,7 +860,7 @@ export function Standings() {
         <TabsContent value="teammates" className="mt-4">
           {resultsData ? (
             <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
-              <TeammateBattle results={resultsData} teamOrder={data.constructors.map((c) => c.shortName)} />
+              <TeammateBattle results={resultsData} teamOrder={data.constructors.map((c) => c.shortName)} season={data.season} />
             </Suspense>
           ) : (
             <Skeleton className="h-72 w-full rounded-2xl" />
