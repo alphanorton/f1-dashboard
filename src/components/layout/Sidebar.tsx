@@ -93,7 +93,7 @@ export function Sidebar() {
           onClick={toggleSidebar}
           aria-label={navigationExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
           aria-expanded={navigationExpanded}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-gray-400 transition-colors hover:border-rose-300/35 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-gray-300 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           {navigationExpanded ? (
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Gauge, Info } from 'lucide-react';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
@@ -133,7 +133,7 @@ export function RacePaceSection({
     <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5" aria-label="Race pace and tyre degradation">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-red">Post-session analysis</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-redText">Post-session analysis</p>
           <h2 className="mt-1 flex items-center gap-2 font-f1 text-sm font-bold uppercase tracking-wider text-white">
             <Gauge className="h-4 w-4 text-rose-400" aria-hidden="true" />
             Race pace &amp; tyre degradation
@@ -156,7 +156,7 @@ export function RacePaceSection({
 
       {requested && query.isLoading && (
         <div className="py-8">
-          <PageLoader message="Loading historical lap data for race pace..." />
+          <TableSkeleton rows={5} message="Loading historical lap data for race pace..." />
           <p className="mt-2 text-center text-xs text-gray-400">
             One request for the whole race&apos;s laps; it times out rather than spinning forever.
           </p>

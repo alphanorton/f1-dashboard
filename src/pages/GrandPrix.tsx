@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { CalendarSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { StartLights } from '@/components/dashboard/StartLights';
@@ -302,7 +302,7 @@ export function GrandPrix() {
   }, [races, query, filter]);
 
   if (loading) {
-    return <PageLoader message={`Loading ${selectedSeason} Grand Prix Calendar...`} />;
+    return <CalendarSkeleton message={`Loading ${selectedSeason} Grand Prix Calendar...`} />;
   }
 
   if (error || !data) {
@@ -971,7 +971,7 @@ export function GrandPrix() {
                         </div>
                         <div className="gpc-meta-place">
                           <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                          <span className="truncate">{race.locality}</span>
+                          <span>{race.locality}</span>
                         </div>
                       </div>
 
@@ -989,8 +989,8 @@ export function GrandPrix() {
                         </div>
                       ) : isCancel ? (
                         <div className="gpc-footer-action gpc-cancel-bar">
-                          <Ban className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span className="truncate">{race.notes || 'Race cancelled'}</span>
+                          <Ban className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="min-w-0 leading-snug">{race.notes || 'Race cancelled'}</span>
                         </div>
                       ) : (
                         <div className="gpc-footer-action gpc-upcoming-bar">

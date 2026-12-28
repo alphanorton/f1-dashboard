@@ -95,7 +95,7 @@ export function Settings() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-white/10 bg-[#120e16]/80 transition-colors hover:border-white/20">
               <div>
                 <p className="text-sm font-medium text-white">Expanded navigation</p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -109,7 +109,7 @@ export function Settings() {
               />
             </div>
   
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-surface border border-gray-700/50">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg border border-white/10 bg-[#120e16]/80 transition-colors hover:border-white/20">
               <div>
                 <p className="text-sm font-medium text-white">Animations &amp; visual effects</p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -143,7 +143,7 @@ export function Settings() {
               </div>
             </div>
   
-            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-white/10 bg-[#120e16]/80 transition-colors hover:border-white/20">
               <div>
                 <p className="text-sm font-medium text-white">Season archives</p>
                 <p className="text-xs text-gray-400 mt-0.5">
@@ -155,7 +155,7 @@ export function Settings() {
               </span>
             </div>
   
-            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-white/10 bg-[#120e16]/80 transition-colors hover:border-white/20">
               <div>
                 <p className="text-sm font-medium text-white">Historical telemetry (post-session)</p>
                 <p className="text-xs text-gray-400 mt-0.5">

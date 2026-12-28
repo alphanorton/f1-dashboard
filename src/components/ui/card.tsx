@@ -7,7 +7,11 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('rounded-xl border border-gray-700/50 bg-muted/40', className)}
+      data-slot="card"
+      className={cn(
+        'rounded-xl border border-white/10 bg-[#120e14]/80 transition-colors',
+        className,
+      )}
       {...props}
     />
   )
@@ -18,7 +22,8 @@ const CardHeader = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('flex flex-col space-y-1.5 p-6', className)}
+      data-slot="card-header"
+      className={cn('flex flex-col space-y-1.5 p-5 sm:p-6', className)}
       {...props}
     />
   )
@@ -29,7 +34,8 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HT
   ({ className, ...props }, ref) => (
     <h3
       ref={ref}
-      className={cn('text-xl font-bold tracking-tight font-f1', className)}
+      data-slot="card-title"
+      className={cn('text-xl font-bold tracking-tight font-f1 text-white', className)}
       {...props}
     />
   )
@@ -40,7 +46,8 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   ({ className, ...props }, ref) => (
     <p
       ref={ref}
-      className={cn('text-sm text-textMuted', className)}
+      data-slot="card-description"
+      className={cn('text-sm text-gray-300', className)}
       {...props}
     />
   )
@@ -49,7 +56,7 @@ CardDescription.displayName = 'CardDescription';
 
 const CardContent = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('p-6 pt-0', className)} {...props} />
+    <div ref={ref} data-slot="card-content" className={cn('p-5 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
   )
 );
 CardContent.displayName = 'CardContent';
@@ -58,7 +65,8 @@ const CardFooter = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('flex items-center p-6 pt-0', className)}
+      data-slot="card-footer"
+      className={cn('flex items-center p-5 pt-0 sm:p-6 sm:pt-0', className)}
       {...props}
     />
   )

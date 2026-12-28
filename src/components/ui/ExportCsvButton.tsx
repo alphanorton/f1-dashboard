@@ -25,11 +25,11 @@ export function ExportCsvButton({
       aria-label={ariaLabel}
       title="Download currently displayed rows as CSV (UTF-8 for Excel). Data from Jolpica/OpenF1 under non-commercial terms."
       className={cn(
-        'inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-700/80 bg-gray-900/80 px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/45 hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
     >
-      <Download className="h-3.5 w-3.5 shrink-0 text-f1-red-text" aria-hidden="true" />
+      <Download className="h-3.5 w-3.5 shrink-0 text-f1-redText" aria-hidden="true" />
       <span>{label}</span>
     </button>
   );
@@ -38,7 +38,7 @@ export function ExportCsvButton({
 /** Subtle disclosure note placed near CSV export controls. */
 export function CsvAttributionNote({ className }: { className?: string }) {
   return (
-    <p className={cn('text-[11px] text-gray-500', className)}>
+    <p className={cn('text-[11px] text-gray-400', className)}>
       CSV exports include data from Jolpica/OpenF1 under their non-commercial use terms.
     </p>
   );

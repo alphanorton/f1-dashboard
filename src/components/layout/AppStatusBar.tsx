@@ -10,7 +10,7 @@ export function AppStatusBar() {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-[#111b29]/95 px-2 py-1.5 text-[11px] font-semibold text-slate-200 shadow-lg sm:px-3 sm:py-2"
+      className="flex min-w-0 items-center gap-2 rounded-xl border border-white/15 bg-[#150f18]/95 px-2.5 py-1.5 text-[11px] font-semibold text-gray-200 shadow-lg sm:px-3 sm:py-2"
     >
       {!isOnline && (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-amber-200">
@@ -19,13 +19,13 @@ export function AppStatusBar() {
           <span className="sr-only">Offline. Cached data may be stale.</span>
         </span>
       )}
-      {!isOnline && updateAvailable && <span className="text-slate-600" aria-hidden="true">·</span>}
+      {!isOnline && updateAvailable && <span className="text-gray-500" aria-hidden="true">·</span>}
       {updateAvailable && (
         <button
           type="button"
           aria-label="Reload to install the latest dashboard update"
           onClick={applyUpdate}
-          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-f1-red px-2.5 text-white transition hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-f1-red px-3 text-white transition hover:bg-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           <RefreshCw className="h-3 w-3" aria-hidden="true" />
           <span className="hidden sm:inline">Update ready · Reload</span>

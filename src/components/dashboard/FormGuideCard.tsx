@@ -83,14 +83,14 @@ export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit,
               </ol>
 
               <div className="fg-stat fg-stat-average">
-                <span className="fg-stat-v">
+                <span className="fg-stat-v tabular-nums">
                   {row.avgFinish != null ? `P${row.avgFinish.toFixed(1)}` : '—'}
                 </span>
                 <span className="fg-stat-l">Average finishing position</span>
               </div>
 
               <div className="fg-stat fg-stat-points">
-                <span className="fg-stat-v">{row.formPoints}</span>
+                <span className="fg-stat-v tabular-nums">{row.formPoints}</span>
                 <span className="fg-stat-l">Points</span>
               </div>
             </li>
@@ -111,19 +111,19 @@ export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit,
               {circuit.length != null && (
                 <div className="fg-fact">
                   <p className="text-[11px] uppercase tracking-wider text-gray-400">Length</p>
-                  <p className="font-f1 text-sm font-bold text-white">{circuit.length} km</p>
+                  <p className="font-f1 text-sm font-bold tabular-nums text-white">{circuit.length} km</p>
                 </div>
               )}
               {circuit.laps != null && (
                 <div className="fg-fact">
                   <p className="text-[11px] uppercase tracking-wider text-gray-400">Race laps</p>
-                  <p className="font-f1 text-sm font-bold text-white">{circuit.laps}</p>
+                  <p className="font-f1 text-sm font-bold tabular-nums text-white">{circuit.laps}</p>
                 </div>
               )}
               {circuit.turns != null && (
                 <div className="fg-fact">
                   <p className="text-[11px] uppercase tracking-wider text-gray-400">Turns</p>
-                  <p className="font-f1 text-sm font-bold text-white">{circuit.turns}</p>
+                  <p className="font-f1 text-sm font-bold tabular-nums text-white">{circuit.turns}</p>
                 </div>
               )}
             </div>

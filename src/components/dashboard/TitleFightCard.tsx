@@ -136,7 +136,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                     <Crown className="h-3 w-3 shrink-0" />
                     {season} Champion
                   </span>
-                  <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[11px] font-bold text-gray-200">
+                  <span className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-gray-200">
                     +{gapToSecond} points
                   </span>
                 </div>
@@ -145,7 +145,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                   <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: lc }} />
                   <span className="truncate">{leader.team}</span>
                   <span aria-hidden="true" className="text-white/30">|</span>
-                  <span className="font-mono font-bold text-yellow-300">{leader.points} points</span>
+                  <span className="font-mono font-bold tabular-nums text-yellow-300">{leader.points} points</span>
                 </p>
                 {!restoredArtwork && (heroImage?.credit ?? heroImage?.license) && (
                   <p className="mt-1 text-[11px] font-medium text-white/55">{heroImage.sourceUrl ? 'Photo:' : 'Graphic:'} {heroImage.credit ?? heroImage.license}</p>
@@ -183,7 +183,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">Leader</span>
             <p className="truncate text-sm font-black text-white sm:text-base">{leader.name}</p>
-            <p className="font-mono text-[11px] font-bold text-gray-300 sm:text-xs">{leader.points} pts</p>
+            <p className="font-mono text-[11px] font-bold tabular-nums text-gray-300 sm:text-xs">{leader.points} pts</p>
           </div>
         </div>
 
@@ -196,18 +196,18 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400">Challenger</span>
             <p className="truncate text-sm font-black text-white sm:text-base">{second.name}</p>
-            <p className="font-mono text-[11px] font-bold text-gray-300 sm:text-xs">{second.points} pts</p>
+            <p className="font-mono text-[11px] font-bold tabular-nums text-gray-300 sm:text-xs">{second.points} pts</p>
           </div>
           <DriverAvatar code={second.code} name={second.name} team={second.team} size={40} className="shrink-0 sm:h-12 sm:w-12" season={season} />
         </div>
       </div>
 
       <div className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-white/10 p-0.5 sm:mt-4" role="img" aria-label={`Lead is ${pct}% of the points still available`}>
-        <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${sc}, ${lc})` }} />
+        <div className="h-full rounded-full transition-all duration-1000 motion-reduce:transition-none" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${sc}, ${lc})` }} />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-gray-400">
         <span className="truncate">Lead share of points on offer ({gapToSecond} / {maxLeft} pts)</span>
-        <span className="shrink-0 font-mono text-gray-300">{pct}%</span>
+        <span className="shrink-0 font-mono tabular-nums text-gray-300">{pct}%</span>
       </div>
 
       <p className="mt-3 border-t border-white/10 pt-3 text-xs font-medium leading-relaxed text-gray-200 sm:mt-3.5 sm:text-sm">

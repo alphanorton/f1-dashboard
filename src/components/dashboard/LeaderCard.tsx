@@ -27,12 +27,12 @@ export function LeaderCard({ title, icon: Icon, rows, index, leaderLabel = 'Lead
 
   return (
     <div
-      className="glass spotlight lift mo-tilt flex h-full flex-col overflow-hidden rounded-2xl border"
+      className="glass spotlight lift mo-tilt flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 transition-colors duration-200 hover:border-white/20"
       style={{ '--i': index } as React.CSSProperties}
     >
-      <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2.5 sm:px-5">
-        <Icon className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
-        <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.2em] text-gray-300">{title}</h3>
+      <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5 sm:px-5">
+        <Icon className="h-4 w-4 text-f1-redText" aria-hidden="true" />
+        <h3 className="font-f1 text-xs font-bold uppercase tracking-[0.2em] text-gray-200">{title}</h3>
       </div>
 
       <div

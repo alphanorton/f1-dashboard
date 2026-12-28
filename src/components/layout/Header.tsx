@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown } from 'lucide-react';
+import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown, Radio, PlayCircle, Timer, User, Car } from 'lucide-react';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 import { useAppStore } from '@/hooks/useAppStore';
 import { AppStatusBar } from '@/components/layout/AppStatusBar';
@@ -10,12 +10,23 @@ const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
   '/': { label: 'Season Overview', icon: LayoutDashboard },
   '/grand-prix': { label: 'Grand Prix', icon: Calendar },
   '/standings': { label: 'Championship Standings', icon: Trophy },
+  '/live': { label: 'Live Timing', icon: Radio },
+  '/replay': { label: 'Session Replay', icon: PlayCircle },
   '/tyres': { label: 'Tyre Strategy', icon: CircleDot },
+  '/pit-stops': { label: 'Pit Stops', icon: Timer },
   '/fastest-laps': { label: 'Fastest Laps', icon: Gauge },
   '/telemetry': { label: 'Lap Telemetry', icon: Activity },
   '/track-map': { label: 'Track Map', icon: MapPin },
   '/settings': { label: 'Settings', icon: Settings },
 };
+
+function resolvePageMeta(pathname: string): { label: string; icon: typeof Trophy } {
+  if (pageMeta[pathname]) return pageMeta[pathname];
+  if (pathname.startsWith('/grand-prix/')) return { label: 'Race Weekend Hub', icon: Calendar };
+  if (pathname.startsWith('/drivers/')) return { label: 'Driver Profile', icon: User };
+  if (pathname.startsWith('/teams/')) return { label: 'Team Profile', icon: Car };
+  return pageMeta['/'];
+}
 
 function isRaceWeekend(calendar: GrandPrixCalendar | null): boolean {
   if (!calendar?.races) return false;
@@ -33,7 +44,7 @@ export function Header() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
-  const meta = pageMeta[location.pathname] ?? pageMeta['/'];
+  const meta = resolvePageMeta(location.pathname);
   const Icon = meta.icon;
 
   // Sync ?season=YYYY from deep links into global store
@@ -70,12 +81,12 @@ export function Header() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <p className="font-f1 truncate whitespace-nowrap text-sm font-black uppercase tracking-[0.08em] text-white sm:text-base">
-              F1 <span className="text-f1-red">/</span> {selectedSeason}
+              F1 <span className="text-f1-redText">/</span> {selectedSeason}
             </p>
-            <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400 sm:inline-flex">Analytics</span>
+            <span className="hidden rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-gray-300 sm:inline-flex">Analytics</span>
           </div>
-          <p className="mt-1 hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.19em] text-gray-400 sm:flex">
-            <Icon className="h-3 w-3 shrink-0 text-f1-red" aria-hidden="true" />
+          <p className="mt-1 hidden items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-300 sm:flex">
+            <Icon className="h-3 w-3 shrink-0 text-f1-redText" aria-hidden="true" />
             <span>{meta.label}</span>
           </p>
         </div>
@@ -89,24 +100,29 @@ export function Header() {
             Race Weekend
           </span>
         )}
-        <div className="relative flex items-center">
-          <label htmlFor="global-season-select" className="sr-only">
-            Select Formula 1 season
-          </label>
-          <select
-            id="global-season-select"
-            value={selectedSeason}
-            onChange={(e) => handleSeasonChange(Number(e.target.value))}
-            aria-label="Select Formula 1 season"
-            className="f1-season-select min-h-[42px] cursor-pointer appearance-none rounded-xl border border-gray-700/70 bg-gray-900/80 pl-3 pr-9 text-xs font-bold tabular-nums text-white transition-colors hover:border-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+        <div className="relative flex items-center gap-2">
+          <label
+            htmlFor="global-season-select"
+            className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400 md:inline"
           >
-            {SUPPORTED_SEASONS.map((year) => (
-              <option key={year} value={year} className="bg-gray-900 text-white">
-                {year === DEFAULT_SEASON ? `${year} Season` : `${year} Archive`}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+            Season
+          </label>
+          <div className="relative flex items-center">
+            <select
+              id="global-season-select"
+              value={selectedSeason}
+              onChange={(e) => handleSeasonChange(Number(e.target.value))}
+              aria-label="Select Formula 1 season"
+              className="f1-season-select min-h-[42px] cursor-pointer appearance-none rounded-xl border border-white/15 bg-[#161018]/95 pl-3.5 pr-9 text-xs font-bold tabular-nums text-white transition-colors hover:border-rose-300/45 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            >
+              {SUPPORTED_SEASONS.map((year) => (
+                <option key={year} value={year} className="bg-[#110d14] text-white">
+                  {year === DEFAULT_SEASON ? `${year} Season` : `${year} Archive`}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-gray-300" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </header>

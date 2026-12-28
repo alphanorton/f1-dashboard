@@ -408,7 +408,7 @@ export function PitStops() {
             aria-label="Share pit-stop analysis summary card"
             className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-gray-700/70 bg-gray-900/70 px-3.5 text-sm font-semibold text-white transition-colors hover:border-rose-300/40 hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Share2 className="h-4 w-4 text-f1-red-text" aria-hidden="true" />
+            <Share2 className="h-4 w-4 text-f1-redText" aria-hidden="true" />
             <span>Share Card</span>
           </button>
         }
@@ -417,7 +417,7 @@ export function PitStops() {
       {/* Controls Bar */}
       <section
         aria-label="Pit-stop filters"
-        className="sticky top-2 z-20 flex flex-col gap-3 rounded-xl border border-gray-700/60 bg-gray-900/85 p-4 shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-end"
+        className="relative z-20 flex flex-col gap-3 rounded-xl border border-gray-700/60 bg-gray-900/85 p-4 shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-end md:sticky md:top-2"
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="pit-season-select" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -724,7 +724,7 @@ export function PitStops() {
             </section>
 
             {/* Section Tabs */}
-            <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-950/70 py-1 backdrop-blur-md sm:top-[5.5rem]">
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-950/70 py-1 backdrop-blur-md md:sticky md:top-[5.5rem]">
               <div
                 role="tablist"
                 aria-label="Pit-stop analysis sections"
@@ -890,17 +890,20 @@ export function PitStops() {
             {activeTab === 'fastest' && (
               <section aria-label="Fastest pit stops ranking" className="overflow-hidden rounded-xl border border-gray-700/60 bg-gray-900/60">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] text-left text-sm">
-                    <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
+                  <table className="w-full text-left text-sm md:min-w-[600px]">
+                    <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-[11px] font-bold uppercase tracking-wider text-gray-400 sm:text-xs">
                       <tr>
-                        <th className="px-4 py-3">Rank</th>
-                        <th className="px-4 py-3">Driver</th>
-                        <th className="px-4 py-3">Team</th>
-                        {scope === 'season' && <th className="px-4 py-3">Grand Prix</th>}
-                        <th className="px-4 py-3">Lap</th>
-                        <th className="px-4 py-3">Stop</th>
-                        <th className="px-4 py-3 text-right">Duration</th>
-                        <th className="px-4 py-3 text-right">Gap</th>
+                        <th className="w-10 px-2.5 py-2.5 sm:w-auto sm:px-4 sm:py-3">
+                          <span className="sm:hidden">#</span>
+                          <span className="hidden sm:inline">Rank</span>
+                        </th>
+                        <th className="px-2 py-2.5 sm:px-4 sm:py-3">Driver</th>
+                        <th className="hidden px-4 py-3 md:table-cell">Team</th>
+                        {scope === 'season' && <th className="hidden px-4 py-3 lg:table-cell">Grand Prix</th>}
+                        <th className="px-2 py-2.5 text-center sm:px-4 sm:py-3 sm:text-left">Lap</th>
+                        <th className="hidden px-4 py-3 sm:table-cell">Stop</th>
+                        <th className="px-2.5 py-2.5 text-right sm:px-4 sm:py-3">Duration</th>
+                        <th className="hidden px-4 py-3 text-right sm:table-cell">Gap</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-800/70">
@@ -919,7 +922,7 @@ export function PitStops() {
                               idx === 0 && 'bg-emerald-500/10 hover:bg-emerald-500/15',
                             )}
                           >
-                            <td className="px-4 py-3 font-f1 font-bold tabular-nums">
+                            <td className="px-2.5 py-2.5 font-f1 font-bold tabular-nums sm:px-4 sm:py-3">
                               <span
                                 className={cn(
                                   'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
@@ -933,16 +936,29 @@ export function PitStops() {
                                 {idx + 1}
                               </span>
                             </td>
-                            <td className="px-4 py-3">
-                              <Link
-                                to={buildDriverProfilePath(stop.code, season)}
-                                className="font-semibold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                              >
-                                {stop.driverName}
-                              </Link>
-                              <span className="ml-2 text-xs text-gray-500">{stop.code}</span>
+                            <td className="min-w-0 px-2 py-2.5 sm:px-4 sm:py-3">
+                              <div className="min-w-0">
+                                <Link
+                                  to={buildDriverProfilePath(stop.code, season)}
+                                  className="font-semibold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                                >
+                                  {stop.driverName}
+                                </Link>
+                                <span className="ml-2 hidden text-xs text-gray-400 sm:inline">{stop.code}</span>
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-gray-400 md:hidden">
+                                <span
+                                  className="h-2 w-2 shrink-0 rounded-full"
+                                  style={{ backgroundColor: getTeamColor2026(stop.team) }}
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{stop.team}</span>
+                                {scope === 'season' && (
+                                  <span className="shrink-0 tabular-nums text-gray-500 lg:hidden">· R{stop.round}</span>
+                                )}
+                              </div>
                             </td>
-                            <td className="px-4 py-3">
+                            <td className="hidden px-4 py-3 md:table-cell">
                               <Link
                                 to={buildTeamProfilePath(stop.team, season)}
                                 className="inline-flex items-center gap-2 text-gray-200 hover:text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -956,7 +972,7 @@ export function PitStops() {
                               </Link>
                             </td>
                             {scope === 'season' && (
-                              <td className="px-4 py-3 text-gray-300">
+                              <td className="hidden px-4 py-3 text-gray-300 lg:table-cell">
                                 <Link
                                   to={buildRaceWeekendPath(season, stop.round)}
                                   className="hover:text-white hover:underline"
@@ -965,17 +981,27 @@ export function PitStops() {
                                 </Link>
                               </td>
                             )}
-                            <td className="px-4 py-3 tabular-nums text-gray-300">{stop.lap}</td>
-                            <td className="px-4 py-3 tabular-nums text-gray-300">#{stop.stop}</td>
-                            <td className="px-4 py-3 text-right font-f1 font-bold tabular-nums text-white">
-                              <span>{formatPitDuration(stop.durationSec)}</span>
-                              {stop.isOutlier && (
-                                <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-amber-300">
-                                  Outlier
+                            <td className="px-2 py-2.5 text-center tabular-nums text-gray-300 sm:px-4 sm:py-3 sm:text-left">
+                              <span>{stop.lap}</span>
+                              <span className="block text-[10px] text-gray-400 sm:hidden">#{stop.stop}</span>
+                            </td>
+                            <td className="hidden px-4 py-3 tabular-nums text-gray-300 sm:table-cell">#{stop.stop}</td>
+                            <td className="whitespace-nowrap px-2.5 py-2.5 text-right font-f1 font-bold tabular-nums text-white sm:px-4 sm:py-3">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <span>{formatPitDuration(stop.durationSec)}</span>
+                                {stop.isOutlier && (
+                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase text-amber-300">
+                                    Outlier
+                                  </span>
+                                )}
+                              </div>
+                              {idx > 0 && stop.durationSec != null && activeFastestStops[0]?.durationSec != null && (
+                                <span className="block font-sans text-[10px] font-normal text-gray-400 sm:hidden">
+                                  +{(stop.durationSec - activeFastestStops[0].durationSec).toFixed(3)}s
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-right tabular-nums text-gray-400">
+                            <td className="hidden px-4 py-3 text-right tabular-nums text-gray-400 sm:table-cell">
                               {idx === 0
                                 ? '—'
                                 : stop.durationSec != null && activeFastestStops[0]?.durationSec != null

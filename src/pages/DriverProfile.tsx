@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { ProfileSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
@@ -115,7 +115,7 @@ export function DriverProfile() {
   };
 
   if (isInitialLoading) {
-    return <PageLoader message="Loading driver profile..." />;
+    return <ProfileSkeleton message="Loading driver profile..." />;
   }
 
   if (allFailed) {
@@ -133,7 +133,7 @@ export function DriverProfile() {
 
   if (!activeSummary || !activeBundle) {
     if (isLoading) {
-      return <PageLoader message="Searching seasons for driver..." />;
+      return <ProfileSkeleton message="Searching seasons for driver..." />;
     }
     return (
       <div className="space-y-6">
@@ -196,8 +196,11 @@ export function DriverProfile() {
       {/* Hero Card */}
       <section
         aria-label={`${activeSummary.name} profile overview`}
-        className="relative overflow-hidden rounded-2xl border border-white/10 bg-gray-950/80 p-5 shadow-xl sm:p-6"
-        style={{ borderTop: `4px solid ${teamColor}` }}
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#120e14]/90 p-5 shadow-xl sm:p-6"
+        style={{
+          borderTop: `4px solid ${teamColor}`,
+          backgroundImage: `radial-gradient(520px 260px at 0% 0%, ${teamColor}26, transparent 70%)`,
+        }}
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4 sm:gap-5">
@@ -308,7 +311,7 @@ export function DriverProfile() {
           {activeSummary.season} Season Stats
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-amber-400">
               <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
               Position
@@ -317,7 +320,7 @@ export function DriverProfile() {
               {activeSummary.position != null ? `P${activeSummary.position}` : 'NC'}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-sky-300">
               <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
               Points
@@ -331,7 +334,7 @@ export function DriverProfile() {
               </p>
             )}
           </div>
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
               <Award className="h-3.5 w-3.5" aria-hidden="true" />
               Wins
@@ -340,7 +343,7 @@ export function DriverProfile() {
               {activeSummary.wins}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-blue-400">
               <Medal className="h-3.5 w-3.5" aria-hidden="true" />
               Podiums
@@ -349,7 +352,7 @@ export function DriverProfile() {
               {activeSummary.podiums}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
               <Timer className="h-3.5 w-3.5" aria-hidden="true" />
               Poles
@@ -358,7 +361,7 @@ export function DriverProfile() {
               {activeSummary.poles != null ? activeSummary.poles : '—'}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-gray-900/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#120e14]/80 p-4 transition-colors hover:border-white/25">
             <p className="flex items-center gap-1.5 text-xs font-medium text-purple-300">
               <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
               Fastest Laps

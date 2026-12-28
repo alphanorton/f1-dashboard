@@ -39,8 +39,8 @@ export function MobileTabBar() {
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
-      'flex min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-2 py-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-inset',
-      isActive ? 'text-f1-red-text' : 'text-gray-400 hover:text-gray-300'
+      'flex min-h-[56px] min-w-[44px] flex-1 flex-col items-center justify-center gap-1 px-1.5 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-inset',
+      isActive ? 'text-f1-redText' : 'text-gray-300 hover:text-white'
     );
 
   return (
@@ -63,8 +63,8 @@ export function MobileTabBar() {
           aria-label="More pages"
           aria-expanded={moreOpen || inMore}
           className={cn(
-            'flex min-w-[44px] flex-col items-center justify-center gap-1 px-2 py-2 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-inset',
-            inMore ? 'text-f1-red-text' : 'text-gray-400 hover:text-gray-300'
+            'flex min-h-[56px] min-w-[44px] flex-col items-center justify-center gap-1 px-1.5 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red focus-visible:ring-inset',
+            inMore ? 'text-f1-redText' : 'text-gray-300 hover:text-white'
           )}
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
@@ -74,14 +74,14 @@ export function MobileTabBar() {
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
         <DialogContent
-          className="fixed left-0 right-0 top-auto bottom-0 z-50 max-w-none rounded-b-none rounded-t-2xl translate-x-0 translate-y-0 border-t border-gray-800 bg-[#0B0B14] p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          className="fixed left-0 right-0 top-auto bottom-0 z-50 max-w-none rounded-b-none rounded-t-2xl translate-x-0 translate-y-0 border-t border-white/15 bg-[#0d0a11]/98 p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] backdrop-blur-lg"
           aria-label="More pages"
         >
-          <DialogTitle className="text-base text-white">More pages</DialogTitle>
-          <DialogDescription className="text-gray-400">
+          <DialogTitle className="font-f1 text-base font-bold text-white">More pages</DialogTitle>
+          <DialogDescription className="text-gray-300">
             All dashboard pages
           </DialogDescription>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {moreItems.map(({ name, href, icon: Icon }) => (
               <NavLink
                 key={href}
@@ -89,10 +89,10 @@ export function MobileTabBar() {
                 onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
+                    'flex min-h-[46px] items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                     isActive
-                      ? 'border-f1-red/40 bg-f1-red/10 text-f1-red-text'
-                      : 'border-gray-700/50 bg-surface text-gray-300 hover:border-gray-600 hover:text-white'
+                      ? 'border-f1-red/50 bg-f1-red/15 text-f1-redText'
+                      : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:bg-white/[0.06] hover:text-white'
                   )
                 }
               >

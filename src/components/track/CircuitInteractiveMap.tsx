@@ -546,8 +546,8 @@ export function CircuitInteractiveMap({
       )}
 
       {!track && (
-        <div className="flex aspect-[16/10] w-full items-center justify-center bg-[#0b0d10]">
-          <div className="w-8 h-8 rounded-full border-2 border-f1-red border-t-transparent animate-spin" aria-hidden="true" />
+        <div className="flex aspect-[16/10] w-full items-center justify-center bg-[#0d0a11]" role="status" aria-label="Preparing circuit geometry">
+          <div className="h-8 w-8 rounded-full border-2 border-f1-red border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <span className="sr-only">Preparing circuit geometry…</span>
         </div>
       )}

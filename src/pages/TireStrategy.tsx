@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { ChevronLeft, ChevronRight, CircleDot, Flag, RotateCcw, TrendingUp } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FlagImage } from '@/components/ui/FlagImage';
@@ -665,11 +665,11 @@ export function TireStrategy() {
           <div className="min-w-0">
             <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-f1-red/15 text-f1-red">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-f1-red/15 text-f1-redText">
                   <Flag className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-[0.2em] text-f1-red">Race selector</p>
+                  <p className="text-xs uppercase tracking-[0.2em] text-f1-redText">Race selector</p>
                   <h2 className="truncate font-f1 text-base font-bold text-white">Choose a Grand Prix</h2>
                 </div>
               </div>
@@ -828,8 +828,8 @@ export function TireStrategy() {
       )}
 
       {(status === 'loading' || status === 'error') && (
-        <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
-          {status === 'loading' && <PageLoader message="Loading tyre strategy data..." />}
+        <section className="rounded-xl border border-white/10 bg-[#120e14]/75 p-6 sm:p-8">
+          {status === 'loading' && <TableSkeleton rows={8} message="Loading tyre strategy data..." />}
           {status === 'error' && (
             <ErrorState
               title="Could not load tyre data"
@@ -844,8 +844,8 @@ export function TireStrategy() {
       {status === 'empty' && (
         <>
           {shouldFetchPitStops && pitStopsQuery.isLoading && (
-            <section className="rounded-xl border border-gray-700/50 bg-muted/40 p-6 text-center sm:p-10">
-              <PageLoader message="Loading pit-stop timing..." />
+            <section className="rounded-xl border border-white/10 bg-[#120e14]/75 p-6 sm:p-8">
+              <TableSkeleton rows={6} message="Loading pit-stop timing..." />
             </section>
           )}
 

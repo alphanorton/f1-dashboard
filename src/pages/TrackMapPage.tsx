@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton, TrackMapSkeleton } from '@/components/ui/Skeleton';
 import { CircuitImage } from '@/components/track/CircuitImage';
 import { CircuitComparison } from '@/components/track/CircuitComparison';
 import {
@@ -42,7 +42,6 @@ import { getCircuitPhoto } from '@/lib/circuitPhotos';
 import { getFlagUrl } from '@/lib/flags';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useCachedData } from '@/hooks/useCachedData';
 import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
@@ -466,7 +465,7 @@ export function TrackMapPage() {
   }
 
   if (loading || !data || calendarLoading) {
-    return <PageLoader message={`Loading ${selectedSeason} circuits...`} />;
+    return <TrackMapSkeleton message={`Loading ${selectedSeason} circuits...`} />;
   }
 
   if (seasonCircuits.length === 0) {

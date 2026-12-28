@@ -107,11 +107,11 @@ export function CurrentTyreAllocationCard({ allocation }: { allocation: TyreAllo
     >
       <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-f1-red/15 text-f1-red">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-f1-red/15 text-f1-redText">
             <Layers className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-f1-red">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-f1-redText">
               2026 Pirelli allocation
             </p>
             <h2 className="mt-1 break-words font-f1 text-base font-bold text-white">{allocation.label}</h2>

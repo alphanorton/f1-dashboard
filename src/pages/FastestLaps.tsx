@@ -7,10 +7,9 @@ import { FastestLapsEntranceHero } from '@/components/fastest/FastestLapsEntranc
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton, FastestLapsSkeleton } from '@/components/ui/Skeleton';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
 import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import {
@@ -282,7 +281,7 @@ export function FastestLaps() {
   }, [enrichedRaces, deferredSearch, teamFilter, driverFilter]);
 
   if (loading) {
-    return <PageLoader message="Loading fastest laps..." />;
+    return <FastestLapsSkeleton message="Loading fastest laps..." />;
   }
 
   if (error || !data) {

@@ -718,7 +718,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
     <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
       <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-red">Strategy intelligence</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-redText">Strategy intelligence</p>
           <h2 className="mt-1 font-f1 text-sm font-bold uppercase tracking-wider text-white">Driver strategy comparison</h2>
           <p className="mt-1 text-xs text-gray-400">{meetingTitle} · defaults to winner vs runner-up · compare actual stint sequences side by side</p>
         </div>
@@ -729,7 +729,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
               aria-label="Select first driver for tyre strategy comparison"
               value={pair[0] == null ? '' : String(pair[0])}
               onChange={(event) => changeDriver(0, event.target.value)}
-              className="h-10 min-w-0 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white sm:min-w-40"
+              className="h-10 min-w-0 rounded-lg border border-white/15 bg-[#120e16] px-3 text-xs font-semibold text-white transition-colors hover:border-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-40"
             >
               {driverRows.map((row) => (
                 <option key={row.driverNumber} value={row.driverNumber}>
@@ -744,7 +744,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
               aria-label="Select second driver for tyre strategy comparison"
               value={pair[1] == null ? '' : String(pair[1])}
               onChange={(event) => changeDriver(1, event.target.value)}
-              className="h-10 min-w-0 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-white sm:min-w-40"
+              className="h-10 min-w-0 rounded-lg border border-white/15 bg-[#120e16] px-3 text-xs font-semibold text-white transition-colors hover:border-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-40"
             >
               {driverRows.map((row) => (
                 <option key={row.driverNumber} value={row.driverNumber}>

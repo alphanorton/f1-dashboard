@@ -968,6 +968,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 0;
   padding: 12px 18px 16px;
   isolation: isolate;
 }
@@ -997,7 +998,7 @@
   align-items: flex-start;
   gap: 12px;
   min-width: 0;
-  padding-right: 46px;
+  padding-right: 0;
 }
 
 .gpc-flag {
@@ -1036,14 +1037,13 @@
 
 .gpc-title {
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   color: #f8fafc;
   font-family: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
-  font-size: 1.32rem;
+  font-size: 1.28rem;
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: 0.012em;
   transition: color 220ms ease, letter-spacing 220ms ease;
 }
@@ -1054,19 +1054,21 @@
 
 .gpc-circuit {
   margin: 4px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   color: #9fb0c4;
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.3;
 }
 
 .gpc-footer {
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
   margin-top: 16px;
   padding: 11px 13px;
   border: 1px solid rgba(255, 255, 255, 0.11);
@@ -1082,16 +1084,22 @@
 
 .gpc-footer-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  min-width: 0;
+  column-gap: 10px;
+  row-gap: 6px;
   font-size: 12px;
 }
 
 .gpc-meta-datum {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   color: #e2e8f0;
   font-weight: 600;
   white-space: nowrap;
@@ -1099,18 +1107,26 @@
 
 .gpc-meta-place {
   display: inline-flex;
-  align-items: center;
+  flex: 0 0 auto;
+  align-items: flex-start;
   gap: 5px;
-  min-width: 0;
+  max-width: 100%;
   color: #94a3b8;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 11px;
+  line-height: 1.25;
+}
+
+.gpc-meta-place > span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .gpc-footer-action {
   display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12px;
@@ -1155,9 +1171,12 @@
 }
 
 .gpc-cancel-bar {
+  align-items: flex-start;
   border-top-color: rgba(244, 63, 94, 0.22);
   color: #fda4af;
   font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 
 .gpc-arrow {
@@ -1187,7 +1206,7 @@
     padding: 12px 14px 14px;
   }
   .gpc-identity {
-    padding-right: 34px;
+    padding-right: 0;
   }
 }
 

@@ -24,7 +24,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { TableSkeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
@@ -548,8 +548,8 @@ export function LapTelemetry() {
       </p>
 
       {isLoading ? (
-        <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-gray-800 bg-surface">
-          <PageLoader message="Loading lap telemetry..." className="min-h-[200px]" />
+        <div className="rounded-xl border border-white/10 bg-[#120e14]/75 p-5 sm:p-6">
+          <TableSkeleton rows={5} message="Loading lap telemetry..." />
         </div>
       ) : blockingFailed.length > 0 ? (
         errorBlock(worstKind(blockingFailed.map((q) => q.error)), blockingFailed)

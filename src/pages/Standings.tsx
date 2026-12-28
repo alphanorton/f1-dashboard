@@ -2,9 +2,8 @@ import React, { lazy, Suspense, useState, useEffect, useCallback, useDeferredVal
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton, StandingsSkeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -166,7 +165,7 @@ export function Standings() {
   }
 
   if (loading || !data) {
-    return <PageLoader message={`Loading ${selectedSeason} standings...`} />;
+    return <StandingsSkeleton message={`Loading ${selectedSeason} standings...`} />;
   }
 
   const title = calendarData ? computeTitleFight(data.drivers, calendarData.races) : null;
@@ -385,7 +384,7 @@ export function Standings() {
               </div>
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/95 backdrop-blur-sm text-gray-400 text-xs uppercase sticky top-0 z-10">
+                  <thead className="bg-[#151018]/95 backdrop-blur-sm text-gray-300 text-xs uppercase sticky top-0 z-10 border-b border-white/10">
                     <tr>
                       <th className="py-3 px-4 text-center font-bold">Position</th>
                       <th className="py-3 px-4 text-left font-bold">Driver</th>
@@ -409,8 +408,14 @@ export function Standings() {
                       return (
                         <tr
                           key={`${data.season}-${driver.code}`}
-                          className={`standings-table-row team-row-bar hover:bg-muted/40 transition-colors ${
-                            isLeader ? (champion ? 'champ-row' : 'bg-amber-950/20') : ''
+                          className={`standings-table-row team-row-bar hover:bg-white/[0.04] transition-colors ${
+                            isLeader
+                              ? champion ? 'champ-row' : 'bg-amber-500/[0.07]'
+                              : driver.position === 2
+                                ? 'bg-slate-300/[0.03]'
+                                : driver.position === 3
+                                  ? 'bg-amber-700/[0.04]'
+                                  : ''
                           }`}
                           style={{ '--team-color': getTeamColor2026(driver.team) } as React.CSSProperties}
                         >
@@ -468,7 +473,7 @@ export function Standings() {
                               data-points-for={driver.code}
                             >
                               {driver.points}
-                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
+                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-400">pts</span>
                             </span>
                             <div
                               className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
@@ -552,7 +557,7 @@ export function Standings() {
                         </div>
                         <div className="shrink-0 text-right">
                           <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")} aria-label={`${driver.name}: ${driver.points} points`} data-points-for={driver.code}>{driver.points}</strong>
-                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
+                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-400">pts</span>
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + driver.name} aria-valuemin={0} aria-valuemax={maxDriverPoints} aria-valuenow={driver.points}>
@@ -730,7 +735,7 @@ export function Standings() {
               </div>
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/95 backdrop-blur-sm text-gray-400 text-xs uppercase sticky top-0 z-10">
+                  <thead className="bg-[#151018]/95 backdrop-blur-sm text-gray-300 text-xs uppercase sticky top-0 z-10 border-b border-white/10">
                     <tr>
                       <th className="py-3 px-4 text-center font-bold">Position</th>
                       <th className="py-3 px-4 text-left font-bold">Constructor</th>
@@ -748,8 +753,14 @@ export function Standings() {
                       return (
                         <tr
                           key={`${data.season}-${team.shortName}`}
-                          className={`hover:bg-muted/40 transition-colors ${
-                            isLeader ? (ctorChampion ? 'champ-row' : 'bg-amber-950/20') : ''
+                          className={`hover:bg-white/[0.04] transition-colors ${
+                            isLeader
+                              ? ctorChampion ? 'champ-row' : 'bg-amber-500/[0.07]'
+                              : team.position === 2
+                                ? 'bg-slate-300/[0.03]'
+                                : team.position === 3
+                                  ? 'bg-amber-700/[0.04]'
+                                  : ''
                           }`}
                         >
                           <td className="py-3 px-4 text-center">
@@ -791,7 +802,7 @@ export function Standings() {
                               data-points-for={team.shortName}
                             >
                               {team.points}
-                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
+                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-400">pts</span>
                             </span>
                             <div
                               className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
@@ -824,7 +835,7 @@ export function Standings() {
                               type="button"
                               onClick={() => openConstructorDialog(team)}
                               aria-label={`View details for ${team.name}`}
-                              className="inline-flex items-center justify-center rounded-lg p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-f1-redText hover:text-white hover:bg-f1-red/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                             >
                               <ChevronRight className="h-4 w-4" />
                             </button>
@@ -856,7 +867,7 @@ export function Standings() {
                         </div>
                         <div className="shrink-0 text-right">
                           <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")} aria-label={`${team.name}: ${team.points} points`} data-points-for={team.shortName}>{team.points}</strong>
-                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
+                          <span className="ml-1 text-[11px] font-semibold uppercase text-gray-400">pts</span>
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + team.name} aria-valuemin={0} aria-valuemax={maxConstructorPoints} aria-valuenow={team.points}>
@@ -864,7 +875,7 @@ export function Standings() {
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-3">
                         <span className="text-[11px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? "Leader" : "−" + team.gap + " pts"}</span>
-                        <button type="button" onClick={() => openConstructorDialog(team)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-xs font-semibold text-gray-200 hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red" aria-label={"View details for " + team.name}>
+                        <button type="button" onClick={() => openConstructorDialog(team)} className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-white/15 px-3 text-xs font-semibold text-gray-200 hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red" aria-label={"View details for " + team.name}>
                           Details <ChevronRight className="h-3.5 w-3.5" />
                         </button>
                       </div>

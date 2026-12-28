@@ -38,7 +38,7 @@ const SECTOR_TONE_CLASS: Record<SectorTone, string> = {
   purple: 'text-purple-300',
   green: 'text-emerald-300',
   yellow: 'text-amber-200',
-  none: 'text-gray-500',
+  none: 'text-gray-400',
 };
 
 const COMPOUND_CLASS: Record<string, string> = {
@@ -204,7 +204,7 @@ export function LiveTiming() {
             to="/replay"
             className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-sm font-semibold text-white transition-colors hover:border-rose-300/40 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
           >
-            <PlayCircle className="h-4 w-4 text-f1-red-text" aria-hidden="true" />
+            <PlayCircle className="h-4 w-4 text-f1-redText" aria-hidden="true" />
             <span>Session Replay</span>
           </Link>
         }
@@ -212,7 +212,7 @@ export function LiveTiming() {
 
       <section
         aria-label="Session status"
-        className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+        className="rounded-2xl border border-white/10 bg-[#120e14]/80 p-4 shadow-lg"
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {isLive ? (
@@ -304,39 +304,50 @@ export function LiveTiming() {
 
       <section
         aria-label="Timing tower"
-        className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03]"
+        className="max-h-[70vh] overflow-auto rounded-2xl border border-white/10 bg-[#120e14]/80 shadow-lg"
       >
         {rows.length === 0 ? (
-          <p className="p-6 text-sm text-gray-400">
+          <p className="p-6 text-sm text-gray-300">
             {connection === 'unavailable'
               ? 'No timing data available while the feed is unreachable.'
               : 'Waiting for timing data…'}
           </p>
         ) : (
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-gray-400">
-                <th className="px-3 py-2 font-semibold">Pos</th>
-                <th className="px-3 py-2 font-semibold">Driver</th>
-                <th className="px-3 py-2 font-semibold">Gap</th>
-                <th className="px-3 py-2 font-semibold">Interval</th>
-                <th className="px-3 py-2 font-semibold">Last lap</th>
-                <th className="px-3 py-2 font-semibold">Best</th>
-                <th className="px-3 py-2 font-semibold">S1</th>
-                <th className="px-3 py-2 font-semibold">S2</th>
-                <th className="px-3 py-2 font-semibold">S3</th>
-                <th className="px-3 py-2 font-semibold">Tyre</th>
-                <th className="px-3 py-2 font-semibold">Pits</th>
-                <th className="px-3 py-2 font-semibold">Status</th>
+            <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#151018]/95 backdrop-blur-sm">
+              <tr className="text-xs uppercase tracking-wider text-gray-300">
+                <th className="px-3 py-2.5 font-semibold">Pos</th>
+                <th className="px-3 py-2.5 font-semibold">Driver</th>
+                <th className="px-3 py-2.5 font-semibold">Gap</th>
+                <th className="px-3 py-2.5 font-semibold">Interval</th>
+                <th className="px-3 py-2.5 font-semibold">Last lap</th>
+                <th className="px-3 py-2.5 font-semibold">Best</th>
+                <th className="px-3 py-2.5 font-semibold">S1</th>
+                <th className="px-3 py-2.5 font-semibold">S2</th>
+                <th className="px-3 py-2.5 font-semibold">S3</th>
+                <th className="px-3 py-2.5 font-semibold">Tyre</th>
+                <th className="px-3 py-2.5 font-semibold">Pits</th>
+                <th className="px-3 py-2.5 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.racingNumber} className="border-b border-white/5 text-gray-200">
-                  <td className="px-3 py-2 font-black tabular-nums text-white">
+                <tr
+                  key={row.racingNumber}
+                  className={`border-b border-white/5 text-gray-200 transition-colors hover:bg-white/[0.04] ${
+                    row.position === 1
+                      ? 'bg-amber-500/[0.06]'
+                      : row.position === 2
+                        ? 'bg-slate-300/[0.03]'
+                        : row.position === 3
+                          ? 'bg-amber-700/[0.04]'
+                          : ''
+                  }`}
+                >
+                  <td className="px-3 py-2.5 font-black tabular-nums text-white">
                     {row.position ?? '–'}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-2.5">
                     <span className="inline-flex items-center gap-2">
                       <span
                         className="h-4 w-1 shrink-0 rounded-full"
@@ -344,8 +355,8 @@ export function LiveTiming() {
                         aria-hidden="true"
                       />
                       <span className="font-bold text-white">{row.tla}</span>
-                      <span className="hidden text-gray-400 xl:inline">{row.name}</span>
-                      <span className="hidden text-xs text-gray-500 lg:inline">{row.team}</span>
+                      <span className="hidden text-gray-300 xl:inline">{row.name}</span>
+                      <span className="hidden text-xs text-gray-400 lg:inline">{row.team}</span>
                     </span>
                   </td>
                   <td className="px-3 py-2 tabular-nums">{row.gap || '—'}</td>
@@ -403,7 +414,7 @@ export function LiveTiming() {
                     ) : row.stopped ? (
                       <span className="text-red-300">STOPPED</span>
                     ) : (
-                      <span className="text-gray-500">—</span>
+                      <span className="text-gray-400">—</span>
                     )}
                   </td>
                 </tr>
@@ -415,22 +426,22 @@ export function LiveTiming() {
 
       <section
         aria-label="Race control"
-        className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+        className="rounded-2xl border border-white/10 bg-[#120e14]/80 p-4 shadow-lg"
       >
         <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-black uppercase tracking-wider text-white">
-          <Activity className="h-4 w-4" aria-hidden="true" /> Race control
+          <Activity className="h-4 w-4 text-f1-redText" aria-hidden="true" /> Race control
         </h3>
         {messages.length === 0 ? (
-          <p className="text-sm text-gray-400">No race control messages for this session yet.</p>
+          <p className="text-sm text-gray-300">No race control messages for this session yet.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {messages.map((message, index) => (
               <li
                 key={`${message.Utc ?? index}-${message.Message ?? index}`}
-                className="flex flex-wrap gap-x-3 gap-y-0.5 border-b border-white/5 pb-2 text-gray-300"
+                className="flex flex-wrap gap-x-3 gap-y-0.5 border-b border-white/5 pb-2 text-gray-200"
               >
                 {typeof message.Lap === 'number' ? (
-                  <span className="font-bold tabular-nums text-gray-500">Lap {message.Lap}</span>
+                  <span className="font-bold tabular-nums text-gray-400">Lap {message.Lap}</span>
                 ) : null}
                 {message.Flag ? (
                   <span className="font-bold text-amber-200">{message.Flag}</span>

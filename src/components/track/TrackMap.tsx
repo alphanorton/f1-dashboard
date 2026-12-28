@@ -63,15 +63,15 @@ export function TrackMap({
         <div className="grid grid-cols-3 gap-4 text-center">
           <div>
             <p className="text-xs text-textMuted uppercase tracking-wider">Length</p>
-            <p className="font-f1 text-lg font-bold">{info.length} km</p>
+            <p className="font-f1 text-lg font-bold tabular-nums">{info.length} km</p>
           </div>
           <div>
             <p className="text-xs text-textMuted uppercase tracking-wider">Turns</p>
-            <p className="font-f1 text-lg font-bold">{info.turns}</p>
+            <p className="font-f1 text-lg font-bold tabular-nums">{info.turns}</p>
           </div>
           <div>
             <p className="text-xs text-textMuted uppercase tracking-wider">Lap Record</p>
-            <p className="font-f1 text-lg font-bold text-f1-red">{info.lapRecord}</p>
+            <p className="font-f1 text-lg font-bold tabular-nums text-f1-redText">{info.lapRecord}</p>
           </div>
         </div>
         <p className="text-xs text-textMuted mt-2 text-center">

@@ -506,7 +506,7 @@ export function SessionReplay() {
               )}
 
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white tabular-nums">
-                <Timer className="h-4 w-4 text-f1-red-text" aria-hidden="true" />
+                <Timer className="h-4 w-4 text-f1-redText" aria-hidden="true" />
                 <span>{formatReplayClock(frame.elapsedMs)}</span>
                 <span className="font-normal text-gray-400">/ {formatReplayClock(dataset.durationMs)}</span>
               </span>
