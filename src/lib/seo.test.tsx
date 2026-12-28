@@ -65,4 +65,66 @@ describe('SeoManager', () => {
     expect(document.title).toContain('Dashboard Settings');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow');
   });
+
+  it('sets indexable SEO metadata for driver and team profile routes', () => {
+    document.head.innerHTML = `
+      <title>Default</title>
+      <meta name="robots" content="noindex, nofollow" />
+    `;
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/drivers/ver?season=2024']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain('VER (2024) Driver Profile');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/drivers/ver?season=2024');
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/teams/red_bull']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain('Red Bull Racing (2026) Team Profile');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/teams/red_bull');
+  });
+
+  it('sets indexable SEO metadata for /pit-stops', () => {
+    document.head.innerHTML = `
+      <title>Default</title>
+      <meta name="robots" content="noindex, nofollow" />
+    `;
+
+    render(
+      <MemoryRouter initialEntries={['/pit-stops?season=2025']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain('2025 F1 Pit-Stop Analysis');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/pit-stops?season=2025');
+  });
+
+  it('sets indexable SEO metadata for /replay', () => {
+    document.head.innerHTML = `
+      <title>Default</title>
+      <meta name="robots" content="noindex, nofollow" />
+    `;
+
+    render(
+      <MemoryRouter initialEntries={['/replay?season=2024']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+
+    expect(document.title).toContain('2024 F1 Session Replay');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/replay?season=2024');
+  });
 });

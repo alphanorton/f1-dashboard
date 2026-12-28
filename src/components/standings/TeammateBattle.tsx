@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { Link } from 'react-router-dom';
 import { computeTeammatePairs, type ResultsFile, type TeammatePair } from '@/lib/teammates';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import { cn } from '@/lib/utils';
 
 interface TeammateBattleProps {
@@ -25,7 +27,13 @@ function PairCard({ pair, season }: { pair: TeammatePair; season?: number }) {
     <div className={cn('flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2', align === 'right' && 'flex-row-reverse text-right')}>
       <DriverAvatar code={d.code} name={d.name} team={pair.team} size={44} season={season} />
       <div className="min-w-0 flex-1">
-        <p className={cn('truncate text-xs font-bold leading-tight sm:text-sm', lead ? 'text-white' : 'text-gray-400')} title={d.name}>{d.name}</p>
+        <Link
+          to={buildDriverProfilePath(d.code, season)}
+          className={cn('block truncate text-xs font-bold leading-tight hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded sm:text-sm', lead ? 'text-white' : 'text-gray-400')}
+          title={d.name}
+        >
+          {d.name}
+        </Link>
         <p className="text-xs text-gray-500">{d.code}</p>
       </div>
     </div>
@@ -35,7 +43,14 @@ function PairCard({ pair, season }: { pair: TeammatePair; season?: number }) {
     <article className="w-full min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-3 sm:p-4" aria-label={`${pair.team} teammate battle`}>
       <header className="mb-3 flex min-w-0 items-center gap-2">
         <TeamLogo team={pair.team} size={24} />
-        <h3 className="min-w-0 flex-1 truncate text-sm font-black uppercase tracking-wide text-white" title={pair.team}>{pair.team}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-sm font-black uppercase tracking-wide text-white" title={pair.team}>
+          <Link
+            to={buildTeamProfilePath(pair.team, season)}
+            className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+          >
+            {pair.team}
+          </Link>
+        </h3>
         <span className="ml-auto shrink-0 text-xs text-gray-500">{pair.compared} races</span>
       </header>
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { DriverFaceOffCards, HeadToHeadSummaryStrip } from './DriverComparisonPanels';
 import { withTimeout } from './DriverComparison';
 import type { ComparisonDriver } from './driverComparisonStats';
@@ -18,21 +19,23 @@ describe('DriverFaceOffCards component', () => {
     const swapDrivers = vi.fn();
 
     render(
-      <DriverFaceOffCards
-        drivers={drivers}
-        left={drivers[0]}
-        right={drivers[1]}
-        leftCode="ANT"
-        rightCode="VER"
-        selectLeft={selectLeft}
-        selectRight={selectRight}
-        swapDrivers={swapDrivers}
-        leftColor="#27F4D2"
-        rightColor="#3671C6"
-        leftTextColor="#27F4D2"
-        rightTextColor="#60A5FA"
-        pointsGap={101}
-      />,
+      <MemoryRouter>
+        <DriverFaceOffCards
+          drivers={drivers}
+          left={drivers[0]}
+          right={drivers[1]}
+          leftCode="ANT"
+          rightCode="VER"
+          selectLeft={selectLeft}
+          selectRight={selectRight}
+          swapDrivers={swapDrivers}
+          leftColor="#27F4D2"
+          rightColor="#3671C6"
+          leftTextColor="#27F4D2"
+          rightTextColor="#60A5FA"
+          pointsGap={101}
+        />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('101 PTS')).toBeInTheDocument();

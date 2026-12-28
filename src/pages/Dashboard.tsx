@@ -29,6 +29,7 @@ import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
 import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
+import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { heldRaceNumber, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
@@ -332,6 +333,14 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season, heldRound 
               </li>
             ))}
           </ol>
+
+          <Link
+            to={buildRaceWeekendPath(season, race.round)}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-f1-red px-4 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-fit"
+          >
+            <span>Open Race Weekend Hub</span>
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
 
         <div className="next-race-visual min-h-[210px] min-w-0 sm:min-h-[250px] md:min-h-full">

@@ -11,6 +11,8 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
+import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import {
   ArrowUpRight,
   BarChart3,
@@ -525,8 +527,66 @@ export function FastestLaps() {
 
       {viewMode === 'table' ? (
         <Card className="min-w-0 overflow-hidden">
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-xl">Race fastest lap by Grand Prix</CardTitle>
+          <CardHeader className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <CardTitle className="text-lg sm:text-xl">Race fastest lap by Grand Prix</CardTitle>
+              <CsvAttributionNote className="mt-1" />
+            </div>
+            <ExportCsvButton
+              ariaLabel={`Export ${selectedSeason} fastest laps as CSV`}
+              disabled={filteredRaces.length === 0}
+              onClick={() => {
+                exportToCsv(
+                  buildCsvFilename({
+                    season: selectedSeason,
+                    dataset: 'fastest-laps',
+                    qualifier:
+                      teamFilter !== 'ALL'
+                        ? teamFilter
+                        : driverFilter !== 'ALL'
+                          ? driverFilter
+                          : search.trim()
+                            ? 'filtered'
+                            : undefined,
+                  }),
+                  {
+                    headers: [
+                      'Round',
+                      'Grand Prix',
+                      'Circuit',
+                      'Date',
+                      'Driver',
+                      'Code',
+                      'Team',
+                      'Lap',
+                      'Lap Time',
+                      'Lap Time (s)',
+                      'Avg Speed (km/h)',
+                      'S1 (s)',
+                      'S2 (s)',
+                      'S3 (s)',
+                    ],
+                    rows: filteredRaces.map((r) => [
+                      r.round,
+                      r.grand_prix,
+                      circuitLabel(r.circuit) ?? r.circuit ?? '',
+                      r.date ?? '',
+                      r.driver_name ?? '',
+                      r.driver_code ?? '',
+                      r.team ?? '',
+                      r.lap_number ?? '',
+                      r.lap_time != null ? formatLapTime(r.lap_time) : '',
+                      r.lap_time != null ? r.lap_time.toFixed(3) : '',
+                      r.speedKph != null ? r.speedKph.toFixed(3) : '',
+                      r.s1 != null ? r.s1.toFixed(3) : '',
+                      r.s2 != null ? r.s2.toFixed(3) : '',
+                      r.s3 != null ? r.s3.toFixed(3) : '',
+                    ]),
+                    attribution: JOLPICA_CSV_ATTRIBUTION,
+                  },
+                );
+              }}
+            />
           </CardHeader>
           <CardContent className="p-0">
             {filteredRaces.length === 0 ? (

@@ -23,7 +23,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 - **1080×1350 Social Share Cards**: Export custom champion cards and driver head-to-head graphics directly to PNG or Web Share.
 - **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, and corner telemetry.
 - **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, race pace & tyre degradation, and lap/sector comparisons (`2023–2026`, post-session only).
-- **Zero-dependency Unit Tests & Automated Sync**: Built-in Node test suite (`npm test`), Playwright E2E coverage, plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
+- **Unit & E2E Tests & Automated Sync**: Unit tests with Vitest (`npm test` / `npm run test:unit`), Playwright E2E coverage, plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
 
 ## Run locally
 
@@ -76,7 +76,18 @@ npm run audit
 
 ## License
 
-Released under the [MIT License](LICENSE).
+The source code in this repository is released under the [MIT License](LICENSE).
+
+## Data & assets
+
+The MIT License covers the source code only. It does not grant rights to third-party data, names, logos, photographs, or other assets used by this project.
+
+- Historical race data is provided by the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1). Jolpica data is available for non-commercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); attribution and share-alike terms apply to redistributed data. For commercial use, contact the Jolpica project.
+- Live session, tyre, and telemetry data is provided by [OpenF1](https://openf1.org/). OpenF1 is intended for educational purposes, personal learning projects, research, and non-commercial fan engagement. For other uses, contact OpenF1 about appropriate licensing.
+- Weather data is provided by [Open-Meteo](https://open-meteo.com/) and [MET Norway](https://api.met.no/) under their respective terms.
+- Team and driver names, logos, photographs, and other Formula 1-related marks and assets (including files under public/logos/ and public/headshots/) belong to their respective owners and are not covered by this repository's MIT License.
+
+If you plan to use this project commercially, obtain the necessary data and asset rights from the relevant providers and owners first.
 
 ## Disclaimer
 

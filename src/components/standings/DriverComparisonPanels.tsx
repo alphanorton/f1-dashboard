@@ -12,7 +12,9 @@ import {
   type ComparisonResult,
   type MetricRow,
 } from './driverComparisonStats';
+import { Link } from 'react-router-dom';
 import { seasonDriverNumber } from '@/lib/points';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 
 export function ComparisonTooltip({
   active,
@@ -181,14 +183,22 @@ export function DriverFaceOffCards({
                     {(() => { const n = seasonDriverNumber(season, driver.code, driver.driverNumber); return n != null ? `#${n} · ` : ''; })()}
                     {driver.code}
                   </p>
-                  <p className="truncate text-base font-black text-white sm:text-lg" title={driver.name}>
+                  <Link
+                    to={buildDriverProfilePath(driver.code, season)}
+                    className="block truncate text-base font-black text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded sm:text-lg"
+                    title={driver.name}
+                  >
                     {driver.name}
-                  </p>
+                  </Link>
                   <div className={cn('mt-0.5 flex items-center gap-1.5 text-xs', align === 'right' && 'md:justify-end')}>
                     <TeamLogo team={driver.team} size={16} />
-                    <span className="truncate font-semibold" style={{ color: textAccent }}>
+                    <Link
+                      to={buildTeamProfilePath(driver.team, season)}
+                      className="truncate font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                      style={{ color: textAccent }}
+                    >
                       {driver.team}
-                    </span>
+                    </Link>
                   </div>
                 </div>
               </div>

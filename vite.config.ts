@@ -1,9 +1,69 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { pathToFileURL } from 'node:url';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+type ServerlessRes = ServerResponse & {
+  status: (code: number) => ServerlessRes;
+  json: (payload: unknown) => ServerlessRes;
+  send: (body: string | Buffer) => ServerlessRes;
+};
+
+type ServerlessHandler = (req: IncomingMessage, res: ServerlessRes) => Promise<unknown> | unknown;
+
+function adaptServerlessRes(res: ServerResponse): ServerlessRes {
+  const sres = res as ServerlessRes;
+  sres.status = (code: number) => {
+    res.statusCode = code;
+    return sres;
+  };
+  sres.json = (payload: unknown) => {
+    if (!res.headersSent) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    res.end(JSON.stringify(payload));
+    return sres;
+  };
+  sres.send = (body: string | Buffer) => {
+    res.end(body);
+    return sres;
+  };
+  return sres;
+}
+
+function liveApiDevPlugin(): Plugin {
+  const routes: Record<string, string> = {
+    '/api/live/session': path.resolve(__dirname, 'api/live/session.js'),
+    '/api/live/stream': path.resolve(__dirname, 'api/live/stream.js'),
+  };
+
+  return {
+    name: 'live-api-dev-middleware',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = req.url?.split('?')[0] ?? '';
+        const modulePath = routes[pathname];
+        if (!modulePath) return next();
+
+        import(/* @vite-ignore */ pathToFileURL(modulePath).href)
+          .then((mod: { default: ServerlessHandler }) => mod.default(req, adaptServerlessRes(res)))
+          .catch(() => {
+            if (!res.headersSent) {
+              res.statusCode = 502;
+              res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            }
+            if (!res.writableEnded) {
+              res.end(JSON.stringify({ error: 'Live API unavailable' }));
+            }
+          });
+      });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), liveApiDevPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

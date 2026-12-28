@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { PitStops } from './PitStops';
+import { useAppStore } from '@/hooks/useAppStore';
+
+const mockUseSeasonBundle = vi.fn();
+const mockFetchRacePitStopDataset = vi.fn();
+
+vi.mock('@/lib/seasonData', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/seasonData')>('@/lib/seasonData');
+  return {
+    ...actual,
+    useSeasonBundle: (...args: unknown[]) => mockUseSeasonBundle(...args),
+  };
+});
+
+vi.mock('@/lib/pitStops', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/pitStops')>('@/lib/pitStops');
+  return {
+    ...actual,
+    fetchRacePitStopDataset: (...args: unknown[]) => mockFetchRacePitStopDataset(...args),
+  };
+});
+
+vi.mock('recharts', async () => {
+  const actual = await vi.importActual<typeof import('recharts')>('recharts');
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
+      <div style={{ width: 640, height: 280 }}>{children}</div>
+    ),
+  };
+});
+
+const sampleBundle = {
+  calendar: {
+    season: 2026,
+    races: [
+      {
+        round: 1,
+        officialRound: 1,
+        name: 'Australian Grand Prix',
+        circuit: 'Albert Park',
+        locality: 'Melbourne',
+        country: 'Australia',
+        date: '2026-03-08',
+        weekendDates: 'Mar 6–8',
+        isSprint: false,
+        status: 'completed',
+      },
+    ],
+  },
+  results: {
+    races: {
+      '1': {
+        round: 1,
+        results: [
+          { pos: 1, driver: 'Max Verstappen', code: 'VER', team: 'Red Bull Racing', points: 25, status: 'Finished' },
+          { pos: 2, driver: 'Lando Norris', code: 'NOR', team: 'McLaren', points: 18, status: 'Finished' },
+        ],
+      },
+    },
+  },
+};
+
+function renderPage(initialEntry = '/pit-stops?round=1') {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <PitStops />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('PitStops page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAppStore.setState({ selectedSeason: 2026 });
+    mockUseSeasonBundle.mockReturnValue({
+      data: sampleBundle,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+  });
+
+  it('renders fastest stops, profile links, outlier toggle, and derived impact tab', async () => {
+    mockFetchRacePitStopDataset.mockResolvedValue({
+      meta: { round: 1, officialRound: 1, raceName: 'Australian Grand Prix', circuit: 'Albert Park' },
+      summaries: [
+        {
+          driverId: 'verstappen',
+          name: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 20, durationSec: 21.5, durationRaw: '21.500', time: '15:30:00' }],
+          stints: [],
+        },
+        {
+          driverId: 'norris',
+          name: 'Lando Norris',
+          code: 'NOR',
+          team: 'McLaren',
+          position: 2,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 21, durationSec: 75.2, durationRaw: '1:15.200', time: '15:32:00' }],
+          stints: [],
+        },
+      ],
+      stops: [
+        {
+          driverId: 'verstappen',
+          driverName: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          stop: 1,
+          lap: 20,
+          durationSec: 21.5,
+          durationRaw: '21.500',
+          time: '15:30:00',
+          isOutlier: false,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+        {
+          driverId: 'norris',
+          driverName: 'Lando Norris',
+          code: 'NOR',
+          team: 'McLaren',
+          position: 2,
+          stop: 1,
+          lap: 21,
+          durationSec: 75.2,
+          durationRaw: '1:15.200',
+          time: '15:32:00',
+          isOutlier: true,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+      ],
+      lapPositions: {
+        19: { verstappen: 3 },
+        22: { verstappen: 1 },
+      },
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getAllByText('21.500s').length).toBeGreaterThanOrEqual(1);
+    });
+
+    expect(screen.getByRole('link', { name: 'Max Verstappen' })).toHaveAttribute('href', '/drivers/ver');
+    expect(screen.getByRole('link', { name: 'Red Bull Racing' })).toHaveAttribute('href', '/teams/red_bull');
+    expect(screen.getByText(/pit-lane transit time/i)).toBeInTheDocument();
+
+    // Outlier hidden by default in fastest stops table, shown when checked
+    expect(screen.queryByText('1:15.200')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/show outliers/i));
+    expect(screen.getByText('1:15.200')).toBeInTheDocument();
+
+    // Position Impact tab clearly labels derived/estimated metrics
+    fireEvent.click(screen.getByRole('tab', { name: /position impact/i }));
+    expect(screen.getByText(/derived \/ estimated metric/i)).toBeInTheDocument();
+    expect(screen.getByText('+2')).toBeInTheDocument();
+
+    // Share Card dialog trigger opens accessible dialog
+    fireEvent.click(screen.getByRole('button', { name: /share pit-stop analysis summary card/i }));
+    expect(screen.getByRole('dialog', { name: /australian grand prix pit stops/i })).toBeInTheDocument();
+  });
+
+  it('shows empty state when race has no pit-stop records', async () => {
+    mockFetchRacePitStopDataset.mockResolvedValue({
+      meta: { round: 1, officialRound: 1, raceName: 'Australian Grand Prix' },
+      summaries: [],
+      stops: [],
+      lapPositions: null,
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText(/no pit-stop records published yet/i)).toBeInTheDocument();
+    });
+  });
+
+  it('shows error state and retries when fetch fails', async () => {
+    mockFetchRacePitStopDataset.mockRejectedValue(new Error('Network offline'));
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText(/pit-stop data unavailable/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/network offline/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument();
+  });
+});

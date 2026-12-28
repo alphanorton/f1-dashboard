@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Calendar, Trophy, CircleDot, Gauge, Activity,
-  Map, Settings, MoreHorizontal, Radio,
+  Map, Settings, MoreHorizontal, Radio, Timer, PlayCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -24,6 +24,8 @@ const primaryItems: MobileItem[] = [
 
 const moreItems: MobileItem[] = [
   { name: 'Live Timing', href: '/live', icon: Radio },
+  { name: 'Session Replay', href: '/replay', icon: PlayCircle },
+  { name: 'Pit Stops', href: '/pit-stops', icon: Timer },
   { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
   { name: 'Telemetry', href: '/telemetry', icon: Activity },
   { name: 'Track Map', href: '/track-map', icon: Map },

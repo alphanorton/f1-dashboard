@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, Ban, Check, Clock, Copy, Flag, Lightbulb, MapPin, Timer, Trophy } from 'lucide-react';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import {
   buildRaceReportPath,
   formatClassificationEntry,
@@ -156,8 +158,22 @@ export function RaceReport({
                   style={{ borderBottom: `3px solid ${getTeamColor2026(e.team)}` }}
                 >
                   <p className="font-f1 text-2xl font-black text-white">P{e.pos}</p>
-                  <p className="mt-1 break-words font-bold text-white">{e.driver}</p>
-                  <p className="text-xs text-gray-400">{e.team}</p>
+                  <p className="mt-1 break-words font-bold text-white">
+                    <Link
+                      to={buildDriverProfilePath(e.code, season)}
+                      className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                    >
+                      {e.driver}
+                    </Link>
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    <Link
+                      to={buildTeamProfilePath(e.team, season)}
+                      className="hover:text-gray-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                    >
+                      {e.team}
+                    </Link>
+                  </p>
                   <p className="mt-2 font-mono text-xs text-gray-300 tabular-nums">
                     {display.primary}
                     {display.detail ? ` · ${display.detail}` : ''} · +{e.points} pts
@@ -189,8 +205,30 @@ export function RaceReport({
             </div>
           ) : fastestLap?.driver_name ? (
             <div className="mt-3">
-              <p className="break-words font-bold text-white">{fastestLap.driver_name}</p>
-              <p className="text-xs text-gray-400">{fastestLap.team ?? ''}</p>
+              <p className="break-words font-bold text-white">
+                {fastestLap.driver_code ? (
+                  <Link
+                    to={buildDriverProfilePath(fastestLap.driver_code, season)}
+                    className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                  >
+                    {fastestLap.driver_name}
+                  </Link>
+                ) : (
+                  fastestLap.driver_name
+                )}
+              </p>
+              <p className="text-xs text-gray-400">
+                {fastestLap.team ? (
+                  <Link
+                    to={buildTeamProfilePath(fastestLap.team, season)}
+                    className="hover:text-gray-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                  >
+                    {fastestLap.team}
+                  </Link>
+                ) : (
+                  ''
+                )}
+              </p>
               <p className="mt-2 font-mono text-xl font-bold text-purple-300 tabular-nums">
                 {formatReportLapTime(fastestLap.lap_time)}
                 {fastestLap.lap_number ? (
@@ -241,8 +279,18 @@ export function RaceReport({
                     style={{ backgroundColor: getTeamColor2026(e.team) }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-white">{e.driver}</span>
-                    <span className="block truncate text-xs text-gray-400">{e.team}</span>
+                    <Link
+                      to={buildDriverProfilePath(e.code, season)}
+                      className="block truncate text-sm font-semibold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                    >
+                      {e.driver}
+                    </Link>
+                    <Link
+                      to={buildTeamProfilePath(e.team, season)}
+                      className="block truncate text-xs text-gray-400 hover:text-gray-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                    >
+                      {e.team}
+                    </Link>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="flex items-center justify-end gap-1.5 font-mono text-xs font-semibold text-gray-200 tabular-nums">
@@ -267,7 +315,7 @@ export function RaceReport({
 
       {result?.sprint && result.sprint.length > 0 ? (
         <section aria-label="Sprint and strategy" className="rounded-2xl border border-gray-800 bg-gray-950/60 p-5">
-          <SprintClassification raceName={race.name} sprint={result.sprint} />
+          <SprintClassification raceName={race.name} sprint={result.sprint} season={season} />
         </section>
       ) : race.status === 'completed' ? (
         <p className="text-xs text-gray-500">

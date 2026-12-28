@@ -10,10 +10,12 @@ interface Props {
   fileName: string;
   /** draws the 1080 x 1350 card; must be memoised by the caller so it only re-runs when the data changes */
   draw: (canvas: HTMLCanvasElement) => Promise<void>;
+  /** optional accessible label for the dialog; defaults to champion card label for backwards compatibility */
+  ariaLabel?: string;
 }
 
 /** Preview of a share card with Download / Share. The card is drawn on a canvas on demand. */
-export function ShareCardDialog({ open, onOpenChange, title, fileName, draw }: Props) {
+export function ShareCardDialog({ open, onOpenChange, title, fileName, draw, ariaLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [state, setState] = useState<'idle' | 'drawing' | 'ready' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -65,7 +67,7 @@ export function ShareCardDialog({ open, onOpenChange, title, fileName, draw }: P
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="lg-dialog max-h-[92vh] w-full max-w-md overflow-y-auto" aria-label="Share the champion card">
+      <DialogContent className="lg-dialog max-h-[92vh] w-full max-w-md overflow-y-auto" aria-label={ariaLabel ?? 'Share the champion card'}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-black text-white"><ImageIcon className="h-5 w-5 text-yellow-300" aria-hidden="true" /> {title}</DialogTitle>
           <DialogDescription>A 1080 × 1350 image, sized for social posts.</DialogDescription>

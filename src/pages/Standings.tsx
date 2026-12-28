@@ -7,10 +7,13 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
+import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
 import { BarChartRace } from '@/components/standings/BarChartRace';
 import type { ResultsFile } from '@/lib/teammates';
@@ -337,9 +340,48 @@ export function Standings() {
                     </button>
                   )}
                 </div>
-                <p className="mt-2 text-xs text-gray-400" role="status" aria-live="polite">
-                  {driverSearch.trim() ? `${filteredDrivers.length} of ${data.drivers.length} drivers` : `${data.drivers.length} drivers`}
-                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-400" role="status" aria-live="polite">
+                      {driverSearch.trim() ? `${filteredDrivers.length} of ${data.drivers.length} drivers` : `${data.drivers.length} drivers`}
+                    </p>
+                    <CsvAttributionNote />
+                  </div>
+                  <ExportCsvButton
+                    ariaLabel={`Export ${data.season} driver standings as CSV`}
+                    disabled={filteredDrivers.length === 0}
+                    onClick={() => {
+                      const headers = [
+                        'Position',
+                        'Code',
+                        'Driver',
+                        'Team',
+                        'Points',
+                        ...(driversHaveWins ? ['Wins'] : []),
+                        ...(driversHavePodiums ? ['Podiums'] : []),
+                        'Gap',
+                      ];
+                      const rows = filteredDrivers.map((d) => [
+                        d.position,
+                        d.code,
+                        d.name,
+                        d.team,
+                        d.points,
+                        ...(driversHaveWins ? [d.wins ?? ''] : []),
+                        ...(driversHavePodiums ? [d.podiums ?? ''] : []),
+                        d.gap ?? '',
+                      ]);
+                      exportToCsv(
+                        buildCsvFilename({
+                          season: data.season,
+                          dataset: 'driver-standings',
+                          qualifier: driverSearch.trim() ? 'filtered' : undefined,
+                        }),
+                        { headers, rows, attribution: JOLPICA_CSV_ATTRIBUTION },
+                      );
+                    }}
+                  />
+                </div>
               </div>
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
@@ -392,14 +434,32 @@ export function Standings() {
                               <TeamLogo team={driver.team} size={20} className="hidden sm:inline-flex" />
                               <div>
                                 <p className="flex items-center gap-1.5 font-bold text-white text-sm">
-                                  {driver.name}
+                                  <Link
+                                    to={buildDriverProfilePath(driver.code, data.season)}
+                                    className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                                  >
+                                    {driver.name}
+                                  </Link>
                                 </p>
-                                <p className="text-xs text-gray-400 md:hidden">{driver.team}</p>
+                                <p className="text-xs text-gray-400 md:hidden">
+                                  <Link
+                                    to={buildTeamProfilePath(driver.team, data.season)}
+                                    className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                                  >
+                                    {driver.team}
+                                  </Link>
+                                </p>
                               </div>
                             </div>
                           </td>
                           <td className="py-3 px-4 hidden md:table-cell">
-                            <span className="text-xs" style={{ color: getTeamTextColor2026(driver.team) }}>{driver.team}</span>
+                            <Link
+                              to={buildTeamProfilePath(driver.team, data.season)}
+                              className="text-xs hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                              style={{ color: getTeamTextColor2026(driver.team) }}
+                            >
+                              {driver.team}
+                            </Link>
                           </td>
                           <td className="min-w-[104px] py-3 px-4 text-center">
                             <span
@@ -473,9 +533,22 @@ export function Standings() {
                         <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={38} season={data.season} />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <p className="truncate text-sm font-bold text-white">{driver.name}</p>
+                            <Link
+                              to={buildDriverProfilePath(driver.code, data.season)}
+                              className="truncate text-sm font-bold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            >
+                              {driver.name}
+                            </Link>
                           </div>
-                          <p className="truncate text-xs text-gray-400">{driver.team} · {driverNumber != null ? `#${driverNumber}` : driver.code}</p>
+                          <p className="truncate text-xs text-gray-400">
+                            <Link
+                              to={buildTeamProfilePath(driver.team, data.season)}
+                              className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            >
+                              {driver.team}
+                            </Link>
+                            {' · '}{driverNumber != null ? `#${driverNumber}` : driver.code}
+                          </p>
                         </div>
                         <div className="shrink-0 text-right">
                           <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")} aria-label={`${driver.name}: ${driver.points} points`} data-points-for={driver.code}>{driver.points}</strong>
@@ -512,9 +585,20 @@ export function Standings() {
                     >
                       <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={34} season={data.season} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-white">{driver.name}</p>
+                        <Link
+                          to={buildDriverProfilePath(driver.code, data.season)}
+                          className="block truncate text-sm font-bold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                        >
+                          {driver.name}
+                        </Link>
                         <p className="truncate text-xs text-gray-400">
-                          <span style={{ color: getTeamTextColor2026(driver.team) }}>{driver.team}</span>
+                          <Link
+                            to={buildTeamProfilePath(driver.team, data.season)}
+                            className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            style={{ color: getTeamTextColor2026(driver.team) }}
+                          >
+                            {driver.team}
+                          </Link>
                           {' · '}
                           <span className="tabular-nums">
                             {driver.starts} {driver.starts === 1 ? 'start' : 'starts'}
@@ -618,6 +702,32 @@ export function Standings() {
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel="P1" />
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-800/70 px-4 py-3">
+                <CsvAttributionNote />
+                <ExportCsvButton
+                  ariaLabel={`Export ${data.season} constructor standings as CSV`}
+                  disabled={data.constructors.length === 0}
+                  onClick={() => {
+                    exportToCsv(
+                      buildCsvFilename({ season: data.season, dataset: 'constructor-standings' }),
+                      {
+                        headers: ['Position', 'Constructor', 'Car', 'Drivers', 'Points', 'Wins', 'Podiums', 'Gap'],
+                        rows: data.constructors.map((team) => [
+                          team.position,
+                          team.name,
+                          team.carName ?? '',
+                          team.drivers.join(' / '),
+                          team.points,
+                          team.wins ?? '',
+                          team.podiums ?? '',
+                          team.gap ?? '',
+                        ]),
+                        attribution: JOLPICA_CSV_ATTRIBUTION,
+                      },
+                    );
+                  }}
+                />
+              </div>
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
                 <table className="w-full text-sm">
                   <thead className="bg-muted/95 backdrop-blur-sm text-gray-400 text-xs uppercase sticky top-0 z-10">
@@ -660,7 +770,12 @@ export function Standings() {
                               <TeamLogo team={team.shortName} size={32} />
                               <div>
                                 <p className="flex items-center gap-1.5 font-bold text-sm" style={{ color: getTeamTextColor2026(team.shortName) }}>
-                                  {team.name}
+                                  <Link
+                                    to={buildTeamProfilePath(team.shortName, data.season)}
+                                    className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                                  >
+                                    {team.name}
+                                  </Link>
                                 </p>
                                 <p className="text-xs text-gray-400">{team.shortName}</p>
                               </div>
@@ -730,7 +845,13 @@ export function Standings() {
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>{team.position}</span>
                         <TeamLogo team={team.shortName} size={34} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold" style={{ color: getTeamTextColor2026(team.shortName) }}>{team.name}</p>
+                          <Link
+                            to={buildTeamProfilePath(team.shortName, data.season)}
+                            className="block truncate text-sm font-bold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            style={{ color: getTeamTextColor2026(team.shortName) }}
+                          >
+                            {team.name}
+                          </Link>
                           <p className="truncate text-xs text-gray-400">{team.shortName} · {team.drivers.join(" / ")}</p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -875,13 +996,36 @@ export function Standings() {
 
               {/* Drivers */}
               <div className="bg-surface border border-gray-700/50 p-4 rounded-xl">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Drivers</h4>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Drivers</h4>
+                  <Link
+                    to={buildTeamProfilePath(selectedConstructor.shortName, data.season)}
+                    onClick={() => setSelectedConstructor(null)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-red-400 hover:text-red-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                  >
+                    Open team profile <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {selectedConstructor.drivers.map((driver, idx) => (
-                    <span key={idx} className="px-3 py-1 bg-muted border border-gray-700 rounded-lg text-sm text-white">
-                      {driver}
-                    </span>
-                  ))}
+                  {selectedConstructor.drivers.map((driver, idx) => {
+                    const matchedDriver = data.drivers.find(
+                      (d) => d.name.toLowerCase() === driver.toLowerCase() || d.code.toLowerCase() === driver.toLowerCase(),
+                    );
+                    return matchedDriver ? (
+                      <Link
+                        key={idx}
+                        to={buildDriverProfilePath(matchedDriver.code, data.season)}
+                        onClick={() => setSelectedConstructor(null)}
+                        className="px-3 py-1 bg-muted border border-gray-700 rounded-lg text-sm text-white transition-colors hover:border-f1-red/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                      >
+                        {driver}
+                      </Link>
+                    ) : (
+                      <span key={idx} className="px-3 py-1 bg-muted border border-gray-700 rounded-lg text-sm text-white">
+                        {driver}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 

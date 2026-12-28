@@ -4,6 +4,8 @@ import { TeamLogo } from '@/components/ui/TeamLogo';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
+import { Link } from 'react-router-dom';
+import { buildTeamProfilePath } from '@/lib/profiles';
 import { cn } from '@/lib/utils';
 import { ArrowLeftRight, Award, Flame, Layers, Sparkles, Trophy, Users } from 'lucide-react';
 import {
@@ -502,13 +504,14 @@ export function ConstructorComparison({
                 >
                   <TeamLogo team={team.shortName} size={52} />
                   <div className="min-w-0 flex-1">
-                    <p
-                      className="truncate text-base font-black sm:text-lg"
+                    <Link
+                      to={buildTeamProfilePath(team.shortName, season)}
+                      className="block truncate text-base font-black hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded sm:text-lg"
                       style={{ color: getTeamTextColor2026(team.shortName) }}
                       title={team.name}
                     >
                       {team.name}
-                    </p>
+                    </Link>
                     {(team.carName || team.powerUnit) && (
                       <p className="truncate text-xs text-gray-400">
                         {[team.carName, team.powerUnit].filter(Boolean).join(' · ')}

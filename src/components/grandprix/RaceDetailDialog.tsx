@@ -1,9 +1,13 @@
 import type { RefObject } from 'react';
-import { Award, CalendarDays, Clock, Flag, Lightbulb, MapPin, Route, Share2, Timer, Trophy, X, Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Award, CalendarDays, CalendarPlus, ChevronRight, Clock, Download, Flag, Lightbulb, MapPin, Route, Share2, Timer, Trophy, X, Zap } from 'lucide-react';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { buildGoogleCalendarUrl, buildSeasonIcs, downloadIcsFile } from '@/lib/icsCalendar';
+import { buildRaceWeekendPath } from '@/lib/raceWeekend';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import {
   buildRaceReportPath,
   formatClassificationEntry,
@@ -273,8 +277,24 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
                       >
                         <span className={`rd-row-pos ${posCls}`}>{r.pos ?? '—'}</span>
                         <span className="rd-row-driver">
-                          <strong>{r.driver}</strong>
-                          <small>{r.team}</small>
+                          <strong>
+                            <Link
+                              to={buildDriverProfilePath(r.code, season)}
+                              onClick={onClose}
+                              className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            >
+                              {r.driver}
+                            </Link>
+                          </strong>
+                          <small>
+                            <Link
+                              to={buildTeamProfilePath(r.team, season)}
+                              onClick={onClose}
+                              className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                            >
+                              {r.team}
+                            </Link>
+                          </small>
                         </span>
                         <span className="rd-row-gap">
                           {display.badge && (
@@ -303,9 +323,52 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
               </div>
             )}
 
-            {isCompleted && <SprintClassification raceName={race.name} sprint={result?.sprint} />}
+            {isCompleted && <SprintClassification raceName={race.name} sprint={result?.sprint} season={season} />}
 
             {race.notes && <div className="rd-note">📌 {race.notes}</div>}
+
+            <Link
+              to={buildRaceWeekendPath(season, race.round)}
+              className="mb-2 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-rose-300/30 bg-rose-950/35 px-4 text-sm font-bold text-white transition-colors hover:border-rose-300/50 hover:bg-rose-950/55 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            >
+              <span>Open Race Weekend Hub</span>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+
+            {race.status !== 'cancelled' && (
+              <div className="mb-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <a
+                  href={buildGoogleCalendarUrl(race, season, {
+                    origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Add ${race.name} to Google Calendar (opens in a new tab)`}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-900/80 px-4 text-sm font-semibold text-gray-100 transition-colors hover:border-rose-300/40 hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <CalendarPlus className="h-4 w-4 text-f1-red" aria-hidden="true" />
+                  <span>Add to Google Calendar</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ics = buildSeasonIcs({
+                      season,
+                      races: [race],
+                      origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+                      calendarName: `${season} ${race.name}`,
+                    });
+                    const slug = race.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                    downloadIcsFile(ics, `f1-${season}-r${String(race.round).padStart(2, '0')}-${slug}.ics`);
+                  }}
+                  aria-label={`Download ${race.name} weekend sessions as .ics file`}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-gray-700 bg-gray-900/80 px-4 text-sm font-semibold text-gray-100 transition-colors hover:border-rose-300/40 hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <Download className="h-4 w-4 text-f1-red" aria-hidden="true" />
+                  <span>Download weekend .ics</span>
+                </button>
+              </div>
+            )}
 
             <a
               href={buildRaceReportPath(season, race.round)}

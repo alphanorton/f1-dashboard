@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, CloudSun, Flag, Radio, Timer, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, CloudSun, Flag, PlayCircle, Radio, Timer, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import {
   applyLiveEvent,
@@ -198,6 +199,15 @@ export function LiveTiming() {
       <PageHeader
         title="Live Timing"
         subtitle="Timing tower, sectors, tyres and race control from the official live feed"
+        actions={
+          <Link
+            to="/replay"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-sm font-semibold text-white transition-colors hover:border-rose-300/40 hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          >
+            <PlayCircle className="h-4 w-4 text-f1-red-text" aria-hidden="true" />
+            <span>Session Replay</span>
+          </Link>
+        }
       />
 
       <section

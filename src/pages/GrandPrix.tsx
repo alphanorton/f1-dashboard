@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import {
   Ban,
   Calendar as CalendarIcon,
+  CalendarPlus,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -23,12 +24,14 @@ import { FlagImage } from '@/components/ui/FlagImage';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { SeasonOverview } from '@/components/grandprix/SeasonOverview';
 import { RaceReport } from '@/components/grandprix/RaceReport';
 import { findFastestLapForRace, type ReportFastestLap } from '@/components/grandprix/raceReport';
 import { getSeasonBundle } from '@/lib/seasonData';
+import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { RaceDetailDialog } from '@/components/grandprix/RaceDetailDialog';
+import { CalendarSubscribeDialog } from '@/components/grandprix/CalendarSubscribeDialog';
 import { WorldTourGlobe } from '@/components/grandprix/WorldTourGlobe';
 import { fetchCachedGlobeJson } from '@/components/grandprix/worldTour/geoMath';
 import '@/styles/grand-prix-redesign.css';
@@ -99,6 +102,7 @@ export function GrandPrix() {
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<RaceFilter>('all');
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
+  const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
   const [searchParams, setSearchParams] = useSearchParams();
@@ -415,16 +419,27 @@ export function GrandPrix() {
             }
           icon={Flag}
           actions={
-            animate ? (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={triggerIntroReplay}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/20 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                onClick={() => setSubscribeOpen(true)}
+                aria-label={`Add ${data.season} Formula 1 race calendar to your calendar app`}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-f1-red px-3.5 py-1.5 text-xs font-bold text-white shadow-sm shadow-f1-red/25 transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
-                Replay intro
+                <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Add to calendar</span>
               </button>
-            ) : undefined
+              {animate && (
+                <button
+                  type="button"
+                  onClick={triggerIntroReplay}
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-rose-300/20 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-rose-950/35 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[#FF5A5A]" aria-hidden="true" />
+                  Replay intro
+                </button>
+              )}
+            </div>
           }
         />
       </div>
@@ -684,13 +699,19 @@ export function GrandPrix() {
                         )}
   
                         <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+                          <Link
+                            to={buildRaceWeekendPath(data.season, nextRace.round)}
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          >
+                            <span>Race Weekend Hub</span>
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => openDetail(nextRace, 'hero')}
-                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-f1-red px-5 py-3 text-sm font-bold text-white shadow-lg shadow-f1-red/20 transition-all hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-black/45 px-5 py-3 text-sm font-bold text-white backdrop-blur-sm transition-all hover:border-white/40 hover:bg-black/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                           >
                             <span>View Details &amp; Circuit</span>
-                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -1022,6 +1043,13 @@ export function GrandPrix() {
       ) : (
         <WorldTourGlobe season={data.season} races={data.races} />
       )}
+
+      <CalendarSubscribeDialog
+        open={subscribeOpen}
+        season={data.season}
+        races={races}
+        onClose={() => setSubscribeOpen(false)}
+      />
     </div>
   );
 }

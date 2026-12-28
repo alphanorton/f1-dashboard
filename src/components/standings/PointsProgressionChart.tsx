@@ -69,6 +69,7 @@ export function PointsProgressionChart({
   cancelledRounds = [],
   season = 2026,
   resultsData,
+  title,
 }: {
   officialOrder?: Array<{ code: string; driver: string; team: string }>;
   /** Highlights this driver's line (gold glow, thicker, drawn on top). */
@@ -79,6 +80,8 @@ export function PointsProgressionChart({
   cancelledRounds?: number[];
   season?: number;
   resultsData?: RaceResults | null;
+  /** Optional custom chart heading when reused outside the top-5 leaderboard. */
+  title?: string;
 }): React.ReactElement {
   const { series, rounds, loading, error } = usePointsProgression(5, officialOrder, season, resultsData);
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function PointsProgressionChart({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-white">
-          Points progression — top {series.length} drivers
+          {title ?? `Points progression — top ${series.length} drivers`}
         </h3>
         <span className="text-xs text-gray-400 tabular-nums">
           {rounds.length} {rounds.length === 1 ? 'race' : 'races'} run{cancelledNote}

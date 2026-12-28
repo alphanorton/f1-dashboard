@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isSupportedSeason } from '@/lib/seasonData';
+import { formatTeamDisplayName } from '@/lib/profiles';
 
 interface RouteSeoMeta {
   title: string;
@@ -14,9 +15,11 @@ const KNOWN_PATHS = new Set([
   '/standings',
   '/track-map',
   '/tyres',
+  '/pit-stops',
   '/fastest-laps',
   '/telemetry',
   '/live',
+  '/replay',
   '/settings',
 ]);
 
@@ -43,6 +46,34 @@ function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): str
 }
 
 function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta & { isNotFound?: boolean; isNoIndex?: boolean } {
+  const weekendMatch = pathname.match(/^\/grand-prix\/(\d+)$/);
+  if (weekendMatch) {
+    const round = weekendMatch[1];
+    return {
+      title: `Round ${round} Race Weekend Hub (${season}) | F1 Dashboard`,
+      description: `Session schedule, weather forecast, circuit details, and weekend results for Round ${round} of the ${season} Formula 1 season.`,
+    };
+  }
+
+  const driverMatch = pathname.match(/^\/drivers\/([^/]+)$/);
+  if (driverMatch) {
+    const rawId = decodeURIComponent(driverMatch[1]).toUpperCase();
+    return {
+      title: `${rawId} (${season}) Driver Profile | F1 Dashboard`,
+      description: `Season stats, 2021–2026 dashboard career totals, points progression, and recent race results for ${rawId} in Formula 1.`,
+    };
+  }
+
+  const teamMatch = pathname.match(/^\/teams\/([^/]+)$/);
+  if (teamMatch) {
+    const rawId = decodeURIComponent(teamMatch[1]);
+    const teamName = formatTeamDisplayName(rawId);
+    return {
+      title: `${teamName} (${season}) Team Profile | F1 Dashboard`,
+      description: `Line-up, season stats, 2021–2026 dashboard history, and recent race results for ${teamName} in Formula 1.`,
+    };
+  }
+
   if (!KNOWN_PATHS.has(pathname)) {
     return {
       title: 'Page Not Found | F1 Dashboard',
@@ -98,6 +129,11 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
         description: `Analyze ${tyreSeason} Formula 1 compound choices, pit stop windows, and stint lengths across Grand Prix weekends.`,
       };
     }
+    case '/pit-stops':
+      return {
+        title: `${season} F1 Pit-Stop Analysis & Rankings | F1 Dashboard`,
+        description: `Compare ${season} Formula 1 fastest pit stops, team averages and medians, duration distributions, and cumulative pit-lane time lost.`,
+      };
     case '/fastest-laps':
       return {
         title: `${season} F1 Fastest Laps & Speed Records | F1 Dashboard`,
@@ -114,6 +150,11 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
       return {
         title: `Formula 1 Live Timing, Sectors & Race Control | F1 Dashboard`,
         description: `Live Formula 1 timing tower with gaps, sector times, tyre stints, track status, weather and race control messages during every session.`,
+      };
+    case '/replay':
+      return {
+        title: `${season} F1 Session Replay | F1 Dashboard`,
+        description: `Replay finished ${season} Formula 1 sessions with timing tower playback, gaps, laps, tyres, race control messages, and weather when available.`,
       };
     case '/settings':
       return {

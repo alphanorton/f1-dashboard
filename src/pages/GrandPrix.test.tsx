@@ -50,6 +50,9 @@ vi.mock('@/services/f1DataService', () => ({
   getGrandPrixCalendar: vi.fn(async () => calendar),
   getRaceResults: vi.fn(async () => results),
 }));
+vi.mock('@/lib/jolpicaClient', () => ({
+  fetchJolpicaJson: vi.fn(async () => ({ MRData: { RaceTable: { Races: [] } } })),
+}));
 vi.mock('@/lib/seasonData', async () => {
   const actual = await vi.importActual<typeof import('@/lib/seasonData')>('@/lib/seasonData');
   return {
@@ -285,5 +288,36 @@ describe('GrandPrix race report deep link', () => {
   it('labels event counts as held / remaining / cancelled in the subtitle', async () => {
     await renderPage();
     expect(screen.getByText(/1 held · 1 remaining · 1 cancelled \(3 scheduled\)/i)).toBeTruthy();
+  });
+});
+
+describe('GrandPrix calendar export', () => {
+  it('opens the Add to calendar dialog with .ics download and per-race Google Calendar links', async () => {
+    await renderPage();
+    const trigger = screen.getByRole('button', { name: /add 2026 formula 1 race calendar/i });
+    fireEvent.click(trigger);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('cal-subscribe-title');
+    expect(screen.getByRole('button', { name: /download 2026 formula 1 calendar as \.ics/i })).toBeTruthy();
+    // Active races have Google Calendar links; cancelled race (Chinese GP) is excluded.
+    expect(screen.getByRole('link', { name: /add australian grand prix to google calendar/i })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /add japanese grand prix to google calendar/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /add chinese grand prix to google calendar/i })).toBeNull();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('shows per-race calendar actions in RaceDetailDialog only for non-cancelled races', async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /open australian grand prix details/i }));
+    expect(screen.getByRole('link', { name: /add australian grand prix to google calendar/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /download australian grand prix weekend sessions/i })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: /open chinese grand prix details/i }));
+    expect(screen.queryByRole('link', { name: /add chinese grand prix to google calendar/i })).toBeNull();
   });
 });

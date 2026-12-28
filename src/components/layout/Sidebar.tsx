@@ -12,6 +12,8 @@ import {
   Radio,
   ChevronLeft,
   ChevronRight,
+  Timer,
+  PlayCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
@@ -25,12 +27,14 @@ const sections = [
       { name: 'Grand Prix', href: '/grand-prix', icon: Calendar },
       { name: 'Standings', href: '/standings', icon: Trophy },
       { name: 'Live Timing', href: '/live', icon: Radio },
+      { name: 'Session Replay', href: '/replay', icon: PlayCircle },
     ],
   },
   {
     label: 'Analysis',
     items: [
       { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
+      { name: 'Pit Stops', href: '/pit-stops', icon: Timer },
       { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
       { name: 'Telemetry', href: '/telemetry', icon: Activity },
     ],

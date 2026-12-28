@@ -2,6 +2,17 @@
 // Centralized data model for all Grand Prix related data
 // This ensures type safety and consistent data structure across the application
 
+export interface RaceSession {
+  id: 'fp1' | 'fp2' | 'fp3' | 'sq' | 'sprint' | 'quali' | 'race';
+  label: string;
+  /** ISO UTC timestamp (e.g. "2026-03-08T04:00:00Z") when exact start time is known. */
+  startUtc?: string;
+  /** Calendar date (YYYY-MM-DD) used for all-day fallback when exact time is unavailable. */
+  date: string;
+  /** Expected session duration in minutes for timed events. */
+  durationMinutes: number;
+}
+
 export interface GrandPrixRace {
   round: number;
   name: string;
@@ -19,6 +30,8 @@ export interface GrandPrixRace {
   resultsNote?: string;
   /** Round number on the official calendar, when it differs from this project's round key. */
   officialRound?: number;
+  /** Optional weekend session schedule with UTC timestamps when published. */
+  sessions?: RaceSession[];
 }
 
 export interface GrandPrixCalendar {
@@ -96,6 +109,7 @@ export interface JolpicaRace {
   SecondPractice?: { date: string; time: string };
   ThirdPractice?: { date: string; time: string };
   Qualifying?: { date: string; time: string };
+  SprintQualifying?: { date: string; time: string };
   Sprint?: { date: string; time: string };
 }
 

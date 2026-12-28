@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { LiveTiming } from './LiveTiming';
 
 class MockEventSource {
@@ -73,7 +74,11 @@ describe('LiveTiming page', () => {
         json: async () => ({ races: [] }),
       })),
     );
-    render(<LiveTiming />);
+    render(
+      <MemoryRouter>
+        <LiveTiming />
+      </MemoryRouter>,
+    );
     expect(MockEventSource.instances[0].url).toBe('/api/live/stream');
 
     await act(async () => {
@@ -103,7 +108,11 @@ describe('LiveTiming page', () => {
             : { races: [] },
       })),
     );
-    render(<LiveTiming />);
+    render(
+      <MemoryRouter>
+        <LiveTiming />
+      </MemoryRouter>,
+    );
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const source = MockEventSource.instances[MockEventSource.instances.length - 1];

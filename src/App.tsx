@@ -38,11 +38,16 @@ function lazyWithRetry<T extends React.ComponentType<unknown>>(
 const TrackMapPage = lazyWithRetry(() => import('@/pages/TrackMapPage').then((m) => ({ default: m.TrackMapPage })));
 const Standings = lazyWithRetry(() => import('@/pages/Standings').then((m) => ({ default: m.Standings })));
 const GrandPrix = lazyWithRetry(() => import('@/pages/GrandPrix').then((m) => ({ default: m.GrandPrix })));
+const RaceWeekendHub = lazyWithRetry(() => import('@/pages/RaceWeekendHub').then((m) => ({ default: m.RaceWeekendHub })));
 const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m) => ({ default: m.TireStrategy })));
 const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
 const LapTelemetry = lazyWithRetry(() => import('@/pages/LapTelemetry').then((m) => ({ default: m.LapTelemetry })));
 const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
 const LiveTiming = lazyWithRetry(() => import('@/pages/LiveTiming').then((m) => ({ default: m.LiveTiming })));
+const DriverProfile = lazyWithRetry(() => import('@/pages/DriverProfile').then((m) => ({ default: m.DriverProfile })));
+const TeamProfile = lazyWithRetry(() => import('@/pages/TeamProfile').then((m) => ({ default: m.TeamProfile })));
+const PitStops = lazyWithRetry(() => import('@/pages/PitStops').then((m) => ({ default: m.PitStops })));
+const SessionReplay = lazyWithRetry(() => import('@/pages/SessionReplay').then((m) => ({ default: m.SessionReplay })));
 
 class RouteErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -137,12 +142,17 @@ function App() {
                       <Routes>
                         <Route path="/" element={<Dashboard />} />
                         <Route path="/grand-prix" element={<GrandPrix />} />
+                        <Route path="/grand-prix/:round" element={<RaceWeekendHub />} />
                         <Route path="/standings" element={<Standings />} />
+                        <Route path="/drivers/:driverId" element={<DriverProfile />} />
+                        <Route path="/teams/:teamId" element={<TeamProfile />} />
                         <Route path="/track-map" element={<TrackMapPage />} />
                         <Route path="/tyres" element={<TireStrategy />} />
+                        <Route path="/pit-stops" element={<PitStops />} />
                         <Route path="/fastest-laps" element={<FastestLaps />} />
                         <Route path="/telemetry" element={<LapTelemetry />} />
                         <Route path="/live" element={<LiveTiming />} />
+                        <Route path="/replay" element={<SessionReplay />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="*" element={<NotFoundPoster />} />
                       </Routes>

@@ -1,9 +1,19 @@
+import { Link } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { getTeamColor2026 } from '@/lib/teamColors';
+import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import type { SprintResultEntry } from '@/models/grandPrix';
 
 /** The sprint's points-scoring places for one race weekend. Sprint points are separate from the Grand Prix points. */
-export function SprintClassification({ raceName, sprint }: { raceName: string; sprint: SprintResultEntry[] | undefined }) {
+export function SprintClassification({
+  raceName,
+  sprint,
+  season,
+}: {
+  raceName: string;
+  sprint: SprintResultEntry[] | undefined;
+  season?: number;
+}) {
   if (!sprint || sprint.length === 0) return null;
   return (
     <section className="rd-section" data-testid="sprint-classification">
@@ -19,8 +29,22 @@ export function SprintClassification({ raceName, sprint }: { raceName: string; s
               {r.pos}
             </span>
             <span className="rd-row-driver">
-              <strong>{r.driver}</strong>
-              <small>{r.team}</small>
+              <strong>
+                <Link
+                  to={buildDriverProfilePath(r.code, season)}
+                  className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                >
+                  {r.driver}
+                </Link>
+              </strong>
+              <small>
+                <Link
+                  to={buildTeamProfilePath(r.team, season)}
+                  className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                >
+                  {r.team}
+                </Link>
+              </small>
             </span>
             <span className="rd-row-gap" />
             <span className="rd-row-pts">+{r.points}</span>
