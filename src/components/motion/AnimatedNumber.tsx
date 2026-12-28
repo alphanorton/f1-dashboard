@@ -11,7 +11,8 @@ interface AnimatedNumberProps {
 
 /** Counting number. Screen readers get the final value once; the ticking digits are hidden. */
 export function AnimatedNumber({ value, suffix = '', durationMs, delayMs, className }: AnimatedNumberProps) {
-  const current = useCountUp(value, durationMs, delayMs);
+  // Cap entrance delay: hero stats must not sit at 0 for seconds behind an intro.
+  const current = useCountUp(value, durationMs, Math.min(delayMs ?? 0, 350));
   const decimals = decimalPlaces(value);
   return (
     <span className={`mo-num${className ? ` ${className}` : ''}`}>

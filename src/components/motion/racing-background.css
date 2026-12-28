@@ -1,6 +1,6 @@
 /* Horizontal F1 racing background. Only transform and opacity are animated. */
 
-.rb-root { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: layout paint style; }
+.rb-root { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: layout paint style; opacity: .48; }
 .rb-root[data-paused='true'] .rb-ribbon,
 .rb-root[data-paused='true'] .rb-ribbon-inner,
 .rb-root[data-paused='true'] .rb-bundle,
