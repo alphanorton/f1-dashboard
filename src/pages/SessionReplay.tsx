@@ -17,6 +17,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useAppStore } from '@/hooks/useAppStore';
@@ -394,9 +395,13 @@ export function SessionReplay() {
 
       {/* Bundle Loading / Error */}
       {bundleLoading && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-gray-800 bg-gray-900/50 py-14 text-sm text-gray-300" role="status">
-          <Loader2 className="h-5 w-5 animate-spin text-f1-red" aria-hidden="true" />
-          <span>Loading {season} calendar…</span>
+        <div className="space-y-3" role="status" aria-label={`Loading ${season} calendar`}>
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
+            <span>Loading {season} calendar…</span>
+          </p>
+          <Skeleton className="h-28 rounded-2xl bg-gray-800/60" aria-hidden="true" />
+          <Skeleton className="h-72 rounded-2xl bg-gray-800/40" aria-hidden="true" />
         </div>
       )}
 
@@ -418,9 +423,17 @@ export function SessionReplay() {
 
       {/* Replay Loading / Error / Empty */}
       {!bundleLoading && !bundleError && selectedRace && replayQuery.isLoading && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-gray-800 bg-gray-900/50 py-14 text-sm text-gray-300" role="status">
-          <Loader2 className="h-5 w-5 animate-spin text-f1-red" aria-hidden="true" />
-          <span>Loading replay data for {selectedRace.name} ({sessionType})…</span>
+        <div className="space-y-3" role="status" aria-label="Loading replay data">
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
+            <span>Loading replay data for {selectedRace.name} ({sessionType})…</span>
+          </p>
+          <Skeleton className="h-32 rounded-2xl bg-gray-800/60" aria-hidden="true" />
+          <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4" aria-hidden="true">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-8 rounded-lg bg-gray-800/60" />
+            ))}
+          </div>
         </div>
       )}
 
@@ -468,7 +481,7 @@ export function SessionReplay() {
           {/* Session Status + Playback Controls */}
           <section
             aria-label="Playback controls"
-            className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+            className="sticky top-2 z-20 space-y-4 rounded-2xl border border-white/10 bg-gray-950/85 p-4 shadow-xl shadow-black/40 backdrop-blur-md"
           >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span
@@ -524,8 +537,16 @@ export function SessionReplay() {
                 }}
                 aria-label="Seek replay position"
                 aria-valuetext={`${formatReplayClock(frame.elapsedMs)} of ${formatReplayClock(dataset.durationMs)}`}
-                className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-700 accent-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                className="h-2.5 w-full cursor-pointer appearance-none rounded-full accent-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                style={{
+                  background: `linear-gradient(to right, #E10600 0%, #E10600 ${seekValue / 10}%, #374151 ${seekValue / 10}%, #374151 100%)`,
+                }}
               />
+              <div className="flex items-center justify-between text-[11px] tabular-nums text-gray-400">
+                <span>{formatReplayClock(frame.elapsedMs)}</span>
+                <span className="hidden sm:inline">Space: play/pause · ←/→: skip {skipLabel}</span>
+                <span>{formatReplayClock(dataset.durationMs)}</span>
+              </div>
             </div>
 
             {/* Transport & Speed Controls */}
@@ -554,7 +575,7 @@ export function SessionReplay() {
                   type="button"
                   onClick={togglePlay}
                   aria-label={isPlaying ? 'Pause replay' : 'Play replay'}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-f1-red px-5 text-sm font-bold text-white shadow-lg shadow-red-950/50 transition-all hover:bg-red-700 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4" aria-hidden="true" />
@@ -575,7 +596,7 @@ export function SessionReplay() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Playback speed">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-gray-800 bg-gray-950/70 p-1" role="group" aria-label="Playback speed">
                 <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-gray-400">Speed</span>
                 {REPLAY_SPEEDS.map((s) => (
                   <button
@@ -615,7 +636,7 @@ export function SessionReplay() {
           >
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead>
-                <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-gray-400">
+                <tr className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs uppercase tracking-wider text-gray-400">
                   <th className="px-3 py-2.5 font-semibold">Pos</th>
                   <th className="px-3 py-2.5 font-semibold">Driver</th>
                   <th className="px-3 py-2.5 font-semibold">Gap</th>
@@ -640,9 +661,26 @@ export function SessionReplay() {
               </thead>
               <tbody>
                 {frame.rows.map((row) => (
-                  <tr key={row.key} className="border-b border-white/5 text-gray-200">
+                  <tr
+                    key={row.key}
+                    className={cn(
+                      'border-b border-white/5 text-gray-200 transition-colors hover:bg-white/[0.04]',
+                      row.position === 1 && 'bg-f1-red/10 shadow-[inset_3px_0_0_#E10600] hover:bg-f1-red/15',
+                    )}
+                  >
                     <td className="px-3 py-2 font-black tabular-nums text-white">
-                      {row.position ?? '–'}
+                      <span
+                        className={cn(
+                          'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
+                          row.position === 1
+                            ? 'bg-f1-red text-white'
+                            : row.position != null && row.position <= 3
+                              ? 'bg-gray-700 text-white'
+                              : 'text-gray-200',
+                        )}
+                      >
+                        {row.position ?? '–'}
+                      </span>
                     </td>
                     <td className="px-3 py-2">
                       <span className="inline-flex items-center gap-2">
@@ -707,7 +745,7 @@ export function SessionReplay() {
                     <td className="px-3 py-2 tabular-nums text-gray-300">
                       {row.lap ?? '—'}
                       {row.inPit && (
-                        <span className="ml-1.5 text-[10px] font-bold text-sky-300">PIT OUT</span>
+                        <span className="ml-1.5 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">PIT OUT</span>
                       )}
                     </td>
                   </tr>
@@ -733,11 +771,14 @@ export function SessionReplay() {
                 No race control messages at {formatReplayClock(frame.elapsedMs)} yet.
               </p>
             ) : (
-              <ul className="space-y-2 text-sm">
+              <ul className="max-h-64 space-y-2 overflow-y-auto pr-1 text-sm">
                 {frame.raceControl.map((msg, idx) => (
                   <li
                     key={`${msg.timeMs}-${idx}`}
-                    className="flex flex-wrap gap-x-3 gap-y-0.5 border-b border-white/5 pb-2 text-gray-300"
+                    className={cn(
+                      'flex flex-wrap gap-x-3 gap-y-0.5 rounded-lg border-b border-white/5 px-2 py-1.5 text-gray-300',
+                      idx === frame.raceControl.length - 1 && 'bg-amber-500/10 text-amber-50',
+                    )}
                   >
                     {msg.lap != null && (
                       <span className="font-bold tabular-nums text-gray-500">Lap {msg.lap}</span>

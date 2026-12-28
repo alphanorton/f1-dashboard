@@ -27,6 +27,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
@@ -416,7 +417,7 @@ export function PitStops() {
       {/* Controls Bar */}
       <section
         aria-label="Pit-stop filters"
-        className="flex flex-col gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+        className="sticky top-2 z-20 flex flex-col gap-3 rounded-xl border border-gray-700/60 bg-gray-900/85 p-4 shadow-lg shadow-black/30 backdrop-blur-md sm:flex-row sm:flex-wrap sm:items-end"
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="pit-season-select" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -541,9 +542,17 @@ export function PitStops() {
 
       {/* Bundle Loading / Error */}
       {bundleLoading && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-gray-800 bg-gray-900/50 py-14 text-sm text-gray-300" role="status">
-          <Loader2 className="h-5 w-5 animate-spin text-f1-red" aria-hidden="true" />
-          <span>Loading {season} calendar…</span>
+        <div className="space-y-3" role="status" aria-label={`Loading ${season} calendar`}>
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
+            <span>Loading {season} calendar…</span>
+          </p>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl bg-gray-800/70" />
+            ))}
+          </div>
+          <Skeleton className="h-64 rounded-xl bg-gray-800/50" aria-hidden="true" />
         </div>
       )}
 
@@ -577,10 +586,29 @@ export function PitStops() {
 
       {/* Single-Race Loading / Error */}
       {!bundleLoading && !bundleError && scope === 'race' && raceQuery.isLoading && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-gray-800 bg-gray-900/50 py-14 text-sm text-gray-300" role="status">
-          <Loader2 className="h-5 w-5 animate-spin text-f1-red" aria-hidden="true" />
-          <span>Loading pit-stop timing for {selectedRace?.name ?? 'selected race'}…</span>
+        <div className="space-y-3" role="status" aria-label="Loading pit-stop timing">
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
+            <span>Loading pit-stop timing for {selectedRace?.name ?? 'selected race'}…</span>
+          </p>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl bg-gray-800/70" />
+            ))}
+          </div>
+          <div className="space-y-2 rounded-xl border border-gray-800 bg-gray-900/50 p-4" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-9 rounded-lg bg-gray-800/60" />
+            ))}
+          </div>
         </div>
+      )}
+
+      {!bundleLoading && !bundleError && scope === 'race' && raceQuery.isFetching && !raceQuery.isLoading && (
+        <p className="flex items-center gap-2 text-xs text-gray-400" role="status">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-f1-red" aria-hidden="true" />
+          Refreshing pit-stop timing…
+        </p>
       )}
 
       {!bundleLoading && !bundleError && scope === 'race' && raceQuery.isError && (
@@ -589,6 +617,29 @@ export function PitStops() {
           message={raceQuery.error instanceof Error ? raceQuery.error.message : 'Failed to reach Jolpica pit-stop API.'}
           onRetry={() => raceQuery.refetch()}
         />
+      )}
+
+      {scope === 'season' && seasonLoading && seasonProgress.total > 0 && (
+        <div className="space-y-1.5" role="status" aria-label="Loading season pit stops">
+          <div className="flex items-center justify-between text-xs text-gray-300">
+            <span>Loading season pit stops…</span>
+            <span className="font-semibold tabular-nums">
+              {seasonProgress.loaded}/{seasonProgress.total} rounds
+            </span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-gray-800"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={seasonProgress.total}
+            aria-valuenow={seasonProgress.loaded}
+          >
+            <div
+              className="h-full rounded-full bg-f1-red transition-all duration-300"
+              style={{ width: `${Math.round((seasonProgress.loaded / seasonProgress.total) * 100)}%` }}
+            />
+          </div>
+        </div>
       )}
 
       {/* Partial season failure notice */}
@@ -624,8 +675,11 @@ export function PitStops() {
           <>
             {/* KPI Summary Cards */}
             <section aria-label="Pit-stop summary metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Fastest Transit</p>
+              <div className="rounded-xl border border-emerald-400/40 bg-gradient-to-br from-emerald-500/15 via-gray-900/70 to-gray-900/60 p-4 shadow-lg shadow-emerald-950/30 transition-colors hover:border-emerald-300/60">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                  Fastest Transit
+                </p>
                 <p className="mt-1 font-f1 text-2xl font-black tabular-nums text-white sm:text-3xl">
                   {fastestSingle ? formatPitDuration(fastestSingle.durationSec) : '—'}
                 </p>
@@ -636,7 +690,7 @@ export function PitStops() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Best Team Avg</p>
                 <p className="mt-1 font-f1 text-2xl font-black tabular-nums text-white sm:text-3xl">
                   {bestTeam ? formatPitDuration(bestTeam.avgSec) : '—'}
@@ -646,7 +700,7 @@ export function PitStops() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Recorded Stops</p>
                 <p className="mt-1 font-f1 text-2xl font-black tabular-nums text-white sm:text-3xl">
                   {activeTotalStops}
@@ -658,7 +712,7 @@ export function PitStops() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+              <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Outliers (&gt;{MAX_NORMAL_PIT_DURATION_SEC}s)</p>
                 <p className="mt-1 font-f1 text-2xl font-black tabular-nums text-amber-300 sm:text-3xl">
                   {activeOutliers}
@@ -670,7 +724,7 @@ export function PitStops() {
             </section>
 
             {/* Section Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-950/70 py-1 backdrop-blur-md sm:top-[5.5rem]">
               <div
                 role="tablist"
                 aria-label="Pit-stop analysis sections"
@@ -837,7 +891,7 @@ export function PitStops() {
               <section aria-label="Fastest pit stops ranking" className="overflow-hidden rounded-xl border border-gray-700/60 bg-gray-900/60">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left text-sm">
-                    <thead className="border-b border-gray-800 bg-gray-950/60 text-xs font-bold uppercase tracking-wider text-gray-400">
+                    <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                       <tr>
                         <th className="px-4 py-3">Rank</th>
                         <th className="px-4 py-3">Driver</th>
@@ -846,12 +900,13 @@ export function PitStops() {
                         <th className="px-4 py-3">Lap</th>
                         <th className="px-4 py-3">Stop</th>
                         <th className="px-4 py-3 text-right">Duration</th>
+                        <th className="px-4 py-3 text-right">Gap</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-800/70">
                       {activeFastestStops.length === 0 ? (
                         <tr>
-                          <td colSpan={scope === 'season' ? 7 : 6} className="px-4 py-8 text-center text-gray-400">
+                          <td colSpan={scope === 'season' ? 8 : 7} className="px-4 py-8 text-center text-gray-400">
                             No valid pit-stop durations matched the current filter.
                           </td>
                         </tr>
@@ -859,10 +914,24 @@ export function PitStops() {
                         activeFastestStops.map((stop, idx) => (
                           <tr
                             key={`${stop.round}-${stop.driverId}-${stop.stop}-${stop.lap}`}
-                            className="transition-colors hover:bg-gray-800/40"
+                            className={cn(
+                              'transition-colors hover:bg-gray-800/40',
+                              idx === 0 && 'bg-emerald-500/10 hover:bg-emerald-500/15',
+                            )}
                           >
-                            <td className="px-4 py-3 font-f1 font-bold tabular-nums text-gray-300">
-                              {idx + 1}
+                            <td className="px-4 py-3 font-f1 font-bold tabular-nums">
+                              <span
+                                className={cn(
+                                  'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
+                                  idx === 0
+                                    ? 'bg-emerald-400 text-emerald-950'
+                                    : idx < 3
+                                      ? 'bg-gray-700 text-white'
+                                      : 'text-gray-300',
+                                )}
+                              >
+                                {idx + 1}
+                              </span>
                             </td>
                             <td className="px-4 py-3">
                               <Link
@@ -906,6 +975,13 @@ export function PitStops() {
                                 </span>
                               )}
                             </td>
+                            <td className="px-4 py-3 text-right tabular-nums text-gray-400">
+                              {idx === 0
+                                ? '—'
+                                : stop.durationSec != null && activeFastestStops[0]?.durationSec != null
+                                  ? `+${(stop.durationSec - activeFastestStops[0].durationSec).toFixed(3)}s`
+                                  : '—'}
+                            </td>
                           </tr>
                         ))
                       )}
@@ -919,7 +995,7 @@ export function PitStops() {
             {activeTab === 'teams' && (
               <section aria-label="Team pit-stop averages and medians" className="space-y-4">
                 {chartTeamData.length > 0 && (
-                  <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+                  <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                     <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-300">
                       Average vs Median Pit-Lane Time by Team (seconds)
                     </h2>
@@ -961,7 +1037,7 @@ export function PitStops() {
                 <div className="overflow-hidden rounded-xl border border-gray-700/60 bg-gray-900/60">
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[600px] text-left text-sm">
-                      <thead className="border-b border-gray-800 bg-gray-950/60 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-3">Team</th>
                           <th className="px-4 py-3 text-right">Stops Used</th>
@@ -1004,7 +1080,7 @@ export function PitStops() {
             {/* Tab: Stop Count Distribution & Duration Histogram */}
             {activeTab === 'distribution' && (
               <section aria-label="Pit-stop distributions" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+                <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                   <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-300">
                     Stop Count per Driver
                   </h2>
@@ -1040,7 +1116,7 @@ export function PitStops() {
                   )}
                 </div>
 
-                <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4">
+                <div className="rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-500/70 hover:bg-gray-900/80">
                   <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-300">
                     Stop Duration Distribution (excluding &gt;{MAX_NORMAL_PIT_DURATION_SEC}s)
                   </h2>
@@ -1089,7 +1165,7 @@ export function PitStops() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[440px] text-left text-sm">
-                      <thead className="border-b border-gray-800 bg-gray-950/60 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-2.5">Driver</th>
                           <th className="px-4 py-2.5 text-right">Stops</th>
@@ -1134,7 +1210,7 @@ export function PitStops() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[440px] text-left text-sm">
-                      <thead className="border-b border-gray-800 bg-gray-950/60 text-xs font-bold uppercase tracking-wider text-gray-400">
+                      <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-2.5">Team</th>
                           <th className="px-4 py-2.5 text-right">Stops</th>
@@ -1213,7 +1289,7 @@ export function PitStops() {
                   <div className="overflow-hidden rounded-xl border border-gray-700/60 bg-gray-900/60">
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[640px] text-left text-sm">
-                        <thead className="border-b border-gray-800 bg-gray-950/60 text-xs font-bold uppercase tracking-wider text-gray-400">
+                        <thead className="sticky top-0 z-[1] border-b border-gray-800 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                           <tr>
                             <th className="px-4 py-3">Driver</th>
                             <th className="px-4 py-3">Team</th>

@@ -25,7 +25,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { PageLoader } from '@/components/ui/PageLoader';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { TrackLoop } from '@/components/track/TrackLoop';
@@ -375,7 +375,17 @@ export function RaceWeekendHub() {
   const calendarBackPath = season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`;
 
   if (loading) {
-    return <PageLoader message={`Loading ${season} Race Weekend Hub...`} />;
+    return (
+      <div className="space-y-6" role="status" aria-label={`Loading ${season} Race Weekend Hub`}>
+        <p className="text-sm text-gray-300">Loading {season} Race Weekend Hub...</p>
+        <Skeleton className="h-48 rounded-2xl bg-gray-800/60" aria-hidden="true" />
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2" aria-hidden="true">
+          <Skeleton className="h-72 rounded-2xl bg-gray-800/40" />
+          <Skeleton className="h-72 rounded-2xl bg-gray-800/40" />
+        </div>
+        <Skeleton className="h-64 rounded-2xl bg-gray-800/30" aria-hidden="true" />
+      </div>
+    );
   }
 
   if (error || !calendar) {
@@ -487,7 +497,7 @@ export function RaceWeekendHub() {
       {/* Hero banner + Live countdown */}
       <section
         aria-label={`${race.name} overview`}
-        className="relative overflow-hidden rounded-2xl border border-f1-red/30 bg-gradient-to-br from-red-950/40 via-gray-900 to-gray-950 p-5 shadow-xl sm:p-6"
+        className="relative overflow-hidden rounded-2xl border border-f1-red/30 bg-gradient-to-br from-red-950/50 via-gray-900 to-gray-950 p-5 shadow-xl shadow-red-950/20 ring-1 ring-white/5 sm:p-6"
       >
         {heroPhoto && race.status !== 'cancelled' && (
           <>
@@ -560,7 +570,7 @@ export function RaceWeekendHub() {
           </div>
 
           {/* Live Countdown / Status Panel */}
-          <div className="shrink-0 rounded-xl border border-white/10 bg-black/50 p-4 backdrop-blur-sm lg:min-w-[260px]">
+          <div className="shrink-0 rounded-xl border border-white/15 bg-black/55 p-4 shadow-lg backdrop-blur-sm lg:min-w-[260px]">
             {race.status === 'cancelled' ? (
               <div className="space-y-1">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Status</p>
@@ -617,7 +627,7 @@ export function RaceWeekendHub() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <section
           aria-label="Weekend session schedule"
-          className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 sm:p-5"
+          className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-600/70 sm:p-5"
         >
           <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -661,7 +671,16 @@ export function RaceWeekendHub() {
               return (
                 <li
                   key={session.id}
-                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  aria-current={state === 'live' ? 'true' : undefined}
+                  className={`flex flex-col gap-2 px-4 py-3 transition-colors hover:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between ${
+                    state === 'live'
+                      ? 'bg-f1-red/10 shadow-[inset_3px_0_0_#E10600]'
+                      : state === 'upcoming'
+                        ? 'bg-sky-500/[0.06] shadow-[inset_3px_0_0_rgba(56,189,248,0.7)]'
+                        : state === 'finished'
+                          ? 'opacity-75'
+                          : ''
+                  }`}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -725,7 +744,7 @@ export function RaceWeekendHub() {
       {/* Circuit Info */}
       <section
         aria-label="Circuit information"
-        className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 sm:p-5"
+        className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-600/70 sm:p-5"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-f1 text-base font-bold uppercase tracking-wider text-white">
@@ -747,19 +766,19 @@ export function RaceWeekendHub() {
           </div>
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3">
+            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 transition-colors hover:border-gray-600/80 hover:bg-gray-950/80">
               <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Length</dt>
               <dd className="mt-1 font-f1 text-lg font-black tabular-nums text-white">
                 {circuitMeta?.length ? `${circuitMeta.length.toFixed(3)} km` : '—'}
               </dd>
             </div>
-            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3">
+            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 transition-colors hover:border-gray-600/80 hover:bg-gray-950/80">
               <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Laps</dt>
               <dd className="mt-1 font-f1 text-lg font-black tabular-nums text-white">
                 {resultBlock?.raceLaps ?? circuitMeta?.laps ?? '—'}
               </dd>
             </div>
-            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3">
+            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 transition-colors hover:border-gray-600/80 hover:bg-gray-950/80">
               <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Distance</dt>
               <dd className="mt-1 font-f1 text-lg font-black tabular-nums text-white">
                 {resultBlock?.distanceKm
@@ -769,13 +788,13 @@ export function RaceWeekendHub() {
                     : '—'}
               </dd>
             </div>
-            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3">
+            <div className="rounded-xl border border-gray-800 bg-gray-950/50 p-3 transition-colors hover:border-gray-600/80 hover:bg-gray-950/80">
               <dt className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Turns</dt>
               <dd className="mt-1 font-f1 text-lg font-black tabular-nums text-white">
                 {circuitMeta?.turns ?? '—'}
               </dd>
             </div>
-            <div className="col-span-2 rounded-xl border border-gray-800 bg-gray-950/50 p-3 sm:col-span-4">
+            <div className="col-span-2 rounded-xl border border-amber-500/25 bg-amber-950/10 p-3 transition-colors hover:border-amber-400/40 sm:col-span-4">
               <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
                 <Timer className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
                 Lap Record
@@ -791,7 +810,7 @@ export function RaceWeekendHub() {
       {/* Weekend Results */}
       <section
         aria-label="Weekend results"
-        className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 sm:p-5"
+        className="rounded-2xl border border-gray-700/60 bg-gray-900/60 p-4 transition-colors hover:border-gray-600/70 sm:p-5"
       >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="flex items-center gap-2 font-f1 text-base font-bold uppercase tracking-wider text-white">
@@ -921,10 +940,20 @@ export function RaceWeekendHub() {
                 return (
                   <li
                     key={`${entry.code}-${idx}`}
-                    className="flex items-center gap-3 px-4 py-2.5 text-sm"
+                    className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-white/[0.03] ${
+                      entry.pos === 1 ? 'bg-amber-400/10' : entry.pos != null && entry.pos <= 3 ? 'bg-white/[0.03]' : ''
+                    }`}
                     style={{ boxShadow: `inset 3px 0 0 ${color}` }}
                   >
-                    <span className="w-7 shrink-0 font-f1 font-black tabular-nums text-white">
+                    <span
+                      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-f1 text-xs font-black tabular-nums ${
+                        entry.pos === 1
+                          ? 'bg-amber-400 text-amber-950'
+                          : entry.pos != null && entry.pos <= 3
+                            ? 'bg-gray-700 text-white'
+                            : 'text-white'
+                      }`}
+                    >
                       {entry.pos ?? '—'}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -984,7 +1013,10 @@ export function RaceWeekendHub() {
                 </thead>
                 <tbody className="divide-y divide-gray-800/70">
                   {qualifyingRows.map((row) => (
-                    <tr key={`${row.position}-${row.code}`} className="text-gray-200">
+                    <tr
+                      key={`${row.position}-${row.code}`}
+                      className={`text-gray-200 transition-colors hover:bg-white/[0.03] ${Number(row.position) === 1 ? 'bg-amber-400/10' : ''}`}
+                    >
                       <td className="px-3 py-2 font-f1 font-black tabular-nums text-white">{row.position}</td>
                       <td className="px-3 py-2 font-semibold text-white">
                         <Link
@@ -1088,7 +1120,7 @@ export function RaceWeekendHub() {
       <section aria-label="Related race weekend tools" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Link
           to={tyrePath}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           <Disc3 className="h-5 w-5 shrink-0 text-f1-red" aria-hidden="true" />
           <div className="min-w-0">
@@ -1099,7 +1131,7 @@ export function RaceWeekendHub() {
 
         <Link
           to={buildPitStopsPath(season, race.round)}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           <Timer className="h-5 w-5 shrink-0 text-rose-400" aria-hidden="true" />
           <div className="min-w-0">
@@ -1110,7 +1142,7 @@ export function RaceWeekendHub() {
 
         <Link
           to={telemetryPath}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           <Activity className="h-5 w-5 shrink-0 text-sky-400" aria-hidden="true" />
           <div className="min-w-0">
@@ -1121,7 +1153,7 @@ export function RaceWeekendHub() {
 
         <Link
           to={buildRaceReportPath(season, race.round)}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
         >
           <Share2 className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
           <div className="min-w-0">
@@ -1133,7 +1165,7 @@ export function RaceWeekendHub() {
         {race.status === 'completed' && (
           <Link
             to={buildReplayPath(season, race.round, 'Race')}
-            className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
           >
             <PlayCircle className="h-5 w-5 shrink-0 text-purple-400" aria-hidden="true" />
             <div className="min-w-0">
@@ -1148,7 +1180,7 @@ export function RaceWeekendHub() {
           onClick={handleDownloadWeekendIcs}
           disabled={race.status === 'cancelled'}
           aria-label={`Download ${race.name} weekend calendar file`}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-left text-sm font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 px-4 py-3 text-left text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50"
         >
           <CalendarPlus className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
           <div className="min-w-0">
