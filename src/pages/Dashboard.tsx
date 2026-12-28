@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw, Heart } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
@@ -29,7 +29,6 @@ import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
 import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
-import { FavouritePicker } from '@/components/dashboard/FavouritePicker';
 import { heldRaceNumber, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
@@ -547,8 +546,6 @@ export function Dashboard() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const introReplayTick = useAppStore((s) => s.introReplayTick);
-  const favouriteDriver = useAppStore((s) => s.favouriteDriver);
-  const favouriteTeam = useAppStore((s) => s.favouriteTeam);
   const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
 
@@ -666,13 +663,6 @@ export function Dashboard() {
     const start = getRaceStartTime(nextRace);
     return start ? zonedTimeToUtc(nextRace.date, start.time, start.zone) : null;
   }, [nextRace]);
-  const favouriteDriverRow = favouriteDriver
-    ? standingsData?.drivers.find((d) => d.code === favouriteDriver) ?? null
-    : null;
-  const favouriteTeamRow = favouriteTeam
-    ? standingsData?.constructors.find((c) => c.shortName === favouriteTeam || c.name === favouriteTeam) ?? null
-    : null;
-
   const lastCompletedRace = completedRaces[completedRaces.length - 1] ?? null;
   const lastWinner = useMemo(
     () => parseEntry(lastCompletedRace?.podium?.[0] ?? lastCompletedRace?.winner),
@@ -933,7 +923,7 @@ export function Dashboard() {
             <div className="dash-split-grid mt-6 border-t border-white/10 pt-5">
               {leadDriver && (
                 <div
-                  className={`dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3 ${favouriteDriver === leadDriver.code ? 'ring-2 ring-rose-400/70' : ''}`}
+                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
                   style={{ '--leader-idx': 0 } as React.CSSProperties}
                 >
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} season={season} />
@@ -943,11 +933,6 @@ export function Dashboard() {
                     </p>
                     <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                       {leadDriver.name}
-                      {favouriteDriver === leadDriver.code && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">
-                          <Heart className="h-3 w-3" aria-hidden="true" /> Favourite
-                        </span>
-                      )}
                     </p>
                     <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor2026(leadDriver.team) }}>
                       {leadDriver.team}
@@ -985,7 +970,7 @@ export function Dashboard() {
 
               {leadConstructor && (
                 <div
-                  className={`dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3 ${favouriteTeam && (favouriteTeam === leadConstructor.shortName || favouriteTeam === leadConstructor.name) ? 'ring-2 ring-rose-400/70' : ''}`}
+                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
                   style={{ '--leader-idx': 1 } as React.CSSProperties}
                 >
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
@@ -995,11 +980,6 @@ export function Dashboard() {
                     </p>
                     <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                       {leadConstructor.shortName || leadConstructor.name}
-                      {favouriteTeam && (favouriteTeam === leadConstructor.shortName || favouriteTeam === leadConstructor.name) && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">
-                          <Heart className="h-3 w-3" aria-hidden="true" /> Favourite
-                        </span>
-                      )}
                     </p>
                     {leadConstructor.drivers.length > 0 && (
                       <p className="truncate text-xs text-gray-400">
@@ -1204,38 +1184,6 @@ export function Dashboard() {
         </section>
         </div>
         <aside className="dashboard-insight-column" aria-label="Season insights and upcoming events">
-        {standingsData && availability.hasDriverStandings && (
-          <div className="dash-rise" style={{ '--dash-step': 5.4 } as React.CSSProperties}>
-            <FavouritePicker
-              drivers={standingsData.drivers
-                .filter((d) => d.name?.trim())
-                .map((d) => ({ code: d.code, name: d.name, team: d.team }))}
-              teams={standingsData.constructors.map((c) => c.shortName).filter((name) => name?.trim())}
-            />
-            {(favouriteDriverRow || favouriteTeamRow) && (
-              <div aria-label="Your favourites this season" className="mt-3 rounded-2xl border border-rose-300/25 bg-rose-950/20 p-4">
-                {favouriteDriverRow && (
-                  <p className="flex items-center gap-2 text-sm text-gray-200">
-                    <Heart className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
-                    <span>
-                      <span className="font-bold text-white">{favouriteDriverRow.name}</span> is P{favouriteDriverRow.position} with{' '}
-                      <span className="font-bold tabular-nums text-white">{favouriteDriverRow.points} points</span> for {favouriteDriverRow.team}.
-                    </span>
-                  </p>
-                )}
-                {favouriteTeamRow && (
-                  <p className="mt-1.5 flex items-center gap-2 text-sm text-gray-200">
-                    <Heart className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
-                    <span>
-                      <span className="font-bold text-white">{favouriteTeamRow.shortName}</span> is P{favouriteTeamRow.position} in the constructors' standings with{' '}
-                      <span className="font-bold tabular-nums text-white">{favouriteTeamRow.points} points</span>.
-                    </span>
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
         {/* Recent form is factual: derived only from completed race results.
             Without classifications it would read "Last 0 Grands Prix / 0 pts",
             so label it unavailable instead of rendering zero-filled rows. */}

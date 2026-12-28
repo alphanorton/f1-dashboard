@@ -6,7 +6,7 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown, Heart } from 'lucide-react';
+import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
@@ -30,7 +30,6 @@ import { StandingsEntranceHero } from '@/components/standings/StandingsEntranceH
 import { findClinchRound } from '@/lib/titleClinch';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { leaderGapLabel, seasonDriverNumber } from '@/lib/points';
-import { FavouritePicker } from '@/components/dashboard/FavouritePicker';
 
 interface Constructor {
   position: number;
@@ -61,10 +60,6 @@ function leaderBy<T>(rows: T[], pick: (row: T) => number | null): { row: T; valu
 
 export function Standings() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
-  const favouriteDriver = useAppStore((s) => s.favouriteDriver);
-  const favouriteTeam = useAppStore((s) => s.favouriteTeam);
-  const setFavouriteDriver = useAppStore((s) => s.setFavouriteDriver);
-  const setFavouriteTeam = useAppStore((s) => s.setFavouriteTeam);
   const introReplayTick = useAppStore((s) => s.introReplayTick);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const data = seasonQuery.data?.standings ?? null;
@@ -287,10 +282,6 @@ export function Standings() {
         </div>
       )}
 
-      <FavouritePicker
-        drivers={data.drivers.map((d) => ({ code: d.code, name: d.name, team: d.team }))}
-        teams={data.constructors.map((c) => c.shortName)}
-      />
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
         <TabsList aria-label="Standings sections" className="standings-card-rise flex h-auto w-full flex-wrap justify-start gap-1 border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
@@ -372,15 +363,13 @@ export function Standings() {
                       const isTop3 = driver.position <= 3;
                       const isLeader = driver.position === 1;
 
-                      const isFavourite = favouriteDriver === driver.code;
                       const driverNumber = seasonDriverNumber(data.season, driver.code, driver.driverNumber);
                       return (
                         <tr
                           key={`${data.season}-${driver.code}`}
-                          data-favourite={isFavourite || undefined}
                           className={`standings-table-row team-row-bar hover:bg-muted/40 transition-colors ${
                             isLeader ? (champion ? 'champ-row' : 'bg-amber-950/20') : ''
-                          } ${isFavourite ? 'bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]' : ''}`}
+                          }`}
                           style={{ '--team-color': getTeamColor2026(driver.team) } as React.CSSProperties}
                         >
                           <td className="py-3 px-4 text-center">
@@ -404,17 +393,6 @@ export function Standings() {
                               <div>
                                 <p className="flex items-center gap-1.5 font-bold text-white text-sm">
                                   {driver.name}
-                                  <button
-                                    type="button"
-                                    onClick={() => setFavouriteDriver(isFavourite ? null : driver.code)}
-                                    aria-pressed={isFavourite}
-                                    aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
-                                    title={isFavourite ? 'Favourite driver' : 'Make favourite driver'}
-                                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
-                                  >
-                                    <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
-                                  </button>
-                                  {isFavourite && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">Favourite</span>}
                                 </p>
                                 <p className="text-xs text-gray-400 md:hidden">{driver.team}</p>
                               </div>
@@ -485,10 +463,9 @@ export function Standings() {
                 {filteredDrivers.map((driver) => {
                   const isLeader = driver.position === 1;
                   const isTop3 = driver.position <= 3;
-                  const isFavourite = favouriteDriver === driver.code;
                   const driverNumber = seasonDriverNumber(data.season, driver.code, driver.driverNumber);
                   return (
-                    <article key={`${data.season}-${driver.code}`} data-favourite={isFavourite || undefined} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20 " : "") + (isFavourite ? "bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
+                    <article key={`${data.season}-${driver.code}`} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20 " : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
                           {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
@@ -497,16 +474,6 @@ export function Standings() {
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-bold text-white">{driver.name}</p>
-                            <button
-                              type="button"
-                              onClick={() => setFavouriteDriver(isFavourite ? null : driver.code)}
-                              aria-pressed={isFavourite}
-                              aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
-                              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500'}`}
-                            >
-                              <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
-                            </button>
-                            {isFavourite && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-200">Favourite</span>}
                           </div>
                           <p className="truncate text-xs text-gray-400">{driver.team} · {driverNumber != null ? `#${driverNumber}` : driver.code}</p>
                         </div>
@@ -667,15 +634,13 @@ export function Standings() {
                     {data.constructors.map((team) => {
                       const isTop3 = team.position <= 3;
                       const isLeader = team.position === 1;
-                      const isFavouriteTeam = favouriteTeam === team.shortName;
 
                       return (
                         <tr
                           key={`${data.season}-${team.shortName}`}
-                          data-favourite={isFavouriteTeam || undefined}
                           className={`hover:bg-muted/40 transition-colors ${
                             isLeader ? (ctorChampion ? 'champ-row' : 'bg-amber-950/20') : ''
-                          } ${isFavouriteTeam ? 'bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]' : ''}`}
+                          }`}
                         >
                           <td className="py-3 px-4 text-center">
                             {isTop3 ? (
@@ -696,16 +661,6 @@ export function Standings() {
                               <div>
                                 <p className="flex items-center gap-1.5 font-bold text-sm" style={{ color: getTeamTextColor2026(team.shortName) }}>
                                   {team.name}
-                                  <button
-                                    type="button"
-                                    onClick={() => setFavouriteTeam(isFavouriteTeam ? null : team.shortName)}
-                                    aria-pressed={isFavouriteTeam}
-                                    aria-label={isFavouriteTeam ? `Remove ${team.shortName} as favourite team` : `Make ${team.shortName} your favourite team`}
-                                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavouriteTeam ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
-                                  >
-                                    <Heart className="h-4 w-4" fill={isFavouriteTeam ? 'currentColor' : 'none'} aria-hidden="true" />
-                                  </button>
-                                  {isFavouriteTeam && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">Favourite</span>}
                                 </p>
                                 <p className="text-xs text-gray-400">{team.shortName}</p>
                               </div>
@@ -769,9 +724,8 @@ export function Standings() {
                 {data.constructors.map((team) => {
                   const isLeader = team.position === 1;
                   const isTop3 = team.position <= 3;
-                  const isFavouriteTeam = favouriteTeam === team.shortName;
                   return (
-                    <article key={`${data.season}-${team.shortName}`} data-favourite={isFavouriteTeam || undefined} className={"standings-mobile-card rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15 " : "") + (isFavouriteTeam ? "border-rose-300/40 bg-rose-950/25" : "")}>
+                    <article key={`${data.season}-${team.shortName}`} className={"standings-mobile-card rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15 " : "")}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>{team.position}</span>
                         <TeamLogo team={team.shortName} size={34} />

@@ -114,7 +114,7 @@ const sampleBundle = {
 describe('Dashboard page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ selectedSeason: 2026, favouriteDriver: null, favouriteTeam: null });
+    useAppStore.setState({ selectedSeason: 2026 });
     mockUseCachedData.mockReturnValue({ data: { circuits: [] }, loading: false, error: null, refetch: vi.fn() });
   });
 
@@ -182,8 +182,7 @@ describe('Dashboard page', () => {
     expect(screen.getByRole('heading', { name: /2026 season overview/i })).toBeInTheDocument();
   });
 
-  it('shows a local-timezone countdown with .ics download and highlights favourites', () => {
-    useAppStore.setState({ favouriteDriver: 'NOR', favouriteTeam: 'McLaren' });
+  it('shows a local-timezone countdown with .ics download', () => {
     mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
 
     render(
@@ -195,12 +194,9 @@ describe('Dashboard page', () => {
     expect(screen.getByRole('timer')).toHaveAccessibleName(/until the Japanese Grand Prix/);
     expect(screen.getByRole('button', { name: /add to calendar/i })).toBeInTheDocument();
     expect(screen.getByText(/in your timezone/)).toBeInTheDocument();
-    // Favourite summary + picker reflect the stored choice.
-    expect(screen.getByLabelText(/your favourites this season/i)).toHaveTextContent(/Lando Norris is P1 with 25 points/);
-    // Picker starts collapsed with both favourites set; expand to see the pressed chip.
-    fireEvent.click(screen.getByRole('button', { name: /your favourites/i }));
-    expect(screen.getByRole('button', { name: /lando norris.*favourite driver/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByText('Favourite').length).toBeGreaterThan(0);
+    // Favourite driver/team sections were removed at the user's request.
+    expect(screen.queryByRole('button', { name: /your favourites/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Favourite')).not.toBeInTheDocument();
   });
 
   it('explains scheduled vs held vs cancelled races instead of contradicting round numbers', () => {
