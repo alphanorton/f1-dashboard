@@ -102,7 +102,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
           >
             <div className="flex items-center gap-3 sm:gap-4">
               <div className="relative shrink-0">
-                <DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={50} className="sm:h-[56px] sm:w-[56px]" />
+                <DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={50} className="sm:h-[56px] sm:w-[56px]" season={season} />
                 <div className="absolute -bottom-0.5 -right-0.5 rounded-full bg-yellow-400 p-0.5 text-black shadow-lg">
                   <ShieldCheck className="h-3 w-3" />
                 </div>
@@ -125,7 +125,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
                   <span className="font-mono font-bold text-yellow-300">{leader.points} points</span>
                 </p>
                 {(heroImage?.credit ?? heroImage?.license) && (
-                  <p className="mt-1 text-[11px] font-medium text-white/55">Photo: {heroImage.credit ?? heroImage.license}</p>
+                  <p className="mt-1 text-[11px] font-medium text-white/55">{heroImage.sourceUrl ? 'Photo:' : 'Graphic:'} {heroImage.credit ?? heroImage.license}</p>
                 )}
               </div>
               {!heroArtwork && (
@@ -156,7 +156,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
 
       <div className="grid grid-cols-2 items-center gap-2.5 py-1 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:py-2">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={40} className="shrink-0 sm:h-12 sm:w-12" />
+          <DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={40} className="shrink-0 sm:h-12 sm:w-12" season={season} />
           <div className="min-w-0">
             <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400">Leader</span>
             <p className="truncate text-sm font-black text-white sm:text-base">{leader.name}</p>
@@ -175,7 +175,7 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
             <p className="truncate text-sm font-black text-white sm:text-base">{second.name}</p>
             <p className="font-mono text-[11px] font-bold text-gray-300 sm:text-xs">{second.points} pts</p>
           </div>
-          <DriverAvatar code={second.code} name={second.name} team={second.team} size={40} className="shrink-0 sm:h-12 sm:w-12" />
+          <DriverAvatar code={second.code} name={second.name} team={second.team} size={40} className="shrink-0 sm:h-12 sm:w-12" season={season} />
         </div>
       </div>
 

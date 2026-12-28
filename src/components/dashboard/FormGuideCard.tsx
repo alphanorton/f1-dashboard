@@ -17,9 +17,10 @@ export interface FormCircuitFacts {
 interface FormGuideCardProps {
   guide: FormGuide;
   circuit?: FormCircuitFacts | null;
+  season?: number;
 }
 
-export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit }: FormGuideCardProps) {
+export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit, season }: FormGuideCardProps) {
   const roundCount = guide.rounds.length;
 
   return (
@@ -50,7 +51,7 @@ export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit 
               style={{ '--i': rowIdx } as React.CSSProperties}
             >
               <span className="fg-pos">{row.position}</span>
-              <DriverAvatar code={row.code} name={row.name} team={row.team} size={34} />
+              <DriverAvatar code={row.code} name={row.name} team={row.team} size={34} season={season} />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-white">{row.name}</p>
                 <p
