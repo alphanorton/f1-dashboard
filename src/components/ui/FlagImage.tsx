@@ -10,7 +10,7 @@ interface FlagImageProps {
 
 /**
  * Country flag that never shows a broken-image icon.
- * If the CDN image fails (offline, blocked, ad-blocker) it falls back to the flag emoji.
+ * Flags are self-hosted SVGs (public/flags/); if one fails to load it falls back to the flag emoji.
  */
 export function FlagImage({ country, className, decorative = false }: FlagImageProps) {
   const url = country ? getFlagUrl(country) : null;
