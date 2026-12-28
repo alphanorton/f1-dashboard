@@ -162,6 +162,7 @@ export const COUNTRY_FLAGS: Record<string, string> = {
   'Mexico': '🇲🇽',
   'Monaco': '🇲🇨',
   'Netherlands': '🇳🇱',
+  'Portugal': '🇵🇹',
   'Qatar': '🇶🇦',
   'Russia': '🇷🇺',
   'Saudi Arabia': '🇸🇦',
