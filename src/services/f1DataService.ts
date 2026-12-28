@@ -31,15 +31,41 @@ function getCached<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + key);
     if (!raw) return null;
-    const entry: CacheEntry<T> = JSON.parse(raw);
+    const entry = JSON.parse(raw) as Partial<CacheEntry<T>> | null;
+    // Corrupt entries are evicted, never served: a missing/NaN timestamp used
+    // to look fresh forever, and missing data was returned as `undefined`.
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.timestamp !== 'number' ||
+      !Number.isFinite(entry.timestamp) ||
+      entry.timestamp > Date.now() + 60_000 ||
+      entry.data === undefined ||
+      entry.data === null
+    ) {
+      localStorage.removeItem(CACHE_PREFIX + key);
+      return null;
+    }
     if (Date.now() - entry.timestamp > CACHE_EXPIRY_MS) {
       localStorage.removeItem(CACHE_PREFIX + key);
       return null;
     }
     return entry.data;
   } catch {
+    try {
+      localStorage.removeItem(CACHE_PREFIX + key);
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
     return null;
   }
+}
+
+/** Wraps a failure without losing the typed upstream error (kept as `cause`). */
+function loadError(message: string, cause: unknown): Error {
+  const err = new Error(message);
+  (err as Error & { cause?: unknown }).cause = cause;
+  return err;
 }
 
 function setCached<T>(key: string, data: T): void {
@@ -215,7 +241,7 @@ export async function getGrandPrixCalendar(season: number = 2026): Promise<Grand
 
   } catch (error) {
     logger.error('Failed to load calendar', { season, error: String(error) });
-    throw new Error('Failed to load Grand Prix calendar');
+    throw loadError('Failed to load Grand Prix calendar', error);
   }
 }
 
@@ -279,34 +305,36 @@ export async function getRaceResults(season: number = 2026, round?: number): Pro
       const completedRaces = calendar.races.filter(r => r.status === 'completed');
       
       const racesData: RaceResults['races'] = {};
-      
-      for (const race of completedRaces) {
-        try {
-          const jolpicaResults = await fetchJolpicaRaceResults(season, race.round);
-          const normalized = jolpicaResults.map(normalizeResultFromJolpica);
-          
-          racesData[race.round] = {
-            round: race.round,
-            name: race.name,
-            date: race.date,
-            circuit: race.circuit,
-            results: normalized,
-          };
 
-          // Update podium info in calendar
-          if (normalized.length >= 3) {
-            const podium = normalized
-              .filter(r => r.pos && r.pos <= 3)
-              .sort((a, b) => (a.pos || 0) - (b.pos || 0))
-              .map(r => `${r.driver} (${r.team})`);
-            
-            race.podium = podium;
-            race.winner = podium[0];
+      await Promise.all(
+        completedRaces.map(async (race) => {
+          try {
+            const jolpicaResults = await fetchJolpicaRaceResults(season, race.round);
+            const normalized = jolpicaResults.map(normalizeResultFromJolpica);
+
+            racesData[race.round] = {
+              round: race.round,
+              name: race.name,
+              date: race.date,
+              circuit: race.circuit,
+              results: normalized,
+            };
+
+            // Update podium info in calendar
+            if (normalized.length >= 3) {
+              const podium = normalized
+                .filter(r => r.pos && r.pos <= 3)
+                .sort((a, b) => (a.pos || 0) - (b.pos || 0))
+                .map(r => `${r.driver} (${r.team})`);
+
+              race.podium = podium;
+              race.winner = podium[0];
+            }
+          } catch (err) {
+            logger.warn('Failed to fetch results for round', { round: race.round, error: String(err) });
           }
-        } catch (err) {
-          logger.warn('Failed to fetch results for round', { round: race.round, error: String(err) });
-        }
-      }
+        })
+      );
 
       const results: RaceResults = {
         season,
@@ -323,7 +351,7 @@ export async function getRaceResults(season: number = 2026, round?: number): Pro
 
   } catch (error) {
     logger.error('Failed to load results', { season, round, error: String(error) });
-    throw new Error('Failed to load race results');
+    throw loadError('Failed to load race results', error);
   }
 }
 
@@ -371,7 +399,9 @@ export function getManualResults(season: number, round: number): RaceResultEntry
   try {
     const key = `${MANUAL_RESULTS_KEY}${season}_${round}`;
     const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : null;
+    if (!data) return null;
+    const parsed: unknown = JSON.parse(data);
+    return Array.isArray(parsed) ? (parsed as RaceResultEntry[]) : null;
   } catch {
     return null;
   }

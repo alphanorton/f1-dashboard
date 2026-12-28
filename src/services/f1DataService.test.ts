@@ -214,4 +214,75 @@ describe('f1DataService', () => {
     deleteAllManualResults(2026);
     expect(getAllManualResults(2026)).toEqual({});
   });
+  it('evicts a corrupt cached calendar (missing timestamp) instead of serving it forever', async () => {
+    mockFetchStaticJson.mockRejectedValue(new Error('offline'));
+    localStorage.setItem(
+      'f1_gp_cache_calendar_2026',
+      JSON.stringify({ data: { season: 2026, source: 'stale-corrupt', races: [] } }),
+    );
+    mockFetchJolpicaJson.mockResolvedValueOnce({
+      MRData: {
+        RaceTable: {
+          Races: [
+            {
+              round: '1',
+              raceName: 'Bahrain Grand Prix',
+              date: '2020-03-01',
+              Circuit: { circuitName: 'Bahrain International Circuit', Location: { locality: 'Sakhir', country: 'Bahrain' } },
+            },
+          ],
+        },
+      },
+    });
+    const calendar = await getGrandPrixCalendar(2026);
+    expect(calendar.source).toBe('Jolpica F1 API (Ergast)');
+    expect(calendar.races).toHaveLength(1);
+    expect(mockFetchJolpicaJson).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetches per-round fallback results in parallel, not one round at a time', async () => {
+    mockGetSeasonBundle.mockRejectedValue(new Error('unavailable'));
+    const races = [1, 2, 3, 4].map((round) => ({
+      round,
+      name: `GP ${round}`,
+      circuit: 'Test Circuit',
+      locality: 'Test',
+      country: 'Testland',
+      flag: '',
+      date: '2023-03-05',
+      weekendDates: '03 - 05 Mar',
+      isSprint: false,
+      status: 'completed',
+    }));
+    localStorage.setItem(
+      'f1_gp_cache_calendar_2023',
+      JSON.stringify({
+        timestamp: Date.now(),
+        data: { season: 2023, source: 'test', asOfDate: '2023-12-01', totalRounds: 4, races },
+      }),
+    );
+    let inFlight = 0;
+    let peak = 0;
+    mockFetchJolpicaJson.mockImplementation(async () => {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 20));
+      inFlight -= 1;
+      return { MRData: { RaceTable: { Races: [{ Results: [] }] } } };
+    });
+    const full = await getRaceResults(2023);
+    expect(Object.keys(full.races)).toHaveLength(4);
+    expect(peak).toBeGreaterThan(1);
+  });
+
+  it('preserves the upstream error as cause when calendar load fails', async () => {
+    mockFetchStaticJson.mockRejectedValue(new Error('offline'));
+    const upstream = new Error('rate limited');
+    mockFetchJolpicaJson.mockRejectedValue(upstream);
+    await expect(getGrandPrixCalendar(2026)).rejects.toMatchObject({
+      message: 'Failed to load Grand Prix calendar',
+      cause: upstream,
+    });
+  });
+
 });
