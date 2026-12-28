@@ -193,7 +193,7 @@ export function errorCopy(kind: OpenF1ErrorKind): { title: string; message: stri
       return {
         title: 'OpenF1 unavailable while a session is running',
         message:
-          'OpenF1 restricts its free historical access while a session is running, and this dashboard has no live timing. Try again after the session ends, or pick an older season for post-session telemetry.',
+          'OpenF1 restricts its free historical access while a session is running, Try again after the session ends, or pick an older season for post-session telemetry.',
       };
     case 'rate_limited':
       return {
