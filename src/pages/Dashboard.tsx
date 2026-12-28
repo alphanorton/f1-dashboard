@@ -965,14 +965,14 @@ export function Dashboard() {
               {/* Gap-opened Glowing Crimson Focal Card (Video 1 "Total Findings" pop-in) */}
               <div className="dash-split-gap-slot">
                 <div className="dash-split-focal-card flex h-full min-h-[68px] items-center justify-between gap-3 rounded-xl px-3.5 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/85">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold uppercase leading-tight tracking-[0.14em] text-rose-100/85">
                       Season Pace
                     </p>
-                    <p className="mt-0.5 truncate font-f1 text-xl font-black text-white tabular-nums">
+                    <p className="mt-0.5 font-f1 text-xl font-black leading-tight text-white tabular-nums">
                       {seasonProgress}%
                     </p>
-                    <p className="truncate text-[11px] text-rose-100/80 tabular-nums">
+                    <p className="text-[11px] leading-snug text-rose-100/80 tabular-nums">
                       {completedRaces.length}/{activeRaces.length} held races complete
                       {raceCounts.cancelled > 0 ? ` · ${raceCounts.cancelled} cancelled` : ''}
                     </p>

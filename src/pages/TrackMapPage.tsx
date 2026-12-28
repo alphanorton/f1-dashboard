@@ -22,6 +22,7 @@ import {
   buildSeasonCircuitList,
   computeRaceDistanceKm,
   layoutVintageNote,
+  sameLayoutAsSeason,
   type SeasonCircuit,
 } from '@/components/track/seasonCircuits';
 import { logger } from '@/lib/logger';
@@ -247,6 +248,18 @@ export function TrackMapPage() {
     }
     return baselineTelemetry;
   }, [selectedCircuit, selectedDriverNum, customTelemetry, baselineTelemetry]);
+
+  // Braking zones are a circuit feature: when the selected season has no
+  // measured telemetry, draw them from the bundled reference lap of another
+  // season — but only where the layout is unchanged, and labelled as such
+  // in the legend. Corner speed/gear figures are never borrowed this way.
+  const referenceBraking = useMemo(() => {
+    if (!selectedCircuit || activeTelemetry || telemetrySeason === null) return null;
+    if (!sameLayoutAsSeason(selectedCircuit.id, selectedSeason, telemetrySeason)) return null;
+    const reference = telemetryFile?.circuits?.[selectedCircuit.id];
+    if (!reference?.trackProfile?.length) return null;
+    return { season: telemetrySeason, profile: reference.trackProfile };
+  }, [selectedCircuit, activeTelemetry, telemetrySeason, telemetryFile, selectedSeason]);
 
   const activeCoords = useMemo(() => {
     if (!selectedCircuit) return null;
@@ -622,6 +635,7 @@ export function TrackMapPage() {
               circuit={selectedCircuit}
               className="tmx-stage bg-[#0b0d10]"
               telemetry={activeTelemetry}
+              referenceBraking={referenceBraking}
               overlayMode={overlayMode}
               onOverlayModeChange={setOverlayMode}
               cornerFilter={cornerFilter}
@@ -677,7 +691,6 @@ export function TrackMapPage() {
                 <CircuitImage
                   circuitId={selectedCircuit.id}
                   name={selectedCircuit.name}
-                  className="max-h-[560px]"
                   badge={
                     champion && winAt(selectedCircuit) ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-300/50 bg-black/70 px-3 py-1.5 text-xs font-bold text-yellow-300 backdrop-blur">
@@ -816,8 +829,7 @@ export function TrackMapPage() {
                               ? 'Chicane'
                               : c.direction === 'left'
                                 ? 'Left turn'
-                                : 'Right turn'}{' '}
-                            · {c.turnAngleDeg}°
+                                : 'Right turn'}
                           </span>
                           <span className="block truncate font-mono text-[11px] text-gray-400 tabular-nums">
                             {c.entrySpeedKmh} → {c.minSpeedKmh} km/h{drop >= 15 ? ` (Δ -${drop})` : ''}
