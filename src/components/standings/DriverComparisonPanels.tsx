@@ -175,7 +175,7 @@ export function DriverFaceOffCards({
                   align === 'right' && 'md:flex-row-reverse md:text-right',
                 )}
               >
-                <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={56} />
+                <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={56} season={season} />
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-xs text-gray-400 tabular-nums">
                     {(() => { const n = seasonDriverNumber(season, driver.code, driver.driverNumber); return n != null ? `#${n} · ` : ''; })()}

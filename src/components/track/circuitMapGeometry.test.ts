@@ -135,6 +135,16 @@ test('schematicCoverage never invents sector or DRS geometry', () => {
     schematicCoverage({ hasOutline: true, measuredCorners: 14, brakingZoneCount: 5 }),
     { outline: 'yes', corners: 'derived', sectors: 'unavailable', drs: 'unavailable', braking: 'derived' },
   );
+  assert.deepEqual(
+    schematicCoverage({
+      hasOutline: true,
+      measuredCorners: 14,
+      brakingZoneCount: 5,
+      hasSectors: true,
+      drsZoneCount: 3,
+    }),
+    { outline: 'yes', corners: 'derived', sectors: 'derived', drs: 'derived', braking: 'derived' },
+  );
   assert.equal(
     schematicCoverage({ hasOutline: false, measuredCorners: 0, brakingZoneCount: 0 }).outline,
     'unavailable',
@@ -144,7 +154,8 @@ test('schematicCoverage never invents sector or DRS geometry', () => {
 test('track path slug mapping and validation', () => {
   assert.equal(trackPathSlugForCircuitId('gilles_villeneuve'), 'montreal');
   assert.equal(trackPathSlugForCircuitId('madring'), 'madrid');
-  assert.equal(trackPathSlugForCircuitId('bahrain'), null); // no outline in repo
+  assert.equal(trackPathSlugForCircuitId('bahrain'), 'bahrain'); // OpenF1-derived outline
+  assert.equal(trackPathSlugForCircuitId('istanbul_park'), 'istanbul');
   assert.equal(isValidTrackPath({ w: 960, h: 720, d: 'M1,2C3,4 5,6 7,8Z', bbox: [0, 0, 10, 10] }), true);
   assert.equal(isValidTrackPath({ w: 960, h: 720, d: '', bbox: [0, 0, 10, 10] }), false);
   assert.equal(isValidTrackPath(null), false);

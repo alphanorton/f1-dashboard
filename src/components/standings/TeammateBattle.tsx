@@ -7,11 +7,12 @@ import { cn } from '@/lib/utils';
 
 interface TeammateBattleProps {
   results: ResultsFile;
+  season?: number;
   /** team short names in championship order (used to sort the cards) */
   teamOrder: string[];
 }
 
-function PairCard({ pair }: { pair: TeammatePair }) {
+function PairCard({ pair, season }: { pair: TeammatePair; season?: number }) {
   const color = getTeamColor2026(pair.team);
   const aLead = pair.aAhead > pair.bAhead;
   const bLead = pair.bAhead > pair.aAhead;
@@ -22,7 +23,7 @@ function PairCard({ pair }: { pair: TeammatePair }) {
 
   const side = (d: { code: string; name: string }, lead: boolean, align: 'left' | 'right') => (
     <div className={cn('flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2', align === 'right' && 'flex-row-reverse text-right')}>
-      <DriverAvatar code={d.code} name={d.name} team={pair.team} size={44} />
+      <DriverAvatar code={d.code} name={d.name} team={pair.team} size={44} season={season} />
       <div className="min-w-0 flex-1">
         <p className={cn('truncate text-xs font-bold leading-tight sm:text-sm', lead ? 'text-white' : 'text-gray-400')} title={d.name}>{d.name}</p>
         <p className="text-xs text-gray-500">{d.code}</p>
@@ -62,7 +63,7 @@ function PairCard({ pair }: { pair: TeammatePair }) {
   );
 }
 
-export function TeammateBattle({ results, teamOrder }: TeammateBattleProps) {
+export function TeammateBattle({ results, teamOrder, season }: TeammateBattleProps) {
   const { current, earlier } = useMemo(() => {
     const pairs = computeTeammatePairs(results).filter((p) => p.compared > 0);
     const latest = Math.max(0, ...pairs.map((p) => p.lastRound));
@@ -83,13 +84,13 @@ export function TeammateBattle({ results, teamOrder }: TeammateBattleProps) {
         Head-to-head race finishes (excludes double DNFs and DNS).
       </p>
       <div className="stagger-group grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {current.map((p) => <PairCard key={`${p.team}-${p.a.code}-${p.b.code}`} pair={p} />)}
+        {current.map((p) => <PairCard key={`${p.team}-${p.a.code}-${p.b.code}`} pair={p} season={season} />)}
       </div>
       {earlier.length > 0 && (
         <section aria-label="Earlier line-ups">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">Earlier line-ups this season</h3>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {earlier.map((p) => <PairCard key={`${p.team}-${p.a.code}-${p.b.code}`} pair={p} />)}
+            {earlier.map((p) => <PairCard key={`${p.team}-${p.a.code}-${p.b.code}`} pair={p} season={season} />)}
           </div>
         </section>
       )}

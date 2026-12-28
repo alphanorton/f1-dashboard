@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'vitest';
 import type { ResultsFile } from '../../lib/teammates.ts';
+import {
+  extractSnapshotQualifying,
+  snapshotQualifyingToRaces,
+} from '../../lib/snapshotQualifying.ts';
 import {
   buildDriverComparisonData,
   buildMatchupPresets,
   formatFinishBadge,
   formatMetric,
   type ComparisonDriver,
+  type QualifyingApiRace,
 } from './driverComparisonStats.ts';
 
 const sampleDrivers: ComparisonDriver[] = [
@@ -87,4 +94,104 @@ test('buildDriverComparisonData computes cumulative GP+Sprint progression and sk
   assert.equal(result.chartData[0].leftRound, 33); // 25 GP + 8 Sprint
   assert.equal(result.chartData[2].leftCum, 51);
   assert.equal(result.chartData[2].rightCum, 43);
+});
+
+function qualiDriver(code: string, team: string): ComparisonDriver {
+  return {
+    position: 1,
+    driverNumber: null,
+    code,
+    name: code,
+    nationality: null,
+    team,
+    points: 0,
+    wins: null,
+    podiums: null,
+    gap: null,
+  };
+}
+
+function qualiH2H(left: ComparisonDriver, right: ComparisonDriver, qualifyingRaces: QualifyingApiRace[]) {
+  return buildDriverComparisonData({
+    left,
+    right,
+    races: [],
+    qualifyingRaces,
+    apiSprintRaces: [],
+    apiSprintAvailable: null,
+    hasLocalSprints: false,
+  }).qualiH2H;
+}
+
+test('qualifying H2H counts only shared sessions; no-time counts, duplicate positions tie', () => {
+  const left = qualiDriver('AAA', 'Team A');
+  const right = qualiDriver('BBB', 'Team A'); // teammates, part-season overlap
+  const races: QualifyingApiRace[] = [
+    // Shared: AAA ahead.
+    { QualifyingResults: [
+      { position: '3', Driver: { code: 'AAA' }, Q1: '1:30.000' },
+      { position: '5', Driver: { code: 'BBB' }, Q1: '1:30.500' },
+    ] },
+    // BBB did not enter (absent): session must not count for the pair, and
+    // AAA's P1 here must not drag the shared-session average down.
+    { QualifyingResults: [{ position: '1', Driver: { code: 'AAA' }, Q1: '1:29.000' }] },
+    // AAA classified last with no time (crash/no-run): counts, BBB wins it.
+    { QualifyingResults: [
+      { position: '20', Driver: { code: 'AAA' } },
+      { position: '8', Driver: { code: 'BBB' }, Q1: '1:31.000' },
+    ] },
+    // Duplicate position (disqualified driver retained): shared, no winner.
+    { QualifyingResults: [
+      { position: '14', Driver: { code: 'AAA' }, Q1: '1:32.000' },
+      { position: '14', Driver: { code: 'BBB' }, Q1: '1:31.500' },
+    ] },
+  ];
+
+  const h2h = qualiH2H(left, right, races);
+  assert.equal(h2h.total, 3);
+  assert.equal(h2h.left, 1);
+  assert.equal(h2h.right, 1);
+  // Averages over the 3 shared sessions only: AAA (3+20+14)/3, BBB (5+8+14)/3.
+  assert.equal(h2h.leftAvg, 37 / 3);
+  assert.equal(h2h.rightAvg, 9);
+});
+
+test('qualifying H2H from bundled snapshots matches verified teammate samples', () => {
+  // Expected values derived from the committed snapshot classifications
+  // (per-round positions cross-checked against the files), not assumed:
+  // 2023 Verstappen outqualified Pérez 20-2 over 22 shared sessions
+  // (Pérez's wins: Saudi Arabia P1 vs P15, Miami P1 vs P9; Pérez P20
+  // no-time in Australia counts as a Verstappen win).
+  // 2025 Norris outqualified Piastri 13-11 over 24 shared sessions
+  // (Miami counts despite missing Q times upstream: Norris P2, Piastri P4).
+  const load = (season: number) => {
+    const file = path.join(process.cwd(), 'public', 'data', 'seasons', `${season}.json`);
+    const races = extractSnapshotQualifying(JSON.parse(readFileSync(file, 'utf8')), season);
+    assert.ok(races, `${season} snapshot qualifying must validate`);
+    return snapshotQualifyingToRaces(races);
+  };
+
+  const verPer = qualiH2H(
+    qualiDriver('VER', 'Red Bull Racing'),
+    qualiDriver('PER', 'Red Bull Racing'),
+    load(2023),
+  );
+  assert.deepEqual(
+    { left: verPer.left, right: verPer.right, total: verPer.total },
+    { left: 20, right: 2, total: 22 },
+  );
+  assert.equal(verPer.leftAvg, 66 / 22); // P3.0 average
+  assert.equal(verPer.rightAvg, 199 / 22);
+
+  const norPia = qualiH2H(
+    qualiDriver('NOR', 'McLaren'),
+    qualiDriver('PIA', 'McLaren'),
+    load(2025),
+  );
+  assert.deepEqual(
+    { left: norPia.left, right: norPia.right, total: norPia.total },
+    { left: 13, right: 11, total: 24 },
+  );
+  assert.equal(norPia.leftAvg, 71 / 24);
+  assert.equal(norPia.rightAvg, 73 / 24);
 });

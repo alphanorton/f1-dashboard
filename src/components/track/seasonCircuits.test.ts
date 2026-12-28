@@ -117,7 +117,10 @@ describe('layout vintage notes', () => {
     expect(sameLayoutAsSeason('albert_park', 2022, 2026)).toBe(true);
     expect(sameLayoutAsSeason('catalunya', 2022, 2026)).toBe(false); // chicane removed 2023
     expect(sameLayoutAsSeason('marina_bay', 2022, 2026)).toBe(false);
-    expect(sameLayoutAsSeason('red_bull_ring', 2021, 2026)).toBe(false);
+    // The Red Bull Ring Turn 2 chicane (2022) is motorcycle-only; the F1
+    // layout did not change, so reference overlays may cross 2021-2026.
+    expect(sameLayoutAsSeason('red_bull_ring', 2021, 2026)).toBe(true);
+    expect(layoutVintageNote('red_bull_ring', 2021)).toBeNull();
   });
 
   it('2021 calendar includes Portimao/Paul Ricard/Sochi/Istanbul, not Miami/Las Vegas/Madrid', () => {

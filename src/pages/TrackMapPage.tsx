@@ -27,6 +27,17 @@ import {
 } from '@/components/track/seasonCircuits';
 import { logger } from '@/lib/logger';
 import { circuitSlug, getTrackPath } from '@/lib/trackPaths';
+import {
+  isValidTrackZonesEntry,
+  type TrackZonesDerived,
+  type TrackZonesFile,
+} from '@/lib/trackZones';
+import {
+  layoutReferenceNote,
+  selectLayoutVariant,
+  type TrackLayoutVariantsFile,
+} from '@/lib/trackLayoutVariants';
+import { cornerNamesFor, mappedOfficialCorner } from '@/lib/cornerNames';
 import { getCircuitPhoto } from '@/lib/circuitPhotos';
 import { getFlagUrl } from '@/lib/flags';
 import { FlagImage } from '@/components/ui/FlagImage';
@@ -138,6 +149,14 @@ export function TrackMapPage() {
   const { data: locationsFile } = useCachedData<WorldTourLocationsFile>(
     'world_tour_locations_2026',
     '/data/world-tour-locations-2026.json',
+  );
+  const { data: zonesFile } = useCachedData<TrackZonesFile>(
+    'track_zones',
+    '/data/track-zones.json',
+  );
+  const { data: variantsFile } = useCachedData<TrackLayoutVariantsFile>(
+    'track_layout_variants',
+    '/data/track-layout-variants.json',
   );
 
   const [selectedCircuit, setSelectedCircuit] = useState<Circuit | null>(null);
@@ -260,6 +279,50 @@ export function TrackMapPage() {
     if (!reference?.trackProfile?.length) return null;
     return { season: telemetrySeason, profile: reference.trackProfile };
   }, [selectedCircuit, activeTelemetry, telemetrySeason, telemetryFile, selectedSeason]);
+
+  // Derived sector/DRS geometry: drawn only where the displayed season
+  // used the same layout as the derivation season; otherwise the legend
+  // states why instead of drawing geometry for a different circuit shape.
+  const zonesEntry = useMemo(() => {
+    if (!selectedCircuit) return null;
+    const entry = zonesFile?.circuits?.[selectedCircuit.id];
+    return isValidTrackZonesEntry(entry) ? entry : null;
+  }, [selectedCircuit, zonesFile]);
+  const derivedZones: TrackZonesDerived | null =
+    zonesEntry?.status === 'derived' ? zonesEntry : null;
+  const zonesDrawable = Boolean(
+    derivedZones &&
+      selectedCircuit &&
+      sameLayoutAsSeason(selectedCircuit.id, selectedSeason, derivedZones.season),
+  );
+  const zonesUnavailableReason = useMemo(() => {
+    if (zonesDrawable) return null;
+    if (zonesEntry?.status === 'unavailable') return zonesEntry.reason;
+    if (derivedZones) {
+      return `derived from the ${derivedZones.season} layout, which differs from the ${selectedSeason} layout, so they are not drawn on this schematic`;
+    }
+    return 'not in the free data used here — not drawn, not estimated';
+  }, [zonesDrawable, zonesEntry, derivedZones, selectedSeason]);
+
+  // Season-specific historical layout variant, when the selected season
+  // predates a layout change. A variant outline is used only when one is
+  // actually bundled; otherwise the banner labels the current layout as a
+  // reference with the old specs stated.
+  const layoutVariant = useMemo(
+    () =>
+      selectedCircuit
+        ? selectLayoutVariant(variantsFile, selectedCircuit.id, selectedSeason)
+        : null,
+    [variantsFile, selectedCircuit, selectedSeason],
+  );
+  const layoutNote = selectedCircuit
+    ? layoutVariant
+      ? layoutReferenceNote(layoutVariant, selectedSeason, {
+          lengthKm: selectedCircuit.length,
+          turns: selectedCircuit.turns,
+        })
+      : layoutVintageNote(selectedCircuit.id, selectedSeason)
+    : null;
 
   const activeCoords = useMemo(() => {
     if (!selectedCircuit) return null;
@@ -424,6 +487,7 @@ export function TrackMapPage() {
 
   const activeRoster = baselineTelemetry ? sessionDrivers[baselineTelemetry.sessionKey] : undefined;
 
+  const officialCornerNames = selectedCircuit ? cornerNamesFor(selectedCircuit.id) : null;
   const activeCircuitIndex = selectedCircuit ? seasonCircuits.findIndex((c) => c.id === selectedCircuit.id) : -1;
   const calendarCounts = calendar && calendar.season === selectedSeason ? summarizeCalendarCounts(calendar.races) : null;
   const formatCoords = (lat: number, lon: number) =>
@@ -475,9 +539,9 @@ export function TrackMapPage() {
         </p>
       )}
 
-      {selectedCircuit && layoutVintageNote(selectedCircuit.id, selectedSeason) && (
+      {selectedCircuit && layoutNote && (
         <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          {layoutVintageNote(selectedCircuit.id, selectedSeason)}
+          {layoutNote}
         </p>
       )}
 
@@ -631,11 +695,24 @@ export function TrackMapPage() {
           <CardContent className="p-0">
             {/* Interactive circuit map with speed/gear overlay */}
             <CircuitInteractiveMap
-              key={selectedCircuit.id}
-              circuit={selectedCircuit}
+              key={`${selectedCircuit.id}-${selectedSeason}`}
+              circuit={
+                layoutVariant?.path
+                  ? {
+                      ...selectedCircuit,
+                      length: layoutVariant.lengthKm,
+                      laps: layoutVariant.laps,
+                      turns: layoutVariant.turns,
+                    }
+                  : selectedCircuit
+              }
               className="tmx-stage bg-[#0b0d10]"
               telemetry={activeTelemetry}
               referenceBraking={referenceBraking}
+              zones={derivedZones}
+              zonesDrawable={zonesDrawable && !layoutVariant?.path}
+              zonesUnavailableReason={zonesUnavailableReason}
+              trackPathOverride={layoutVariant?.path ?? null}
               overlayMode={overlayMode}
               onOverlayModeChange={setOverlayMode}
               cornerFilter={cornerFilter}
@@ -795,7 +872,7 @@ export function TrackMapPage() {
                   <Flag className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />{' '}
                   {activeTelemetry
                     ? `Corner-by-corner speeds & gears (${activeTelemetry.corners.length} measured corners)`
-                    : `Corner list (${selectedCircuit.corners.length} of ${selectedCircuit.turns} turns documented)`}
+                    : `Official corner names (${officialCornerNames?.corners.length ?? 0} of ${selectedCircuit.turns} turns named)`}
                 </p>
                 {!activeTelemetry && (
                   <p className="text-[11px] text-gray-400">
@@ -825,11 +902,13 @@ export function TrackMapPage() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-semibold text-white">
-                            {c.direction === 'chicane'
-                              ? 'Chicane'
-                              : c.direction === 'left'
-                                ? 'Left turn'
-                                : 'Right turn'}
+                            {mappedOfficialCorner(selectedCircuit.id, c.number, activeTelemetry.corners.length)
+                              ? `Turn ${c.number} · ${mappedOfficialCorner(selectedCircuit.id, c.number, activeTelemetry.corners.length)?.name}`
+                              : c.direction === 'chicane'
+                                ? 'Chicane'
+                                : c.direction === 'left'
+                                  ? 'Left turn'
+                                  : 'Right turn'}
                           </span>
                           <span className="block truncate font-mono text-[11px] text-gray-400 tabular-nums">
                             {c.entrySpeedKmh} → {c.minSpeedKmh} km/h{drop >= 15 ? ` (Δ -${drop})` : ''}
@@ -849,28 +928,35 @@ export function TrackMapPage() {
                     );
                   })}
                 </div>
-              ) : selectedCircuit.corners.length === 0 ? (
+              ) : !officialCornerNames || officialCornerNames.corners.length === 0 ? (
                 <p className="text-xs leading-relaxed text-gray-400">
-                  Corner-by-corner data is not published for {selectedCircuit.name} in the free sources used here;
-                  the circuit has {selectedCircuit.turns} turns over {selectedCircuit.length.toFixed(3)} km.
+                  {officialCornerNames?.note ??
+                    `Corner names are not published for ${selectedCircuit.name} in the free sources used here.`}{' '}
+                  The circuit has {selectedCircuit.turns} turns over {selectedCircuit.length.toFixed(3)} km;
+                  speed and gear figures are not shown without measured telemetry for the selected season.
                 </p>
               ) : (
                 <>
                 <p className="mb-2 text-[11px] text-gray-400">
-                  Documented corner names from the circuit archive. Speed and gear figures are not shown
-                  without measured telemetry for the selected season.
+                  Official corner names ({officialCornerNames.source}).
+                  {measuredNums.length === officialCornerNames.turns
+                    ? ' Detected bend count matches the official turn count, so names are attached to map markers.'
+                    : ' Names are listed by official turn number and are not attached to map markers, because detected bends merge/split official turns.'}{' '}
+                  Speed and gear figures are not shown without measured telemetry for the selected season.
+                  {officialCornerNames.note ? ` ${officialCornerNames.note}` : ''}
                 </p>
                 <div className="grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {selectedCircuit.corners.map((corner, idx) => (
-                    <div key={`${corner.number}-${idx}`} className="tmx-cornerrow tmx-cornerrow-static">
+                  {officialCornerNames.corners.map((corner) => (
+                    <div key={corner.number} className="tmx-cornerrow tmx-cornerrow-static">
                       <span className="tmx-cr-num">{corner.number}</span>
                       <span className="min-w-0 flex-1 text-left">
                         <span className="block truncate text-xs font-semibold text-white">{corner.name}</span>
-                        {corner.notes && <span className="block truncate text-[11px] text-gray-500">{corner.notes}</span>}
                       </span>
-                      <span className="shrink-0 text-[11px] font-medium capitalize text-gray-400">
-                        {corner.type.replace(/-/g, ' ')}
-                      </span>
+                      {corner.span && (
+                        <span className="shrink-0 text-[11px] font-medium text-gray-400">
+                          Turns {corner.span}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -963,9 +1049,9 @@ export function TrackMapPage() {
               </div>
 
               <p className="mt-4 text-[11px] leading-relaxed text-gray-400">
-                This circuit is timed in {selectedCircuit.sectors} sectors, but sector-boundary and DRS-zone
-                positions are not present in the free data used here, so they are not coloured or marked on
-                the schematic rather than estimated.
+                {zonesDrawable && derivedZones
+                  ? `This circuit is timed in ${selectedCircuit.sectors} sectors. The sector-boundary and DRS-zone positions coloured on the schematic are derived from the ${derivedZones.season} ${derivedZones.sessionName} OpenF1 traces (sector times and DRS flap-open samples on the fastest qualifying laps), not estimated; DRS configuration can change between seasons, so the ${derivedZones.season} configuration is shown as the reference.`
+                  : `This circuit is timed in ${selectedCircuit.sectors} sectors, but sector-boundary and DRS-zone positions are ${zonesUnavailableReason ?? 'not present in the free data used here'}, so they are not coloured or marked on the schematic rather than estimated.`}
               </p>
             </div>
           </CardContent>

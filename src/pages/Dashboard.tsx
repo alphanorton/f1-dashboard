@@ -936,7 +936,7 @@ export function Dashboard() {
                   className={`dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3 ${favouriteDriver === leadDriver.code ? 'ring-2 ring-rose-400/70' : ''}`}
                   style={{ '--leader-idx': 0 } as React.CSSProperties}
                 >
-                  <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
+                  <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} season={season} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-medium text-gray-400">
                       Drivers&apos; leader{leadDriver.wins != null ? ` · ${leadDriver.wins} wins` : ''}
@@ -1241,7 +1241,7 @@ export function Dashboard() {
             so label it unavailable instead of rendering zero-filled rows. */}
         {formGuide && formGuide.rounds.length > 0 ? (
           <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>
-            <FormGuideCard guide={formGuide} circuit={nextCircuit} />
+            <FormGuideCard guide={formGuide} circuit={nextCircuit} season={season} />
           </div>
         ) : formGuide && completedRaces.length > 0 ? (
           <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>

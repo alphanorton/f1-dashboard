@@ -12,9 +12,12 @@ Modifications applied to every photograph unless noted otherwise: resized to
 1600 px wide (aspect ratio preserved, no crop) and re-encoded as WebP
 (quality 80; `2021-driver.webp` and `2021-constructor.webp` quality 74 to
 stay under 300 KB; `2022-constructor.webp` additionally cropped at the top
-to focus on the garage bays and driver signage).
+to focus on the garage bays and driver signage; `2026-constructor.webp`
+cropped at the bottom to remove a blurred foreground head;
+`2024-constructor.webp` is a landscape crop of a 651×869 px portrait
+original, kept at its native 651 px width rather than upscaled).
 
-## Drivers' and constructors' champion images, 2021–2025
+## Drivers' and constructors' champion images, 2021–2026
 
 | File | Title (Commons) | Author | Licence | Source |
 | --- | --- | --- | --- | --- |
@@ -23,33 +26,40 @@ to focus on the garage bays and driver signage).
 | `public/champions/2022-driver.webp` (1600×928, 88 KB) | Max Verstappen 2022 — Verstappen's Red Bull RB18 at Imola, 23 Apr 2022 | Wastrick | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_2022.jpg |
 | `public/champions/2022-constructor.webp` (1600×945, 179 KB) | Circuit de Monaco - Redbull box (54799616884) — Red Bull Racing pit garage with Pérez/Verstappen signage, Monaco, 23 May 2022 | crash71100 | [CC0](https://creativecommons.org/publicdomain/zero/1.0) | https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Redbull_box_(54799616884).jpg |
 | `public/champions/2023-driver.webp` (1600×900, 85 KB) | FIA F1 Austria 2023 Nr. 1 (3) — Verstappen's Red Bull RB19 sparking, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._1_(3).jpg |
+| `public/champions/2024-constructor.webp` (651×366, 53 KB) | 2024 Singapore Grand Prix - Mclaren Pit Garage — McLaren mechanics in the team garage beneath the Norris/Piastri bay signage, Singapore, 19 Sep 2024 | Asalover2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg |
 | `public/champions/2024-driver.webp` (1600×913, 72 KB) | 2024 British Grand Prix, Verstappen (2) — Verstappen's Red Bull RB20 at Silverstone, 6 Jul 2024 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_Verstappen_(2).jpg |
 | `public/champions/2025-driver.webp` (1600×900, 234 KB) | FIA F1 Austria 2025 Nr. 4 Norris — Norris's McLaren MCL39, 27 Jun 2025 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2025_Nr._4_Norris.jpg |
 | `public/champions/2025-constructor.webp` (1600×900, 143 KB) | 2025 Japan GP - McLaren - MCL39 - Thursday — McLaren mechanics assembling an MCL39 in the team garage at Suzuka, 3 Apr 2025 | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_McLaren_-_MCL39_-_Thursday.jpg |
 
-Driver photographs show the named driver in that season's car, taken during
-that season. Constructors' photographs show the whole team — the Mercedes
-garage crew (2021), Red Bull's Monaco pit garage with both drivers' signage
-(2022) and the McLaren garage crew (2025) — never a single driver or car.
-No suitable freely licensed whole-team photograph was found for Red Bull
-2023 or McLaren 2024 (Commons holds only single-car/driver shots, wrong-era
-crew photos, and for McLaren 2024 one 651×869 px distant garage view), so
-those two entries are original team graphics, below.
+| `public/champions/2026-driver.webp` (1600×1067, 117 KB) | 2026-08-22 Motorsport, Formel 1, Großer Preis der Niederlande 2026 STP 2547 — Andrea Kimi Antonelli in his Mercedes race suit and team cap after qualifying third at the Dutch Grand Prix, 22 Aug 2026 | Steffen Prößdorf | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg |
+| `public/champions/2026-constructor.webp` (1600×821, 125 KB) | 2025 Japan GP - Mercedes - W16 - Thursday — Mercedes mechanics working on a car in the team garage at Suzuka, 3 Apr 2025. **Photographed in 2025**, used for the 2026 constructors' entry and labelled as 2025 in the alt text/credit: no freely licensed 2026 Mercedes whole-team photograph exists on Commons (all 741 files across the seventeen 2026 Grand Prix categories were checked in Dec 2026; only single-car/driver shots) | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Mercedes_-_W16_-_Thursday.jpg |
+
+Driver photographs show the named driver in that season's kit/car, taken
+during that season. Constructors' photographs show the whole team — the
+Mercedes garage crew (2021, and the 2025-photographed image used for 2026),
+Red Bull's Monaco pit garage with both drivers' signage (2022) and the
+McLaren garage crew (2024, 2025) — never a single driver or car. The
+2024 McLaren photograph is the only freely licensed season-correct
+whole-team McLaren image found; its 651 px native width is below the other
+entries, so it is softer at large sizes. No suitable freely licensed
+whole-team photograph was found for Red Bull 2023 (all 927 files across
+the 2023 Grand Prix categories were checked; only single-car/driver shots
+and wrong-era crew photos), so that entry remains an original team
+graphic, below.
 
 ## Original graphics (not photographs)
 
 Where no suitable freely licensed whole-team photograph exists (Red Bull
-2023, McLaren 2024, and 2026 — this dashboard's bundled snapshot season),
-these are original typographic graphics generated locally (Python/PIL,
-DejaVu Sans), each labelled in-image as not a photograph and naming both
-of the team's drivers. No team logo is reproduced:
+2023 only, after the search documented above), this is an original
+typographic graphic generated locally (Python/PIL, DejaVu Sans), labelled
+in-image as not a photograph and naming both of the team's drivers. No
+team logo is reproduced. (The typographic graphics previously used for
+McLaren 2024 and both 2026 entries were replaced with the real
+photographs credited above.)
 
 | File | Description |
 | --- | --- |
 | `public/champions/2023-constructor.webp` (1600×900, 78 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/red/yellow graphic. Original F1 Dashboard artwork. |
-| `public/champions/2024-constructor.webp` (1600×900, 72 KB) | "Constructors' Champion — McLaren (Lando Norris · Oscar Piastri)" on a papaya/dark graphic. Original F1 Dashboard artwork. |
-| `public/champions/2026-driver.webp` (1600×900, 53 KB) | "World Champion — Andrea Kimi Antonelli, Mercedes #12" on a Mercedes-teal/gold graphic with an Italian tricolour accent. Original F1 Dashboard artwork. |
-| `public/champions/2026-constructor.webp` (1600×900, 57 KB) | "Constructors' Champion — Mercedes (Antonelli · Russell)" on the matching graphic. Original F1 Dashboard artwork. |
 
 ## Social card
 
@@ -72,7 +82,8 @@ with freely licensed equivalents or removed; this change does not alter them.
   Andrea Kimi Antonelli with Italian flag and Mercedes car, used as the 2026
   champion hero. No source/licence recorded; looks like official team/F1
   artwork. The season-correct replacement is
-  `public/champions/2026-driver.webp` (original graphic) via the manifest.
+  `public/champions/2026-driver.webp` (freely licensed photograph, above)
+  via the manifest.
 - `public/hero-parts.webp` (1920×1080) — interior scene with F1 car parts and
   sponsor logos; not referenced by any source file found in the audit.
   Provenance unclear (possibly AI-generated); candidate for removal.
@@ -81,7 +92,9 @@ with freely licensed equivalents or removed; this change does not alter them.
   etc.). Person-to-filename matching looks correct, but they are 2026-season
   images: shown on 2021–2025 season pages they put drivers in the wrong team
   kit (e.g. Hamilton in Ferrari red for 2021). No source/licence recorded;
-  they resemble official F1/team photography. `public/drivers/` was not
+  they resemble official F1/team photography. They are now only shown for
+  2026; historical pages use the per-season Commons headshots below.
+  `public/drivers/` was not
   referenced by any source file found in the audit (~1.1 MB).
 - `public/circuits/*.webp` (25 files) — circuit aerial/race photos.
   `src/lib/circuitPhotos.ts` records every source only as "bundled asset" and
@@ -101,8 +114,9 @@ with freely licensed equivalents or removed; this change does not alter them.
   below). These were downloaded Formula1.com map images with no recorded
   licence; they are no longer bundled or referenced.
 - Hotlinked external images found in the audit: country flags from
-  `flagcdn.com` (`src/lib/flags.ts`, allowed in the CSP in `vercel.json`),
-  and — at the start of the audit — a Mercedes team-celebration photograph
+  `flagcdn.com` — **now self-hosted** (see "Country flags" below; the CSP
+  entry was dropped too) — and, at the start of the audit, a Mercedes
+  team-celebration photograph
   hotlinked from `images.ctfassets.net` in the constructors' champion banner
   (official team photo, credited in the UI but with no licence). Parallel
   work during this upgrade replaced that banner photo with the manifest
@@ -119,6 +133,108 @@ telemetry snapshot in `public/data/corner_telemetry_2026.json`. No official
 Formula 1, team or media track-map image is bundled, hotlinked or
 reproduced; the previously bundled downloaded map images under
 `public/data/track-maps/` were deleted, and circuits without an outline in
-the repo show a "no outline available" panel instead. Sector-boundary and
-DRS-zone positions are not present in the free data used here, so they are
-not drawn or estimated.
+the repo show a "no outline available" panel instead.
+
+Sector boundaries and DRS zones (`public/data/track-zones.json`, built by
+`tools/build-track-geometry.mjs`) are derived from free OpenF1 data
+(api.openf1.org): sector-boundary timestamps from lap sector durations and
+DRS flap-open (`car_data.drs` 10/12/14) runs on the fastest qualifying
+laps, mapped to lap-distance fractions through the same laps' location
+traces. The Bahrain, Jeddah and Imola outlines in `track-paths.json` are
+original SVG generated from OpenF1 location traces by the same tool
+(chirality checked against each circuit's known running direction).
+Circuits whose last Grand Prix predates OpenF1 coverage (Paul Ricard 2022;
+Portimao, Sochi, Istanbul 2021) have no derived sector/DRS geometry and no
+outline yet — the UI states this rather than estimating. Historical
+layout variants and their specs are recorded in
+`public/data/track-layout-variants.json` (Wikipedia-checked); no
+historical outline is bundled yet, so pre-change seasons show the current
+layout explicitly labelled as a reference. Official corner names in
+`src/lib/cornerNames.ts` were cross-checked against the Wikipedia circuit
+articles; names are attached to map markers only when the marker count
+equals the official turn count.
+
+## Per-season driver headshots (2021–2025)
+
+`public/headshots/seasons/<season>/<code>.webp` — 38 exact-season
+photographs (2021: 5, 2022: 9, 2023: 12, 2024: 5, 2025: 7), each a freely
+licensed Wikimedia Commons photo taken during that season. Licence, author
+and original date were verified against the Commons API
+(`imageinfo`/`extmetadata`) before download; every file below passed a
+free-licence check (CC BY / CC BY-SA / CC0 / public domain, never NC/ND)
+and a date check (original date in the stated season). Modifications:
+square crop around the driver, resized to 400×400, re-encoded as WebP
+(quality 80, reduced only if needed to stay under 60 KB; actual sizes
+8–36 KB, 776 KB total). Manifest and fallback logic:
+`src/lib/driverHeadshots.ts`.
+
+Coverage and fallback: exact-season photos exist for the drivers listed
+below (champions Verstappen 2021/2023/2024 and Norris 2024, plus most of
+the top 12 each season). Where a season has no exact photo for a driver,
+the avatar uses that driver's nearest-season Commons photo and labels it
+with its real photo year in the title/alt text (ties prefer the earlier
+season); drivers with no Commons photo in the manifest at all (e.g.
+Vettel, Hülkenberg, Tsunoda, Albon in this pass) get the initials avatar
+on historical pages. The bundled 2026-kit portraits
+(`public/headshots/<code>.webp`, provenance still unclear — see above) are
+now only ever shown for 2026, never on a 2021–2025 page. No exact-season
+2025 photo was found for champion Norris (or Verstappen, Russell,
+Leclerc, Sainz, Hülkenberg, Albon), so their 2025 avatars use the
+nearest-season labelled photo; no 2026 Commons photos exist for this
+dashboard's snapshot season, so 2026 keeps the bundled portraits with the
+nearest Commons photo as backup.
+
+| File | Title (Commons) | Author | Licence | Source |
+| --- | --- | --- | --- | --- |
+| `public/headshots/seasons/2021/ham.webp` (28 KB) | Lewis Hamilton, Silverstone 2021 (51350312955).jpg | Jen Ross | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Lewis_Hamilton,_Silverstone_2021_(51350312955).jpg |
+| `public/headshots/seasons/2021/lec.webp` (21 KB) | Tommy Foster Charles LeClerc Monaco.jpg | Jostector21 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Tommy_Foster_Charles_LeClerc_Monaco.jpg |
+| `public/headshots/seasons/2021/nor.webp` (17 KB) | FIA F1 Austria 2021 Post Qualifying Scene Lando Norris 2 (cropped).jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2021_Post_Qualifying_Scene_Lando_Norris_2_(cropped).jpg |
+| `public/headshots/seasons/2021/per.webp` (16 KB) | FIA F1 Austria 2021 Post Qualifying Scene Red Bull Drivers 3.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2021_Post_Qualifying_Scene_Red_Bull_Drivers_3.jpg |
+| `public/headshots/seasons/2021/ver.webp` (24 KB) | Max Verstappen & Sergio Perez, Silverstone 2021 (51349516878).jpg | Jen Ross | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Max_Verstappen_%26_Sergio_Perez,_Silverstone_2021_(51349516878).jpg |
+| `public/headshots/seasons/2022/alo.webp` (13 KB) | FIA F1 Austria 2022 Fernando Alonso cropped).jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2022_Fernando_Alonso_cropped).jpg |
+| `public/headshots/seasons/2022/bot.webp` (25 KB) | Valtteri Bottas at the 2022 Austrian Grand Prix.jpg | Dorian Schuster (XaviYuahanda) | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Valtteri_Bottas_at_the_2022_Austrian_Grand_Prix.jpg |
+| `public/headshots/seasons/2022/ham.webp` (9 KB) | FIA F1 Austria 2022 Lewis Hamilton (cropped).jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2022_Lewis_Hamilton_(cropped).jpg |
+| `public/headshots/seasons/2022/lec.webp` (14 KB) | 2022 French Grand Prix (52279070553).png | nabtifal | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:2022_French_Grand_Prix_(52279070553).png |
+| `public/headshots/seasons/2022/nor.webp` (27 KB) | Lando Norris, British GP 2022 (52382611003) (cropped).jpg | Jen Ross | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Lando_Norris,_British_GP_2022_(52382611003)_(cropped).jpg |
+| `public/headshots/seasons/2022/oco.webp` (12 KB) | 2022 French Grand Prix (52279313779) (cropped).png | Flickr user 162711824@N04 | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:2022_French_Grand_Prix_(52279313779)_(cropped).png |
+| `public/headshots/seasons/2022/per.webp` (21 KB) | 2022 French Grand Prix (52279533320).png | nabtifal | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:2022_French_Grand_Prix_(52279533320).png |
+| `public/headshots/seasons/2022/ric.webp` (12 KB) | FIA F1 Austria 2022 Daniel Ricciardo (cropped).jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2022_Daniel_Ricciardo_(cropped).jpg |
+| `public/headshots/seasons/2022/rus.webp` (19 KB) | George Russell, British GP 2022 (52381430692) (cropped) (cropped).jpg | Jen Ross | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:George_Russell,_British_GP_2022_(52381430692)_(cropped)_(cropped).jpg |
+| `public/headshots/seasons/2023/alo.webp` (17 KB) | FIA F1 Austria 2023 Fernando Alonso.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Fernando_Alonso.jpg |
+| `public/headshots/seasons/2023/gas.webp` (15 KB) | FIA F1 Austria 2023 Ocon Gasly.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Ocon_Gasly.jpg |
+| `public/headshots/seasons/2023/ham.webp` (15 KB) | FIA F1 Austria 2023 Lewis Hamilton.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Lewis_Hamilton.jpg |
+| `public/headshots/seasons/2023/lec.webp` (20 KB) | FIA F1 Austria 2023 Charles Leclerc.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Charles_Leclerc.jpg |
+| `public/headshots/seasons/2023/nor.webp` (26 KB) | FIA F1 Austria 2023 Norris Piastri.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Norris_Piastri.jpg |
+| `public/headshots/seasons/2023/oco.webp` (18 KB) | FIA F1 Austria 2023 Ocon Gasly.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Ocon_Gasly.jpg |
+| `public/headshots/seasons/2023/per.webp` (31 KB) | Antonio i Checo Pérez.jpg | Danyyy1211 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Antonio_i_Checo_P%C3%A9rez.jpg |
+| `public/headshots/seasons/2023/pia.webp` (22 KB) | FIA F1 Austria 2023 Norris Piastri.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Norris_Piastri.jpg |
+| `public/headshots/seasons/2023/rus.webp` (17 KB) | FIA F1 Austria 2023 George Russell.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_George_Russell.jpg |
+| `public/headshots/seasons/2023/sai.webp` (14 KB) | FIA F1 Austria 2023 Carlos Sainz.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Carlos_Sainz.jpg |
+| `public/headshots/seasons/2023/str.webp` (23 KB) | FIA F1 Austria 2023 Lance Stroll.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Lance_Stroll.jpg |
+| `public/headshots/seasons/2023/ver.webp` (20 KB) | FIA F1 Austria 2023 Max Verstappen.jpg | Lukas Raich | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Max_Verstappen.jpg |
+| `public/headshots/seasons/2024/lec.webp` (20 KB) | 2024-08-25 Motorsport, Formel 1, Großer Preis der Niederlande 2024 STP 3978 by Stepro (cropped).jpg | Steffen Prößdorf | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3978_by_Stepro_(cropped).jpg |
+| `public/headshots/seasons/2024/nor.webp` (18 KB) | 2024-08-25 Motorsport, Formel 1, Großer Preis der Niederlande 2024 STP 3968 by Stepro (Lando Norris).jpg | Steffen Prößdorf | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3968_by_Stepro_(Lando_Norris).jpg |
+| `public/headshots/seasons/2024/per.webp` (20 KB) | 2024-08-25 Motorsport, Formel 1, Großer Preis der Niederlande 2024 STP 3758 by Stepro (cropped).jpg | Steffen Prößdorf | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3758_by_Stepro_(cropped).jpg |
+| `public/headshots/seasons/2024/rus.webp` (14 KB) | KingsLeonSilverstne040724 (28 of 112) (53838006028) (cropped).jpg | Raph_PH | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:KingsLeonSilverstne040724_(28_of_112)_(53838006028)_(cropped).jpg |
+| `public/headshots/seasons/2024/ver.webp` (16 KB) | 2024-08-25 Motorsport, Formel 1, Großer Preis der Niederlande 2024 STP 3973 by Stepro (cropped).jpg | Steffen Prößdorf | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2024-08-25_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2024_STP_3973_by_Stepro_(cropped).jpg |
+| `public/headshots/seasons/2025/alo.webp` (11 KB) | 2025 Japan GP - Aston Martin - Fernando Alonso - Fanzone Stage (cropped).jpg | Liauzh | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Aston_Martin_-_Fernando_Alonso_-_Fanzone_Stage_(cropped).jpg |
+| `public/headshots/seasons/2025/ant.webp` (20 KB) | Kimi Antonelli at the 2025 US Grand Prix in Austin, TX (cropped).jpg | Kuyper | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kimi_Antonelli_at_the_2025_US_Grand_Prix_in_Austin,_TX_(cropped).jpg |
+| `public/headshots/seasons/2025/bor.webp` (23 KB) | Gabriel Bortoleto.jpg | GingerTom14 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Gabriel_Bortoleto.jpg |
+| `public/headshots/seasons/2025/had.webp` (8 KB) | Isack Hadjar 2025.png | ZACK | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Isack_Hadjar_2025.png |
+| `public/headshots/seasons/2025/ham.webp` (13 KB) | 2025 Japan GP - Ferrari - Lewis Hamilton - Fanzone Stage (cropped).jpg | Liauzh | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Ferrari_-_Lewis_Hamilton_-_Fanzone_Stage_(cropped).jpg |
+| `public/headshots/seasons/2025/pia.webp` (23 KB) | Oscar Piastri 2025.jpg | Parkasity | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Oscar_Piastri_2025.jpg |
+| `public/headshots/seasons/2025/str.webp` (14 KB) | 2025 Japan GP - Aston Martin - Lance Stroll - Fanzone Stage (cropped).jpg | Liauzh | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Aston_Martin_-_Lance_Stroll_-_Fanzone_Stage_(cropped).jpg |
+
+## Country flags (self-hosted)
+
+`public/flags/<iso>.svg` (33 files: ae, ar, at, au, az, be, bh, br, ca, cn,
+de, dk, es, fi, fr, gb, hu, it, jp, mc, mx, my, nl, nz, pl, pt, qa, ru, sa,
+sg, th, tr, us) are the 4×3 flags from
+[flag-icons](https://github.com/lipis/flag-icons) v7.2.3 by Panayiotis
+Lipiridis, used under the MIT licence (Copyright (c) 2013 Panayiotis
+Lipiridis; full text at
+https://github.com/lipis/flag-icons/blob/v7.2.3/LICENSE), downloaded
+unmodified from that repository. They cover every circuit/GP country and
+every driver/constructor nationality in the bundled data (mapping and
+coverage test: `src/lib/flags.ts`, `src/lib/flags.test.ts`). No flag image
+is loaded from an external host any more.

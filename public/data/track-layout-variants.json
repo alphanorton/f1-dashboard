@@ -1,0 +1,64 @@
+{
+    "circuits": {
+        "albert_park": {
+            "variants": [
+                {
+                    "id": "pre-2022",
+                    "label": "Pre-2022 layout",
+                    "laps": 58,
+                    "lengthKm": 5.303,
+                    "path": null,
+                    "seasons": {
+                        "from": 2021,
+                        "to": 2021
+                    },
+                    "source": "Wikipedia, Albert Park Circuit (1996-2020 layout: 5.303 km, 16 turns)",
+                    "turns": 16,
+                    "unavailableReason": "historical centre-line geometry has not been sourced from free data yet; OpenF1 starts in 2023, after the reprofiling"
+                }
+            ]
+        },
+        "catalunya": {
+            "variants": [
+                {
+                    "id": "pre-2023-chicane",
+                    "label": "Final-chicane layout",
+                    "laps": 66,
+                    "lengthKm": 4.675,
+                    "path": null,
+                    "seasons": {
+                        "from": 2021,
+                        "to": 2022
+                    },
+                    "source": "Wikipedia, Circuit de Barcelona-Catalunya (layout with chicane: 4.675 km, 16 turns)",
+                    "turns": 16,
+                    "unavailableReason": "historical centre-line geometry has not been sourced from free data yet; OpenF1 starts in 2023, the year the chicane was removed"
+                }
+            ]
+        },
+        "marina_bay": {
+            "variants": [
+                {
+                    "id": "pre-2023",
+                    "label": "Pre-2023 longer layout",
+                    "laps": 61,
+                    "lengthKm": 5.063,
+                    "path": null,
+                    "seasons": {
+                        "from": 2021,
+                        "to": 2022
+                    },
+                    "source": "Wikipedia, Marina Bay Street Circuit (2018-2022 layout: 5.063 km, 23 turns)",
+                    "turns": 23,
+                    "unavailableReason": "historical centre-line geometry has not been sourced from free data yet; OpenF1 starts in 2023, the year the circuit was shortened"
+                }
+            ]
+        },
+        "red_bull_ring": {
+            "note": "No Formula 1 layout variant in 2021-2026: the Turn 2 chicane added in 2022 is for motorcycle racing; the Grand Prix layout (10 turns) is unchanged apart from a length re-measurement (4.318 km to 4.326 km). Wikipedia, Red Bull Ring.",
+            "variants": []
+        }
+    },
+    "generatedAt": "2026-12-28",
+    "source": "Layout specs cross-checked against the Wikipedia circuit articles (Albert Park Circuit, Circuit de Barcelona-Catalunya, Marina Bay Street Circuit, Red Bull Ring), retrieved 2026-12-28."
+}

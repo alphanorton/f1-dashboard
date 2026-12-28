@@ -30,7 +30,7 @@ describe('championImages manifest', () => {
   });
 
   it('credits every photograph with a licence and a Commons source page', () => {
-    for (const season of SEASONS.slice(0, -1)) {
+    for (const season of SEASONS) {
       for (const kind of ['driver', 'constructor'] as const) {
         const image = championImages[season][kind]!;
         if (/graphic/i.test(image.alt)) {
@@ -48,9 +48,33 @@ describe('championImages manifest', () => {
     }
   });
 
-  it('labels the 2026 entries as graphics, not photographs', () => {
-    expect(championImages[2026].driver!.alt).toMatch(/graphic/i);
-    expect(championImages[2026].constructor!.alt).toMatch(/graphic/i);
+  it('uses real photographs for both 2026 entries, not graphics', () => {
+    for (const kind of ['driver', 'constructor'] as const) {
+      const image = championImages[2026][kind]!;
+      expect(image.alt, `2026 ${kind}`).not.toMatch(/graphic|not a photograph/i);
+      expect(image.credit, `2026 ${kind} credit`).toBeTruthy();
+      expect(image.license, `2026 ${kind} licence`).toMatch(/^CC BY/);
+      expect(image.sourceUrl, `2026 ${kind} source`).toMatch(
+        /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/,
+      );
+    }
+    expect(championImages[2026].driver!.alt).toMatch(/Antonelli.*Mercedes/);
+    // The 2026 constructors' photo was taken in 2025 (no freely licensed
+    // 2026 whole-team photo exists) and must say so, not pose as 2026.
+    expect(championImages[2026].constructor!.alt).toMatch(/photographed in 2025/);
+    expect(championImages[2026].constructor!.credit).toMatch(/photographed 2025/);
+  });
+
+  it('keeps only the 2023 constructors entry as a labelled graphic', () => {
+    for (const season of SEASONS) {
+      for (const kind of ['driver', 'constructor'] as const) {
+        if (season === 2023 && kind === 'constructor') continue;
+        expect(championImages[season][kind]!.alt, `${season} ${kind}`).not.toMatch(
+          /graphic|not a photograph/i,
+        );
+      }
+    }
+    expect(championImages[2023].constructor!.alt).toMatch(/not a photograph/i);
   });
 
   it('shows the whole team for constructors, never a single driver or car', () => {
@@ -73,10 +97,9 @@ describe('championImages manifest', () => {
         /^(Lewis Hamilton|Sergio Pérez|Max Verstappen|Lando Norris|Oscar Piastri) driving/,
       );
     }
-    // Graphics name both of the team's drivers.
+    // The remaining graphic and the 2024 garage photo name both drivers.
     expect(championImages[2023].constructor!.alt).toMatch(/Verstappen.*Pérez/);
     expect(championImages[2024].constructor!.alt).toMatch(/Norris.*Piastri/);
-    expect(championImages[2026].constructor!.alt).toMatch(/Antonelli.*Russell/);
   });
 
   it('lists a credit with licence and source URL for every image', () => {

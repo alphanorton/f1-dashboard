@@ -15,6 +15,7 @@ import { clearStaticJsonCache } from '@/hooks/useCachedData';
 import { clearSeasonBundleCache } from '@/lib/seasonData';
 import { toast } from '@/components/ui/toaster';
 import { imageCredits } from '@/lib/championImages';
+import { headshotCredits } from '@/lib/driverHeadshots';
 import {
   Settings as SettingsIcon, Database, RefreshCw, Trash2, Share2, Copy, ShieldCheck, Image as ImageIcon, BookOpen,
 } from 'lucide-react';
@@ -245,6 +246,34 @@ export function Settings() {
               every photo — is maintained in <code className="text-gray-200">CREDITS.md</code> in
               the project repository.
             </p>
+            {headshotCredits.length > 0 && (
+              <details>
+                <summary className="cursor-pointer font-semibold text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">
+                  Per-season driver headshot credits ({headshotCredits.length})
+                </summary>
+                <p className="mt-2">
+                  Historical-season avatars use these freely licensed Commons
+                  photographs from that season where available (otherwise the nearest
+                  season&apos;s photo, labelled with its real year, or initials). The
+                  2026-kit portraits are only shown for 2026.
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {headshotCredits.map((credit) => (
+                    <li key={`${credit.usedFor}-${credit.sourceUrl}`}>
+                      <a
+                        href={credit.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-gray-200 underline decoration-gray-600 underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                      >
+                        {credit.title}
+                      </a>
+                      {credit.author ? ` — ${credit.author}` : ''} · {credit.license} · used for {credit.usedFor}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             {imageCredits.length > 0 && (
               <details>
                 <summary className="cursor-pointer font-semibold text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">

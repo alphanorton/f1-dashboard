@@ -462,20 +462,22 @@ export interface SchematicCoverage {
 
 /**
  * What the schematic can honestly draw from repo data. Sector boundaries
- * and DRS activation/detection points are not present in any free dataset
- * in this repo, so they are reported unavailable rather than approximated
- * as lap thirds / guessed straights.
+ * and DRS zones are derived from OpenF1 traces where a usable session
+ * exists (see src/lib/trackZones.ts); where it does not, they are reported
+ * unavailable rather than approximated as lap thirds / guessed straights.
  */
 export function schematicCoverage(input: {
   hasOutline: boolean;
   measuredCorners: number;
   brakingZoneCount: number;
+  hasSectors?: boolean;
+  drsZoneCount?: number;
 }): SchematicCoverage {
   return {
     outline: input.hasOutline ? 'yes' : 'unavailable',
     corners: input.measuredCorners > 0 ? 'derived' : input.hasOutline ? 'derived' : 'unavailable',
-    sectors: 'unavailable',
-    drs: 'unavailable',
+    sectors: input.hasSectors ? 'derived' : 'unavailable',
+    drs: (input.drsZoneCount ?? 0) > 0 ? 'derived' : 'unavailable',
     braking: input.brakingZoneCount > 0 ? 'derived' : 'unavailable',
   };
 }

@@ -9,18 +9,23 @@ const drivers = [
   { code: 'NOR', name: 'Lando Norris', team: 'McLaren' },
   { code: 'VER', name: 'Max Verstappen', team: 'Red Bull Racing' },
 ];
+const teams = ['McLaren', 'Red Bull Racing'];
 
-describe('favourite driver/team storage', () => {
+describe('favourite driver/team picker', () => {
   beforeEach(() => {
     localStorage.clear();
     useAppStore.setState({ favouriteDriver: null, favouriteTeam: null });
   });
 
-  it('stores the choice in localStorage and can clear it', () => {
-    render(<FavouritePicker drivers={drivers} teams={['McLaren', 'Red Bull Racing']} />);
+  it('starts open when nothing is chosen, stores chip picks in localStorage and can clear them', () => {
+    render(<FavouritePicker drivers={drivers} teams={teams} />);
 
-    fireEvent.change(screen.getByLabelText(/favourite driver/i), { target: { value: 'NOR' } });
-    fireEvent.change(screen.getByLabelText(/favourite team/i), { target: { value: 'McLaren' } });
+    const toggle = screen.getByRole('button', { name: /your favourites/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent(/none chosen yet/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /lando norris \(mclaren\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^mclaren$/i }));
 
     expect(useAppStore.getState().favouriteDriver).toBe('NOR');
     expect(useAppStore.getState().favouriteTeam).toBe('McLaren');
@@ -28,9 +33,53 @@ describe('favourite driver/team storage', () => {
     expect(stored.state.favouriteDriver).toBe('NOR');
     expect(stored.state.favouriteTeam).toBe('McLaren');
 
+    // Selected state is explicit and the header summary names both picks.
+    expect(screen.getByRole('button', { name: /lando norris.*favourite driver/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /max verstappen/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveTextContent('Lando Norris · McLaren');
+
     fireEvent.click(screen.getByRole('button', { name: /clear favourites/i }));
     expect(useAppStore.getState().favouriteDriver).toBeNull();
     expect(useAppStore.getState().favouriteTeam).toBeNull();
+  });
+
+  it('tapping the selected chip again removes that favourite only', () => {
+    useAppStore.setState({ favouriteDriver: 'VER', favouriteTeam: 'McLaren' });
+    render(<FavouritePicker drivers={drivers} teams={teams} />);
+
+    // Both favourites set: starts collapsed, summary still visible.
+    const toggle = screen.getByRole('button', { name: /your favourites/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('Max Verstappen · McLaren');
+    expect(screen.queryByRole('button', { name: /max verstappen \(red bull racing\)/i })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /max verstappen.*favourite driver/i }));
+    expect(useAppStore.getState().favouriteDriver).toBeNull();
+    expect(useAppStore.getState().favouriteTeam).toBe('McLaren');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('renders nothing when standings data is absent', () => {
+    const { container } = render(<FavouritePicker drivers={[]} teams={[]} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('degrades gracefully when only one list is available', () => {
+    render(<FavouritePicker drivers={[]} teams={teams} />);
+    expect(screen.getByText(/driver list unavailable/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^mclaren$/i }));
+    expect(useAppStore.getState().favouriteTeam).toBe('McLaren');
+  });
+
+  it('keeps a stored favourite that is not in this season\'s list in the summary', () => {
+    useAppStore.setState({ favouriteDriver: 'HAM', favouriteTeam: null });
+    render(<FavouritePicker drivers={drivers} teams={teams} />);
+    expect(screen.getByRole('button', { name: /your favourites/i })).toHaveTextContent('HAM');
+    expect(screen.getByRole('button', { name: /lando norris/i })).toHaveAttribute('aria-pressed', 'false');
   });
 });
 

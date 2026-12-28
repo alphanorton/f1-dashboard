@@ -267,7 +267,9 @@ const LAYOUT_CHANGED_FROM: Record<string, { fromSeason: number; note: string }> 
   albert_park: { fromSeason: 2022, note: 'Albert Park was reprofiled for 2022; the outline and specs shown are the current layout, not the pre-2022 circuit.' },
   catalunya: { fromSeason: 2023, note: 'Barcelona removed the final chicane for 2023; the outline and specs shown are the current layout, not the chicane layout.' },
   marina_bay: { fromSeason: 2023, note: 'Marina Bay was shortened for 2023; the outline and specs shown are the current layout, not the longer pre-2023 circuit.' },
-  red_bull_ring: { fromSeason: 2022, note: 'The Red Bull Ring gained its Turn 2 chicane for 2022; the outline shown is the current layout.' },
+  // Red Bull Ring is deliberately absent: the Turn 2 chicane added in 2022
+  // is for motorcycle racing, and the Formula 1 layout (10 turns) did not
+  // change in 2021-2026 apart from a length re-measurement.
 };
 
 export function layoutVintageNote(circuitId: string, season: number): string | null {

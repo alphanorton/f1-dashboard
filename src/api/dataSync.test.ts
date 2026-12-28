@@ -2,9 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockFetchJolpicaJson = vi.fn();
+const mockLoadSnapshotQualifying = vi.fn();
 
 vi.mock('@/lib/jolpicaClient', () => ({
   fetchJolpicaJson: (...args: unknown[]) => mockFetchJolpicaJson(...args),
+}));
+
+vi.mock('@/lib/snapshotQualifying', () => ({
+  isSnapshotQualifyingSeason: (season: number) => season >= 2021 && season <= 2025,
+  loadSnapshotQualifying: (...args: unknown[]) => mockLoadSnapshotQualifying(...args),
 }));
 
 import {
@@ -28,6 +34,8 @@ describe('dataSync API module', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
+    // Default: no usable snapshot, so qualifying exercises the Jolpica route.
+    mockLoadSnapshotQualifying.mockResolvedValue(null);
   });
 
   it('caches simple Jolpica endpoints and expires stale entries', async () => {
@@ -95,6 +103,56 @@ describe('dataSync API module', () => {
     });
     const sprint = await getSprint(2024);
     expect(sprint.MRData?.RaceTable?.Races).toHaveLength(1);
+  });
+
+  it('serves archive-season qualifying from the bundled snapshot without touching Jolpica', async () => {
+    mockLoadSnapshotQualifying.mockResolvedValue([
+      {
+        round: '1',
+        raceName: 'Bahrain Grand Prix',
+        QualifyingResults: [
+          { position: '1', Driver: { code: 'VER' } },
+          { position: '2', Driver: { code: 'PER' } },
+        ],
+      },
+    ]);
+    mockFetchJolpicaJson.mockRejectedValue(new Error('Jolpica must not be called'));
+
+    const quali = await getQualifying(2023);
+    expect(mockLoadSnapshotQualifying).toHaveBeenCalledWith(2023);
+    expect(mockFetchJolpicaJson).not.toHaveBeenCalled();
+    expect(quali.MRData?.total).toBe('2');
+    expect(quali.MRData?.RaceTable?.Races).toHaveLength(1);
+  });
+
+  it('falls back to Jolpica when the snapshot qualifying is missing/invalid, and errors propagate', async () => {
+    mockLoadSnapshotQualifying.mockResolvedValue(null);
+    mockFetchJolpicaJson.mockResolvedValueOnce({
+      MRData: {
+        total: '20',
+        limit: '1000',
+        RaceTable: { Races: [{ round: '1', QualifyingResults: [{ position: '1' }] }] },
+      },
+    });
+    const quali = await getQualifying(2023);
+    expect(mockFetchJolpicaJson).toHaveBeenCalledWith('/2023/qualifying.json?limit=1000&offset=0');
+    expect(quali.MRData?.RaceTable?.Races).toHaveLength(1);
+
+    // Both snapshot and Jolpica failing must reject so the H2H error/retry
+    // UI (with its timeout) still surfaces instead of an empty result.
+    localStorage.clear();
+    const upstream = new Error('rate limited');
+    mockFetchJolpicaJson.mockRejectedValueOnce(upstream);
+    await expect(getQualifying(2023)).rejects.toBe(upstream);
+  });
+
+  it('keeps 2026 qualifying on the existing Jolpica route (no bundled data)', async () => {
+    mockFetchJolpicaJson.mockResolvedValue({
+      MRData: { total: '0', limit: '1000', RaceTable: { Races: [] } },
+    });
+    await getQualifying(2026);
+    expect(mockLoadSnapshotQualifying).not.toHaveBeenCalled();
+    expect(mockFetchJolpicaJson).toHaveBeenCalledWith('/2026/qualifying.json?limit=1000&offset=0');
   });
 
   it('syncAllData only refreshes core datasets (no per-round stampede) and tracks failures', async () => {

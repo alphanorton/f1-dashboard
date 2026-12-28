@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Share2, Image as ImageIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { assetUrl } from '@/lib/teamAssets';
+import { headshotUrlsFor } from '@/lib/driverHeadshots';
 import { renderChampionCard, canvasToBlob, type ChampionCardData } from '@/lib/championCard';
 
 type CardInput = Omit<ChampionCardData, 'headshotUrls'> & { season?: number };
@@ -27,8 +27,7 @@ export function ChampionShareDialog({ open, onOpenChange, card }: Props) {
     const raf = requestAnimationFrame(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const code = card.code.toLowerCase();
-      const headshotUrls = ['webp', 'png', 'jpg'].map((ext) => assetUrl(`headshots/${code}.${ext}`));
+      const headshotUrls = headshotUrlsFor(card.code, card.season);
       renderChampionCard(canvas, { ...card, headshotUrls })
         .then(() => { if (!cancelled) setState('ready'); })
         .catch(() => { if (!cancelled) setState('error'); });
