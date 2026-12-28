@@ -86,6 +86,37 @@ describe('CircuitTelemetryOverlay components', () => {
     expect(screen.getByText(/13 bends detected from the outline geometry, not official corner numbers \(19 turns\)/)).toBeInTheDocument();
   });
 
+  it('legend states derived sector/DRS source season, or the honest reason', () => {
+    const { rerender } = render(
+      <CircuitSchematicLegend
+        hasTelemetry={false}
+        measuredCorners={11}
+        officialTurns={15}
+        brakingZoneCount={0}
+        lengthKm={5.412}
+        laps={57}
+        zones={{ season: 2025, sessionName: 'Qualifying', drsZoneCount: 3 }}
+        outlineSource="Outline generated from the 2025 OpenF1 location trace"
+      />,
+    );
+    expect(screen.getByText(/Sectors S1\/S2\/S3 derived from 2025 Qualifying sector times \(OpenF1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/DRS zones \(3\) derived from the 2025 qualifying flap-open trace/)).toBeInTheDocument();
+    expect(screen.getByText(/Outline generated from the 2025 OpenF1 location trace/)).toBeInTheDocument();
+
+    rerender(
+      <CircuitSchematicLegend
+        hasTelemetry={false}
+        measuredCorners={0}
+        officialTurns={15}
+        brakingZoneCount={0}
+        lengthKm={5.842}
+        laps={53}
+        zonesUnavailableReason="Last Grand Prix was 2022, before OpenF1 coverage begins (2023)"
+      />,
+    );
+    expect(screen.getByText(/Sector boundaries & DRS zones: Last Grand Prix was 2022/)).toBeInTheDocument();
+  });
+
   it('no-outline panel is compact, not a 16/10 empty stage', () => {
     const { container } = render(<CircuitImage circuitId="bahrain" name="Bahrain International Circuit" />);
     expect(screen.getByText(/No circuit outline is available/)).toBeInTheDocument();

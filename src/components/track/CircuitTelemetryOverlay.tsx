@@ -232,10 +232,13 @@ export function FallbackBendTooltip({
   fallbackBend,
   vb,
   view,
+  officialName = null,
 }: {
   fallbackBend: GeometricBend;
   vb: ViewBox;
   view: View;
+  /** Official corner name, only when bend count matches official turns. */
+  officialName?: string | null;
 }) {
   const qx = view.tx + fallbackBend.x * view.s;
   const qy = view.ty + fallbackBend.y * view.s;
@@ -245,9 +248,15 @@ export function FallbackBendTooltip({
   };
   return (
     <div className="tmx-tip" style={style} aria-hidden="true">
-      <p className="tmx-tip-title">{sharpLabel(fallbackBend.rad)} bend</p>
+      <p className="tmx-tip-title">
+        {officialName ? `Turn ${fallbackBend.n} · ${officialName}` : `${sharpLabel(fallbackBend.rad)} bend`}
+      </p>
       <p className="tmx-tip-meta">{Math.round(fallbackBend.rad * RAD)}° net change of direction (measured from outline)</p>
-      <p className="tmx-tip-sub">Telemetry overlay unavailable for this trace</p>
+      <p className="tmx-tip-sub">
+        {officialName
+          ? 'Detected bend count matches the official turn count, so numbering is official'
+          : 'Telemetry overlay unavailable for this trace'}
+      </p>
     </div>
   );
 }
@@ -284,9 +293,10 @@ export function CircuitZoomControls({
 
 /**
  * Schematic legend + data provenance, rendered below the map so it never
- * obscures the track on mobile. Sector boundaries and DRS zones are stated
- * as unavailable: no free dataset in this repo contains them, and drawing
- * lap-thirds or guessed straights would fabricate precision.
+ * obscures the track on mobile. Sector boundaries and DRS zones are
+ * derived from OpenF1 traces where a usable session exists (source season
+ * stated); where it does not, the reason is stated instead of drawing
+ * lap-thirds or guessed straights.
  */
 export function CircuitSchematicLegend({
   hasTelemetry,
@@ -297,6 +307,9 @@ export function CircuitSchematicLegend({
   lengthKm,
   laps,
   lapRecord,
+  zones = null,
+  zonesUnavailableReason = null,
+  outlineSource = null,
 }: {
   hasTelemetry: boolean;
   measuredCorners: number;
@@ -307,6 +320,15 @@ export function CircuitSchematicLegend({
   lengthKm: number;
   laps: number;
   lapRecord?: string;
+  /** Derived sector/DRS geometry actually drawn, with its source session. */
+  zones?: {
+    season: number;
+    sessionName: string;
+    drsZoneCount: number;
+    drsNote?: string;
+  } | null;
+  zonesUnavailableReason?: string | null;
+  outlineSource?: string | null;
 }) {
   const item = 'inline-flex items-center gap-1.5';
   const swatch = 'inline-block h-2.5 w-5 shrink-0 rounded-full';
@@ -335,14 +357,40 @@ export function CircuitSchematicLegend({
         ) : (
           <span className={item}>Braking zones: no brake trace available for this circuit/layout — not drawn</span>
         )}
-        <span className={item}>Sector boundaries &amp; DRS zones: not in the free data used here — not drawn, not estimated</span>
+        {zones ? (
+          <>
+            <span className={item}>
+              <span className="inline-flex shrink-0 overflow-hidden rounded-full" aria-hidden="true">
+                <span className="inline-block h-2.5 w-2" style={{ background: '#38bdf8' }} />
+                <span className="inline-block h-2.5 w-2" style={{ background: '#facc15' }} />
+                <span className="inline-block h-2.5 w-2" style={{ background: '#f472b6' }} />
+              </span>
+              Sectors S1/S2/S3 derived from {zones.season} {zones.sessionName} sector times (OpenF1)
+            </span>
+            {zones.drsZoneCount > 0 ? (
+              <span className={item}>
+                <span className={swatch} style={{ background: '#22d3ee' }} aria-hidden="true" />
+                DRS zones ({zones.drsZoneCount}) derived from the {zones.season} qualifying flap-open trace (OpenF1)
+              </span>
+            ) : (
+              <span className={item}>{zones.drsNote ?? 'DRS zones: no flap-open data — not drawn'}</span>
+            )}
+          </>
+        ) : (
+          <span className={item}>
+            Sector boundaries &amp; DRS zones: {zonesUnavailableReason ?? 'not in the free data used here — not drawn, not estimated'}
+          </span>
+        )}
+        {outlineSource && <span className={item}>{outlineSource}</span>}
       </div>
       <p className="mt-1.5 text-gray-400">
         {hasTelemetry
           ? measuredCorners === officialTurns
-            ? `Corner numbers are the ${measuredCorners} measured zones from the OpenF1 lap, matching the official turn count; documented names are shown where the circuit archive has them.`
-            : `Numbers are ${measuredCorners} sequential measured zones from the OpenF1 lap, not official turn numbers (${officialTurns} turns) — documented corner names are therefore not attached to markers.`
-          : `Markers are ${measuredCorners} bends detected from the outline geometry, not official corner numbers (${officialTurns} turns): adjacent official turns can merge into one detected bend and a complex can split into several, so the counts differ. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.`}
+            ? `Corner numbers are the ${measuredCorners} measured zones from the OpenF1 lap, matching the official turn count, so official corner names are shown where the circuit has them.`
+            : `Numbers are ${measuredCorners} sequential measured zones from the OpenF1 lap, not official turn numbers (${officialTurns} turns) — official corner names are listed below, not attached to markers.`
+          : measuredCorners === officialTurns && measuredCorners > 0
+            ? `Markers are ${measuredCorners} bends detected from the outline geometry, matching the official turn count (${officialTurns} turns), so official corner names are shown where the circuit has them. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.`
+            : `Markers are ${measuredCorners} bends detected from the outline geometry, not official corner numbers (${officialTurns} turns): adjacent official turns can merge into one detected bend and a complex can split into several, so the counts differ. Official corner names are listed below, not attached to markers. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.`}
       </p>
     </div>
   );

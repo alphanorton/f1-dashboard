@@ -4,12 +4,23 @@ import { getTrackPathForCircuit, type TrackPath } from '@/lib/trackPaths';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import {
   gearToColor,
+  sampleSvgPathUniform,
   speedTierColor,
   speedToHeatColor,
   type CircuitCornerTelemetryDataset,
   type MeasuredCornerTelemetry,
   type TrackTelemetrySample,
 } from '@/lib/cornerTelemetry';
+import {
+  lapFracToPathFrac,
+  lapSegmentDash,
+  sectorIntervals,
+  type TrackZonesDerived,
+} from '@/lib/trackZones';
+import { mappedOfficialCorner } from '@/lib/cornerNames';
+
+export const SECTOR_COLORS = ['#38bdf8', '#facc15', '#f472b6'] as const;
+export const DRS_COLOR = '#22d3ee';
 import {
   brakingSegments,
   clamp,
@@ -51,6 +62,19 @@ export interface CircuitInteractiveMapProps {
    * zones are drawn from it — never corner speed/gear figures.
    */
   referenceBraking?: { season: number; profile: TrackTelemetrySample[] } | null;
+  /**
+   * Derived sector/DRS geometry for this circuit (bundled OpenF1 snapshot).
+   * Drawn only when `zonesDrawable` — the caller gates on the displayed
+   * season using the same layout as the derivation season. The entry is
+   * still passed when not drawable so start/finish can be placed on the
+   * displayed (current-layout reference) outline.
+   */
+  zones?: TrackZonesDerived | null;
+  zonesDrawable?: boolean;
+  /** Honest reason sector/DRS geometry is not drawn, for the legend. */
+  zonesUnavailableReason?: string | null;
+  /** Season-correct historical outline, when one is bundled. */
+  trackPathOverride?: TrackPath | null;
   overlayMode?: OverlayMode;
   onOverlayModeChange?: (mode: OverlayMode) => void;
   cornerFilter?: CornerDemandFilter;
@@ -77,6 +101,10 @@ export function CircuitInteractiveMap({
   badge,
   telemetry = null,
   referenceBraking = null,
+  zones = null,
+  zonesDrawable = false,
+  zonesUnavailableReason = null,
+  trackPathOverride = null,
   overlayMode = 'corners',
   onOverlayModeChange,
   cornerFilter = 'all',
@@ -149,6 +177,11 @@ export function CircuitInteractiveMap({
     setHoverCorner(null);
     setProbeSample(null);
     setView({ s: 1, tx: 0, ty: 0 });
+    if (trackPathOverride) {
+      setTrack(trackPathOverride);
+      setReady(true);
+      return;
+    }
     getTrackPathForCircuit(circuit.id, circuit.name).then((t) => {
       if (cancelled) return;
       setTrack(t);
@@ -157,7 +190,7 @@ export function CircuitInteractiveMap({
     return () => {
       cancelled = true;
     };
-  }, [circuit.id, circuit.name]);
+  }, [circuit.id, circuit.name, trackPathOverride]);
 
   useEffect(() => {
     onActiveRef.current?.(null);
@@ -395,8 +428,88 @@ export function CircuitInteractiveMap({
     [brakingProfile],
   );
   const inspectedName = inspectedCorner && telemetry
-    ? documentedCornerName(circuit.corners, inspectedCorner.number, telemetry.corners.length, circuit.turns)
+    ? (mappedOfficialCorner(circuit.id, inspectedCorner.number, telemetry.corners.length)?.name ??
+      documentedCornerName(circuit.corners, inspectedCorner.number, telemetry.corners.length, circuit.turns))
     : null;
+
+  // --- Sector / DRS geometry (derived, bundled; see src/lib/trackZones.ts) ---
+  const outlinePts = useMemo(
+    () => (track ? sampleSvgPathUniform(track.d, 720) : []),
+    [track],
+  );
+
+  /**
+   * Point + travel heading + outward normal at a lap-distance fraction.
+   * Uses stored segment polylines when the outline path order does not
+   * follow the lap; otherwise the fitted path offset/direction.
+   */
+  const pointAtLapFrac = useCallback(
+    (lapFrac: number): { x: number; y: number; angleRad: number; nx: number; ny: number } | null => {
+      if (!track || outlinePts.length === 0) return null;
+      const centre = {
+        x: (track.bbox[0] + track.bbox[2]) / 2,
+        y: (track.bbox[1] + track.bbox[3]) / 2,
+      };
+      const finish = (x: number, y: number, angleRad: number) => {
+        // Outward normal: perpendicular to travel, away from bbox centre.
+        let nx = -Math.sin(angleRad);
+        let ny = Math.cos(angleRad);
+        if ((x - centre.x) * nx + (y - centre.y) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        return { x, y, angleRad, nx, ny };
+      };
+      const polylines = zones?.segmentPolylines;
+      if (polylines && zones) {
+        const [b1, b2] = zones.sectorBoundariesLapFrac;
+        const sectorIdx = lapFrac < b1 ? 0 : lapFrac < b2 ? 1 : 2;
+        const [s0, s1] = sectorIntervals(zones.sectorBoundariesLapFrac)[sectorIdx];
+        const line = polylines.sectors[sectorIdx];
+        if (line && line.length >= 2) {
+          const r = Math.min(1, Math.max(0, (lapFrac - s0) / Math.max(1e-9, s1 - s0)));
+          const pos = r * (line.length - 1);
+          const i = Math.min(line.length - 2, Math.floor(pos));
+          const f = pos - i;
+          const x = line[i][0] + f * (line[i + 1][0] - line[i][0]);
+          const y = line[i][1] + f * (line[i + 1][1] - line[i][1]);
+          return finish(x, y, Math.atan2(line[i + 1][1] - line[i][1], line[i + 1][0] - line[i][0]));
+        }
+      }
+      if (!zones) return null;
+      const pathFrac = lapFracToPathFrac(lapFrac, zones.pathOffset, zones.pathDirection);
+      const idx = Math.round(pathFrac * outlinePts.length) % outlinePts.length;
+      const p = outlinePts[idx];
+      const ahead = outlinePts[(idx + zones.pathDirection * 4 + outlinePts.length) % outlinePts.length];
+      const behind = outlinePts[(idx - zones.pathDirection * 4 + outlinePts.length) % outlinePts.length];
+      return finish(p.x, p.y, Math.atan2(ahead.y - behind.y, ahead.x - behind.x));
+    },
+    [track, outlinePts, zones],
+  );
+
+  const showZones = Boolean(zones && zonesDrawable && overlayMode !== 'clean');
+  const sectorSegs = useMemo(() => {
+    if (!zones || !showZones) return [];
+    return sectorIntervals(zones.sectorBoundariesLapFrac).map(([a, b], i) => ({
+      color: SECTOR_COLORS[i],
+      label: `S${i + 1}`,
+      midFrac: (a + b) / 2,
+      dash: zones.segmentPolylines
+        ? null
+        : lapSegmentDash(a, b, zones.pathOffset, zones.pathDirection),
+      polyline: zones.segmentPolylines?.sectors[i] ?? null,
+    }));
+  }, [zones, showZones]);
+  const drsSegs = useMemo(() => {
+    if (!zones || !showZones) return [];
+    return zones.drsZonesLapFrac.map(([a, b], i) => ({
+      midFrac: ((a + b) / 2) % 1,
+      dash: zones.segmentPolylines
+        ? null
+        : lapSegmentDash(a, b, zones.pathOffset, zones.pathDirection),
+      polyline: zones.segmentPolylines?.drs[i] ?? null,
+    }));
+  }, [zones, showZones]);
 
   const fallbackBend = useMemo(() => {
     if (telemetry || !layout) return null;
@@ -408,7 +521,16 @@ export function CircuitInteractiveMap({
     return <div className={cn('relative', className)}>{fallback}</div>;
   }
 
-  const sfPoint = telemetry?.startFinish ?? (layout?.origin ? { x: layout.origin.x, y: layout.origin.y, angleRad: layout.origin.a } : null);
+  // Start/finish: measured telemetry first, then the derived lap-fraction
+  // mapping (lap fraction 0). The outline path's own start point is only
+  // start/finish for telemetry-generated outlines; for traced outlines it
+  // is arbitrary, so no marker is shown rather than a wrong one.
+  const sfPoint =
+    telemetry?.startFinish ??
+    (!trackPathOverride ? pointAtLapFrac(0) : null) ??
+    (track?.source === 'openf1-location' && layout?.origin
+      ? { x: layout.origin.x, y: layout.origin.y, angleRad: layout.origin.a }
+      : null);
 
   return (
     <div className={cn('relative select-none overflow-hidden', className)} onKeyDown={onKeyDown} tabIndex={-1}>
@@ -458,6 +580,38 @@ export function CircuitInteractiveMap({
 
             <g transform={`translate(${view.tx} ${view.ty}) scale(${view.s})`}>
               <path d={track.d} fill="none" stroke="rgba(0,0,0,.55)" strokeWidth={26 * K + 9} strokeLinejoin="round" strokeLinecap="round" transform={`translate(${3 * K} ${6 * K})`} />
+
+              {/* Sector arcs: coloured halo under the track surface, derived
+                  from OpenF1 sector times (see legend for source season). */}
+              {sectorSegs.map((seg) =>
+                seg.polyline ? (
+                  <polyline
+                    key={seg.label}
+                    points={seg.polyline.map(([x, y]) => `${x},${y}`).join(' ')}
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth={24 * K}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeOpacity={0.5}
+                  />
+                ) : (
+                  <path
+                    key={seg.label}
+                    d={track.d}
+                    pathLength={1000}
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth={24 * K}
+                    strokeLinejoin="round"
+                    strokeLinecap="butt"
+                    strokeOpacity={0.5}
+                    strokeDasharray={seg.dash?.strokeDasharray}
+                    strokeDashoffset={seg.dash?.strokeDashoffset}
+                  />
+                ),
+              )}
+
               <path d={track.d} fill="none" stroke="rgba(235,238,245,.18)" strokeWidth={25 * K} strokeLinejoin="round" strokeLinecap="round" />
               <path d={track.d} fill="none" stroke="#121419" strokeWidth={18 * K} strokeLinejoin="round" strokeLinecap="round" />
 
@@ -489,6 +643,37 @@ export function CircuitInteractiveMap({
 
               {(!telemetry || overlayMode === 'corners' || overlayMode === 'clean') && (
                 <path d={track.d} fill="none" stroke="rgba(255,255,255,.06)" strokeWidth={6 * K} strokeLinejoin="round" strokeLinecap="round" />
+              )}
+
+              {/* DRS zones: cyan centreline where the flap was open on the
+                  reference qualifying laps (see legend for source season). */}
+              {drsSegs.map((seg, i) =>
+                seg.polyline ? (
+                  <polyline
+                    key={`drs-${i}`}
+                    points={seg.polyline.map(([x, y]) => `${x},${y}`).join(' ')}
+                    fill="none"
+                    stroke={DRS_COLOR}
+                    strokeWidth={5 * K}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeOpacity={0.95}
+                  />
+                ) : (
+                  <path
+                    key={`drs-${i}`}
+                    d={track.d}
+                    pathLength={1000}
+                    fill="none"
+                    stroke={DRS_COLOR}
+                    strokeWidth={5 * K}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    strokeOpacity={0.95}
+                    strokeDasharray={seg.dash?.strokeDasharray}
+                    strokeDashoffset={seg.dash?.strokeDashoffset}
+                  />
+                ),
               )}
 
               {brakingProfile &&
@@ -547,6 +732,41 @@ export function CircuitInteractiveMap({
                 </g>
               )}
 
+              {/* Sector boundary ticks and S1/S2/S3 + DRS labels, offset
+                  outward from the track so they never cover the surface. */}
+              {showZones &&
+                zones &&
+                zones.sectorBoundariesLapFrac.map((frac, i) => {
+                  const p = pointAtLapFrac(frac);
+                  if (!p) return null;
+                  return (
+                    <g key={`sb-${i}`} transform={`translate(${p.x} ${p.y}) rotate(${(p.angleRad * 180) / Math.PI}) scale(${1 / view.s})`} pointerEvents="none">
+                      <line x1={0} y1={-16 * K} x2={0} y2={16 * K} stroke="#ffffff" strokeWidth={2.6 * K} strokeLinecap="round" />
+                      <line x1={0} y1={-16 * K} x2={0} y2={16 * K} stroke="#090b0f" strokeWidth={1 * K} strokeDasharray={`${3 * K} ${3 * K}`} />
+                    </g>
+                  );
+                })}
+              {sectorSegs.map((seg) => {
+                const p = pointAtLapFrac(seg.midFrac);
+                if (!p) return null;
+                return (
+                  <g key={`sl-${seg.label}`} transform={`translate(${p.x + p.nx * 24 * K} ${p.y + p.ny * 24 * K}) scale(${1 / view.s})`} pointerEvents="none">
+                    <text textAnchor="middle" dominantBaseline="central" fill={seg.color} stroke="#090b0f" strokeWidth={3.5 * K} paintOrder="stroke"
+                      fontSize={13 * K} fontWeight={800} fontFamily="ui-monospace, monospace">{seg.label}</text>
+                  </g>
+                );
+              })}
+              {drsSegs.map((seg, i) => {
+                const p = pointAtLapFrac(seg.midFrac);
+                if (!p) return null;
+                return (
+                  <g key={`dl-${i}`} transform={`translate(${p.x + p.nx * 20 * K} ${p.y + p.ny * 20 * K}) scale(${1 / view.s})`} pointerEvents="none">
+                    <text textAnchor="middle" dominantBaseline="central" fill={DRS_COLOR} stroke="#090b0f" strokeWidth={3.5 * K} paintOrder="stroke"
+                      fontSize={10.5 * K} fontWeight={800} fontFamily="ui-monospace, monospace">DRS</text>
+                  </g>
+                );
+              })}
+
               {layout?.chevrons.map((cv, i) => (
                 <g key={i} transform={`translate(${cv.x} ${cv.y}) rotate(${(cv.a * 180) / Math.PI}) scale(${(1 / view.s) * (track ? bbDiag / 1080 : 1)})`}>
                   <path d="M7 0 L-6 6 L-3 0 L-6 -6 Z" className="tmx-chevron" style={{ fill: 'rgba(255,255,255,.85)', stroke: '#090b0f', strokeWidth: 1.2 }} />
@@ -581,7 +801,7 @@ export function CircuitInteractiveMap({
                       onMouseLeave={() => setHoverCorner((h) => (h === c.number ? null : h))}
                       tabIndex={0}
                       role="button"
-                      aria-label={`Corner ${c.number}: average speed ${c.avgSpeedKmh} km/h, gear ${c.gearLabel}, ${DEMAND_LABEL[c.brakingDemand]}`}
+                      aria-label={`Corner ${c.number}${mappedOfficialCorner(circuit.id, c.number, telemetry.corners.length) ? ` ${mappedOfficialCorner(circuit.id, c.number, telemetry.corners.length)?.name}` : ''}: average speed ${c.avgSpeedKmh} km/h, gear ${c.gearLabel}, ${DEMAND_LABEL[c.brakingDemand]}`}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -622,7 +842,11 @@ export function CircuitInteractiveMap({
                       onMouseLeave={() => setHoverCorner((h) => (h === c.n ? null : h))}
                       tabIndex={0}
                       role="button"
-                      aria-label={`Detected bend ${c.n}: ${sharpLabel(c.rad).toLowerCase()}, ${Math.round(c.rad * RAD)} degrees net change of direction`}
+                      aria-label={
+                        mappedOfficialCorner(circuit.id, c.n, layout.corners.length)
+                          ? `Turn ${c.n} ${mappedOfficialCorner(circuit.id, c.n, layout.corners.length)?.name}: ${sharpLabel(c.rad).toLowerCase()}, ${Math.round(c.rad * RAD)} degrees net change of direction`
+                          : `Detected bend ${c.n}: ${sharpLabel(c.rad).toLowerCase()}, ${Math.round(c.rad * RAD)} degrees net change of direction`
+                      }
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -679,7 +903,16 @@ export function CircuitInteractiveMap({
                 );
               })}
 
-          {fallbackBend && vb && <FallbackBendTooltip fallbackBend={fallbackBend} vb={vb} view={view} />}
+          {fallbackBend && vb && (
+            <FallbackBendTooltip
+              fallbackBend={fallbackBend}
+              vb={vb}
+              view={view}
+              officialName={
+                layout ? mappedOfficialCorner(circuit.id, fallbackBend.n, layout.corners.length)?.name ?? null : null
+              }
+            />
+          )}
 
           {badge && <div className="pointer-events-none absolute left-3 top-3 z-10">{badge}</div>}
 
@@ -710,6 +943,22 @@ export function CircuitInteractiveMap({
           lengthKm={circuit.length}
           laps={circuit.laps}
           lapRecord={circuit.lapRecord}
+          zones={
+            zones && zonesDrawable
+              ? {
+                  season: zones.season,
+                  sessionName: zones.sessionName,
+                  drsZoneCount: zones.drsZonesLapFrac.length,
+                  drsNote: zones.drsNote,
+                }
+              : null
+          }
+          zonesUnavailableReason={zonesDrawable ? null : zonesUnavailableReason}
+          outlineSource={
+            track.source === 'openf1-location'
+              ? `Outline generated from the ${track.sourceSeason} OpenF1 location trace`
+              : null
+          }
         />
       )}
     </div>
