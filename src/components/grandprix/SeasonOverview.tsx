@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { GrandPrixRace } from '@/models/grandPrix';
+import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 
 interface SeasonOverviewProps {
   season: number;
@@ -61,6 +62,7 @@ export function SeasonOverview({ season, races, onSelectRace }: SeasonOverviewPr
   const nextRace = activeRaces.find((r) => r.status === 'next') ?? activeRaces.find((r) => r.status === 'upcoming');
   const lastCompleted = completedRaces[completedRaces.length - 1];
   const spotlightRace = nextRace ?? lastCompleted ?? activeRaces[0];
+  const bannerPhoto = getCircuitPhotoForRace(spotlightRace, season);
 
   const origin = cleanLocality(activeRaces[0]);
   const destination = cleanLocality(activeRaces[activeRaces.length - 1]);
@@ -81,15 +83,16 @@ export function SeasonOverview({ season, races, onSelectRace }: SeasonOverviewPr
 
   return (
     <section className="gpx-banner" aria-label={`${season} Grand Prix editorial overview`}>
-      <img
-        src="/assets/aistudio/1_1d413261.jpg"
-        alt=""
-        aria-hidden="true"
-        referrerPolicy="no-referrer"
-        loading="eager"
-        decoding="async"
-        className="gpx-banner-photo"
-      />
+{bannerPhoto && (
+        <img
+          src={bannerPhoto.src}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          className="gpx-banner-photo"
+        />
+      )}
       <div className="gpx-banner-scrim" aria-hidden="true" />
       <span className="gpx-banner-sheen" aria-hidden="true" />
       <span key={`trace-${season}`} className="gpx-banner-trace" aria-hidden="true" />
