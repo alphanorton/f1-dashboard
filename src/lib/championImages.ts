@@ -47,6 +47,8 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
       credit: 'Jen Ross, CC BY 2.0, via Wikimedia Commons',
       license: 'CC BY 2.0',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Mercedes_F1_Team_Garage,_British_GP,_Silverstone_2021_(51348557562).jpg',
+      // Mechanics' heads/torsos sit mid-frame; anchor slightly below centre.
+      objectPosition: '50% 45%',
     },
   },
   2022: {
@@ -63,6 +65,9 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
       credit: 'crash71100, CC0, via Wikimedia Commons',
       license: 'CC0',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Redbull_box_(54799616884).jpg',
+      // Crew are in the lower half below the bay signage; the default
+      // centre_35% banner crop showed signage only, no team members.
+      objectPosition: '50% 65%',
     },
   },
   2023: {
@@ -93,6 +98,9 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
       credit: 'Asalover2004, CC BY 4.0, via Wikimedia Commons',
       license: 'CC BY 4.0',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg',
+      // Mechanics work in the bottom ~40% beneath the bay signage; anchor
+      // low or wide banner crops show only signage and the closed shutter.
+      objectPosition: '50% 82%',
     },
   },
   2025: {
@@ -109,6 +117,7 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
       credit: 'Liauzh, CC BY-SA 4.0, via Wikimedia Commons',
       license: 'CC BY-SA 4.0',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_McLaren_-_MCL39_-_Thursday.jpg',
+      objectPosition: '50% 45%',
     },
   },
   2026: {
