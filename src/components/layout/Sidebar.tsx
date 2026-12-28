@@ -9,6 +9,7 @@ import {
   Gauge,
   Activity,
   Settings,
+  Radio,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ const sections = [
       { name: 'Dashboard', href: '/', icon: LayoutDashboard },
       { name: 'Grand Prix', href: '/grand-prix', icon: Calendar },
       { name: 'Standings', href: '/standings', icon: Trophy },
+      { name: 'Live Timing', href: '/live', icon: Radio },
     ],
   },
   {

@@ -631,7 +631,7 @@ export function TireStrategy() {
           <p className="min-w-0 break-words">
             A session is currently running and OpenF1 restricts its free historical access until it ends —
             showing bundled and pit-stop data already available. Full stint data appears after the session.
-            This dashboard has no live timing.
+            Live timing is on the Live page; this analysis fills in after sessions.
           </p>
         </div>
       )}

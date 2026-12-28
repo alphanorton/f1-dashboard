@@ -42,6 +42,7 @@ const TireStrategy = lazyWithRetry(() => import('@/pages/TireStrategy').then((m)
 const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) => ({ default: m.FastestLaps })));
 const LapTelemetry = lazyWithRetry(() => import('@/pages/LapTelemetry').then((m) => ({ default: m.LapTelemetry })));
 const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
+const LiveTiming = lazyWithRetry(() => import('@/pages/LiveTiming').then((m) => ({ default: m.LiveTiming })));
 
 class RouteErrorBoundary extends Component<
   { children: React.ReactNode },
@@ -141,6 +142,7 @@ function App() {
                         <Route path="/tyres" element={<TireStrategy />} />
                         <Route path="/fastest-laps" element={<FastestLaps />} />
                         <Route path="/telemetry" element={<LapTelemetry />} />
+                        <Route path="/live" element={<LiveTiming />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="*" element={<NotFoundPoster />} />
                       </Routes>

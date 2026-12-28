@@ -102,3 +102,74 @@ test('handlers map upstream failures to 502 and reject non-GET methods', async (
     globalThis.fetch = origFetch;
   }
 });
+
+import {
+  LIVE_TOPICS,
+  handshakeFrame,
+  negotiate,
+  parseFrames,
+  socketUrl,
+  subscribeFrame,
+  toClientEvent,
+} from '../api/live/_feed.js';
+import liveSessionHandler from '../api/live/session.js';
+
+test('live feed subscribes only to anonymous topics, never gated ones', () => {
+  assert.ok(!LIVE_TOPICS.includes('Position.z'));
+  assert.ok(!LIVE_TOPICS.includes('CarData.z'));
+  const frame = JSON.parse(subscribeFrame().split('\x1e')[0]);
+  assert.equal(frame.target, 'Subscribe');
+  assert.deepEqual(frame.arguments[0], LIVE_TOPICS);
+  assert.match(handshakeFrame(), /"protocol":"json"/);
+  assert.equal(socketUrl('a b'), 'wss://livetiming.formula1.com/signalrcore?id=a%20b');
+});
+
+test('live feed frames parse and translate to client events', () => {
+  const raw = '{"type":6}\x1e{"type":3,"invocationId":"0","result":{"LapCount":{"CurrentLap":58}}}\x1e{"type":1,"target":"feed","arguments":["TimingData",{"Lines":{}},"2026-12-06T12:00:00Z"]}\x1enot-json\x1e';
+  const events = parseFrames(raw).map(toClientEvent);
+  assert.deepEqual(events[0], { kind: 'ping' });
+  assert.deepEqual(events[1], { kind: 'snapshot', data: { LapCount: { CurrentLap: 58 } } });
+  assert.deepEqual(events[2], {
+    kind: 'update',
+    topic: 'TimingData',
+    data: { Lines: {} },
+    timestamp: '2026-12-06T12:00:00Z',
+  });
+  // Gated/unknown topics are never forwarded to the browser.
+  assert.equal(
+    toClientEvent({ type: 1, target: 'feed', arguments: ['Position.z', {}, null] }),
+    null,
+  );
+});
+
+test('negotiate returns the connection token and rejects bad responses', async () => {
+  const ok = async () => new Response('{"connectionToken":"tok"}', { status: 200 });
+  assert.equal(await negotiate(ok), 'tok');
+  await assert.rejects(() => negotiate(async () => new Response('no', { status: 403 })));
+  await assert.rejects(() => negotiate(async () => new Response('{}', { status: 200 })));
+});
+
+test('live session handler strips BOM, caches, and maps failures to 502', async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('\uFEFF{"Name":"Race"}', { status: 200 });
+  try {
+    const res = mockRes();
+    await liveSessionHandler({ method: 'GET' }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body, '{"Name":"Race"}');
+    assert.match(res.headers['Cache-Control'], /s-maxage=120/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+  globalThis.fetch = async () => new Response('nope', { status: 401 });
+  try {
+    const res = mockRes();
+    await liveSessionHandler({ method: 'GET' }, res);
+    assert.equal(res.statusCode, 502);
+    const post = mockRes();
+    await liveSessionHandler({ method: 'POST' }, post);
+    assert.equal(post.statusCode, 405);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
