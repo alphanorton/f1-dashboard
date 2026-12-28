@@ -185,7 +185,14 @@ test('fitViewBox contains every bundled outline whole at zoom 1', () => {
     readFileSync(new URL('../../../public/data/track-paths.json', import.meta.url), 'utf8'),
   ) as Record<string, { w: number; h: number; d: string; bbox: [number, number, number, number] }>;
   const slugs = Object.keys(paths);
-  assert.equal(slugs.length, 26);
+  assert.equal(slugs.length, 30);
+  // The four pre-OpenF1 circuits carry OpenStreetMap-derived outlines
+  // with the ODbL attribution the legend displays.
+  for (const slug of ['paul_ricard', 'portimao', 'sochi', 'istanbul']) {
+    const t = paths[slug] as { source?: string; attribution?: string };
+    assert.equal(t.source, 'openstreetmap', `${slug} source`);
+    assert.match(t.attribution ?? '', /OpenStreetMap/, `${slug} attribution`);
+  }
   for (const slug of slugs) {
     const t = paths[slug];
     const vb = fitViewBox(t.bbox, t.w, t.h);
