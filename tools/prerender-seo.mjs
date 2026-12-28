@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +27,119 @@ export const NOT_FOUND_ROUTE = {
   indexable: false,
   omitCanonical: true,
 };
+
+
+// Short display names, mirroring TEAM_DISPLAY_NAMES in src/lib/profiles.ts so
+// the prerendered <title> matches what SeoManager sets after JS runs.
+const TEAM_DISPLAY_NAMES = {
+  red_bull: 'Red Bull Racing',
+  mercedes: 'Mercedes',
+  ferrari: 'Ferrari',
+  mclaren: 'McLaren',
+  racing_bulls: 'Racing Bulls',
+  alphatauri: 'AlphaTauri',
+  alpine: 'Alpine',
+  haas: 'Haas',
+  audi: 'Audi',
+  sauber: 'Sauber',
+  alfa_romeo: 'Alfa Romeo',
+  williams: 'Williams',
+  aston_martin: 'Aston Martin',
+  cadillac: 'Cadillac',
+  renault: 'Renault',
+  racing_point: 'Racing Point',
+};
+
+export function teamDisplayName(constructorId, fallbackName) {
+  return TEAM_DISPLAY_NAMES[constructorId] ?? fallbackName ?? constructorId;
+}
+
+/**
+ * Dynamic profile/hub routes derived from the bundled current-season data
+ * (public/data/drivers.json, constructors.json, calendar.json). Without a
+ * static shell per route, Vercel's rewrite serves the homepage HTML — with
+ * the homepage title/canonical — for every /drivers/:id, /teams/:id and
+ * /grand-prix/:round URL, so Google treats them as homepage duplicates.
+ * Title/description templates mirror src/lib/seo.ts; tests pin both sides.
+ */
+export function buildDynamicSeoRoutes({ driversData, constructorsData, calendarData }) {
+  const season = calendarData.season;
+  const routes = [];
+
+  for (const driver of driversData.MRData.DriverTable.Drivers) {
+    const name = `${driver.givenName} ${driver.familyName}`;
+    routes.push({
+      path: `/drivers/${driver.code.toLowerCase()}`,
+      title: `${name} (${season}) Driver Profile | F1 Dashboard`,
+      description: `Season stats, 2021\u20132026 dashboard career totals, points progression, and recent race results for ${name} (${driver.code}) in Formula 1.`,
+      changefreq: 'weekly',
+      priority: '0.7',
+    });
+  }
+
+  for (const constructor of constructorsData.MRData.ConstructorTable.Constructors) {
+    const name = teamDisplayName(constructor.constructorId, constructor.name);
+    routes.push({
+      path: `/teams/${constructor.constructorId}`,
+      title: `${name} (${season}) Team Profile | F1 Dashboard`,
+      description: `Line-up, season stats, 2021\u20132026 dashboard history, and recent race results for ${name} in Formula 1.`,
+      changefreq: 'weekly',
+      priority: '0.7',
+    });
+  }
+
+  const races = [...calendarData.races].sort((a, b) => a.round - b.round);
+  const cancelled = races.filter((r) => r.status === 'cancelled');
+  const heldTotal = races.length - cancelled.length;
+  let heldSoFar = 0;
+  for (const race of races) {
+    const isCancelled = race.status === 'cancelled';
+    if (!isCancelled) heldSoFar += 1;
+    const held = isCancelled ? null : heldSoFar;
+    let description;
+    if (isCancelled) {
+      description = `The ${season} ${race.name} was scheduled as Round ${race.round} of the Formula 1 season but was cancelled, so no race was held.`;
+    } else if (held !== race.round) {
+      description = `Session schedule, weather forecast, circuit details, and weekend results for the ${season} ${race.name} \u2014 scheduled Round ${race.round} (held race ${held} of ${heldTotal}; ${cancelled.length} rounds cancelled).`;
+    } else {
+      description = `Session schedule, weather forecast, circuit details, and weekend results for the ${season} ${race.name} \u2014 Round ${race.round} of the Formula 1 season.`;
+    }
+    routes.push({
+      path: `/grand-prix/${race.round}`,
+      title: `${race.name} \u2014 Round ${race.round} (${season}) Race Weekend Hub | F1 Dashboard`,
+      description,
+      changefreq: 'weekly',
+      priority: '0.7',
+    });
+  }
+
+  return routes;
+}
+
+const SITEMAP_DEFAULTS = {
+  '/': { changefreq: 'weekly', priority: '1.0' },
+  '/standings': { changefreq: 'weekly', priority: '0.9' },
+  '/grand-prix': { changefreq: 'weekly', priority: '0.9' },
+  '/live': { changefreq: 'daily', priority: '0.9' },
+};
+
+/** Sitemap for every indexable route (static + dynamic); /settings stays out. */
+export function buildSitemapXml(routes) {
+  const entries = routes
+    .filter((route) => route.indexable !== false)
+    .map((route) => {
+      const defaults = SITEMAP_DEFAULTS[route.path] ?? { changefreq: 'weekly', priority: '0.8' };
+      const loc = new URL(route.path, SITE_URL).toString();
+      return [
+        '  <url>',
+        `    <loc>${loc}</loc>`,
+        `    <changefreq>${route.changefreq ?? defaults.changefreq}</changefreq>`,
+        `    <priority>${route.priority ?? defaults.priority}</priority>`,
+        '  </url>',
+      ].join('\n');
+    });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+}
 
 function escapeHtml(value) {
   return String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -86,10 +199,13 @@ export function renderRouteHtml(template, route) {
   return html;
 }
 
-// Flat files (dist/standings.html, ...) so Vercel's cleanUrls serves each
-// route at its extensionless canonical URL (/standings) and 308-redirects
-// /standings.html and /standings/ to it. The filesystem takes precedence
-// over rewrites on Vercel, so these files win without any SPA fallback.
+// Flat files (dist/standings.html, dist/drivers/ver.html, ...) so Vercel's
+// cleanUrls serves each route at its extensionless canonical URL
+// (/standings, /drivers/ver) and 308-redirects the .html and trailing-slash
+// forms to it. The filesystem takes precedence over rewrites on Vercel, so
+// these files win; the dynamic rewrites in vercel.json remain only as the
+// SPA fallback for ids/seasons without a prerendered shell, and unknown
+// non-dynamic paths still return the real 404.html.
 export function routeOutputFile(route) {
   return route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
 }
@@ -97,17 +213,32 @@ export function routeOutputFile(route) {
 async function main() {
   const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
   const distDirectory = path.resolve(scriptDirectory, '../dist');
+  const dataDirectory = path.resolve(scriptDirectory, '../public/data');
   const template = await readFile(path.join(distDirectory, 'index.html'), 'utf8');
 
-  for (const route of SEO_ROUTES) {
-    const html = renderRouteHtml(template, route);
-    await writeFile(path.join(distDirectory, routeOutputFile(route)), html);
+  const [driversData, constructorsData, calendarData] = await Promise.all(
+    ['drivers.json', 'constructors.json', 'calendar.json'].map(async (file) =>
+      JSON.parse(await readFile(path.join(dataDirectory, file), 'utf8')),
+    ),
+  );
+  const dynamicRoutes = buildDynamicSeoRoutes({ driversData, constructorsData, calendarData });
+  const allRoutes = [...SEO_ROUTES, ...dynamicRoutes];
+
+  for (const route of allRoutes) {
+    const outputFile = path.join(distDirectory, routeOutputFile(route));
+    await mkdir(path.dirname(outputFile), { recursive: true });
+    await writeFile(outputFile, renderRouteHtml(template, route));
   }
   await writeFile(
     path.join(distDirectory, '404.html'),
     renderRouteHtml(template, NOT_FOUND_ROUTE),
   );
-  console.log(`Generated route-specific SEO HTML for ${SEO_ROUTES.length} routes plus 404.html.`);
+  // Regenerate the sitemap from the same route list so profile/hub URLs
+  // can never drift from the prerendered shells.
+  await writeFile(path.join(distDirectory, 'sitemap.xml'), buildSitemapXml(allRoutes));
+  console.log(
+    `Generated route-specific SEO HTML for ${SEO_ROUTES.length} static + ${dynamicRoutes.length} dynamic routes plus 404.html and sitemap.xml.`,
+  );
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

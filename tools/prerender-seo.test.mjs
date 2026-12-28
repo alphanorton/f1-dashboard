@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NOT_FOUND_ROUTE, renderRouteHtml, routeOutputFile, SEO_ROUTES } from './prerender-seo.mjs';
+import { buildDynamicSeoRoutes, buildSitemapXml, NOT_FOUND_ROUTE, renderRouteHtml, routeOutputFile, SEO_ROUTES } from './prerender-seo.mjs';
 
 const template = `<!doctype html>
 <html lang="en"><head>
@@ -59,6 +59,9 @@ test('routes are emitted as flat files for Vercel cleanUrls', () => {
   assert.equal(routeOutputFile({ path: '/' }), 'index.html');
   assert.equal(routeOutputFile({ path: '/standings' }), 'standings.html');
   assert.equal(routeOutputFile({ path: '/fastest-laps' }), 'fastest-laps.html');
+  assert.equal(routeOutputFile({ path: '/drivers/ver' }), 'drivers/ver.html');
+  assert.equal(routeOutputFile({ path: '/teams/red_bull' }), 'teams/red_bull.html');
+  assert.equal(routeOutputFile({ path: '/grand-prix/25' }), 'grand-prix/25.html');
 });
 
 test('vercel.json redirects legacy paths permanently and has no SPA catch-all rewrite', () => {
@@ -86,4 +89,63 @@ test('route metadata is escaped before being written into HTML', () => {
   assert.ok(html.includes('<title>A &quot;quoted&quot; title &lt;script&gt;</title>'));
   assert.ok(html.includes('content="A &amp; B"'));
   assert.ok(!html.includes('<title>A "quoted" title <script></title>'));
+});
+
+function loadBundledData() {
+  const read = (file) => JSON.parse(readFileSync(new URL(`../public/data/${file}`, import.meta.url), 'utf8'));
+  return {
+    driversData: read('drivers.json'),
+    constructorsData: read('constructors.json'),
+    calendarData: read('calendar.json'),
+  };
+}
+
+test('dynamic profile/hub routes are derived from bundled data with unique metadata', () => {
+  const data = loadBundledData();
+  const routes = buildDynamicSeoRoutes(data);
+  const drivers = data.driversData.MRData.DriverTable.Drivers;
+  const constructors = data.constructorsData.MRData.ConstructorTable.Constructors;
+  const races = data.calendarData.races;
+
+  assert.equal(routes.length, drivers.length + constructors.length + races.length);
+  assert.equal(routes.filter((r) => r.path.startsWith('/drivers/')).length, drivers.length);
+  assert.equal(routes.filter((r) => r.path.startsWith('/teams/')).length, constructors.length);
+  assert.equal(routes.filter((r) => r.path.startsWith('/grand-prix/')).length, races.length);
+
+  // Every dynamic route gets its own title, description and canonical —
+  // none may carry the homepage metadata Google saw as duplicates.
+  const all = [...SEO_ROUTES.filter((r) => r.indexable !== false), ...routes];
+  assert.equal(new Set(all.map((r) => r.path)).size, all.length, 'duplicate route paths');
+  assert.equal(new Set(all.map((r) => r.title)).size, all.length, 'duplicate titles');
+  assert.equal(new Set(all.map((r) => r.description)).size, all.length, 'duplicate descriptions');
+  for (const route of routes) {
+    const html = renderRouteHtml(template, route);
+    assert.ok(html.includes(`href="https://f1-dashboard-taupe.vercel.app${route.path}"`), `canonical for ${route.path}`);
+    assert.ok(!html.includes('href="https://f1-dashboard-taupe.vercel.app/"'), `homepage canonical leaked into ${route.path}`);
+    assert.ok(html.includes('name="robots" content="index, follow"'), `robots for ${route.path}`);
+  }
+
+  const byPath = Object.fromEntries(routes.map((r) => [r.path, r]));
+  assert.equal(byPath['/drivers/law'].title, 'Liam Lawson (2026) Driver Profile | F1 Dashboard');
+  assert.equal(byPath['/teams/red_bull'].title, 'Red Bull Racing (2026) Team Profile | F1 Dashboard');
+  // Scheduled round is the primary label; held-race number is explained.
+  assert.equal(byPath['/grand-prix/25'].title, 'Abu Dhabi Grand Prix \u2014 Round 25 (2026) Race Weekend Hub | F1 Dashboard');
+  assert.ok(byPath['/grand-prix/25'].description.includes('scheduled Round 25 (held race 23 of 23; 2 rounds cancelled)'));
+  assert.ok(byPath['/grand-prix/4'].description.includes('was cancelled, so no race was held'));
+});
+
+test('sitemap lists every indexable static + dynamic route and matches public/sitemap.xml', () => {
+  const routes = [...SEO_ROUTES, ...buildDynamicSeoRoutes(loadBundledData())];
+  const xml = buildSitemapXml(routes);
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+  assert.equal(locs.length, routes.filter((r) => r.indexable !== false).length);
+  assert.equal(new Set(locs).size, locs.length, 'duplicate sitemap URLs');
+  assert.ok(!xml.includes('/settings'), 'settings must stay out of the sitemap');
+  for (const path of ['/drivers/ver', '/drivers/law', '/teams/red_bull', '/teams/racing_bulls', '/grand-prix/1', '/grand-prix/25']) {
+    assert.ok(locs.includes(`https://f1-dashboard-taupe.vercel.app${path}`), `missing ${path}`);
+  }
+  // The committed sitemap is generated from the same route list.
+  const committed = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
+  assert.equal(committed, xml);
 });
