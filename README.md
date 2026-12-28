@@ -16,6 +16,15 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 | --- | --- | --- |
 | ![Dashboard Overview](docs/screenshots/dashboard.png) | ![Drivers Standings](docs/screenshots/standings.png) | ![Interactive Circuit Map](docs/screenshots/track-map.png) |
 
+## What's new
+
+- **Session Replay** (`/replay`): replay finished races, sprints, qualifying and practice sessions with a live-style timing tower, adjustable speed and seek. 2023+ sessions use timestamped OpenF1 data; earlier races fall back to lap-by-lap Jolpica data, clearly labelled on the page.
+- **Race Weekend Hub** (`/grand-prix/:round`): one page per Grand Prix with the session schedule in your local time and circuit time, circuit weather, track facts and full weekend results.
+- **Driver & Team Profiles** (`/drivers/:driverId`, `/teams/:teamId`): season stats, points progression and season-by-season history for every driver and team (2021–2026 dashboard seasons).
+- **Pit-Stop Analysis** (`/pit-stops`): fastest stops, team pit-lane pace, stop distribution and time lost per driver and team, with a shareable social card. Durations are Jolpica pit-lane transit times, explained on the page.
+- **Calendar Subscription**: download the full season or a single weekend as an `.ics` file, or add individual sessions to Google Calendar.
+- **CSV Export**: export standings, results, qualifying, fastest laps, pit-stop analysis and profile history to CSV with data-source attribution.
+
 ## Key Features
 
 - **Global Multi-Season Switcher (2021–2026)**: Switch between the bundled 2026 season snapshot and historical 2021–2025 archives (cached in `localStorage` and shareable via `?season=YYYY`).
@@ -55,6 +64,10 @@ npm run preview -- --host 127.0.0.1 --port 3001
 | `/fastest-laps` | Fastest lap records and constructor benchmarks |
 | `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
 | `/settings` | Motion preferences, data sources & methodology, image credits, and cache controls |
+| `/grand-prix/:round` | Race Weekend Hub: schedule, weather, circuit facts and weekend results |
+| `/drivers/:driverId` · `/teams/:teamId` | Driver and team profiles with season history |
+| `/pit-stops` | Pit-stop analysis: fastest stops, team pace and time lost |
+| `/replay` | Session replay with a live-style timing tower |
 
 ## Project checks
 
