@@ -21,6 +21,7 @@ export interface CircuitSlide {
   length: number;
   laps: number;
   turns: number;
+  lapRecord?: string;
   corners: CircuitCorner[];
 }
 
@@ -129,7 +130,7 @@ export function placeCornerLabels(
 ): PlacedLabel[] {
   const wPx = Math.max(360, stageWidth || 960);
   const hPx = Math.max(220, stageHeight || 540);
-  const chipW = compactMode ? 52 : 96;
+  const chipW = compactMode ? 52 : wPx < 560 ? 64 : 96;
   const chipH = 22;
   const pad = 5;
 
@@ -158,8 +159,10 @@ export function placeCornerLabels(
   });
 
   const placedBoxes: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
-  // Reserve bottom-right chrome rectangle so badges avoid zoom controls
+  // Reserve bottom chrome (zoom controls right, telemetry HUD left) so
+  // badges never sit under either on narrow/mobile stages.
   placedBoxes.push({ x0: wPx - 76, y0: hPx - 180, x1: wPx, y1: hPx });
+  placedBoxes.push({ x0: 0, y0: hPx - 92, x1: Math.min(wPx * 0.72, 430), y1: hPx });
 
   const results = new Map<number, PlacedLabel>();
 
@@ -356,5 +359,106 @@ export function computeGeometricLayout(el: SVGPathElement): GeometricLayout | nu
     corners,
     chevrons,
     origin: { x: pts[0].x, y: pts[0].y, a: heads[0] ?? 0 },
+  };
+}
+
+/** A contiguous run of profile samples where the brake was applied. */
+export interface BrakingSegment {
+  start: number;
+  end: number;
+  peakBrakePct: number;
+}
+
+/**
+ * Braking zones derived from the OpenF1 brake trace stored in the repo —
+ * never estimated from corner shape. Samples with brake applied at full
+ * throttle are discarded: they are a known corruption pattern in the
+ * bundled profile (e.g. Suzuka's frozen 189 km/h tail), not trail braking.
+ */
+export function brakingSegments(
+  profile: Array<{ brake: number; throttle: number }>,
+): BrakingSegment[] {
+  const braking = (i: number) => profile[i].brake > 0 && profile[i].throttle <= 20;
+  const segments: BrakingSegment[] = [];
+  let i = 0;
+  while (i < profile.length) {
+    if (!braking(i)) {
+      i += 1;
+      continue;
+    }
+    let end = i;
+    let peak = profile[i].brake;
+    // Allow a single non-braking sample inside a zone (trace dropout).
+    while (end + 1 < profile.length && (braking(end + 1) || (end + 2 < profile.length && braking(end + 2)))) {
+      end += 1;
+      if (braking(end)) peak = Math.max(peak, profile[end].brake);
+    }
+    segments.push({ start: i, end, peakBrakePct: peak });
+    i = end + 1;
+  }
+  return segments;
+}
+
+/**
+ * Keeps pan/zoom from losing the circuit off-stage: zoom is clamped and the
+ * viewBox centre must stay within the (expanded) stage. Pure for testing.
+ */
+export function clampView(view: View, vb: ViewBox): View {
+  const s = clamp(view.s, MIN_ZOOM, MAX_ZOOM);
+  const cx = vb.x + vb.w / 2;
+  const cy = vb.y + vb.h / 2;
+  // Where the stage centre currently sits in track coordinates.
+  const centreX = (cx - view.tx) / s;
+  const centreY = (cy - view.ty) / s;
+  const clampedX = clamp(centreX, vb.x - vb.w * 0.35, vb.x + vb.w * 1.35);
+  const clampedY = clamp(centreY, vb.y - vb.h * 0.35, vb.y + vb.h * 1.35);
+  return { s, tx: cx - clampedX * s, ty: cy - clampedY * s };
+}
+
+/**
+ * Documented corner name for a measured telemetry zone. Only attached when
+ * the measured-zone count equals the official turn count; otherwise the
+ * sequential measured numbering does not correspond to official turn
+ * numbers and attaching a name would mislabel the corner.
+ */
+export function documentedCornerName(
+  documented: CircuitCorner[],
+  measuredNumber: number,
+  measuredCount: number,
+  officialTurns: number,
+): string | null {
+  if (measuredCount !== officialTurns) return null;
+  const match = documented.find((c) => c.number === measuredNumber);
+  if (!match || /^turn \d+$/i.test(match.name.trim())) return null;
+  return match.name;
+}
+
+export type SchematicLayerState = 'yes' | 'derived' | 'unavailable';
+
+export interface SchematicCoverage {
+  outline: SchematicLayerState;
+  corners: SchematicLayerState;
+  sectors: SchematicLayerState;
+  drs: SchematicLayerState;
+  braking: SchematicLayerState;
+}
+
+/**
+ * What the schematic can honestly draw from repo data. Sector boundaries
+ * and DRS activation/detection points are not present in any free dataset
+ * in this repo, so they are reported unavailable rather than approximated
+ * as lap thirds / guessed straights.
+ */
+export function schematicCoverage(input: {
+  hasOutline: boolean;
+  measuredCorners: number;
+  brakingZoneCount: number;
+}): SchematicCoverage {
+  return {
+    outline: input.hasOutline ? 'yes' : 'unavailable',
+    corners: input.measuredCorners > 0 ? 'derived' : input.hasOutline ? 'derived' : 'unavailable',
+    sectors: 'unavailable',
+    drs: 'unavailable',
+    braking: input.brakingZoneCount > 0 ? 'derived' : 'unavailable',
   };
 }

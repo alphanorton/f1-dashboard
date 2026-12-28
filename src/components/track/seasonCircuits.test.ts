@@ -3,6 +3,7 @@ import {
   buildSeasonCircuitList,
   circuitIdForCalendarName,
   computeRaceDistanceKm,
+  layoutVintageNote,
   type SeasonCircuit,
 } from './seasonCircuits';
 import type { GrandPrixRace } from '@/models/grandPrix';
@@ -96,5 +97,31 @@ describe('season circuit list', () => {
     expect(computeRaceDistanceKm({ length: 5.543, laps: 56, raceDistance: 310.398 })).toBe(310.398);
     expect(computeRaceDistanceKm({ length: 0, laps: 53 })).toBeNull();
     expect(computeRaceDistanceKm({})).toBeNull();
+  });
+});
+
+describe('layout vintage notes', () => {
+  it('flags current-layout schematics shown for pre-change seasons only', () => {
+    expect(layoutVintageNote('albert_park', 2021)).toMatch(/reprofiled for 2022/);
+    expect(layoutVintageNote('albert_park', 2025)).toBeNull();
+    expect(layoutVintageNote('catalunya', 2022)).toMatch(/chicane/);
+    expect(layoutVintageNote('marina_bay', 2021)).toMatch(/shortened for 2023/);
+    expect(layoutVintageNote('monza', 2021)).toBeNull();
+  });
+
+  it('2021 calendar includes Portimao/Paul Ricard/Sochi/Istanbul, not Miami/Las Vegas/Madrid', () => {
+    const races = [
+      race(3, 'Portuguese Grand Prix', 'Autódromo Internacional do Algarve'),
+      race(7, 'French Grand Prix', 'Circuit Paul Ricard'),
+      race(15, 'Russian Grand Prix', 'Sochi Autodrom'),
+      race(16, 'Turkish Grand Prix', 'Istanbul Park'),
+      race(17, 'United States Grand Prix', 'Circuit of the Americas'),
+    ];
+    const { circuits, unmatched } = buildSeasonCircuitList(
+      [archive('cota', 'Circuit of the Americas'), archive('miami', 'Miami International Autodrome')],
+      races,
+    );
+    expect(circuits.map((c) => c.id)).toEqual(['portimao', 'paul_ricard', 'sochi', 'istanbul_park', 'cota']);
+    expect(unmatched).toEqual([]);
   });
 });

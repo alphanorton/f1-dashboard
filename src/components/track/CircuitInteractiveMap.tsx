@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getTrackPath, type TrackPath } from '@/lib/trackPaths';
+import { getTrackPathForCircuit, type TrackPath } from '@/lib/trackPaths';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import {
   gearToColor,
@@ -11,8 +11,11 @@ import {
   type TrackTelemetrySample,
 } from '@/lib/cornerTelemetry';
 import {
+  brakingSegments,
   clamp,
+  clampView,
   computeGeometricLayout,
+  documentedCornerName,
   DEMAND_LABEL,
   matchesFilter,
   MAX_ZOOM,
@@ -29,6 +32,7 @@ import {
 } from './circuitMapGeometry';
 import {
   CircuitMapToolbar,
+  CircuitSchematicLegend,
   CircuitTelemetryHud,
   CircuitZoomControls,
   FallbackBendTooltip,
@@ -138,7 +142,7 @@ export function CircuitInteractiveMap({
     setHoverCorner(null);
     setProbeSample(null);
     setView({ s: 1, tx: 0, ty: 0 });
-    getTrackPath(circuit.name).then((t) => {
+    getTrackPathForCircuit(circuit.id, circuit.name).then((t) => {
       if (cancelled) return;
       setTrack(t);
       setReady(true);
@@ -146,7 +150,7 @@ export function CircuitInteractiveMap({
     return () => {
       cancelled = true;
     };
-  }, [circuit.name]);
+  }, [circuit.id, circuit.name]);
 
   useEffect(() => {
     onActiveRef.current?.(null);
@@ -177,7 +181,8 @@ export function CircuitInteractiveMap({
 
   const zoomTo = useCallback(
     (target: View, animate = false) => {
-      const t = { s: clamp(target.s, MIN_ZOOM, MAX_ZOOM), tx: target.tx, ty: target.ty };
+      const raw = { s: clamp(target.s, MIN_ZOOM, MAX_ZOOM), tx: target.tx, ty: target.ty };
+      const t = vb ? clampView(raw, vb) : raw;
       stopRaf();
       if (!animate || reduced) {
         setView(t);
@@ -199,7 +204,7 @@ export function CircuitInteractiveMap({
       };
       rafRef.current = requestAnimationFrame(step);
     },
-    [reduced, stopRaf],
+    [reduced, stopRaf, vb],
   );
 
   const toUser = (clientX: number, clientY: number): { x: number; y: number } | null => {
@@ -223,12 +228,13 @@ export function CircuitInteractiveMap({
       setView((v) => {
         const s = clamp(v.s * factor, MIN_ZOOM, MAX_ZOOM);
         const k = s / v.s;
-        return { s, tx: u.x - (u.x - v.tx) * k, ty: u.y - (u.y - v.ty) * k };
+        const next = { s, tx: u.x - (u.x - v.tx) * k, ty: u.y - (u.y - v.ty) * k };
+        return vb ? clampView(next, vb) : next;
       });
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
-  }, [track, stopRaf]);
+  }, [track, stopRaf, vb]);
 
   const panByClient = (dxC: number, dyC: number) => {
     const svg = svgRef.current;
@@ -236,7 +242,7 @@ export function CircuitInteractiveMap({
     if (!svg || !rect || !vb) return;
     const ux = vb.w / rect.width;
     const uy = vb.h / rect.height;
-    setView((v) => ({ ...v, tx: v.tx + dxC * ux, ty: v.ty + dyC * uy }));
+    setView((v) => clampView({ ...v, tx: v.tx + dxC * ux, ty: v.ty + dyC * uy }, vb));
   };
 
   const updateTrackProbe = useCallback(
@@ -313,7 +319,8 @@ export function CircuitInteractiveMap({
         setView((v) => {
           const s = clamp(v.s * f, MIN_ZOOM, MAX_ZOOM);
           const k = s / v.s;
-          return { s, tx: u.x - (u.x - v.tx) * k, ty: u.y - (u.y - v.ty) * k };
+          const next = { s, tx: u.x - (u.x - v.tx) * k, ty: u.y - (u.y - v.ty) * k };
+          return vb ? clampView(next, vb) : next;
         });
         setHoverCorner(null);
       }
@@ -365,7 +372,7 @@ export function CircuitInteractiveMap({
       activeCorner,
       hoverCorner,
       cornerFilter,
-      overlayMode === 'gear',
+      overlayMode === 'gear' || stageSize.w < 560,
     );
   }, [telemetry, vb, view, stageSize, activeCorner, hoverCorner, cornerFilter, overlayMode]);
 
@@ -374,6 +381,14 @@ export function CircuitInteractiveMap({
     const targetNum = hoverCorner ?? activeCorner;
     return targetNum === null ? null : telemetry.corners.find((c) => c.number === targetNum) ?? null;
   }, [telemetry, hoverCorner, activeCorner]);
+
+  const braking = useMemo(
+    () => (telemetry ? brakingSegments(telemetry.trackProfile) : []),
+    [telemetry],
+  );
+  const inspectedName = inspectedCorner && telemetry
+    ? documentedCornerName(circuit.corners, inspectedCorner.number, telemetry.corners.length, circuit.turns)
+    : null;
 
   const fallbackBend = useMemo(() => {
     if (telemetry || !layout) return null;
@@ -468,6 +483,26 @@ export function CircuitInteractiveMap({
                 <path d={track.d} fill="none" stroke="rgba(255,255,255,.06)" strokeWidth={6 * K} strokeLinejoin="round" strokeLinecap="round" />
               )}
 
+              {telemetry &&
+                overlayMode === 'corners' &&
+                braking.flatMap((seg) => {
+                  const lines = [];
+                  for (let i = Math.max(1, seg.start); i <= seg.end; i++) {
+                    const prev = telemetry.trackProfile[i - 1];
+                    const pt = telemetry.trackProfile[i];
+                    if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > bbDiag * 0.25) continue;
+                    lines.push(
+                      <line key={`brk-${i}`} x1={prev.x} y1={prev.y} x2={pt.x} y2={pt.y}
+                        stroke="#ff2e88" strokeWidth={13 * K} strokeLinecap="round" strokeOpacity={0.85} />,
+                    );
+                  }
+                  if (seg.start === seg.end) {
+                    const pt = telemetry.trackProfile[seg.start];
+                    lines.push(<circle key={`brk-${seg.start}`} cx={pt.x} cy={pt.y} r={6.5 * K} fill="#ff2e88" fillOpacity={0.85} />);
+                  }
+                  return lines;
+                })}
+
               {inspectedCorner &&
                 overlayMode !== 'clean' &&
                 telemetry &&
@@ -499,12 +534,14 @@ export function CircuitInteractiveMap({
                 <g transform={`translate(${sfPoint.x} ${sfPoint.y}) rotate(${((sfPoint.angleRad ?? 0) * 180) / Math.PI}) scale(${1 / view.s})`} pointerEvents="none">
                   <line x1={0} y1={-15 * K} x2={0} y2={15 * K} stroke="#E10600" strokeWidth={3.2 * K} strokeLinecap="round" />
                   <line x1={0} y1={-15 * K} x2={0} y2={15 * K} stroke="#ffffff" strokeWidth={1.5 * K} strokeDasharray={`${3 * K} ${3 * K}`} />
+                  <text x={6 * K} y={-17 * K} fill="#ffffff" stroke="#090b0f" strokeWidth={3 * K} paintOrder="stroke"
+                    fontSize={13 * K} fontWeight={800} fontFamily="ui-monospace, monospace">S/F</text>
                 </g>
               )}
 
               {layout?.chevrons.map((cv, i) => (
                 <g key={i} transform={`translate(${cv.x} ${cv.y}) rotate(${(cv.a * 180) / Math.PI}) scale(${(1 / view.s) * (track ? bbDiag / 1080 : 1)})`}>
-                  <path d="M7 0 L-6 6 L-3 0 L-6 -6 Z" className="tmx-chevron" />
+                  <path d="M7 0 L-6 6 L-3 0 L-6 -6 Z" className="tmx-chevron" style={{ fill: 'rgba(255,255,255,.85)', stroke: '#090b0f', strokeWidth: 1.2 }} />
                 </g>
               ))}
 
@@ -552,6 +589,9 @@ export function CircuitInteractiveMap({
                         stroke={active || hovered ? '#ffffff' : '#090b0f'}
                         strokeWidth={(active || hovered ? 2.4 : 1.6) * K}
                       />
+                      <text textAnchor="middle" dominantBaseline="central" pointerEvents="none"
+                        fill={active ? '#ffffff' : '#090b0f'} fontSize={9.5 * K} fontWeight={800}
+                        fontFamily="ui-monospace, monospace">{c.number}</text>
                     </g>
                   );
                 })}
@@ -582,7 +622,10 @@ export function CircuitInteractiveMap({
                         }
                       }}
                     >
-                      <circle className="tmx-chipbg" r={(5 + Math.min(6, (c.rad * RAD) / 30)) * K} style={{ strokeWidth: (active || hovered ? 2.4 : 1.3) * K }} />
+                      <circle className="tmx-chipbg" r={Math.max(8 * K, (5 + Math.min(6, (c.rad * RAD) / 30)) * K)} style={{ strokeWidth: (active || hovered ? 2.4 : 1.3) * K }} />
+                      <text textAnchor="middle" dominantBaseline="central" pointerEvents="none"
+                        fill="#e8ebf2" fontSize={9 * K} fontWeight={700}
+                        fontFamily="ui-monospace, monospace">{c.n}</text>
                     </g>
                   );
                 })}
@@ -615,7 +658,7 @@ export function CircuitInteractiveMap({
                     <span className="tmx-cb-num" style={{ backgroundColor: active ? '#E10600' : accentColor, color: '#090b0f' }}>
                       {c.number}
                     </span>
-                    {overlayMode !== 'gear' && (
+                    {overlayMode !== 'gear' && stageSize.w >= 560 && (
                       <span className="tmx-cb-spd">
                         {c.avgSpeedKmh}
                         <span className="tmx-cb-unit">km/h</span>
@@ -637,6 +680,7 @@ export function CircuitInteractiveMap({
               inspectedCorner={inspectedCorner}
               probeSample={probeSample}
               overlayMode={overlayMode}
+              cornerName={inspectedName}
             />
           )}
 
@@ -647,6 +691,17 @@ export function CircuitInteractiveMap({
             onReset={resetView}
           />
         </div>
+      )}
+      {track && (
+        <CircuitSchematicLegend
+          hasTelemetry={Boolean(telemetry)}
+          measuredCorners={telemetry?.corners.length ?? layout?.corners.length ?? 0}
+          officialTurns={circuit.turns}
+          brakingZoneCount={braking.length}
+          lengthKm={circuit.length}
+          laps={circuit.laps}
+          lapRecord={circuit.lapRecord}
+        />
       )}
     </div>
   );

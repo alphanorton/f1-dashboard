@@ -28,10 +28,8 @@ interface CircuitInfo {
   lapRecord: string;
   lapRecordHolder: string;
   lapRecordYear: number;
-  trackMapUrl?: string;
 }
 
-const FALLBACK_ID = 'bahrain';
 const FALLBACK_INFO: CircuitInfo = {
   name: 'Unknown circuit',
   country: '',
@@ -48,7 +46,8 @@ export function TrackMap({
   width,
   height,
 }: TrackMapProps) {
-  const info = CIRCUIT_INFO[circuitId] ?? CIRCUIT_INFO[FALLBACK_ID] ?? FALLBACK_INFO;
+  // Unknown ids get the honest fallback, never another circuit's data.
+  const info = CIRCUIT_INFO[circuitId] ?? FALLBACK_INFO;
 
   return (
     <div
@@ -58,7 +57,6 @@ export function TrackMap({
       <CircuitImage
         circuitId={circuitId}
         name={info.name}
-        trackMapUrl={info.trackMapUrl}
         className="h-full w-full"
       />
       <div className="absolute bottom-4 left-4 right-4 p-4 bg-surface/80 backdrop-blur-sm rounded-xl border border-border/50">

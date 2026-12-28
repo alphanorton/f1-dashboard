@@ -115,10 +115,13 @@ export function CircuitTelemetryHud({
   inspectedCorner,
   probeSample,
   overlayMode,
+  cornerName,
 }: {
   inspectedCorner: MeasuredCornerTelemetry | null;
   probeSample: TrackTelemetrySample | null;
   overlayMode: OverlayMode;
+  /** Documented name, only when measured numbering matches official turns. */
+  cornerName?: string | null;
 }) {
 
   return (
@@ -134,6 +137,7 @@ export function CircuitTelemetryHud({
                 C{inspectedCorner.number}
               </span>
               <span>
+                {cornerName ? `${cornerName} · ` : ''}
                 {inspectedCorner.direction === 'chicane'
                   ? 'Chicane'
                   : inspectedCorner.direction === 'left'
@@ -277,6 +281,68 @@ export function CircuitZoomControls({
       <button type="button" className="tmx-ctrlbtn" aria-label="Reset map view" onClick={onReset}>
         <RotateCcw className="h-4 w-4" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+
+/**
+ * Schematic legend + data provenance, rendered below the map so it never
+ * obscures the track on mobile. Sector boundaries and DRS zones are stated
+ * as unavailable: no free dataset in this repo contains them, and drawing
+ * lap-thirds or guessed straights would fabricate precision.
+ */
+export function CircuitSchematicLegend({
+  hasTelemetry,
+  measuredCorners,
+  officialTurns,
+  brakingZoneCount,
+  lengthKm,
+  laps,
+  lapRecord,
+}: {
+  hasTelemetry: boolean;
+  measuredCorners: number;
+  officialTurns: number;
+  brakingZoneCount: number;
+  lengthKm: number;
+  laps: number;
+  lapRecord?: string;
+}) {
+  const item = 'inline-flex items-center gap-1.5';
+  const swatch = 'inline-block h-2.5 w-5 shrink-0 rounded-full';
+  return (
+    <div className="border-t border-gray-800/80 bg-[#0d1015]/95 px-3 py-2.5 text-[11px] leading-relaxed text-gray-300 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5" aria-label="Circuit schematic legend">
+        <span className={item}>
+          <span className={swatch} style={{ background: '#e8ebf2' }} aria-hidden="true" />
+          Original SVG outline · {lengthKm.toFixed(3)} km · {laps} laps · {officialTurns} turns
+          {lapRecord ? ` · Record ${lapRecord}` : ''}
+        </span>
+        <span className={item}>
+          <span className="inline-block h-3.5 w-1 shrink-0 rounded bg-[#E10600]" aria-hidden="true" />
+          Start/finish (S/F)
+        </span>
+        <span className={item}>
+          <span aria-hidden="true" className="font-bold text-white">▸</span> Direction of travel
+        </span>
+        {hasTelemetry && brakingZoneCount > 0 ? (
+          <span className={item}>
+            <span className={swatch} style={{ background: '#ff2e88' }} aria-hidden="true" />
+            Braking zones ({brakingZoneCount}) derived from the OpenF1 brake trace on the measured lap
+          </span>
+        ) : (
+          <span className={item}>Braking zones: no brake trace for this season — not drawn</span>
+        )}
+        <span className={item}>Sector boundaries &amp; DRS zones: not in the free data used here — not drawn, not estimated</span>
+      </div>
+      <p className="mt-1.5 text-gray-400">
+        {hasTelemetry
+          ? measuredCorners === officialTurns
+            ? `Corner numbers are the ${measuredCorners} measured zones from the OpenF1 lap, matching the official turn count; documented names are shown where the circuit archive has them.`
+            : `Numbers are ${measuredCorners} sequential measured zones from the OpenF1 lap, not official turn numbers (${officialTurns} turns) — documented corner names are therefore not attached to markers.`
+          : 'Markers are bends detected from the outline geometry, not official corner numbers. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.'}
+      </p>
     </div>
   );
 }

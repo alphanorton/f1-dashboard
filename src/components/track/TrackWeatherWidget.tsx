@@ -21,6 +21,11 @@ import {
 import { fetchOpenF1 } from '@/lib/openf1Client';
 import { cn } from '@/lib/utils';
 
+/** One token, e.g. "47.9°C" — never split across JSX text nodes. */
+export function formatTemperatureC(value: number): string {
+  return `${value.toFixed(1)}°C`;
+}
+
 export interface TrackWeatherWidgetProps {
   circuitId: string;
   circuitName: string;
@@ -283,7 +288,7 @@ export function TrackWeatherWidget({
           <div className="mt-1 flex items-baseline gap-2">
             <span
               className={cn(
-                'font-mono text-2xl font-bold tabular-nums',
+                'font-mono text-2xl font-bold tabular-nums whitespace-nowrap tracking-normal',
                 weather.trackTempC >= 40
                   ? 'text-orange-300'
                   : weather.trackTempC < 23
@@ -291,16 +296,15 @@ export function TrackWeatherWidget({
                     : 'text-white',
               )}
             >
-              {weather.trackTempC.toFixed(1)}°C
+              {formatTemperatureC(weather.trackTempC)}
             </span>
             <span className="font-mono text-xs text-gray-400 tabular-nums">
-              Air {weather.airTempC.toFixed(1)}°C · Est. surface
+              {`Air ${formatTemperatureC(weather.airTempC)} · Est. surface`}
             </span>
           </div>
           {sessionSensor && (
             <p className="mt-1 font-mono text-[11px] text-amber-300 tabular-nums">
-              Qualifying sensor: {sessionSensor.track_temperature.toFixed(1)}°C track ·{' '}
-              {sessionSensor.air_temperature.toFixed(1)}°C air
+              {`Qualifying sensor: ${formatTemperatureC(sessionSensor.track_temperature)} track · ${formatTemperatureC(sessionSensor.air_temperature)} air`}
             </p>
           )}
           {sessionSensor === null && (

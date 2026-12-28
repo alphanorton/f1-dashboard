@@ -8,7 +8,6 @@ interface CircuitInfo {
   lapRecord: string;
   lapRecordHolder: string;
   lapRecordYear: number;
-  trackMapUrl?: string;
 }
 
 const RECORD_PATTERN = /^(.*) \((.*), (\d{4})\)$/;
@@ -32,7 +31,6 @@ export const CIRCUIT_INFO: Record<string, CircuitInfo> = Object.fromEntries(
         lapRecord: circuit.lapRecord.split(' (')[0],
         lapRecordHolder: holder,
         lapRecordYear: year,
-        trackMapUrl: circuit.trackMapUrl || undefined,
       },
     ];
   })

@@ -2,10 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import type { MeasuredCornerTelemetry } from '../../lib/cornerTelemetry.ts';
 import {
+  brakingSegments,
+  clampView,
+  documentedCornerName,
   matchesFilter,
   placeCornerLabels,
+  schematicCoverage,
   sharpLabel,
 } from './circuitMapGeometry.ts';
+import { isValidTrackPath, trackPathSlugForCircuitId } from '../../lib/trackPaths.ts';
 
 function makeCorner(
   overrides: Partial<MeasuredCornerTelemetry> & { number: number },
@@ -70,4 +75,83 @@ test('placeCornerLabels resolves nearby chip collisions and always keeps active 
   assert.equal(placed.length, 2);
   const p2 = placed.find((p) => p.corner.number === 2)!;
   assert.equal(p2.visible, true);
+});
+
+
+test('brakingSegments derives zones from brake trace and rejects full-throttle corruption', () => {
+  const profile = [
+    { brake: 0, throttle: 100 },
+    { brake: 100, throttle: 0 },
+    { brake: 80, throttle: 0 },
+    { brake: 0, throttle: 40 },
+    { brake: 60, throttle: 0 },
+    { brake: 0, throttle: 100 },
+    // Corrupted frozen tail pattern (brake + full throttle): not braking.
+    { brake: 100, throttle: 100 },
+    { brake: 100, throttle: 100 },
+  ];
+  assert.deepEqual(brakingSegments(profile), [
+    { start: 1, end: 4, peakBrakePct: 100 },
+  ]);
+  assert.deepEqual(brakingSegments([]), []);
+});
+
+test('clampView keeps zoom and pan from losing the circuit', () => {
+  const vb = { x: 0, y: 0, w: 1000, h: 600 };
+  assert.equal(clampView({ s: 99, tx: 0, ty: 0 }, vb).s, 10);
+  assert.equal(clampView({ s: 0.2, tx: 0, ty: 0 }, vb).s, 1);
+  const panned = clampView({ s: 2, tx: -100000, ty: 100000 }, vb);
+  const centreX = (500 - panned.tx) / panned.s;
+  const centreY = (300 - panned.ty) / panned.s;
+  assert.ok(centreX <= 1350 && centreX >= -350);
+  assert.ok(centreY <= 810 && centreY >= -210);
+  // Identity view is unchanged.
+  assert.deepEqual(clampView({ s: 1, tx: 0, ty: 0 }, vb), { s: 1, tx: 0, ty: 0 });
+});
+
+test('documentedCornerName only when measured numbering matches official turns', () => {
+  const doc = [
+    { number: 1, name: 'La Source Hairpin', type: 'right', speed: 'slow', gear: 1 },
+    { number: 2, name: 'Turn 2', type: 'left', speed: 'fast', gear: 7 },
+  ];
+  assert.equal(documentedCornerName(doc, 1, 19, 19), 'La Source Hairpin');
+  assert.equal(documentedCornerName(doc, 1, 21, 18), null); // Suzuka-style mismatch
+  assert.equal(documentedCornerName(doc, 2, 19, 19), null); // generic name
+  assert.equal(documentedCornerName(doc, 9, 19, 19), null);
+});
+
+test('schematicCoverage never invents sector or DRS geometry', () => {
+  assert.deepEqual(
+    schematicCoverage({ hasOutline: true, measuredCorners: 14, brakingZoneCount: 5 }),
+    { outline: 'yes', corners: 'derived', sectors: 'unavailable', drs: 'unavailable', braking: 'derived' },
+  );
+  assert.equal(
+    schematicCoverage({ hasOutline: false, measuredCorners: 0, brakingZoneCount: 0 }).outline,
+    'unavailable',
+  );
+});
+
+test('track path slug mapping and validation', () => {
+  assert.equal(trackPathSlugForCircuitId('gilles_villeneuve'), 'montreal');
+  assert.equal(trackPathSlugForCircuitId('madring'), 'madrid');
+  assert.equal(trackPathSlugForCircuitId('bahrain'), null); // no outline in repo
+  assert.equal(isValidTrackPath({ w: 960, h: 720, d: 'M1,2C3,4 5,6 7,8Z', bbox: [0, 0, 10, 10] }), true);
+  assert.equal(isValidTrackPath({ w: 960, h: 720, d: '', bbox: [0, 0, 10, 10] }), false);
+  assert.equal(isValidTrackPath(null), false);
+});
+
+test('placeCornerLabels on a narrow mobile stage keeps chips in bounds', () => {
+  const corners = Array.from({ length: 14 }, (_, i) =>
+    makeCorner({ number: i + 1, x: 80 + i * 60, y: 120 + (i % 4) * 90, avgSpeedKmh: 90 + i * 8 }),
+  );
+  const placed = placeCornerLabels(
+    corners, { x: 0, y: 0, w: 1000, h: 600 }, { s: 1, tx: 0, ty: 0 },
+    375, 260, null, null, 'all', true,
+  );
+  for (const pl of placed.filter((x) => x.visible)) {
+    assert.ok(pl.labelLeftPct >= 0 && pl.labelLeftPct <= 100);
+    assert.ok(pl.labelTopPct >= 0 && pl.labelTopPct <= 100);
+  }
+  // Crowded labels are hidden rather than stacked; markers still show numbers.
+  assert.ok(placed.some((x) => x.visible));
 });
