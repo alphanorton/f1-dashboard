@@ -160,7 +160,7 @@ export function Settings() {
                 <p className="text-sm font-medium text-white">Historical telemetry (post-session)</p>
                 <p className="text-xs text-gray-400 mt-0.5">
                   Tyre stints, race pace, and lap telemetry from OpenF1 after sessions end.
-                  There is no live timing: OpenF1&apos;s free access is restricted while a session is running.
+                  OpenF1&apos;s free access is restricted while a session is running; the Live page uses the separate public timing feed instead.
                 </p>
               </div>
               <span className="text-xs font-medium text-gray-300">
@@ -183,7 +183,7 @@ export function Settings() {
               team. Team and driver names and logos belong to their respective owners.
             </p>
             <p>
-              Everything here runs on free sources — no paid APIs and no live timing feed.
+              Everything here runs on free sources — no paid APIs. Live timing uses the public Formula 1 timing feed; it is undocumented and can change or close at any time, in which case the Live page shows its unavailable state.
               Coverage differs by page because the sources do: results and standings cover
               2021–2026, while tyre stints and lap telemetry start in 2023.
             </p>
@@ -198,6 +198,12 @@ export function Settings() {
                 times, sector times, car telemetry, race-control messages, and classifications for
                 2023–2026. Its free tier is restricted while a session is running, so these pages
                 are post-session analysis and fill in after sessions end.
+              </li>
+              <li>
+                <strong className="text-gray-200">Formula 1 live timing feed (public)</strong> — the
+                Live page timing tower, sectors, tyre stints, race control, track status and
+                session weather. Car positions and live telemetry are not included; those require
+                an F1 TV subscription and are never requested.
               </li>
               <li>
                 <strong className="text-gray-200">Open-Meteo / MET Norway</strong> — the circuit
