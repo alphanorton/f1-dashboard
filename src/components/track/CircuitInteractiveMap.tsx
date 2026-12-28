@@ -45,6 +45,12 @@ export interface CircuitInteractiveMapProps {
   className?: string;
   badge?: React.ReactNode;
   telemetry?: CircuitCornerTelemetryDataset | null;
+  /**
+   * Braking-only reference lap from another season with the same layout,
+   * used when the selected season has no measured telemetry. Only braking
+   * zones are drawn from it — never corner speed/gear figures.
+   */
+  referenceBraking?: { season: number; profile: TrackTelemetrySample[] } | null;
   overlayMode?: OverlayMode;
   onOverlayModeChange?: (mode: OverlayMode) => void;
   cornerFilter?: CornerDemandFilter;
@@ -70,6 +76,7 @@ export function CircuitInteractiveMap({
   className,
   badge,
   telemetry = null,
+  referenceBraking = null,
   overlayMode = 'corners',
   onOverlayModeChange,
   cornerFilter = 'all',
@@ -382,9 +389,10 @@ export function CircuitInteractiveMap({
     return targetNum === null ? null : telemetry.corners.find((c) => c.number === targetNum) ?? null;
   }, [telemetry, hoverCorner, activeCorner]);
 
+  const brakingProfile = telemetry?.trackProfile ?? referenceBraking?.profile ?? null;
   const braking = useMemo(
-    () => (telemetry ? brakingSegments(telemetry.trackProfile) : []),
-    [telemetry],
+    () => (brakingProfile ? brakingSegments(brakingProfile) : []),
+    [brakingProfile],
   );
   const inspectedName = inspectedCorner && telemetry
     ? documentedCornerName(circuit.corners, inspectedCorner.number, telemetry.corners.length, circuit.turns)
@@ -483,13 +491,13 @@ export function CircuitInteractiveMap({
                 <path d={track.d} fill="none" stroke="rgba(255,255,255,.06)" strokeWidth={6 * K} strokeLinejoin="round" strokeLinecap="round" />
               )}
 
-              {telemetry &&
+              {brakingProfile &&
                 overlayMode === 'corners' &&
                 braking.flatMap((seg) => {
                   const lines = [];
                   for (let i = Math.max(1, seg.start); i <= seg.end; i++) {
-                    const prev = telemetry.trackProfile[i - 1];
-                    const pt = telemetry.trackProfile[i];
+                    const prev = brakingProfile[i - 1];
+                    const pt = brakingProfile[i];
                     if (Math.hypot(pt.x - prev.x, pt.y - prev.y) > bbDiag * 0.25) continue;
                     lines.push(
                       <line key={`brk-${i}`} x1={prev.x} y1={prev.y} x2={pt.x} y2={pt.y}
@@ -497,7 +505,7 @@ export function CircuitInteractiveMap({
                     );
                   }
                   if (seg.start === seg.end) {
-                    const pt = telemetry.trackProfile[seg.start];
+                    const pt = brakingProfile[seg.start];
                     lines.push(<circle key={`brk-${seg.start}`} cx={pt.x} cy={pt.y} r={6.5 * K} fill="#ff2e88" fillOpacity={0.85} />);
                   }
                   return lines;
@@ -614,7 +622,7 @@ export function CircuitInteractiveMap({
                       onMouseLeave={() => setHoverCorner((h) => (h === c.n ? null : h))}
                       tabIndex={0}
                       role="button"
-                      aria-label={`${sharpLabel(c.rad)} bend, ${Math.round(c.rad * RAD)} degrees change of direction`}
+                      aria-label={`Detected bend ${c.n}: ${sharpLabel(c.rad).toLowerCase()}, ${Math.round(c.rad * RAD)} degrees net change of direction`}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
@@ -698,6 +706,7 @@ export function CircuitInteractiveMap({
           measuredCorners={telemetry?.corners.length ?? layout?.corners.length ?? 0}
           officialTurns={circuit.turns}
           brakingZoneCount={braking.length}
+          brakingSourceSeason={!telemetry && referenceBraking ? referenceBraking.season : null}
           lengthKm={circuit.length}
           laps={circuit.laps}
           lapRecord={circuit.lapRecord}

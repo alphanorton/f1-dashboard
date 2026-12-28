@@ -144,10 +144,6 @@ export function CircuitTelemetryHud({
                     ? 'Left-hander'
                     : 'Right-hander'}
               </span>
-              <span className="text-gray-500">·</span>
-              <span className="font-mono text-[11px] font-normal text-gray-300 tabular-nums">
-                {inspectedCorner.turnAngleDeg}°
-              </span>
             </span>
 
             <div className="flex items-baseline gap-3 font-mono tabular-nums">
@@ -250,7 +246,7 @@ export function FallbackBendTooltip({
   return (
     <div className="tmx-tip" style={style} aria-hidden="true">
       <p className="tmx-tip-title">{sharpLabel(fallbackBend.rad)} bend</p>
-      <p className="tmx-tip-meta">{Math.round(fallbackBend.rad * RAD)}° change of direction (measured)</p>
+      <p className="tmx-tip-meta">{Math.round(fallbackBend.rad * RAD)}° net change of direction (measured from outline)</p>
       <p className="tmx-tip-sub">Telemetry overlay unavailable for this trace</p>
     </div>
   );
@@ -297,6 +293,7 @@ export function CircuitSchematicLegend({
   measuredCorners,
   officialTurns,
   brakingZoneCount,
+  brakingSourceSeason = null,
   lengthKm,
   laps,
   lapRecord,
@@ -305,6 +302,8 @@ export function CircuitSchematicLegend({
   measuredCorners: number;
   officialTurns: number;
   brakingZoneCount: number;
+  /** Set when braking zones come from a reference lap of another season (same layout). */
+  brakingSourceSeason?: number | null;
   lengthKm: number;
   laps: number;
   lapRecord?: string;
@@ -326,13 +325,15 @@ export function CircuitSchematicLegend({
         <span className={item}>
           <span aria-hidden="true" className="font-bold text-white">▸</span> Direction of travel
         </span>
-        {hasTelemetry && brakingZoneCount > 0 ? (
+        {brakingZoneCount > 0 ? (
           <span className={item}>
             <span className={swatch} style={{ background: '#ff2e88' }} aria-hidden="true" />
-            Braking zones ({brakingZoneCount}) derived from the OpenF1 brake trace on the measured lap
+            {brakingSourceSeason
+              ? `Braking zones (${brakingZoneCount}) derived from the ${brakingSourceSeason} OpenF1 brake trace (reference lap, same layout)`
+              : `Braking zones (${brakingZoneCount}) derived from the OpenF1 brake trace on the measured lap`}
           </span>
         ) : (
-          <span className={item}>Braking zones: no brake trace for this season — not drawn</span>
+          <span className={item}>Braking zones: no brake trace available for this circuit/layout — not drawn</span>
         )}
         <span className={item}>Sector boundaries &amp; DRS zones: not in the free data used here — not drawn, not estimated</span>
       </div>
@@ -341,7 +342,7 @@ export function CircuitSchematicLegend({
           ? measuredCorners === officialTurns
             ? `Corner numbers are the ${measuredCorners} measured zones from the OpenF1 lap, matching the official turn count; documented names are shown where the circuit archive has them.`
             : `Numbers are ${measuredCorners} sequential measured zones from the OpenF1 lap, not official turn numbers (${officialTurns} turns) — documented corner names are therefore not attached to markers.`
-          : 'Markers are bends detected from the outline geometry, not official corner numbers. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.'}
+          : `Markers are ${measuredCorners} bends detected from the outline geometry, not official corner numbers (${officialTurns} turns): adjacent official turns can merge into one detected bend and a complex can split into several, so the counts differ. Pinch, scroll or use +/− to zoom; drag to pan; reset restores the full circuit.`}
       </p>
     </div>
   );

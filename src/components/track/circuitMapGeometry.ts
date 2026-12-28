@@ -90,6 +90,15 @@ export const wrapAngle = (d: number): number => {
   return d;
 };
 
+/**
+ * Net change of direction between entry and exit headings, in radians
+ * (0..π, i.e. 0-180°). Cumulative absolute heading steps across a bend
+ * complex can exceed 360° and must never be shown as a bend angle.
+ */
+export function netBendAngleRad(entryHeading: number, exitHeading: number): number {
+  return Math.abs(wrapAngle(exitHeading - entryHeading));
+}
+
 export function sharpLabel(rad: number): string {
   if (rad >= 2.62) return 'Hairpin';
   if (rad >= 1.66) return 'Tight';
@@ -342,13 +351,21 @@ export function computeGeometricLayout(el: SVGPathElement): GeometricLayout | nu
     }
   }
 
-  const corners: GeometricBend[] = merged.map((c, idx) => ({
-    n: idx + 1,
-    x: pts[Math.min(c.peak, pts.length - 1)].x,
-    y: pts[Math.min(c.peak, pts.length - 1)].y,
-    angle: heads[Math.min(c.peak, heads.length - 1)] ?? 0,
-    rad: c.angle,
-  }));
+  const corners: GeometricBend[] = merged.map((c, idx) => {
+    // Net change of direction between entry and exit headings (0..π).
+    // Summing absolute heading steps across a merged complex (esses,
+    // chicanes) produced impossible labels such as "377°"; the net
+    // heading change is the true bend angle a driver experiences.
+    const entryHead = heads[clamp(c.s, 0, heads.length - 1)] ?? 0;
+    const exitHead = heads[clamp(c.e, 0, heads.length - 1)] ?? entryHead;
+    return {
+      n: idx + 1,
+      x: pts[Math.min(c.peak, pts.length - 1)].x,
+      y: pts[Math.min(c.peak, pts.length - 1)].y,
+      angle: heads[Math.min(c.peak, heads.length - 1)] ?? 0,
+      rad: netBendAngleRad(entryHead, exitHead),
+    };
+  });
 
   const chevrons = [0.14, 0.4, 0.66, 0.9].map((f) => {
     const idx = clamp(Math.round(f * SAMPLES), 0, SAMPLES - 1);

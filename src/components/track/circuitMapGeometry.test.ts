@@ -6,6 +6,7 @@ import {
   clampView,
   documentedCornerName,
   matchesFilter,
+  netBendAngleRad,
   placeCornerLabels,
   schematicCoverage,
   sharpLabel,
@@ -54,6 +55,15 @@ test('sharpLabel categorizes bend radian angles accurately', () => {
   assert.equal(sharpLabel(1.8), 'Tight');
   assert.equal(sharpLabel(1.1), 'Medium');
   assert.equal(sharpLabel(0.4), 'Fast kink');
+});
+
+test('netBendAngleRad is the net heading change, always within 0-180 degrees', () => {
+  const deg = (r: number) => (r * 180) / Math.PI;
+  assert.equal(Math.round(deg(netBendAngleRad(0, Math.PI / 2))), 90);
+  assert.equal(Math.round(deg(netBendAngleRad(0, Math.PI))), 180);
+  // Wrap-around headings: 170° -> -170° is a 20° net change, not 340°.
+  assert.equal(Math.round(deg(netBendAngleRad((170 * Math.PI) / 180, (-170 * Math.PI) / 180))), 20);
+  assert.ok(netBendAngleRad(2.9, -2.9) <= Math.PI);
 });
 
 test('placeCornerLabels resolves nearby chip collisions and always keeps active corner visible', () => {

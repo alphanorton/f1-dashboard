@@ -18,9 +18,9 @@ export interface CircuitImageProps {
  */
 export function CircuitImage({ name, className, badge }: CircuitImageProps) {
   return (
-    <div className={cn('relative flex aspect-[16/10] w-full items-center justify-center bg-[#0b0d10]', className)}>
+    <div className={cn('relative flex w-full items-center justify-center bg-[#0b0d10] px-4 py-8', className)}>
       {badge && <div className="absolute left-3 top-3 z-10">{badge}</div>}
-      <div className="max-w-md p-6 text-center">
+      <div className="max-w-md text-center">
         <p className="font-f1 text-lg font-bold text-white">{name}</p>
         <p className="mt-2 text-sm text-gray-300">No circuit outline is available in the free data used here.</p>
         <p className="mt-1 text-xs leading-relaxed text-gray-400">

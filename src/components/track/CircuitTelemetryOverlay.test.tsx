@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { CircuitMapToolbar, CircuitTelemetryHud } from './CircuitTelemetryOverlay';
+import { CircuitMapToolbar, CircuitSchematicLegend, CircuitTelemetryHud } from './CircuitTelemetryOverlay';
+import { CircuitImage } from './CircuitImage';
 import type { MeasuredCornerTelemetry } from '@/lib/cornerTelemetry';
 
 const sampleCorner: MeasuredCornerTelemetry = {
@@ -63,5 +64,31 @@ describe('CircuitTelemetryOverlay components', () => {
     expect(screen.getByText('Right-hander')).toBeInTheDocument();
     expect(screen.getByText('84')).toBeInTheDocument();
     expect(screen.getByText('G2')).toBeInTheDocument();
+    // Cumulative turn angles (>180°) are not shown as bend angles.
+    expect(screen.queryByText(/112°/)).not.toBeInTheDocument();
+  });
+
+  it('labels reference-season braking zones and detected bends vs official turns', () => {
+    render(
+      <CircuitSchematicLegend
+        hasTelemetry={false}
+        measuredCorners={13}
+        officialTurns={19}
+        brakingZoneCount={5}
+        brakingSourceSeason={2026}
+        lengthKm={7.004}
+        laps={44}
+      />,
+    );
+    expect(
+      screen.getByText(/Braking zones \(5\) derived from the 2026 OpenF1 brake trace \(reference lap, same layout\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/13 bends detected from the outline geometry, not official corner numbers \(19 turns\)/)).toBeInTheDocument();
+  });
+
+  it('no-outline panel is compact, not a 16/10 empty stage', () => {
+    const { container } = render(<CircuitImage circuitId="bahrain" name="Bahrain International Circuit" />);
+    expect(screen.getByText(/No circuit outline is available/)).toBeInTheDocument();
+    expect(container.firstChild).not.toHaveClass('aspect-[16/10]');
   });
 });

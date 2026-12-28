@@ -4,6 +4,7 @@ import {
   circuitIdForCalendarName,
   computeRaceDistanceKm,
   layoutVintageNote,
+  sameLayoutAsSeason,
   type SeasonCircuit,
 } from './seasonCircuits';
 import type { GrandPrixRace } from '@/models/grandPrix';
@@ -107,6 +108,16 @@ describe('layout vintage notes', () => {
     expect(layoutVintageNote('catalunya', 2022)).toMatch(/chicane/);
     expect(layoutVintageNote('marina_bay', 2021)).toMatch(/shortened for 2023/);
     expect(layoutVintageNote('monza', 2021)).toBeNull();
+  });
+
+  it('sameLayoutAsSeason gates reference braking zones across layout changes', () => {
+    expect(sameLayoutAsSeason('silverstone', 2025, 2026)).toBe(true);
+    expect(sameLayoutAsSeason('monza', 2021, 2026)).toBe(true);
+    expect(sameLayoutAsSeason('albert_park', 2021, 2026)).toBe(false); // reprofiled 2022
+    expect(sameLayoutAsSeason('albert_park', 2022, 2026)).toBe(true);
+    expect(sameLayoutAsSeason('catalunya', 2022, 2026)).toBe(false); // chicane removed 2023
+    expect(sameLayoutAsSeason('marina_bay', 2022, 2026)).toBe(false);
+    expect(sameLayoutAsSeason('red_bull_ring', 2021, 2026)).toBe(false);
   });
 
   it('2021 calendar includes Portimao/Paul Ricard/Sochi/Istanbul, not Miami/Las Vegas/Madrid', () => {

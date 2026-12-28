@@ -275,3 +275,19 @@ export function layoutVintageNote(circuitId: string, season: number): string | n
   if (!entry || season >= entry.fromSeason) return null;
   return entry.note;
 }
+
+/**
+ * Whether two seasons used the same circuit layout, per the known layout
+ * changes above. Reference-lap braking zones from another season may only
+ * be drawn when this holds; across a layout change they would mark braking
+ * points for corners that did not exist in that form.
+ */
+export function sameLayoutAsSeason(
+  circuitId: string,
+  season: number,
+  referenceSeason: number,
+): boolean {
+  const entry = LAYOUT_CHANGED_FROM[circuitId];
+  if (!entry) return true;
+  return season >= entry.fromSeason === referenceSeason >= entry.fromSeason;
+}
