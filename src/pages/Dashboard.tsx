@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw, Heart } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
@@ -20,15 +20,17 @@ import { SeasonRing } from '@/components/dashboard/SeasonRing';
 import { SeasonStrip } from '@/components/dashboard/SeasonStrip';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { LeaderCard, type LeaderRow } from '@/components/dashboard/LeaderCard';
-import { TitleFightCard, computeTitleFight } from '@/components/dashboard/TitleFightCard';
+import { TitleFightCard } from '@/components/dashboard/TitleFightCard';
 import { ConstructorChampionBanner } from '@/components/standings/ConstructorChampionBanner';
-import { computeConstructorTitle } from '@/lib/constructorTitle';
 import { SeasonTimeline } from '@/components/dashboard/SeasonTimeline';
 import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
 import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
 import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
+import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
+import { FavouritePicker } from '@/components/dashboard/FavouritePicker';
+import { heldRaceNumber, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
   const tools = [
@@ -89,36 +91,37 @@ interface Race {
   status: 'completed' | 'cancelled' | 'upcoming' | 'next';
   winner?: string;
   winnerTeam?: string;
+  officialRound?: number;
   podium?: string[];
   notes?: string;
 }
 
 /** Official 2026 lights-out times in each host circuit's local time. */
-const RACE_START_TIMES: Array<{ match: RegExp; time: string; timezone: string }> = [
-  { match: /australian|albert park/, time: '15:00', timezone: 'AEDT' },
-  { match: /chinese|shanghai/, time: '15:00', timezone: 'CST' },
-  { match: /japanese|suzuka/, time: '14:00', timezone: 'JST' },
-  { match: /bahrain|sakhir/, time: '18:00', timezone: 'AST' },
-  { match: /saudi|jeddah/, time: '20:00', timezone: 'AST' },
-  { match: /miami/, time: '16:00', timezone: 'EDT' },
-  { match: /canadian|montreal/, time: '16:00', timezone: 'EDT' },
-  { match: /monaco/, time: '15:00', timezone: 'CEST' },
-  { match: /spanish|barcelona|catalunya/, time: '15:00', timezone: 'CEST' },
-  { match: /austrian|spielberg|red bull ring/, time: '15:00', timezone: 'CEST' },
-  { match: /british|silverstone/, time: '15:00', timezone: 'BST' },
-  { match: /belgian|spa-francorchamps/, time: '15:00', timezone: 'CEST' },
-  { match: /hungarian|hungaroring|budapest/, time: '15:00', timezone: 'CEST' },
-  { match: /dutch|zandvoort|netherlands/, time: '15:00', timezone: 'CEST' },
-  { match: /italian|monza/, time: '15:00', timezone: 'CEST' },
-  { match: /madrid|madring/, time: '15:00', timezone: 'CEST' },
-  { match: /azerbaijan|baku/, time: '15:00', timezone: 'AZT' },
-  { match: /singapore|marina bay/, time: '20:00', timezone: 'SGT' },
-  { match: /united states|austin|cota|circuit of the americas/, time: '15:00', timezone: 'CDT' },
-  { match: /mexico|hermanos rodr[ií]guez/, time: '14:00', timezone: 'CST' },
-  { match: /brazil|s[aã]o paulo|interlagos/, time: '14:00', timezone: 'BRT' },
-  { match: /las vegas/, time: '20:00', timezone: 'PST' },
-  { match: /qatar|lusail/, time: '19:00', timezone: 'AST' },
-  { match: /abu dhabi|yas marina|uae/, time: '17:00', timezone: 'GST' },
+const RACE_START_TIMES: Array<{ match: RegExp; time: string; timezone: string; zone: string }> = [
+  { match: /australian|albert park/, time: '15:00', timezone: 'AEDT', zone: 'Australia/Melbourne' },
+  { match: /chinese|shanghai/, time: '15:00', timezone: 'CST', zone: 'Asia/Shanghai' },
+  { match: /japanese|suzuka/, time: '14:00', timezone: 'JST', zone: 'Asia/Tokyo' },
+  { match: /bahrain|sakhir/, time: '18:00', timezone: 'AST', zone: 'Asia/Bahrain' },
+  { match: /saudi|jeddah/, time: '20:00', timezone: 'AST', zone: 'Asia/Riyadh' },
+  { match: /miami/, time: '16:00', timezone: 'EDT', zone: 'America/New_York' },
+  { match: /canadian|montreal/, time: '16:00', timezone: 'EDT', zone: 'America/Toronto' },
+  { match: /monaco/, time: '15:00', timezone: 'CEST', zone: 'Europe/Monaco' },
+  { match: /spanish|barcelona|catalunya/, time: '15:00', timezone: 'CEST', zone: 'Europe/Madrid' },
+  { match: /austrian|spielberg|red bull ring/, time: '15:00', timezone: 'CEST', zone: 'Europe/Vienna' },
+  { match: /british|silverstone/, time: '15:00', timezone: 'BST', zone: 'Europe/London' },
+  { match: /belgian|spa-francorchamps/, time: '15:00', timezone: 'CEST', zone: 'Europe/Brussels' },
+  { match: /hungarian|hungaroring|budapest/, time: '15:00', timezone: 'CEST', zone: 'Europe/Budapest' },
+  { match: /dutch|zandvoort|netherlands/, time: '15:00', timezone: 'CEST', zone: 'Europe/Amsterdam' },
+  { match: /italian|monza/, time: '15:00', timezone: 'CEST', zone: 'Europe/Rome' },
+  { match: /madrid|madring/, time: '15:00', timezone: 'CEST', zone: 'Europe/Madrid' },
+  { match: /azerbaijan|baku/, time: '15:00', timezone: 'AZT', zone: 'Asia/Baku' },
+  { match: /singapore|marina bay/, time: '20:00', timezone: 'SGT', zone: 'Asia/Singapore' },
+  { match: /united states|austin|cota|circuit of the americas/, time: '15:00', timezone: 'CDT', zone: 'America/Chicago' },
+  { match: /mexico|hermanos rodr[ií]guez/, time: '14:00', timezone: 'CST', zone: 'America/Mexico_City' },
+  { match: /brazil|s[aã]o paulo|interlagos/, time: '14:00', timezone: 'BRT', zone: 'America/Sao_Paulo' },
+  { match: /las vegas/, time: '20:00', timezone: 'PST', zone: 'America/Los_Angeles' },
+  { match: /qatar|lusail/, time: '19:00', timezone: 'AST', zone: 'Asia/Qatar' },
+  { match: /abu dhabi|yas marina|uae/, time: '17:00', timezone: 'GST', zone: 'Asia/Dubai' },
 ];
 
 function getRaceStartTime(race: Race) {
@@ -262,7 +265,7 @@ const DeferredMiniWorldTourCard = React.memo(function DeferredMiniWorldTourCard(
   );
 });
 
-const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: Race; season: number }) {
+const NextRaceCard = React.memo(function NextRaceCard({ race, season, heldRound }: { race: Race; season: number; heldRound?: number | null }) {
   const start = getRaceStartTime(race);
   const raceDate = new Date(`${race.date}T12:00:00`);
   const dateLabel = Number.isNaN(raceDate.getTime()) ? (race.weekendDates || 'TBA') : LONG_DATE_FMT.format(raceDate);
@@ -278,7 +281,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
               Next Race
             </span>
             <span aria-hidden="true" className="text-white/30">·</span>
-            <span className="tabular-nums text-gray-300">Round {race.round}</span>
+            <span className="tabular-nums text-gray-300">{heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · scheduled round ${race.round}` : `Round ${race.round}`}</span>
             {race.isSprint && (
               <>
                 <span aria-hidden="true" className="text-white/30">·</span>
@@ -340,7 +343,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season }: { race: 
   );
 });
 
-const ResultCard = React.memo(function ResultCard({ race, season }: { race: Race; season: number }) {
+const ResultCard = React.memo(function ResultCard({ race, season, heldRound }: { race: Race; season: number; heldRound?: number | null }) {
   const entries = (race.podium && race.podium.length > 0 ? race.podium : race.winner ? [race.winner] : [])
     .slice(0, 3)
     .map(parseEntry)
@@ -374,7 +377,7 @@ const ResultCard = React.memo(function ResultCard({ race, season }: { race: Race
       )}
       <div className="flex items-center gap-2 px-4 pt-4 text-xs">
         <FlagImg country={race.country} className="h-4 w-6 shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
-        <span className="font-bold tabular-nums text-gray-300">Round {race.round}</span>
+        <span className="font-bold tabular-nums text-gray-300">{heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · round ${race.round}` : `Round ${race.round}`}</span>
         {race.isSprint && (
           <>
             <span aria-hidden="true" className="text-white/30">·</span>
@@ -440,7 +443,7 @@ const ResultCard = React.memo(function ResultCard({ race, season }: { race: Race
   );
 });
 
-const UpcomingTile = React.memo(function UpcomingTile({ race, season }: { race: Race; season: number }) {
+const UpcomingTile = React.memo(function UpcomingTile({ race, season, heldRound }: { race: Race; season: number; heldRound?: number | null }) {
   const d = new Date(`${race.date}T12:00:00`);
   const validDate = !Number.isNaN(d.getTime());
   const day = validDate ? d.getDate() : '--';
@@ -465,7 +468,7 @@ const UpcomingTile = React.memo(function UpcomingTile({ race, season }: { race: 
         <p className="mt-1 truncate text-xs text-gray-400">{race.circuit}</p>
         <p className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-gray-400">
           <CalendarDays className="h-3 w-3" aria-hidden="true" />
-          {race.weekendDates} · Round {race.round}
+          {race.weekendDates} · {heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · scheduled round ${race.round}` : `Round ${race.round}`}
         </p>
       </div>
       {photo && (
@@ -510,6 +513,8 @@ export function Dashboard() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const introReplayTick = useAppStore((s) => s.introReplayTick);
+  const favouriteDriver = useAppStore((s) => s.favouriteDriver);
+  const favouriteTeam = useAppStore((s) => s.favouriteTeam);
   const triggerIntroReplay = useAppStore((s) => s.triggerIntroReplay);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
 
@@ -588,23 +593,32 @@ export function Dashboard() {
     () => completedRaces.slice(-3).reverse(),
     [completedRaces]
   );
-  const driverLeaderLabel = useMemo(
-    () => (computeTitleFight(standingsData?.drivers ?? [], calendar)?.clinched ? 'Champion' : 'Leader'),
-    [standingsData?.drivers, calendar]
-  );
-  const constructorLeaderLabel = useMemo(
-    () => (standingsData && computeConstructorTitle(standingsData.constructors, calendar)?.clinched ? 'Champion' : 'Leader'),
-    [standingsData, calendar]
-  );
+  // The champion badge itself lives on the champion banners above these
+  // cards; repeating "Champion" here just duplicated it.
+  const driverLeaderLabel = 'Leader';
+  const constructorLeaderLabel = 'Leader';
+  const raceCounts = useMemo(() => seasonRaceCounts(calendar), [calendar]);
   const stats = useMemo(
     () => [
       { label: 'Completed', value: completedRaces.length, icon: Flag, accent: false },
       { label: 'Remaining', value: upcomingRaces.length, icon: Hourglass, accent: false },
       { label: 'Sprints', value: sprintCount, icon: Zap, accent: true },
-      { label: 'Grand Prix Rounds', value: activeRaces.length, icon: CalendarDays, accent: false },
+      { label: raceCounts.cancelled > 0 ? `Held races (${raceCounts.scheduled} scheduled)` : 'Grand Prix Rounds', value: activeRaces.length, icon: CalendarDays, accent: false },
     ],
-    [completedRaces.length, upcomingRaces.length, sprintCount, activeRaces.length]
+    [completedRaces.length, upcomingRaces.length, sprintCount, activeRaces.length, raceCounts.cancelled, raceCounts.scheduled]
   );
+
+  const nextRaceStartAt = useMemo(() => {
+    if (!nextRace) return null;
+    const start = getRaceStartTime(nextRace);
+    return start ? zonedTimeToUtc(nextRace.date, start.time, start.zone) : null;
+  }, [nextRace]);
+  const favouriteDriverRow = favouriteDriver
+    ? standingsData?.drivers.find((d) => d.code === favouriteDriver) ?? null
+    : null;
+  const favouriteTeamRow = favouriteTeam
+    ? standingsData?.constructors.find((c) => c.shortName === favouriteTeam || c.name === favouriteTeam) ?? null
+    : null;
 
   const lastCompletedRace = completedRaces[completedRaces.length - 1] ?? null;
   const lastWinner = useMemo(
@@ -665,6 +679,25 @@ export function Dashboard() {
       data-dash-animate={animate ? 'true' : 'false'}
     >
       <div aria-hidden="true" className="dash-crimson-aura" />
+      {error && calendarData && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
+          <span>Showing the last loaded {season} data — refreshing failed ({error}).</span>
+          <button
+            type="button"
+            onClick={refetchCalendar}
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-amber-200/40 px-3 py-1.5 text-xs font-bold text-amber-50 transition-colors hover:bg-amber-200/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {seasonQuery.data?.partial && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300/30 bg-sky-950/30 px-4 py-3 text-sm text-sky-100">
+          <span>Showing core {selectedSeason} data — some race details are still loading from the free data source.</span>
+          <button type="button" onClick={refetchCalendar} className="inline-flex min-h-[40px] items-center rounded-lg border border-sky-200/40 px-3 py-1.5 text-xs font-bold text-sky-50 transition-colors hover:bg-sky-200/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200">Load full data</button>
+        </div>
+      )}
 
       {/* Hero — Screenshot layout with 6.87s center-opening video choreography */}
       <section
@@ -742,7 +775,7 @@ export function Dashboard() {
                   {lastRound && (
                     <>
                       <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="tabular-nums text-gray-400">Race {completedRaces.length} of {activeRaces.length}</span>
+                      <span className="tabular-nums text-gray-400">{seasonCountsLabel(calendar)}</span>
                     </>
                   )}
                 </p>
@@ -790,7 +823,8 @@ export function Dashboard() {
                     <div className="mb-1.5 flex items-center justify-between text-xs">
                       <span className="font-semibold tracking-wide text-gray-200">Season progress</span>
                       <span className="tabular-nums text-gray-400">
-                        {completedRaces.length} of {activeRaces.length} races run
+                        {completedRaces.length} of {activeRaces.length} held races run
+                        {raceCounts.cancelled > 0 ? ` · ${raceCounts.cancelled} of ${raceCounts.scheduled} scheduled rounds cancelled` : ''}
                       </span>
                     </div>
                     <SeasonStrip races={activeRaces} nextRound={nextRace?.round} />
@@ -841,7 +875,7 @@ export function Dashboard() {
             <div className="dash-split-grid mt-6 border-t border-white/10 pt-5">
               {leadDriver && (
                 <div
-                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
+                  className={`dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3 ${favouriteDriver === leadDriver.code ? 'ring-2 ring-rose-400/70' : ''}`}
                   style={{ '--leader-idx': 0 } as React.CSSProperties}
                 >
                   <DriverAvatar code={leadDriver.code} name={leadDriver.name} team={leadDriver.team} size={38} />
@@ -849,8 +883,13 @@ export function Dashboard() {
                     <p className="truncate text-[11px] font-medium text-gray-400">
                       Drivers&apos; leader{leadDriver.wins != null ? ` · ${leadDriver.wins} wins` : ''}
                     </p>
-                    <p className="truncate text-sm font-bold text-white">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                       {leadDriver.name}
+                      {favouriteDriver === leadDriver.code && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">
+                          <Heart className="h-3 w-3" aria-hidden="true" /> Favourite
+                        </span>
+                      )}
                     </p>
                     <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor2026(leadDriver.team) }}>
                       {leadDriver.team}
@@ -876,18 +915,19 @@ export function Dashboard() {
                       {seasonProgress}%
                     </p>
                     <p className="truncate text-[11px] text-rose-100/80 tabular-nums">
-                      {completedRaces.length}/{activeRaces.length} rounds complete
+                      {completedRaces.length}/{activeRaces.length} held races complete
+                      {raceCounts.cancelled > 0 ? ` · ${raceCounts.cancelled} cancelled` : ''}
                     </p>
                   </div>
                   <span className="shrink-0 rounded-lg border border-white/20 bg-black/25 px-2.5 py-1 font-mono text-[11px] font-bold text-white tabular-nums">
-                    R{lastRound ?? nextRace?.round ?? 1}
+                    R{(lastCompletedRace ? heldRaceNumber(calendar, lastCompletedRace.round) : null) ?? (nextRace ? heldRaceNumber(calendar, nextRace.round) : null) ?? lastRound ?? nextRace?.round ?? 1}
                   </span>
                 </div>
               </div>
 
               {leadConstructor && (
                 <div
-                  className="dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3"
+                  className={`dash-leader-rise dash-split-card flex min-h-[68px] items-center gap-3 rounded-xl bg-white/[0.04] p-3 ${favouriteTeam && (favouriteTeam === leadConstructor.shortName || favouriteTeam === leadConstructor.name) ? 'ring-2 ring-rose-400/70' : ''}`}
                   style={{ '--leader-idx': 1 } as React.CSSProperties}
                 >
                   <TeamLogo team={leadConstructor.shortName || leadConstructor.name} size={36} />
@@ -895,8 +935,13 @@ export function Dashboard() {
                     <p className="truncate text-[11px] font-medium text-gray-400">
                       Constructors&apos; leader{leadConstructor.wins != null ? ` · ${leadConstructor.wins} wins` : ''}
                     </p>
-                    <p className="truncate text-sm font-bold text-white">
+                    <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                       {leadConstructor.shortName || leadConstructor.name}
+                      {favouriteTeam && (favouriteTeam === leadConstructor.shortName || favouriteTeam === leadConstructor.name) && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">
+                          <Heart className="h-3 w-3" aria-hidden="true" /> Favourite
+                        </span>
+                      )}
                     </p>
                     <p className="truncate text-xs text-gray-400">
                       {leadConstructor.drivers.join(' · ')}
@@ -924,7 +969,7 @@ export function Dashboard() {
                     {lastCompletedRace && lastWinner ? (
                       <>
                         <p className="truncate text-[11px] font-medium text-gray-400">
-                          Latest winner · R{lastCompletedRace.round} {lastCompletedRace.country}
+                          Latest winner · R{heldRaceNumber(calendar, lastCompletedRace.round) ?? lastCompletedRace.round} {lastCompletedRace.country}
                         </p>
                         <p className="truncate text-sm font-bold text-white">
                           {lastWinner.name}
@@ -936,7 +981,7 @@ export function Dashboard() {
                     ) : nextRace ? (
                       <>
                         <p className="truncate text-[11px] font-medium text-gray-400">
-                          Next Grand Prix · Round {nextRace.round}
+                          Next Grand Prix · {heldRaceNumber(calendar, nextRace.round) != null && heldRaceNumber(calendar, nextRace.round) !== nextRace.round ? `Held race ${heldRaceNumber(calendar, nextRace.round)} · scheduled round ${nextRace.round}` : `Round ${nextRace.round}`}
                         </p>
                         <p className="truncate text-sm font-bold text-white">
                           {nextRace.name}
@@ -959,7 +1004,12 @@ export function Dashboard() {
       {/* Primary race action: the upcoming event remains the page's visual anchor. */}
       <div className="dash-rise" style={{ '--dash-step': 4.1 } as React.CSSProperties}>
         {nextRace ? (
-          <NextRaceCard race={nextRace} season={season} />
+          <>
+            <NextRaceCard race={nextRace} season={season} heldRound={heldRaceNumber(calendar, nextRace.round)} />
+            <div className="mt-4">
+              <NextRaceCountdown race={nextRace} season={season} startAt={nextRaceStartAt} />
+            </div>
+          </>
         ) : (
           <section className="dashboard-archive-panel dash-calm-surface">
             <div>
@@ -970,6 +1020,11 @@ export function Dashboard() {
               View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </section>
+        )}
+        {!nextRace && (
+          <div className="mt-4">
+            <NextRaceCountdown race={null} season={season} startAt={null} />
+          </div>
         )}
       </div>
 
@@ -997,7 +1052,7 @@ export function Dashboard() {
               races={calendar}
               results={resultsData as unknown as Parameters<typeof ConstructorChampionBanner>[0]['results']}
               onlyWhenDecided
-              teamCelebrationPhoto
+              showChampionPhoto
               season={season}
             />
           )}
@@ -1029,7 +1084,7 @@ export function Dashboard() {
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {recentCompletedRaces.map((race, i) => (
                 <div key={race.round} className={i === 0 ? 'flex md:col-span-2 xl:col-span-1' : 'flex'}>
-                  <ResultCard race={race} season={season} />
+                  <ResultCard race={race} season={season} heldRound={heldRaceNumber(calendar, race.round)} />
                 </div>
               ))}
             </div>
@@ -1037,6 +1092,36 @@ export function Dashboard() {
         </section>
         </div>
         <aside className="dashboard-insight-column" aria-label="Season insights and upcoming events">
+        {standingsData && (
+          <div className="dash-rise" style={{ '--dash-step': 5.4 } as React.CSSProperties}>
+            <FavouritePicker
+              drivers={standingsData.drivers.map((d) => ({ code: d.code, name: d.name, team: d.team }))}
+              teams={standingsData.constructors.map((c) => c.shortName)}
+            />
+            {(favouriteDriverRow || favouriteTeamRow) && (
+              <div aria-label="Your favourites this season" className="mt-3 rounded-2xl border border-rose-300/25 bg-rose-950/20 p-4">
+                {favouriteDriverRow && (
+                  <p className="flex items-center gap-2 text-sm text-gray-200">
+                    <Heart className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+                    <span>
+                      <span className="font-bold text-white">{favouriteDriverRow.name}</span> is P{favouriteDriverRow.position} with{' '}
+                      <span className="font-bold tabular-nums text-white">{favouriteDriverRow.points} points</span> for {favouriteDriverRow.team}.
+                    </span>
+                  </p>
+                )}
+                {favouriteTeamRow && (
+                  <p className="mt-1.5 flex items-center gap-2 text-sm text-gray-200">
+                    <Heart className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+                    <span>
+                      <span className="font-bold text-white">{favouriteTeamRow.shortName}</span> is P{favouriteTeamRow.position} in the constructors' standings with{' '}
+                      <span className="font-bold tabular-nums text-white">{favouriteTeamRow.points} points</span>.
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {/* Recent form is factual: derived only from completed race results. */}
         {formGuide && (
           <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>
@@ -1053,7 +1138,7 @@ export function Dashboard() {
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {laterRaces.slice(0, 5).map((race) => (
                 <div key={race.round} className="flex [&>a]:w-full">
-                  <UpcomingTile race={race} season={season} />
+                  <UpcomingTile race={race} season={season} heldRound={heldRaceNumber(calendar, race.round)} />
                 </div>
               ))}
               <div className="flex [&>a]:w-full">

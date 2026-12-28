@@ -102,6 +102,8 @@ describe('LapTelemetry page', () => {
     expect(await screen.findByRole('heading', { name: /speed trace \(km\/h\)/i })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /time delta/i })).toBeInTheDocument();
     expect(screen.getByText(/peak speed trap/i)).toBeInTheDocument();
+    expect(screen.getByText(/Why 2023 onwards here/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /where time was lost/i })).toBeInTheDocument();
     expect(screen.getByText(/channel fidelity/i)).toBeInTheDocument();
 
     const replayBtn = screen.queryByRole('button', { name: /replay reveal/i });

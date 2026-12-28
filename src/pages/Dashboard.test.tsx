@@ -114,7 +114,7 @@ const sampleBundle = {
 describe('Dashboard page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ selectedSeason: 2026 });
+    useAppStore.setState({ selectedSeason: 2026, favouriteDriver: null, favouriteTeam: null });
     mockUseCachedData.mockReturnValue({ data: { circuits: [] }, loading: false, error: null, refetch: vi.fn() });
   });
 
@@ -180,5 +180,49 @@ describe('Dashboard page', () => {
 
     expect(useAppStore.getState().introReplayTick).toBe(1);
     expect(screen.getByRole('heading', { name: /2026 season overview/i })).toBeInTheDocument();
+  });
+
+  it('shows a local-timezone countdown with .ics download and highlights favourites', () => {
+    useAppStore.setState({ favouriteDriver: 'NOR', favouriteTeam: 'McLaren' });
+    mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('timer')).toHaveAccessibleName(/until the Japanese Grand Prix/);
+    expect(screen.getByRole('button', { name: /add to calendar/i })).toBeInTheDocument();
+    expect(screen.getByText(/in your timezone/)).toBeInTheDocument();
+    // Favourite summary + picker reflect the stored choice.
+    expect(screen.getByLabelText(/your favourites this season/i)).toHaveTextContent(/Lando Norris is P1 with 25 points/);
+    expect((screen.getByLabelText(/favourite driver/i) as HTMLSelectElement).value).toBe('NOR');
+    expect(screen.getAllByText('Favourite').length).toBeGreaterThan(0);
+  });
+
+  it('explains scheduled vs held vs cancelled races instead of contradicting round numbers', () => {
+    const cancelledBundle = {
+      ...sampleBundle,
+      calendar: {
+        ...sampleBundle.calendar,
+        races: [
+          sampleBundle.calendar.races[0],
+          { round: 2, name: 'Bahrain Grand Prix', circuit: 'Bahrain International Circuit', locality: 'Sakhir', country: 'Bahrain', flag: '', date: '2026-04-12', weekendDates: '10-12 Apr', isSprint: false, status: 'cancelled' as const },
+          { ...sampleBundle.calendar.races[1], round: 3, status: 'completed' as const, winner: 'Max Verstappen (Red Bull Racing)', podium: ['Max Verstappen (Red Bull Racing)'] },
+        ],
+      },
+    };
+    mockUseSeasonBundle.mockReturnValue({ data: cancelledBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByText(/2 of 2 held races · 3 scheduled · 1 cancelled/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Latest winner · R2/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/season is complete or in its off-season/)).toBeInTheDocument();
   });
 });

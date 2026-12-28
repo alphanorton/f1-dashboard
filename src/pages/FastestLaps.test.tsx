@@ -130,3 +130,88 @@ describe('FastestLaps page', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 });
+
+
+describe('FastestLaps ties and sector coverage', () => {
+  const race = (round: number, code: string, name: string, sectors: boolean) => ({
+    round,
+    grand_prix: `Grand Prix ${round}`,
+    circuit: 'albert_park',
+    date: '2025-03-16',
+    driver_name: name,
+    driver_code: code,
+    team: 'McLaren',
+    lap_number: 40,
+    lap_time: 80 + round,
+    average_speed_kph: 240,
+    s1: sectors ? 27 : null,
+    s2: sectors ? 22 : null,
+    s3: sectors ? 31 : null,
+    source: 'test',
+    verified: true,
+  });
+
+  it('shows both drivers when tied and counts coverage over recorded laps only', () => {
+    const races = [
+      race(1, 'NOR', 'Lando Norris', true),
+      race(2, 'PIA', 'Oscar Piastri', false),
+      race(3, 'NOR', 'Lando Norris', false),
+      race(4, 'PIA', 'Oscar Piastri', false),
+      // Placeholder row with no recorded lap must not inflate the denominator.
+      { ...race(5, 'NOR', 'Lando Norris', false), driver_code: null, driver_name: null, lap_time: null },
+    ];
+    mockUseSeasonBundle.mockReturnValue({
+      data: {
+        season: 2025,
+        fastestLaps: { season: 2025, source: 'test', asOfDate: '', needs_review: [], races },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter>
+        <FastestLaps />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/are tied with 2 fastest laps each/i)).toBeInTheDocument();
+    expect(screen.getByText(/fastest lap leaders \(tied\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Lando Norris').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Oscar Piastri').length).toBeGreaterThan(0);
+    // 1 of 4 recorded laps has full sectors (placeholder excluded).
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+    // View controls exist exactly once (toolbar tabs, no hero duplicates).
+    expect(screen.getAllByRole('tab', { name: /race telemetry/i })).toHaveLength(1);
+    expect(screen.getAllByRole('tab', { name: /driver & team/i })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /^race telemetry$/i })).toBeNull();
+  });
+
+  it('explains zero sector coverage instead of implying missing data', () => {
+    mockUseSeasonBundle.mockReturnValue({
+      data: {
+        season: 2025,
+        fastestLaps: {
+          season: 2025,
+          source: 'Jolpica F1 API (Ergast)',
+          asOfDate: '',
+          needs_review: [],
+          races: [race(1, 'NOR', 'Lando Norris', false), race(2, 'PIA', 'Oscar Piastri', false)],
+        },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter>
+        <FastestLaps />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('0/2')).toBeInTheDocument();
+    expect(screen.getByText(/sector splits are not published in the 2025 source data/i)).toBeInTheDocument();
+  });
+});

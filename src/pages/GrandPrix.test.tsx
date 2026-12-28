@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { GrandPrix } from './GrandPrix';
+import {
+  buildRaceReportPath,
+  formatClassificationEntry,
+  summarizeCalendarCounts,
+} from '@/models/grandPrix';
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 
 const calendar: GrandPrixCalendar = {
@@ -16,17 +22,78 @@ const calendar: GrandPrixCalendar = {
   ],
 };
 
+const results = {
+  season: 2026,
+  asOfRound: 1,
+  asOfDate: '',
+  source: '',
+  pointsSystem: '',
+  races: {
+    '1': {
+      round: 1,
+      name: 'Australian Grand Prix',
+      date: '2026-03-08',
+      circuit: 'Albert Park Circuit',
+      raceLaps: 58,
+      results: [
+        { pos: 1, driver: 'A. Driver', code: 'AAA', team: 'Team A', points: 25, status: 'Finished', gap: '1:30:00.000', laps: 58 },
+        { pos: 2, driver: 'B. Driver', code: 'BBB', team: 'Team B', points: 18, status: 'Finished', gap: '+2.135', laps: 58 },
+        { pos: 15, driver: 'Lapped Driver', code: 'LAP', team: 'Team C', points: 0, status: 'Finished', gap: '+4.714', laps: 57 },
+        { pos: null, driver: 'Out Driver', code: 'OUT', team: 'Team D', points: 0, status: 'Collision', gap: null, laps: 31 },
+        { pos: null, driver: 'No Start', code: 'DNS', team: 'Team E', points: 0, status: 'DNS', gap: null, laps: null },
+      ],
+    },
+  },
+};
+
 vi.mock('@/services/f1DataService', () => ({
   getGrandPrixCalendar: vi.fn(async () => calendar),
-  getRaceResults: vi.fn(async () => ({ season: 2026, asOfRound: 1, asOfDate: '', source: '', pointsSystem: '', races: {} })),
+  getRaceResults: vi.fn(async () => results),
 }));
+vi.mock('@/lib/seasonData', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/seasonData')>('@/lib/seasonData');
+  return {
+    ...actual,
+    getSeasonBundle: vi.fn(async () => ({
+      season: 2026,
+      fastestLaps: {
+        season: 2026,
+        source: 'test',
+        asOfDate: '',
+        needs_review: [],
+        races: [
+          {
+            round: 1,
+            grand_prix: 'Australian Grand Prix',
+            circuit: 'albert_park',
+            date: '2026-03-08',
+            driver_name: 'B. Driver',
+            driver_code: 'BBB',
+            team: 'Team B',
+            lap_number: 50,
+            lap_time: 80.123,
+            s1: null,
+            s2: null,
+            s3: null,
+            source: 'test',
+            verified: true,
+          },
+        ],
+      },
+    })),
+  };
+});
 vi.mock('@/components/grandprix/WorldTourGlobe', () => ({ WorldTourGlobe: () => null }));
 vi.mock('@/components/track/TrackLoop', () => ({ TrackLoop: () => null }));
 vi.mock('@/components/track/TrackGhost', () => ({ TrackGhost: () => null }));
 vi.mock('@/hooks/useTilt', () => ({ useTilt: () => undefined }));
 
-async function renderPage() {
-  render(<GrandPrix />);
+async function renderPage(initialEntry = '/grand-prix') {
+  render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <GrandPrix />
+    </MemoryRouter>,
+  );
   await screen.findByRole('heading', { name: /2026 Grand Prix Calendar/i });
 }
 
@@ -46,7 +113,7 @@ describe('GrandPrix page', () => {
   it('ignores surrounding spaces in the search box', async () => {
     await renderPage();
     fireEvent.change(screen.getByLabelText(/search grand prix/i), { target: { value: '  japan  ' } });
-    expect(screen.getByText(/showing 1 of 3 grand prix/i)).toBeTruthy();
+    expect(screen.getByText(/showing 1 of 3 scheduled grand prix/i)).toBeTruthy();
   });
 
   it('keeps the Cancelled badge and round number on cancelled cards that have a photo', async () => {
@@ -128,3 +195,95 @@ describe('GrandPrix page', () => {
   });
 });
 
+
+
+describe('classification formatting', () => {
+  it('shows +1 LAP for a lapped finisher whose published gap is only seconds', () => {
+    const display = formatClassificationEntry(
+      { pos: 15, driver: 'X', code: 'XXX', team: 'T', points: 0, status: 'Finished', gap: '+2.135', laps: 52 },
+      53,
+    );
+    expect(display.primary).toBe('+1 LAP');
+    expect(display.detail).toBe('+2.135');
+    expect(display.lapsDown).toBe(1);
+  });
+
+  it('shows +2 LAPS from a published lap gap and keeps normal gaps untouched', () => {
+    expect(
+      formatClassificationEntry(
+        { pos: 18, driver: 'X', code: 'XXX', team: 'T', points: 0, status: '+2 Laps', gap: '+2 laps', laps: 51 },
+        53,
+      ).primary,
+    ).toBe('+2 LAPS');
+    expect(
+      formatClassificationEntry(
+        { pos: 2, driver: 'X', code: 'XXX', team: 'T', points: 18, status: 'Finished', gap: '+7.335', laps: 53 },
+        53,
+      ).primary,
+    ).toBe('+7.335');
+  });
+
+  it('labels retirements with badge, reason and laps instead of a dash', () => {
+    const dnf = formatClassificationEntry(
+      { pos: null, driver: 'X', code: 'XXX', team: 'T', points: 0, status: 'Collision', gap: null, laps: 31 },
+      58,
+    );
+    expect(dnf.badge).toBe('DNF');
+    expect(dnf.primary).toBe('Retired');
+    expect(dnf.detail).toContain('Collision');
+    expect(dnf.detail).toContain('31 laps completed');
+
+    const bare = formatClassificationEntry(
+      { pos: null, driver: 'X', code: 'XXX', team: 'T', points: 0, status: 'DNF', gap: 'DNF (59 laps)', laps: 59 },
+      62,
+    );
+    expect(bare.badge).toBe('DNF');
+    expect(bare.detail).toBe('59 laps completed');
+
+    expect(
+      formatClassificationEntry(
+        { pos: null, driver: 'X', code: 'XXX', team: 'T', points: 0, status: 'DNS', gap: null, laps: null },
+        58,
+      ).primary,
+    ).toBe('Did not start');
+  });
+
+  it('summarizes scheduled vs held vs cancelled counts consistently', () => {
+    expect(summarizeCalendarCounts(calendar.races)).toEqual({
+      scheduled: 3,
+      held: 1,
+      remaining: 1,
+      cancelled: 1,
+      finalCalendar: 2,
+      sprintWeekends: 0,
+    });
+    expect(buildRaceReportPath(2025, 16)).toBe('/grand-prix?season=2025&race=16&report=1');
+  });
+});
+
+describe('GrandPrix race report deep link', () => {
+  it('renders podium, fastest lap, insights, lapped/DNF labels and a share button', async () => {
+    await renderPage('/grand-prix?season=2026&race=1&report=1');
+
+    expect(await screen.findByRole('heading', { name: /australian grand prix/i })).toBeTruthy();
+    expect(screen.getByText(/race report · round 1/i)).toBeTruthy();
+    expect(screen.getByText('+1 LAP')).toBeTruthy();
+    expect(screen.getByText('DNF')).toBeTruthy();
+    expect(screen.getByText(/collision · 31 laps completed/i)).toBeTruthy();
+    expect(screen.getByText(/did not start/i)).toBeTruthy();
+    expect(await screen.findByText('1:20.123')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /copy share link/i })).toBeTruthy();
+    expect(screen.getByText(/insights/i)).toBeTruthy();
+  });
+
+  it('shows a not-found empty state for an unknown round', async () => {
+    await renderPage('/grand-prix?season=2026&race=99&report=1');
+    expect(await screen.findByText(/race not found/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /view the 2026 calendar/i })).toBeTruthy();
+  });
+
+  it('labels event counts as held / remaining / cancelled in the subtitle', async () => {
+    await renderPage();
+    expect(screen.getByText(/1 held · 1 remaining · 1 cancelled \(3 scheduled\)/i)).toBeTruthy();
+  });
+});

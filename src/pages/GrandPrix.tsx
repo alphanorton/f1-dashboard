@@ -23,14 +23,23 @@ import { FlagImage } from '@/components/ui/FlagImage';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
+import { useSearchParams } from 'react-router-dom';
 import { SeasonOverview } from '@/components/grandprix/SeasonOverview';
+import { RaceReport } from '@/components/grandprix/RaceReport';
+import { findFastestLapForRace, type ReportFastestLap } from '@/components/grandprix/raceReport';
+import { getSeasonBundle } from '@/lib/seasonData';
 import { RaceDetailDialog } from '@/components/grandprix/RaceDetailDialog';
 import { WorldTourGlobe } from '@/components/grandprix/WorldTourGlobe';
 import { fetchCachedGlobeJson } from '@/components/grandprix/worldTour/geoMath';
 import '@/styles/grand-prix-redesign.css';
 import { logger } from '@/lib/logger';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
-import type { GrandPrixCalendar, GrandPrixRace, RaceResults } from '@/models/grandPrix';
+import {
+  summarizeCalendarCounts,
+  type GrandPrixCalendar,
+  type GrandPrixRace,
+  type RaceResults,
+} from '@/models/grandPrix';
 import { getFlagUrl } from '@/lib/flags';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { useTilt } from '@/hooks/useTilt';
@@ -84,6 +93,7 @@ export function GrandPrix() {
   const [results, setResults] = useState<RaceResults | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [resultsError, setResultsError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   // Phones only: which months are expanded (desktop always shows every month)
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({});
@@ -91,6 +101,12 @@ export function GrandPrix() {
   const [selectedRace, setSelectedRace] = useState<GrandPrixRace | null>(null);
   const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reportRoundParam = Number.parseInt(searchParams.get('race') ?? '', 10);
+  const reportMode = searchParams.get('report') === '1' && Number.isFinite(reportRoundParam);
+  const [reportFastestLap, setReportFastestLap] = useState<ReportFastestLap | null>(null);
+  const [reportFastestState, setReportFastestState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [reportFastestTick, setReportFastestTick] = useState(0);
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());
@@ -176,14 +192,24 @@ export function GrandPrix() {
         setLoading(true);
         setError(null);
 
-        const [calendarData, resultsData] = await Promise.all([
+        const [calendarOutcome, resultsOutcome] = await Promise.allSettled([
           getGrandPrixCalendar(selectedSeason),
           getRaceResults(selectedSeason),
         ]);
+        if (calendarOutcome.status === 'rejected') throw calendarOutcome.reason;
 
         if (!cancelled) {
-          setData(calendarData);
-          setResults(resultsData);
+          setData(calendarOutcome.value);
+          if (resultsOutcome.status === 'fulfilled') {
+            setResults(resultsOutcome.value);
+            setResultsError(null);
+          } else {
+            // Calendar still renders; classifications/reports show their empty
+            // state and this banner offers a retry.
+            logger.error('Failed to load race results', { error: String(resultsOutcome.reason) });
+            setResults(null);
+            setResultsError('Race results could not be loaded, so classifications and reports are unavailable.');
+          }
           setLoading(false);
         }
       } catch (err) {
@@ -201,6 +227,38 @@ export function GrandPrix() {
       cancelled = true;
     };
   }, [selectedSeason, reloadTick]);
+
+  const reportRace = reportMode ? (data?.races.find((r) => r.round === reportRoundParam) ?? null) : null;
+
+  useEffect(() => {
+    if (!reportMode || !data || !reportRace) return;
+    let cancelled = false;
+    setReportFastestState('loading');
+    getSeasonBundle(data.season)
+      .then((bundle) => {
+        if (cancelled) return;
+        setReportFastestLap(findFastestLapForRace(bundle.fastestLaps?.races ?? [], reportRace));
+        setReportFastestState('ready');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        logger.error('Failed to load fastest lap for race report', { error: String(err) });
+        setReportFastestLap(null);
+        setReportFastestState('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+    // reportRace identity changes with data; key the fetch on season+round instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportMode, data?.season, reportRace?.round, reportRace?.name, reportFastestTick]);
+
+  const closeReport = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('race');
+    next.delete('report');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Warm the World Map chunk & data silently during idle time so switching tabs is instant
   useEffect(() => {
@@ -256,11 +314,12 @@ export function GrandPrix() {
     );
   }
 
+  const counts = summarizeCalendarCounts(races);
   const activeRaces = races.filter((r) => r.status !== 'cancelled');
-  const completedCount = races.filter((r) => r.status === 'completed').length;
-  const upcomingCount = races.filter((r) => r.status === 'upcoming' || r.status === 'next').length;
-  const cancelledCount = races.filter((r) => r.status === 'cancelled').length;
-  const sprintCount = races.filter((r) => r.isSprint).length;
+  const completedCount = counts.held;
+  const upcomingCount = counts.remaining;
+  const cancelledCount = counts.cancelled;
+  const sprintCount = counts.sprintWeekends;
   const nextRace = races.find((r) => r.status === 'next');
   const lastCompleted = [...activeRaces].reverse().find((r) => r.status === 'completed');
   const spotlightRace = nextRace ?? activeRaces.find((r) => r.status === 'upcoming') ?? lastCompleted ?? activeRaces[0];
@@ -301,6 +360,42 @@ export function GrandPrix() {
   const selectedRaceResult = selectedRace ? results?.races?.[String(selectedRace.round)] : undefined;
   const selectedRacePhoto = selectedRace ? getCircuitPhotoForRace(selectedRace, data.season) : null;
 
+  if (reportMode) {
+    return (
+      <div className="grand-prix-page gp-crimson-stage relative min-w-0 space-y-6 overflow-x-clip">
+        <div aria-hidden="true" className="rc-crimson-aura" />
+        <PageHeader title={`${data.season} Grand Prix Calendar`} icon={Flag} />
+        {reportRace ? (
+          <RaceReport
+            race={reportRace}
+            season={data.season}
+            result={results?.races?.[String(reportRace.round)]}
+            fastestLap={reportFastestLap}
+            fastestLapState={reportFastestState}
+            onRetryFastestLap={() => setReportFastestTick((t) => t + 1)}
+            onBack={closeReport}
+          />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+            <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
+            <p className="mt-3 text-base font-semibold text-white">Race not found</p>
+            <p className="mt-1 text-sm text-gray-400">
+              Round {reportRoundParam} is not on the {data.season} calendar ({counts.scheduled} scheduled
+              {counts.cancelled > 0 ? `, ${counts.cancelled} cancelled` : ''}).
+            </p>
+            <button
+              type="button"
+              onClick={closeReport}
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              View the {data.season} calendar
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       key={animate ? `gp-${selectedSeason}-${introReplayTick}` : 'gp-static'}
@@ -313,7 +408,11 @@ export function GrandPrix() {
       <div className="rc-rise" style={{ '--rc-step': 0.25 } as React.CSSProperties}>
         <PageHeader
           title={`${data.season} Grand Prix Calendar`}
-          subtitle={`${data.totalRounds} Grand Prix across the globe`}
+          subtitle={
+              counts.cancelled > 0
+                ? `${counts.held} held · ${counts.remaining} remaining · ${counts.cancelled} cancelled (${counts.scheduled} scheduled)`
+                : `${counts.scheduled} Grand Prix scheduled · ${counts.held} held`
+            }
           icon={Flag}
           actions={
             animate ? (
@@ -334,6 +433,19 @@ export function GrandPrix() {
         <SeasonOverview season={data.season} races={races} onSelectRace={(race) => openDetail(race, 'card')} />
       </div>
 
+      {resultsError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          <span className="min-w-0">{resultsError}</span>
+          <button
+            type="button"
+            onClick={retryLoad}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/40 px-3 font-semibold text-amber-100 hover:bg-amber-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Retry results
+          </button>
+        </div>
+      )}
+
       {/* Video-1 3-to-4 Split Showcase: gap opens between 2nd & 3rd card to reveal Featured Round Specs */}
       <section aria-label={`${data.season} season telemetry summary`} className="rc-split-grid">
         {/* Card 1 */}
@@ -347,7 +459,7 @@ export function GrandPrix() {
           </div>
           <div className="my-3 flex items-baseline gap-1.5">
             <span className="font-f1 text-3xl font-black text-white tabular-nums">{completedCount}</span>
-            <span className="text-xs font-medium text-gray-400">/ {activeRaces.length} rounds</span>
+            <span className="text-xs font-medium text-gray-400">/ {counts.finalCalendar} held or remaining</span>
           </div>
           <div className="space-y-1.5">
             <div className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
@@ -414,7 +526,7 @@ export function GrandPrix() {
             <div className="rc-split-focal-card flex h-full min-w-0 flex-col justify-between rounded-xl p-4">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-100/95">Season Spec</span>
               <p className="font-f1 text-2xl font-black text-white tabular-nums">{data.season}</p>
-              <p className="text-[11px] text-rose-100/85">{data.totalRounds} total rounds</p>
+              <p className="text-[11px] text-rose-100/85">{counts.scheduled} scheduled · {counts.held} held</p>
             </div>
           )}
         </div>
@@ -433,7 +545,9 @@ export function GrandPrix() {
             <span className="text-xs font-medium text-gray-400">formats</span>
           </div>
           <p className="truncate text-[11px] text-gray-400 tabular-nums">
-            {cancelledCount > 0 ? `${races.length} scheduled · ${cancelledCount} cancelled` : `${races.length} scheduled Grand Prix`}
+            {cancelledCount > 0
+                ? `${counts.scheduled} scheduled · ${counts.cancelled} cancelled · ${counts.finalCalendar} on final calendar`
+                : `${counts.scheduled} scheduled Grand Prix`}
           </p>
         </div>
       </section>
@@ -650,8 +764,8 @@ export function GrandPrix() {
 
           <p role="status" aria-live="polite" className="-mt-2 text-xs text-gray-400 tabular-nums">
             {filteredRaces.length === races.length
-              ? `Showing all ${races.length} Grand Prix`
-              : `Showing ${filteredRaces.length} of ${races.length} Grand Prix`}
+              ? `Showing all ${counts.scheduled} scheduled Grand Prix (${counts.held} held, ${counts.remaining} remaining${counts.cancelled > 0 ? `, ${counts.cancelled} cancelled` : ''})`
+              : `Showing ${filteredRaces.length} of ${counts.scheduled} scheduled Grand Prix`}
           </p>
 
           {/* Race Cards Grid */}

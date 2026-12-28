@@ -152,7 +152,7 @@ export function FastestLaps() {
   const data = (seasonQuery.data?.fastestLaps ?? null) as FastestLapsData | null;
   const loading = seasonQuery.isLoading;
   const error = seasonQuery.error ? (seasonQuery.error instanceof Error ? seasonQuery.error.message : 'Failed to load fastest laps') : null;
-  const { data: circuitsData } = useCachedData<CircuitsData>(
+  const { data: circuitsData, error: circuitsError } = useCachedData<CircuitsData>(
     'circuits-2026',
     '/data/circuits.json',
   );
@@ -299,23 +299,21 @@ export function FastestLaps() {
     );
   }
 
-  const sectorCompleteCount = enrichedRaces.filter((r) => r.hasSectors).length;
+  const recordedRaces = enrichedRaces.filter((r) => r.lap_time !== null && r.driver_code);
+  const sectorCompleteCount = recordedRaces.filter((r) => r.hasSectors).length;
+  const sectorPartialCount = recordedRaces.filter(
+    (r) => !r.hasSectors && (r.s1 !== null || r.s2 !== null || r.s3 !== null),
+  ).length;
   const latestRound = enrichedRaces.reduce((acc, r) => (r.lap_time !== null && r.round > acc ? r.round : acc), 0);
-  const topDriver = driverStats[0] ?? null;
-  const topTeam = teamStats[0] ?? null;
+  const topDriverCount = driverStats[0]?.count ?? 0;
+  const topDrivers = driverStats.filter((d) => d.count === topDriverCount && topDriverCount > 0);
+  const topTeamCount = teamStats[0]?.count ?? 0;
+  const topTeams = teamStats.filter((t) => t.count === topTeamCount && topTeamCount > 0);
   const fastestSpeedRace = enrichedRaces.reduce<EnrichedFastestLap | null>(
     (best, curr) => (curr.speedKph != null && (!best || curr.speedKph > (best.speedKph ?? 0)) ? curr : best),
     null,
   );
   const animate = !reducedMotion;
-
-  const handleHeroViewSelect = (nextView: 'table' | 'breakdown') => {
-    setViewMode(nextView);
-    const target = typeof document !== 'undefined' ? document.getElementById('fastest-laps-content') : null;
-    if (target && typeof target.scrollIntoView === 'function') {
-      target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    }
-  };
 
   return (
     <div
@@ -324,27 +322,45 @@ export function FastestLaps() {
     >
       <FastestLapsEntranceHero
         season={data.season}
-        topDriver={topDriver}
-        totalRaces={enrichedRaces.length}
-        activeView={viewMode}
-        onSelectView={handleHeroViewSelect}
+        leaders={topDrivers}
+        totalRaces={recordedRaces.length}
         replayTick={introReplayTick}
       />
+
+      {circuitsError && !circuitsData && (
+        <p role="status" className="rounded-xl border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
+          Circuit lengths could not be loaded, so average speeds and lap-record deltas may be unavailable.
+        </p>
+      )}
+
+      {recordedRaces.length === 0 && (
+        <EmptyState
+          icon={Timer}
+          title={`No fastest laps recorded for ${data.season}`}
+          message="The season data does not publish any race fastest laps yet."
+        />
+      )}
 
       {/* KPI Summary Strip */}
       {enrichedRaces.length > 0 && (
         <section aria-label="Fastest lap season summary" className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">Fastest Lap Leader</p>
-            {topDriver ? (
-              <div className="mt-2.5 flex min-w-0 items-center gap-3">
-                <DriverAvatar code={topDriver.code} name={topDriver.name} team={topDriver.team} size={40} />
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-white">{topDriver.name}</p>
-                  <p className="truncate font-mono text-xs text-purple-300 tabular-nums">
-                    {topDriver.count} fastest {topDriver.count === 1 ? 'lap' : 'laps'} · {topDriver.team}
-                  </p>
-                </div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">
+              {topDrivers.length > 1 ? 'Fastest Lap Leaders (tied)' : 'Fastest Lap Leader'}
+            </p>
+            {topDrivers.length > 0 ? (
+              <div className="mt-2.5 space-y-2">
+                {topDrivers.map((driver) => (
+                  <div key={driver.code} className="flex min-w-0 items-center gap-3">
+                    <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={40} />
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-white">{driver.name}</p>
+                      <p className="truncate font-mono text-xs text-purple-300 tabular-nums">
+                        {driver.count} fastest {driver.count === 1 ? 'lap' : 'laps'} · {driver.team}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               <p className="mt-2 text-sm text-gray-400">—</p>
@@ -352,18 +368,25 @@ export function FastestLaps() {
           </div>
 
           <div className="fastest-stat-card fastest-card-rise min-w-0 rounded-2xl border p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">Leading Constructor</p>
-            {topTeam ? (
-              <div className="mt-2.5 flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/40 p-1.5">
-                  <TeamLogo team={topTeam.team} size={28} />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-white">{topTeam.team}</p>
-                  <p className="truncate font-mono text-xs text-emerald-300 tabular-nums">
-                    {topTeam.count} of {enrichedRaces.length} races ({Math.round((topTeam.count / enrichedRaces.length) * 100)}%)
-                  </p>
-                </div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-200/75">
+              {topTeams.length > 1 ? 'Leading Constructors (tied)' : 'Leading Constructor'}
+            </p>
+            {topTeams.length > 0 ? (
+              <div className="mt-2.5 space-y-2">
+                {topTeams.map((team) => (
+                  <div key={team.team} className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/40 p-1.5">
+                      <TeamLogo team={team.team} size={28} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-white">{team.team}</p>
+                      <p className="truncate font-mono text-xs text-emerald-300 tabular-nums">
+                        {team.count} of {recordedRaces.length} recorded fastest laps (
+                        {recordedRaces.length > 0 ? Math.round((team.count / recordedRaces.length) * 100) : 0}%)
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               <p className="mt-2 text-sm text-gray-400">—</p>
@@ -396,11 +419,15 @@ export function FastestLaps() {
             </p>
             <div className="mt-2 min-w-0">
               <p className="font-f1 text-2xl font-black text-white tabular-nums">
-                {sectorCompleteCount}/{enrichedRaces.length}
-                <span className="ml-1.5 text-xs font-semibold text-gray-400">rounds</span>
+                {sectorCompleteCount}/{recordedRaces.length}
+                <span className="ml-1.5 text-xs font-semibold text-gray-400">recorded fastest laps</span>
               </p>
               <p className="mt-0.5 text-xs text-gray-400 tabular-nums">
-                {enrichedRaces.length} fastest {enrichedRaces.length === 1 ? 'lap' : 'laps'} recorded
+                {sectorCompleteCount === 0 && sectorPartialCount === 0
+                  ? `Sector splits are not published in the ${data.season} source data`
+                  : sectorPartialCount > 0
+                    ? `${sectorPartialCount} more with partial sector splits`
+                    : 'Full S1/S2/S3 splits published'}
               </p>
             </div>
           </div>
@@ -916,7 +943,7 @@ export function FastestLaps() {
             season={data.season}
             driverStats={driverStats}
             teamStats={teamStats}
-            totalRaces={enrichedRaces.length}
+            totalRaces={recordedRaces.length}
           />
         </Suspense>
       )}

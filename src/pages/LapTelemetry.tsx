@@ -29,17 +29,19 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
 import { useAppStore } from '@/hooks/useAppStore';
-import { fetchOpenF1, type OpenF1ErrorKind } from '@/lib/openf1Client';
+import type { OpenF1ErrorKind } from '@/lib/openf1Client';
 import {
   compareTelemetry,
   computeLapTimeWindow,
   pickBestLap,
+  sectorDeltaSummary,
   summarizeTelemetry,
   type DriverTelemetrySummary,
   type TelemetryAlignment,
 } from '@/lib/telemetry';
 import {
   errorCopy,
+  fetchOpenF1WithTimeout,
   FIRST_YEAR,
   formatShortDriver,
   ICON_BUTTON_CLASS,
@@ -109,7 +111,7 @@ export function LapTelemetry() {
     staleTime: STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1<OpenF1Meeting>(`/meetings?year=${year}`, { signal });
+      const list = await fetchOpenF1WithTimeout<OpenF1Meeting>(`/meetings?year=${year}`, { signal });
       const now = Date.now();
       return list.filter((m) => {
         if (m.is_cancelled) return false;
@@ -147,7 +149,7 @@ export function LapTelemetry() {
     staleTime: STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1<OpenF1Session>(`/sessions?meeting_key=${effectiveMeetingKey}`, { signal });
+      const list = await fetchOpenF1WithTimeout<OpenF1Session>(`/sessions?meeting_key=${effectiveMeetingKey}`, { signal });
       const now = Date.now();
       const finished = list.filter((s) => {
         const end = s.date_end ? Date.parse(s.date_end) : s.date_start ? Date.parse(s.date_start) + 3 * 3600_000 : 0;
@@ -172,7 +174,7 @@ export function LapTelemetry() {
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1<OpenF1Driver>(`/drivers?session_key=${effectiveSessionKey}`, { signal });
+      const list = await fetchOpenF1WithTimeout<OpenF1Driver>(`/drivers?session_key=${effectiveSessionKey}`, { signal });
       const seen = new Set<number>();
       const unique: OpenF1Driver[] = [];
       for (const d of list) {
@@ -282,6 +284,11 @@ export function LapTelemetry() {
       notices.push(`Car data covers only ${Math.round(coverage * 100)}% of ${label}'s lap; the missing part is left empty rather than estimated.`);
     }
   });
+
+  const sectorSummary = useMemo(
+    () => sectorDeltaSummary(activeLapA, activeLapB, labelA, labelB),
+    [activeLapA, activeLapB, labelA, labelB],
+  );
 
   const resetPicks = () => {
     setDriverNumA(null);
@@ -435,7 +442,8 @@ export function LapTelemetry() {
                   ) : (
                     meetings.map((m) => {
                       const isDup = (meetingNameCounts.get(m.meeting_name) ?? 0) > 1;
-                      const suffix = isDup && m.date_start ? ` (${m.date_start.slice(0, 10)})` : '';
+                      const isTest = /pre-season|testing/i.test(`${m.meeting_name} ${m.meeting_official_name ?? ''}`);
+                      const suffix = `${isTest ? ' · pre-season testing (not a race)' : ''}${isDup && m.date_start ? ` (${m.date_start.slice(0, 10)})` : ''}`;
                       return (
                         <option key={m.meeting_key} value={m.meeting_key}>
                           {`${m.meeting_name}${suffix}`}
@@ -531,6 +539,14 @@ export function LapTelemetry() {
         </section>
       </div>
 
+      <p className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-xs leading-relaxed text-gray-400">
+        <strong className="text-gray-200">Why 2023 onwards here, when the rest of the dashboard covers 2021–2026?</strong>{' '}
+        Lap and car telemetry come from OpenF1&apos;s historical archive, which starts in 2023. Earlier
+        seasons have results and standings, but no free telemetry source. OpenF1 free access is also
+        restricted while a session is running, so this page is post-session analysis — not live timing.
+        {selectedSeason < FIRST_YEAR ? ` You selected ${selectedSeason} elsewhere, so this page starts at ${FIRST_YEAR}.` : ''}
+      </p>
+
       {isLoading ? (
         <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-gray-800 bg-surface">
           <PageLoader message="Loading lap telemetry..." className="min-h-[200px]" />
@@ -609,6 +625,37 @@ export function LapTelemetry() {
             <DriverSummaryCard tag="Driver 1" driver={driverA} lap={activeLapA} otherLap={activeLapB} summary={summaryA} color={colorA} gap={lapGapSec} step={6.1} />
             <DriverSummaryCard tag="Driver 2" driver={driverB} lap={activeLapB} otherLap={activeLapA} summary={summaryB} color={colorB} gap={lapGapSec != null ? -lapGapSec : null} step={6.5} />
           </div>
+
+          {sectorSummary.summary && (
+            <section
+              aria-label="Where time was lost by sector"
+              className="tel-rise rounded-xl border border-white/10 bg-surface px-4 py-3"
+              style={{ '--tel-step': 6.7 } as React.CSSProperties}
+            >
+              <h2 className="text-xs font-bold uppercase tracking-wider text-white">Where time was lost</h2>
+              <p className="mt-1 text-sm leading-relaxed text-gray-200">{sectorSummary.summary}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {sectorSummary.sectors.map((sector) => (
+                  <span
+                    key={sector.sector}
+                    className={
+                      sector.sector === sectorSummary.biggestLossSector
+                        ? 'rounded-lg border border-f1-red/60 bg-f1-red/10 px-2.5 py-1 font-mono text-[11px] font-bold text-white tabular-nums'
+                        : 'rounded-lg border border-gray-700/60 bg-black/20 px-2.5 py-1 font-mono text-[11px] text-gray-300 tabular-nums'
+                    }
+                  >
+                    S{sector.sector}: {labelA} {sector.timeA != null ? `${sector.timeA.toFixed(3)}s` : '—'} · {labelB}{' '}
+                    {sector.timeB != null ? `${sector.timeB.toFixed(3)}s` : '—'}
+                    {sector.deltaSec != null ? ` · Δ ${signedSeconds(sector.deltaSec)}` : ''}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-2 text-[11px] text-gray-400">
+                Sector times from OpenF1 for the two selected laps; Δ is {labelA} minus {labelB}, so a
+                positive Δ means {labelB} was quicker in that sector. Missing sectors are shown as —, never estimated.
+              </p>
+            </section>
+          )}
 
           <div
             className="tel-rise tel-crimson-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/15 bg-surface px-4 py-3"

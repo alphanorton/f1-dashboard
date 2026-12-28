@@ -39,4 +39,22 @@ describe('Settings page', () => {
     expect(useAppStore.getState().motionMode).toBe('auto');
     expect(screen.getByRole('button', { name: /cleared/i })).toBeInTheDocument();
   });
+
+  it('explains data sources, methodology, credits, and has no live-timing claim', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Settings />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Historical telemetry \(post-session\)/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Live timing/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Data sources & methodology/i)).toBeInTheDocument();
+    expect(screen.getByText(/Jolpica F1 API/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/restricted while a session is running/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/forecast at the circuit/i)).toBeInTheDocument();
+    expect(screen.getByText(/Last updated:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Image credits/i)).toBeInTheDocument();
+    expect(screen.getByText(/Wikimedia Commons/i)).toBeInTheDocument();
+    expect(screen.getByText(/CREDITS\.md/i)).toBeInTheDocument();
+  });
 });
