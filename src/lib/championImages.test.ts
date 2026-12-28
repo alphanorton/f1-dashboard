@@ -119,4 +119,15 @@ describe('championImages manifest', () => {
     const y = Number(img.objectPosition?.match(/(\d+)%\s*$/)?.[1]);
     expect(y).toBeLessThanOrEqual(15);
   });
+
+  it('anchors constructors team photos so wide banner crops show team members, not signage', () => {
+    // Crew sit low in the 2022 Red Bull and 2024 McLaren garage photos;
+    // the default centre_35% crop showed only bay signage/shutter.
+    const yOf = (season: number) =>
+      Number(championImages[season].constructor!.objectPosition?.match(/(\d+)%\s*$/)?.[1]);
+    expect(yOf(2024)).toBeGreaterThanOrEqual(75);
+    expect(yOf(2022)).toBeGreaterThanOrEqual(60);
+    expect(yOf(2021)).toBeGreaterThanOrEqual(40);
+    expect(yOf(2025)).toBeGreaterThanOrEqual(40);
+  });
 });
