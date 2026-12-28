@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowRight,
   CloudSun,
+  FastForward,
   Flag,
   Info,
   Loader2,
@@ -38,22 +39,38 @@ import {
   type ReplaySessionType,
   type ReplaySpeed,
 } from '@/lib/sessionReplay';
+import {
+  classifyRaceControlMessage,
+  PIT_WALL_MINI_SEGMENT_BG,
+  PIT_WALL_SECTOR_TEXT,
+  PitWallTyreBadge,
+  RACE_CONTROL_ROW_STYLE,
+} from '@/components/pitwall/pitWallPrimitives';
+import { PitWallTrackSvg } from '@/components/pitwall/PitWallTrackSvg';
+import { PitWallCircleOfDoom } from '@/components/pitwall/PitWallCircleOfDoom';
+import {
+  computeReplayRowTones,
+  computeReplaySessionBest,
+  extractReplayEvents,
+  findNextReplayEvent,
+  type ReplayEventKind,
+} from '@/components/pitwall/replayPitWall';
 import { cn } from '@/lib/utils';
-
-const COMPOUND_CLASS: Record<string, string> = {
-  SOFT: 'bg-red-500 text-white',
-  MEDIUM: 'bg-yellow-400 text-black',
-  HARD: 'bg-gray-100 text-black',
-  INTERMEDIATE: 'bg-green-500 text-white',
-  WET: 'bg-blue-500 text-white',
-};
 
 const FLAG_BADGE_CLASS: Record<string, string> = {
   GREEN: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  YELLOW: 'bg-amber-500/20 text-amber-200 border-amber-500/40',
-  'DOUBLE YELLOW': 'bg-amber-500/30 text-amber-100 border-amber-400/50',
+  YELLOW: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+  'DOUBLE YELLOW': 'bg-yellow-500/30 text-yellow-100 border-yellow-400/50',
   RED: 'bg-red-500/25 text-red-200 border-red-500/50',
   CHEQUERED: 'bg-white/20 text-white border-white/40',
+};
+
+const EVENT_MARKER_CLASS: Record<ReplayEventKind, string> = {
+  'red-flag': 'bg-red-500 border-red-200',
+  'safety-car': 'bg-amber-400 border-amber-100',
+  'yellow-flag': 'bg-yellow-400 border-yellow-100',
+  pit: 'bg-sky-400 border-sky-100',
+  flag: 'bg-emerald-400 border-emerald-100',
 };
 
 const UI_THROTTLE_MS = 200; // Coalesce React updates to ~5 Hz to avoid re-render storms
@@ -282,11 +299,39 @@ export function SessionReplay() {
     [dataset, displayElapsedMs],
   );
 
+  const replayEvents = useMemo(
+    () => (dataset ? extractReplayEvents(dataset) : []),
+    [dataset],
+  );
+
+  const nextEvent = useMemo(
+    () => findNextReplayEvent(replayEvents, displayElapsedMs),
+    [replayEvents, displayElapsedMs],
+  );
+
+  const rowTones = useMemo(
+    () =>
+      dataset && frame
+        ? computeReplayRowTones(dataset, frame.currentTimeMs, frame.rows)
+        : {},
+    [dataset, frame],
+  );
+
+  const sessionBest = useMemo(
+    () => (dataset && frame ? computeReplaySessionBest(dataset, frame.currentTimeMs) : null),
+    [dataset, frame],
+  );
+
+  const jumpToNextEvent = useCallback(() => {
+    if (!nextEvent) return;
+    commitElapsed(nextEvent.elapsedMs);
+  }, [commitElapsed, nextEvent]);
+
   const seekValue = durationMs > 0 ? Math.round((displayElapsedMs / durationMs) * 1000) : 0;
   const skipLabel = dataset?.granularity === 'lap-by-lap' ? '1 lap' : '30s';
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 overflow-x-clip">
       <PageHeader
         title="Session Replay"
         subtitle="Replay finished Grand Prix sessions using historical timing data"
@@ -307,17 +352,17 @@ export function SessionReplay() {
       {/* Selectors */}
       <section
         aria-label="Replay session selectors"
-        className="flex flex-col gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 p-4 sm:flex-row sm:flex-wrap sm:items-end"
+        className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <div className="flex flex-col gap-1">
-          <label htmlFor="replay-season-select" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <label htmlFor="replay-season-select" className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Season
           </label>
           <select
             id="replay-season-select"
             value={season}
             onChange={(e) => handleSeasonChange(Number.parseInt(e.target.value, 10))}
-            className="min-h-[40px] rounded-lg border border-gray-700 bg-gray-950 px-3 text-sm font-semibold text-white focus:border-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+            className="min-h-[40px] rounded-lg border border-gray-700 bg-gray-950 px-3 font-mono text-sm font-semibold text-white focus:border-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
           >
             {SUPPORTED_SEASONS.map((y) => (
               <option key={y} value={y}>
@@ -328,7 +373,7 @@ export function SessionReplay() {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1 sm:max-w-sm">
-          <label htmlFor="replay-race-select" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <label htmlFor="replay-race-select" className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Grand Prix
           </label>
           <select
@@ -351,7 +396,7 @@ export function SessionReplay() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="replay-session-select" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+          <label htmlFor="replay-session-select" className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Session
           </label>
           <select
@@ -372,7 +417,7 @@ export function SessionReplay() {
           <div className="sm:ml-auto">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold uppercase tracking-wider',
+                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider',
                 dataset.granularity === 'timestamped'
                   ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                   : 'border-amber-500/40 bg-amber-500/15 text-amber-200',
@@ -481,12 +526,12 @@ export function SessionReplay() {
           {/* Session Status + Playback Controls */}
           <section
             aria-label="Playback controls"
-            className="sticky top-2 z-20 space-y-4 rounded-2xl border border-white/10 bg-gray-950/85 p-4 shadow-xl shadow-black/40 backdrop-blur-md"
+            className="sticky top-2 z-20 space-y-3 rounded-xl border border-white/10 bg-[#0b0d14]/95 p-3.5 shadow-xl shadow-black/50 backdrop-blur-md"
           >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-black uppercase tracking-wider',
+                  'inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-xs font-black uppercase tracking-wider',
                   isPlaying ? 'bg-f1-red text-white' : 'border border-white/15 text-gray-300',
                 )}
               >
@@ -499,13 +544,13 @@ export function SessionReplay() {
               </h2>
 
               {frame.totalLaps != null && (
-                <span className="inline-flex items-center gap-1 text-sm text-gray-200 tabular-nums">
+                <span className="inline-flex items-center gap-1 font-mono text-sm text-gray-200 tabular-nums">
                   <Flag className="h-4 w-4 text-gray-400" aria-hidden="true" />
-                  Lap {frame.currentLap ?? 0} / {frame.totalLaps}
+                  Lap {frame.currentLap ?? 0}/{frame.totalLaps}
                 </span>
               )}
 
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white tabular-nums">
+              <span className="inline-flex items-center gap-1.5 font-mono text-sm font-bold text-white tabular-nums">
                 <Timer className="h-4 w-4 text-f1-redText" aria-hidden="true" />
                 <span>{formatReplayClock(frame.elapsedMs)}</span>
                 <span className="font-normal text-gray-400">/ {formatReplayClock(dataset.durationMs)}</span>
@@ -514,7 +559,7 @@ export function SessionReplay() {
               {frame.trackFlag && (
                 <span
                   className={cn(
-                    'rounded border px-2 py-0.5 text-xs font-black uppercase tracking-wider',
+                    'rounded border px-2 py-0.5 font-mono text-xs font-black uppercase tracking-wider',
                     FLAG_BADGE_CLASS[frame.trackFlag.toUpperCase()] ?? 'border-gray-600 bg-gray-800 text-gray-200',
                   )}
                 >
@@ -523,8 +568,35 @@ export function SessionReplay() {
               )}
             </div>
 
-            {/* Seek Slider */}
-            <div className="space-y-1">
+            {/* Event Markers + Seek Slider */}
+            <div className="space-y-1.5">
+              {replayEvents.length > 0 && (
+                <div
+                  aria-label="Replay timeline event markers"
+                  className="relative h-5 w-full rounded bg-white/[0.03] border border-white/5"
+                >
+                  {replayEvents.map((ev) => (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      onClick={() => commitElapsed(ev.elapsedMs)}
+                      title={ev.label}
+                      aria-label={`Jump to ${ev.label}`}
+                      className="group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      style={{ left: `${Math.min(99, Math.max(1, ev.progress01 * 100))}%` }}
+                    >
+                      <span
+                        className={cn(
+                          'block h-2.5 w-1.5 rounded-sm border transition-transform group-hover:scale-125',
+                          EVENT_MARKER_CLASS[ev.kind],
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <input
                 type="range"
                 min={0}
@@ -542,15 +614,18 @@ export function SessionReplay() {
                   background: `linear-gradient(to right, #E10600 0%, #E10600 ${seekValue / 10}%, #374151 ${seekValue / 10}%, #374151 100%)`,
                 }}
               />
-              <div className="flex items-center justify-between text-[11px] tabular-nums text-gray-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-gray-400">
                 <span>{formatReplayClock(frame.elapsedMs)}</span>
-                <span className="hidden sm:inline">Space: play/pause · ←/→: skip {skipLabel}</span>
+                <span className="hidden font-sans sm:inline">
+                  Space: play/pause · ←/→: skip {skipLabel}
+                  {replayEvents.length > 0 ? ` · ${replayEvents.length} timeline events` : ''}
+                </span>
                 <span>{formatReplayClock(dataset.durationMs)}</span>
               </div>
             </div>
 
-            {/* Transport & Speed Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Transport, Jump to Next Event & Speed Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -565,7 +640,7 @@ export function SessionReplay() {
                   type="button"
                   onClick={() => skipBy(-skipStepMs)}
                   aria-label={`Skip back ${skipLabel}`}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-gray-700 bg-gray-950 px-2.5 text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-gray-700 bg-gray-950 px-2.5 font-mono text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 >
                   <SkipBack className="h-4 w-4" aria-hidden="true" />
                   <span className="hidden sm:inline">-{skipLabel}</span>
@@ -589,15 +664,32 @@ export function SessionReplay() {
                   type="button"
                   onClick={() => skipBy(skipStepMs)}
                   aria-label={`Skip forward ${skipLabel}`}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-gray-700 bg-gray-950 px-2.5 text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-gray-700 bg-gray-950 px-2.5 font-mono text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 >
                   <span className="hidden sm:inline">+{skipLabel}</span>
                   <SkipForward className="h-4 w-4" aria-hidden="true" />
                 </button>
+
+                <button
+                  type="button"
+                  onClick={jumpToNextEvent}
+                  disabled={!nextEvent}
+                  aria-label="Jump to next race event"
+                  title={nextEvent ? `Jump to ${nextEvent.label}` : 'No later pit/flag events'}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 transition-colors hover:bg-sky-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Next Event</span>
+                  {nextEvent && (
+                    <span className="hidden font-mono text-[10px] text-sky-300 md:inline">
+                      {nextEvent.lap != null ? `L${nextEvent.lap}` : formatReplayClock(nextEvent.elapsedMs)}
+                    </span>
+                  )}
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-1 rounded-xl border border-gray-800 bg-gray-950/70 p-1" role="group" aria-label="Playback speed">
-                <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-gray-400">Speed</span>
+                <span className="mr-1 px-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">Speed</span>
                 {REPLAY_SPEEDS.map((s) => (
                   <button
                     key={s}
@@ -605,7 +697,7 @@ export function SessionReplay() {
                     onClick={() => setSpeed(s)}
                     aria-pressed={speed === s}
                     className={cn(
-                      'min-h-[36px] min-w-[40px] rounded-md border px-2 text-xs font-bold tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
+                      'min-h-[40px] min-w-[40px] rounded-md border px-2 font-mono text-xs font-bold tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                       speed === s
                         ? 'border-f1-red bg-f1-red/25 text-white'
                         : 'border-gray-700 bg-gray-950 text-gray-300 hover:border-gray-500 hover:text-white',
@@ -618,7 +710,7 @@ export function SessionReplay() {
             </div>
 
             {frame.weather && (
-              <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-300">
+              <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-gray-300">
                 <CloudSun className="h-4 w-4 text-sky-300" aria-hidden="true" />
                 {frame.weather.airTemp != null && <span>Air {frame.weather.airTemp.toFixed(1)}°C</span>}
                 {frame.weather.trackTemp != null && <span>Track {frame.weather.trackTemp.toFixed(1)}°C</span>}
@@ -629,169 +721,292 @@ export function SessionReplay() {
             )}
           </section>
 
-          {/* Timing Tower */}
-          <section
-            aria-label="Replay timing tower"
-            className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03]"
-          >
-            <table className="w-full min-w-[700px] text-left text-sm">
-              <thead>
-                <tr className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs uppercase tracking-wider text-gray-400">
-                  <th className="px-3 py-2.5 font-semibold">Pos</th>
-                  <th className="px-3 py-2.5 font-semibold">Driver</th>
-                  <th className="px-3 py-2.5 font-semibold">Gap</th>
-                  <th className="px-3 py-2.5 font-semibold">Interval</th>
-                  <th className="px-3 py-2.5 font-semibold">Last lap</th>
-                  <th className="px-3 py-2.5 font-semibold">Best</th>
-                  {dataset.capabilities.hasSectors && (
-                    <>
-                      <th className="px-3 py-2.5 font-semibold">S1</th>
-                      <th className="px-3 py-2.5 font-semibold">S2</th>
-                      <th className="px-3 py-2.5 font-semibold">S3</th>
-                    </>
-                  )}
-                  {dataset.capabilities.hasTyres && (
-                    <th className="px-3 py-2.5 font-semibold">Tyre</th>
-                  )}
-                  {dataset.capabilities.hasPitStops && (
-                    <th className="px-3 py-2.5 font-semibold">Pits</th>
-                  )}
-                  <th className="px-3 py-2.5 font-semibold">Lap</th>
-                </tr>
-              </thead>
-              <tbody>
-                {frame.rows.map((row) => (
-                  <tr
-                    key={row.key}
-                    className={cn(
-                      'border-b border-white/5 text-gray-200 transition-colors hover:bg-white/[0.04]',
-                      row.position === 1 && 'bg-f1-red/10 shadow-[inset_3px_0_0_#E10600] hover:bg-f1-red/15',
-                    )}
+          {/* 2-Column Pit-Wall Layout: Timing Tower Left, Circuit Map + Circle of Doom + Race Control Right */}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]">
+            {/* Left Column: Pit-Wall Timing Tower */}
+            <section
+              aria-label="Replay timing tower"
+              className="min-w-0 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90"
+            >
+              <div className="space-y-2 border-b border-white/10 bg-gray-950/90 px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-gray-300">
+                    Timing Tower
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-gray-400">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-purple-400" aria-hidden="true" />
+                      Session Best
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-emerald-400" aria-hidden="true" />
+                      Personal Best
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-sm bg-yellow-400" aria-hidden="true" />
+                      Slower
+                    </span>
+                  </div>
+                </div>
+
+                {sessionBest && (sessionBest.bestLap || sessionBest.s1 || sessionBest.s2 || sessionBest.s3) && (
+                  <div
+                    aria-label="Session purple benchmarks so far"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-purple-500/25 bg-purple-500/[0.08] px-2.5 py-1.5 font-mono text-[11px] tabular-nums"
                   >
-                    <td className="px-3 py-2 font-black tabular-nums text-white">
-                      <span
-                        className={cn(
-                          'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
-                          row.position === 1
-                            ? 'bg-f1-red text-white'
-                            : row.position != null && row.position <= 3
-                              ? 'bg-gray-700 text-white'
-                              : 'text-gray-200',
-                        )}
-                      >
-                        {row.position ?? '–'}
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-300">
+                      Session Best:
+                    </span>
+                    {sessionBest.bestLap && (
+                      <span className="text-purple-200">
+                        Lap <strong className="font-bold text-purple-100">{sessionBest.bestLap.valueLabel}</strong>{' '}
+                        <span className="text-purple-300/80">
+                          ({sessionBest.bestLap.driverCode} L{sessionBest.bestLap.lap})
+                        </span>
                       </span>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          className="h-4 w-1 shrink-0 rounded-full"
-                          style={{ backgroundColor: row.teamColor }}
-                          aria-hidden="true"
-                        />
-                        <Link
-                          to={buildDriverProfilePath(row.code, season)}
-                          className="font-bold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                        >
-                          {row.code}
-                        </Link>
-                        <span className="hidden text-gray-400 xl:inline">{row.name}</span>
-                        {row.team && (
-                          <Link
-                            to={buildTeamProfilePath(row.team, season)}
-                            className="hidden text-xs text-gray-500 hover:text-gray-300 hover:underline lg:inline"
-                          >
-                            {row.team}
-                          </Link>
-                        )}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{row.gap || '—'}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.interval || '—'}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.lastLap || '—'}</td>
-                    <td className="px-3 py-2 tabular-nums text-gray-300">{row.bestLap || '—'}</td>
-                    {dataset.capabilities.hasSectors && (
-                      <>
-                        <td className="px-3 py-2 tabular-nums text-gray-300">{row.s1 || '—'}</td>
-                        <td className="px-3 py-2 tabular-nums text-gray-300">{row.s2 || '—'}</td>
-                        <td className="px-3 py-2 tabular-nums text-gray-300">{row.s3 || '—'}</td>
-                      </>
                     )}
-                    {dataset.capabilities.hasTyres && (
-                      <td className="px-3 py-2">
-                        {row.compound ? (
-                          <span className="inline-flex items-center gap-1.5">
+                    {sessionBest.s1 && (
+                      <span className="text-purple-200">
+                        S1 <strong className="font-bold text-purple-100">{sessionBest.s1.valueLabel}</strong>{' '}
+                        <span className="text-purple-300/80">
+                          ({sessionBest.s1.driverCode} L{sessionBest.s1.lap})
+                        </span>
+                      </span>
+                    )}
+                    {sessionBest.s2 && (
+                      <span className="text-purple-200">
+                        S2 <strong className="font-bold text-purple-100">{sessionBest.s2.valueLabel}</strong>{' '}
+                        <span className="text-purple-300/80">
+                          ({sessionBest.s2.driverCode} L{sessionBest.s2.lap})
+                        </span>
+                      </span>
+                    )}
+                    {sessionBest.s3 && (
+                      <span className="text-purple-200">
+                        S3 <strong className="font-bold text-purple-100">{sessionBest.s3.valueLabel}</strong>{' '}
+                        <span className="text-purple-300/80">
+                          ({sessionBest.s3.driverCode} L{sessionBest.s3.lap})
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Scrollable timing tower table"
+                className="w-full max-w-full overflow-x-auto touch-pan-x focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+              >
+                <table className="w-full min-w-[600px] text-left text-xs sm:text-sm">
+                  <thead>
+                    <tr className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-[11px] uppercase tracking-wider text-gray-400">
+                      <th className="px-1.5 py-2 font-semibold sm:px-2">Pos</th>
+                      <th className="px-1.5 py-2 font-semibold sm:px-2">Driver</th>
+                      <th className="px-1.5 py-2 text-right font-semibold sm:px-2">Gap</th>
+                      <th className="px-1.5 py-2 text-right font-semibold sm:px-2">Int</th>
+                      <th className="px-1.5 py-2 text-right font-semibold sm:px-2">Last</th>
+                      <th className="px-1.5 py-2 text-right font-semibold sm:px-2">Best</th>
+                      {dataset.capabilities.hasSectors && (
+                        <>
+                          <th className="px-1.5 py-2 text-right font-semibold">S1</th>
+                          <th className="px-1.5 py-2 text-right font-semibold">S2</th>
+                          <th className="px-1.5 py-2 text-right font-semibold">S3</th>
+                          <th className="px-1.5 py-2 text-center font-semibold">Sectors</th>
+                        </>
+                      )}
+                      {dataset.capabilities.hasTyres && (
+                        <th className="px-1.5 py-2 font-semibold sm:px-2">Tyre</th>
+                      )}
+                      {dataset.capabilities.hasPitStops && (
+                        <th className="px-1.5 py-2 text-center font-semibold">Pits</th>
+                      )}
+                      <th className="px-1.5 py-2 text-right font-semibold sm:px-2">Lap</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {frame.rows.map((row) => {
+                      const tones = rowTones[row.key];
+                      return (
+                        <tr
+                          key={row.key}
+                          className={cn(
+                            'team-row-bar border-b border-white/[0.05] text-gray-200 transition-colors hover:bg-white/[0.04]',
+                            row.position === 1 && 'bg-f1-red/[0.08] hover:bg-f1-red/[0.12]',
+                          )}
+                          style={{ '--team-color': row.teamColor } as CSSProperties}
+                        >
+                          <td className="px-1.5 py-1.5 font-mono font-black tabular-nums text-white sm:px-2">
                             <span
                               className={cn(
-                                'inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black',
-                                COMPOUND_CLASS[row.compound] ?? 'bg-gray-600 text-white',
+                                'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
+                                row.position === 1
+                                  ? 'bg-f1-red text-white'
+                                  : row.position != null && row.position <= 3
+                                    ? 'bg-gray-700 text-white'
+                                    : 'text-gray-200',
                               )}
-                              title={row.compound}
                             >
-                              {row.compound.charAt(0)}
+                              {row.position ?? '–'}
                             </span>
-                            {row.stintAge != null && (
-                              <span className="tabular-nums text-xs text-gray-400">{row.stintAge}L</span>
+                          </td>
+                          <td className="px-1.5 py-1.5 sm:px-2">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Link
+                                to={buildDriverProfilePath(row.code, season)}
+                                className="font-mono font-bold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+                              >
+                                {row.code}
+                              </Link>
+                              <span className="hidden truncate text-xs text-gray-400 2xl:inline">{row.name}</span>
+                              {row.team && (
+                                <Link
+                                  to={buildTeamProfilePath(row.team, season)}
+                                  className="hidden text-[11px] text-gray-500 hover:text-gray-300 hover:underline xl:inline"
+                                >
+                                  {row.team}
+                                </Link>
+                              )}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2">{row.gap || '—'}</td>
+                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">{row.interval || '—'}</td>
+                          <td
+                            className={cn(
+                              'whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2',
+                              tones ? PIT_WALL_SECTOR_TEXT[tones.lastLap] : 'text-gray-200',
                             )}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    )}
-                    {dataset.capabilities.hasPitStops && (
-                      <td className="px-3 py-2 tabular-nums">{row.pitStops ?? '—'}</td>
-                    )}
-                    <td className="px-3 py-2 tabular-nums text-gray-300">
-                      {row.lap ?? '—'}
-                      {row.inPit && (
-                        <span className="ml-1.5 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">PIT OUT</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+                          >
+                            {row.lastLap || '—'}
+                          </td>
+                          <td
+                            className={cn(
+                              'whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2',
+                              tones && tones.bestLap === 'purple' ? PIT_WALL_SECTOR_TEXT.purple : 'text-gray-300',
+                            )}
+                          >
+                            {row.bestLap || '—'}
+                          </td>
+                          {dataset.capabilities.hasSectors && (
+                            <>
+                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s1] : 'text-gray-300')}>
+                                {row.s1 || '—'}
+                              </td>
+                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s2] : 'text-gray-300')}>
+                                {row.s2 || '—'}
+                              </td>
+                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s3] : 'text-gray-300')}>
+                                {row.s3 || '—'}
+                              </td>
+                              <td className="px-1.5 py-1.5">
+                                <div
+                                  className="mx-auto flex w-11 items-center gap-0.5"
+                                  aria-label={`Sector colour summary for ${row.code}`}
+                                >
+                                  {(['s1', 's2', 's3'] as const).map((sk) => (
+                                    <span
+                                      key={sk}
+                                      className={cn(
+                                        'h-1.5 flex-1 rounded-sm',
+                                        PIT_WALL_MINI_SEGMENT_BG[tones?.[sk] ?? 'none'],
+                                      )}
+                                      title={`${sk.toUpperCase()}: ${tones?.[sk] ?? 'none'}`}
+                                    />
+                                  ))}
+                                </div>
+                              </td>
+                            </>
+                          )}
+                          {dataset.capabilities.hasTyres && (
+                            <td className="whitespace-nowrap px-1.5 py-1.5 sm:px-2">
+                              <PitWallTyreBadge compound={row.compound} age={row.stintAge} />
+                            </td>
+                          )}
+                          {dataset.capabilities.hasPitStops && (
+                            <td className="px-1.5 py-1.5 text-center font-mono tabular-nums">{row.pitStops ?? '—'}</td>
+                          )}
+                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">
+                            {row.lap ?? '—'}
+                            {row.inPit && (
+                              <span className="ml-1 rounded bg-sky-500/20 px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">
+                                PIT OUT
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
-          {/* Race Control Messages */}
-          <section
-            aria-label="Replay race control messages"
-            className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
-          >
-            <h3 className="mb-3 inline-flex items-center gap-2 text-sm font-black uppercase tracking-wider text-white">
-              <Activity className="h-4 w-4" aria-hidden="true" /> Race control
-            </h3>
-            {!dataset.capabilities.hasRaceControl ? (
-              <p className="text-sm text-gray-400">
-                Race control messages are only available when OpenF1 session data is loaded.
-              </p>
-            ) : frame.raceControl.length === 0 ? (
-              <p className="text-sm text-gray-400">
-                No race control messages at {formatReplayClock(frame.elapsedMs)} yet.
-              </p>
-            ) : (
-              <ul className="max-h-64 space-y-2 overflow-y-auto pr-1 text-sm">
-                {frame.raceControl.map((msg, idx) => (
-                  <li
-                    key={`${msg.timeMs}-${idx}`}
-                    className={cn(
-                      'flex flex-wrap gap-x-3 gap-y-0.5 rounded-lg border-b border-white/5 px-2 py-1.5 text-gray-300',
-                      idx === frame.raceControl.length - 1 && 'bg-amber-500/10 text-amber-50',
-                    )}
-                  >
-                    {msg.lap != null && (
-                      <span className="font-bold tabular-nums text-gray-500">Lap {msg.lap}</span>
-                    )}
-                    {msg.flag && (
-                      <span className="font-bold text-amber-200">{msg.flag}</span>
-                    )}
-                    <span>{msg.message}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+            {/* Right Column: Circuit Outline + Circle of Doom + Colour-Coded Race Control */}
+            <div className="min-w-0 space-y-4">
+              <PitWallTrackSvg
+                circuitName={selectedRace?.circuit}
+                flagRaw={frame.trackFlag}
+                disclosure="Live GPS car coordinates are not published in historical OpenF1/Jolpica replay feeds; showing circuit outline with sector & flag colouring instead."
+              />
+
+              <PitWallCircleOfDoom rows={frame.rows} />
+
+              <section
+                aria-label="Replay race control messages"
+                className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5"
+              >
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <h3 className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">
+                    <Activity className="h-4 w-4 text-f1-redText" aria-hidden="true" />
+                    Race control
+                  </h3>
+                  {dataset.capabilities.hasRaceControl && (
+                    <span className="font-mono text-[11px] tabular-nums text-gray-400">
+                      {frame.raceControl.length} msg{frame.raceControl.length === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+
+                {!dataset.capabilities.hasRaceControl ? (
+                  <p className="text-sm text-gray-400">
+                    Race control messages are only available when OpenF1 session data is loaded.
+                  </p>
+                ) : frame.raceControl.length === 0 ? (
+                  <p className="text-sm text-gray-400">
+                    No race control messages at {formatReplayClock(frame.elapsedMs)} yet.
+                  </p>
+                ) : (
+                  <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                    {frame.raceControl.map((msg, idx) => {
+                      const severity = classifyRaceControlMessage(msg);
+                      const styles = RACE_CONTROL_ROW_STYLE[severity];
+                      return (
+                        <li
+                          key={`${msg.timeMs}-${idx}`}
+                          className={cn(
+                            'flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-lg border px-2.5 py-1.5',
+                            styles.row,
+                          )}
+                        >
+                          <span className={cn('rounded px-1.5 py-0.5 font-mono text-[10px] font-black uppercase', styles.badge)}>
+                            {styles.label}
+                          </span>
+                          {msg.lap != null && (
+                            <span className="font-mono font-bold tabular-nums opacity-75">Lap {msg.lap}</span>
+                          )}
+                          {msg.flag && (
+                            <span className="font-mono font-bold">{msg.flag}</span>
+                          )}
+                          <span className="leading-snug">{msg.message}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
         </>
       )}
     </div>

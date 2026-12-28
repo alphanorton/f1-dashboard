@@ -170,4 +170,98 @@ describe('SessionReplay page', () => {
     });
     expect(screen.getByText(/upstream offline/i)).toBeInTheDocument();
   });
+
+  it('renders pit-wall circuit schematic, Circle of Doom, and jumps to next race event', async () => {
+    const dataset = buildOpenF1ReplayDataset({
+      season: 2026,
+      round: 1,
+      raceName: 'Australian Grand Prix',
+      sessionName: 'Race',
+      drivers: [
+        { driver_number: 1, name_acronym: 'VER', full_name: 'Max Verstappen', team_name: 'Red Bull Racing', team_colour: '3671C6' },
+        { driver_number: 4, name_acronym: 'NOR', full_name: 'Lando Norris', team_name: 'McLaren', team_colour: 'FF8000' },
+      ],
+      positions: [
+        { driver_number: 1, date: '2026-03-08T04:00:00Z', position: 1 },
+        { driver_number: 4, date: '2026-03-08T04:00:00Z', position: 2 },
+      ],
+      intervals: [
+        { driver_number: 1, date: '2026-03-08T04:01:04Z', gap_to_leader: 0, interval: 0 },
+        { driver_number: 4, date: '2026-03-08T04:01:04Z', gap_to_leader: 4.25, interval: 4.25 },
+      ],
+      laps: [
+        { driver_number: 1, lap_number: 1, date_start: '2026-03-08T04:00:00Z', lap_duration: 60.0, duration_sector_1: 19.1, duration_sector_2: 21.2, duration_sector_3: 19.7 },
+        { driver_number: 4, lap_number: 1, date_start: '2026-03-08T04:00:01Z', lap_duration: 64.2, duration_sector_1: 20.4, duration_sector_2: 22.5, duration_sector_3: 21.3 },
+      ],
+      stints: [],
+      raceControl: [
+        { date: '2026-03-08T04:01:05Z', lap_number: 2, category: 'SafetyCar', flag: 'YELLOW', message: 'SAFETY CAR DEPLOYED' },
+      ],
+      weather: [],
+    });
+    mockLoadReplay.mockResolvedValue(dataset);
+
+    renderReplay();
+
+    await waitFor(() => {
+      expect(screen.getByText(/circle of doom/i)).toBeInTheDocument();
+    });
+
+    // Honest GPS disclosure & circuit name
+    expect(screen.getByText(/live gps car coordinates are not published/i)).toBeInTheDocument();
+
+    // Event marker track and Jump to Next Event button seek directly to the SC message
+    expect(screen.getByLabelText(/replay timeline event markers/i)).toBeInTheDocument();
+    const nextBtn = screen.getByRole('button', { name: /jump to next race event/i });
+    expect(nextBtn).toBeEnabled();
+    fireEvent.click(nextBtn);
+
+    expect(screen.getByText('SAFETY CAR DEPLOYED')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /circular gap wheel/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /scrollable timing tower table/i })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByLabelText(/session purple benchmarks so far/i)).toHaveTextContent('19.100');
+  });
+
+  it('keeps drivers with missing gap visibly accounted for in Circle of Doom', async () => {
+    const dataset = buildOpenF1ReplayDataset({
+      season: 2026,
+      round: 1,
+      raceName: 'Australian Grand Prix',
+      sessionName: 'Race',
+      drivers: [
+        { driver_number: 1, name_acronym: 'VER', full_name: 'Max Verstappen', team_name: 'Red Bull Racing', team_colour: '3671C6' },
+        { driver_number: 4, name_acronym: 'NOR', full_name: 'Lando Norris', team_name: 'McLaren', team_colour: 'FF8000' },
+      ],
+      positions: [
+        { driver_number: 1, date: '2026-03-08T04:00:00Z', position: 1 },
+        { driver_number: 4, date: '2026-03-08T04:00:00Z', position: 2 },
+      ],
+      intervals: [
+        { driver_number: 1, date: '2026-03-08T04:01:04Z', gap_to_leader: 0, interval: 0 },
+      ],
+      laps: [
+        { driver_number: 1, lap_number: 1, date_start: '2026-03-08T04:00:00Z', lap_duration: 60.0 },
+      ],
+      stints: [],
+      raceControl: [],
+      weather: [],
+    });
+    mockLoadReplay.mockResolvedValue(dataset);
+
+    renderReplay();
+
+    await waitFor(() => {
+      expect(screen.getByText(/circle of doom/i)).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByRole('slider', { name: /seek replay position/i }), {
+      target: { value: '1000' },
+    });
+
+    expect(screen.getByText('1/2 plotted · 1 unplotted')).toBeInTheDocument();
+    const unplottedGroup = screen.getByLabelText(/unplotted drivers without numeric gap/i);
+    expect(unplottedGroup).toHaveTextContent('NOR');
+    expect(unplottedGroup).toHaveTextContent('No gap data');
+  });
 });
+

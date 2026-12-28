@@ -207,4 +207,99 @@ describe('PitStops page', () => {
     expect(screen.getByText(/network offline/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again|retry/i })).toBeInTheDocument();
   });
+
+  it('renders three pit-wall KPI cards, horizontal bar ranking, stint timeline strip, and green/yellow gap column', async () => {
+    mockFetchRacePitStopDataset.mockResolvedValue({
+      meta: { round: 1, officialRound: 1, raceName: 'Australian Grand Prix', circuit: 'Albert Park' },
+      summaries: [
+        {
+          driverId: 'verstappen',
+          name: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 20, durationSec: 21.5, durationRaw: '21.500', time: '15:30:00' }],
+          stints: [
+            { stintNumber: 1, lapStart: 1, lapEnd: 20, laps: 20, pitLapAfter: 20, pitDurationRaw: '21.500' },
+            { stintNumber: 2, lapStart: 21, lapEnd: 58, laps: 38, pitLapAfter: null, pitDurationRaw: null },
+          ],
+        },
+        {
+          driverId: 'norris',
+          name: 'Lando Norris',
+          code: 'NOR',
+          team: 'McLaren',
+          position: 2,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 22, durationSec: 22.9, durationRaw: '22.900', time: '15:33:00' }],
+          stints: [
+            { stintNumber: 1, lapStart: 1, lapEnd: 22, laps: 22, pitLapAfter: 22, pitDurationRaw: '22.900' },
+            { stintNumber: 2, lapStart: 23, lapEnd: 58, laps: 36, pitLapAfter: null, pitDurationRaw: null },
+          ],
+        },
+      ],
+      stops: [
+        {
+          driverId: 'verstappen',
+          driverName: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          stop: 1,
+          lap: 20,
+          durationSec: 21.5,
+          durationRaw: '21.500',
+          time: '15:30:00',
+          isOutlier: false,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+        {
+          driverId: 'norris',
+          driverName: 'Lando Norris',
+          code: 'NOR',
+          team: 'McLaren',
+          position: 2,
+          stop: 1,
+          lap: 22,
+          durationSec: 22.9,
+          durationRaw: '22.900',
+          time: '15:33:00',
+          isOutlier: false,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+      ],
+      lapPositions: null,
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Fastest Stop')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Best Team Average')).toBeInTheDocument();
+    expect(screen.getByText('Most Time Lost')).toBeInTheDocument();
+
+    // Horizontal bar ranking + gap column (+1.400s yellow relative to 21.500s fastest)
+    const barRanking = screen.getByRole('region', { name: /fastest pit stops horizontal bar ranking/i });
+    expect(barRanking).toBeInTheDocument();
+    expect(barRanking).toHaveTextContent('Red Bull Racing');
+    expect(barRanking).toHaveTextContent('McLaren');
+    expect(screen.getAllByText('FASTEST').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('+1.400s').length).toBeGreaterThanOrEqual(1);
+
+    // Per-driver stint timeline strip omits S/M/H/I/W badges when Jolpica omits compounds
+    const stintSection = screen.getByRole('region', { name: /per-driver stint timeline strip/i });
+    expect(stintSection).toBeInTheDocument();
+    expect(stintSection).toHaveTextContent('Stint (compound unlisted)');
+    expect(stintSection).toHaveTextContent('S1 · 20L');
+    expect(stintSection).toHaveTextContent('L20');
+    expect(stintSection).toHaveTextContent('L22');
+    expect(stintSection).not.toHaveTextContent('SOFT');
+  });
 });
+
