@@ -33,4 +33,28 @@ describe('ConstructorChampionBanner season isolation', () => {
       expect(img.getAttribute('alt')).toMatch(/McLaren/);
     }
   });
+
+  it('renders the real 2024 McLaren whole-team photo, not a graphic', () => {
+    const { container } = render(
+      <ConstructorChampionBanner constructors={constructors} races={races} season={2024} showChampionPhoto onlyWhenDecided />,
+    );
+    const img = container.querySelector('img[src*="champions"]');
+    expect(img?.getAttribute('src')).toBe('/champions/2024-constructor.webp');
+    expect(img?.getAttribute('alt')).toMatch(/McLaren team mechanics/);
+    expect(container.textContent).toMatch(/Photo: Asalover2004/);
+  });
+
+  it('renders the 2026 Mercedes team photo labelled as photographed in 2025', () => {
+    const mercFirst = [
+      { name: 'Mercedes', shortName: 'Mercedes', points: 736, drivers: ['Kimi Antonelli', 'George Russell'] },
+      { name: 'McLaren', shortName: 'McLaren', points: 600, drivers: ['Lando Norris', 'Oscar Piastri'] },
+    ];
+    const { container } = render(
+      <ConstructorChampionBanner constructors={mercFirst} races={races} season={2026} showChampionPhoto onlyWhenDecided />,
+    );
+    const img = container.querySelector('img[src*="champions"]');
+    expect(img?.getAttribute('src')).toBe('/champions/2026-constructor.webp');
+    expect(img?.getAttribute('alt')).toMatch(/Mercedes team mechanics.*photographed in 2025/);
+    expect(container.textContent).toMatch(/photographed 2025/);
+  });
 });
