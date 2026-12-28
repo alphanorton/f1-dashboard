@@ -30,6 +30,8 @@ import {
   tyreDefaultMeetingKey,
   tyreLatestMeetingWithSource,
   tyreIsRaceLikeSession,
+  tyreMeetingRaceNumber,
+  tyreRaceMeetings,
 } from './TireStrategy.helpers.ts';
 
 test('default meeting key returns null for empty meeting list', () => {
@@ -180,4 +182,18 @@ test('race-like detection covers type race and name race or sprint', () => {
   assert.equal(tyreIsRaceLikeSession({ session_type: 'Race', session_name: 'Race' }), true);
   assert.equal(tyreIsRaceLikeSession({ session_type: 'Qualifying', session_name: 'Sprint' }), true);
   assert.equal(tyreIsRaceLikeSession({ session_type: 'Qualifying', session_name: 'Qualifying' }), false);
+});
+
+
+test('pre-season testing is not numbered as a race', () => {
+  const meetings = [
+    meetingFixture(1, 'Pre-Season Testing', '2025-02-26T00:00:00Z'),
+    meetingFixture(2, 'Australian Grand Prix', '2025-03-16T00:00:00Z'),
+    meetingFixture(3, 'Chinese Grand Prix', '2025-03-23T00:00:00Z'),
+    meetingFixture(25, 'Abu Dhabi Grand Prix', '2025-12-07T00:00:00Z'),
+  ];
+  assert.equal(tyreRaceMeetings(meetings).length, 3);
+  assert.equal(tyreMeetingRaceNumber(meetings, 1), null);
+  assert.equal(tyreMeetingRaceNumber(meetings, 2), 1);
+  assert.equal(tyreMeetingRaceNumber(meetings, 25), 3);
 });

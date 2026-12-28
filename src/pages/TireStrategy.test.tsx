@@ -12,6 +12,8 @@ const mockFetchSessions = vi.fn();
 const mockFetchDrivers = vi.fn();
 const mockFetchStints = vi.fn();
 const mockFetchJolpicaPitStops = vi.fn();
+const mockFetchClassification = vi.fn();
+const mockFetchRacePaceData = vi.fn();
 
 vi.mock('@/lib/tyreStrategyApi', async () => {
   const actual = await vi.importActual<typeof import('@/lib/tyreStrategyApi')>('@/lib/tyreStrategyApi');
@@ -23,6 +25,8 @@ vi.mock('@/lib/tyreStrategyApi', async () => {
     fetchDrivers: (...args: unknown[]) => mockFetchDrivers(...args),
     fetchStints: (...args: unknown[]) => mockFetchStints(...args),
     fetchJolpicaPitStops: (...args: unknown[]) => mockFetchJolpicaPitStops(...args),
+    fetchClassification: (...args: unknown[]) => mockFetchClassification(...args),
+    fetchRacePaceData: (...args: unknown[]) => mockFetchRacePaceData(...args),
   };
 });
 
@@ -99,9 +103,14 @@ describe('TireStrategy page', () => {
       { driver_number: 1, stint_number: 1, lap_start: 1, lap_end: 20, compound: 'SOFT', tyre_age_at_start: 0 },
     ]);
     mockFetchJolpicaPitStops.mockResolvedValue([]);
+    mockFetchClassification.mockResolvedValue([
+      { driverNumber: 4, position: 1 },
+      { driverNumber: 1, position: 2 },
+    ]);
+    mockFetchRacePaceData.mockResolvedValue({ laps: [], raceControl: [], raceControlAvailable: true, fromCache: false });
   });
 
-  it('renders stint timeline, compound summary, and driver search filter', async () => {
+  it('renders stint timeline, compound summary, and driver search filter', { timeout: 20000 }, async () => {
     renderTireStrategy();
 
     expect((await screen.findAllByText(/Lando Norris/i, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
@@ -113,17 +122,72 @@ describe('TireStrategy page', () => {
     expect(screen.queryByText(/Lando Norris/i)).not.toBeInTheDocument();
   });
 
-  it('inspects a specific stint when its timeline bar is clicked', async () => {
+  it('inspects a specific stint when its timeline bar is clicked', { timeout: 20000 }, async () => {
     renderTireStrategy();
 
-    const verStintBtns = await screen.findAllByRole('button', {
-      name: /Max Verstappen Stint 1: Soft, laps 1 to 20/i,
-    });
+    const verStintBtns = await screen.findAllByRole(
+      'button',
+      { name: /Max Verstappen Stint 1: Soft, laps 1 to 20/i },
+      { timeout: 10000 },
+    );
     expect(verStintBtns.length).toBeGreaterThan(0);
     fireEvent.click(verStintBtns[0]);
 
-    expect(await screen.findByText(/Compound code/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Compound code/i, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getAllByText('SOFT').length).toBeGreaterThan(0);
+  });
+
+  it('does not number pre-season testing as a race and explains 2023 coverage', async () => {
+    mockFetchMeetings.mockResolvedValue({
+      openF1LiveLocked: false,
+      meetings: [
+        {
+          meeting_key: 900, meeting_name: 'Pre-Season Testing', meeting_official_name: 'Pre-Season Testing',
+          location: 'Sakhir', country_name: 'Bahrain', country_code: 'BHR', circuit_short_name: 'Sakhir',
+          date_start: '2026-02-11T00:00:00Z',
+        },
+        {
+          meeting_key: 1001, meeting_name: 'Australian Grand Prix',
+          meeting_official_name: 'Formula 1 Australian Grand Prix 2026',
+          location: 'Melbourne', country_name: 'Australia', country_code: 'AUS',
+          circuit_short_name: 'Melbourne', date_start: '2026-03-06T00:00:00Z',
+        },
+      ],
+    });
+    renderTireStrategy();
+    expect(await screen.findByText(/Race 1 \/ 1/)).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /TEST · Pre-Season Testing.*not a race/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /01 · Australian Grand Prix/i })).toBeInTheDocument();
+    expect(screen.getByText(/Why 2023–2026 here/i)).toBeInTheDocument();
+    expect(screen.getByText(/historical archive, which starts in 2023/i)).toBeInTheDocument();
+  });
+
+  it('defaults comparison to winner vs runner-up and lazy-loads race pace', async () => {
+    const laps = [];
+    for (const [driver, base] of [[4, 89], [1, 90]] as const) {
+      for (let lap = 1; lap <= 10; lap++) {
+        laps.push({ driver_number: driver, lap_number: lap, lap_duration: base, is_pit_out_lap: false });
+      }
+    }
+    mockFetchRacePaceData.mockResolvedValue({ laps, raceControl: [], raceControlAvailable: true, fromCache: false });
+    renderTireStrategy();
+    const selectA = await screen.findByLabelText(/Select first driver for tyre strategy comparison/i, {}, { timeout: 5000 });
+    const selectB = screen.getByLabelText(/Select second driver for tyre strategy comparison/i);
+    // Norris (P1) vs Verstappen (P2), not alphabetical/driver-number order.
+    expect((selectA as HTMLSelectElement).value).toBe('4');
+    expect((selectB as HTMLSelectElement).value).toBe('1');
+    expect(mockFetchRacePaceData).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /load race pace/i }));
+    expect(await screen.findByText(/strongest typical pace/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/Methodology & limits/i)).toBeInTheDocument();
+  });
+
+  it('shows a retryable error when race pace fails', async () => {
+    mockFetchRacePaceData.mockRejectedValue(new Error('OpenF1 laps request timed out after 30s'));
+    renderTireStrategy();
+    fireEvent.click(await screen.findByRole('button', { name: /load race pace/i }, { timeout: 5000 }));
+    expect(await screen.findByText(/could not load race pace/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/timed out/i)).toBeInTheDocument();
   });
 
   it('renders error state when meetings fail to load', async () => {

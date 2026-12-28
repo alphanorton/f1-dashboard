@@ -154,3 +154,19 @@ export function tyreDefaultRaceSessionKey<T extends { session_type: string | nul
   })[0];
   return fallback ? fallback.session_key : null;
 }
+
+/** Meetings that are actual Grands Prix (pre-season testing is not a race and must not be numbered as one). */
+export function tyreRaceMeetings<T extends TyreMeetingLike>(meetings: T[]): T[] {
+  return meetings.filter((m) => !tyreIsPreSeasonTest(m));
+}
+
+/**
+ * 1-based race number for a meeting within its season, or null for
+ * pre-season testing / unknown meetings. Keeps counts consistent: a
+ * 24-race season numbers its races 1-24 even though testing is listed too.
+ */
+export function tyreMeetingRaceNumber<T extends TyreMeetingLike>(meetings: T[], meetingKey: number): number | null {
+  const races = tyreRaceMeetings(meetings);
+  const index = races.findIndex((m) => m.meeting_key === meetingKey);
+  return index >= 0 ? index + 1 : null;
+}

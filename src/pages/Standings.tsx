@@ -6,7 +6,7 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown } from 'lucide-react';
+import { Trophy, Award, TrendingUp, Car, Zap, ChevronRight, Medal, Search, X, Crown, Heart } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
@@ -29,6 +29,8 @@ import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { StandingsEntranceHero } from '@/components/standings/StandingsEntranceHero';
 import { findClinchRound } from '@/lib/titleClinch';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
+import { leaderGapLabel, seasonDriverNumber } from '@/lib/points';
+import { FavouritePicker } from '@/components/dashboard/FavouritePicker';
 
 interface Constructor {
   position: number;
@@ -59,6 +61,10 @@ function leaderBy<T>(rows: T[], pick: (row: T) => number | null): { row: T; valu
 
 export function Standings() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const favouriteDriver = useAppStore((s) => s.favouriteDriver);
+  const favouriteTeam = useAppStore((s) => s.favouriteTeam);
+  const setFavouriteDriver = useAppStore((s) => s.setFavouriteDriver);
+  const setFavouriteTeam = useAppStore((s) => s.setFavouriteTeam);
   const introReplayTick = useAppStore((s) => s.introReplayTick);
   const seasonQuery = useSeasonBundle(selectedSeason);
   const data = seasonQuery.data?.standings ?? null;
@@ -240,6 +246,31 @@ export function Standings() {
         replayTick={introReplayTick}
       />
 
+      {seasonQuery.data?.partial && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300/30 bg-sky-950/30 px-4 py-3 text-sm text-sky-100">
+          <span>Showing core {selectedSeason} standings — some race details are still loading from the free data source.</span>
+          <button type="button" onClick={loadStandings} className="inline-flex min-h-[40px] items-center rounded-lg border border-sky-200/40 px-3 py-1.5 text-xs font-bold text-sky-50 transition-colors hover:bg-sky-200/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200">Load full data</button>
+        </div>
+      )}
+
+      {seasonQuery.error && data && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/30 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
+          <span>Showing the last loaded {selectedSeason} standings — refreshing failed.</span>
+          <button
+            type="button"
+            onClick={loadStandings}
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-amber-200/40 px-3 py-1.5 text-xs font-bold text-amber-50 transition-colors hover:bg-amber-200/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <FavouritePicker
+        drivers={data.drivers.map((d) => ({ code: d.code, name: d.name, team: d.team }))}
+        teams={data.constructors.map((c) => c.shortName)}
+      />
+
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
         <TabsList aria-label="Standings sections" className="standings-card-rise flex h-auto w-full flex-wrap justify-start gap-1 border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
           <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
@@ -264,7 +295,7 @@ export function Standings() {
           {champion ? (
             <ChampionHero drivers={data.drivers} races={calendarData?.races ?? []} results={resultsData} season={data.season} />
           ) : null}
-          <Podium title="Drivers' championship podium" entries={driverPodium} className="my-6" leaderLabel={champion ? 'Champion' : 'Leader'} />
+          <Podium title="Drivers' championship podium" entries={driverPodium} className="my-6" leaderLabel="P1" />
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
               <div className="border-b border-[rgba(214,112,122,0.16)] p-4">
@@ -274,7 +305,9 @@ export function Standings() {
                   <input
                     id="driver-search"
                     ref={searchRef}
-                    type="search"
+                    type="text"
+                    inputMode="search"
+                    autoComplete="off"
                     placeholder="Search driver, team or code…  ( / )"
                     onKeyDown={(e) => { if (e.key === 'Escape' && driverSearch) { e.preventDefault(); setDriverSearch(''); } }}
                     value={driverSearch}
@@ -318,12 +351,15 @@ export function Standings() {
                       const isTop3 = driver.position <= 3;
                       const isLeader = driver.position === 1;
 
+                      const isFavourite = favouriteDriver === driver.code;
+                      const driverNumber = seasonDriverNumber(data.season, driver.code, driver.driverNumber);
                       return (
                         <tr
-                          key={driver.code}
+                          key={`${data.season}-${driver.code}`}
+                          data-favourite={isFavourite || undefined}
                           className={`standings-table-row team-row-bar hover:bg-muted/40 transition-colors ${
                             isLeader ? (champion ? 'champ-row' : 'bg-amber-950/20') : ''
-                          }`}
+                          } ${isFavourite ? 'bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]' : ''}`}
                           style={{ '--team-color': getTeamColor2026(driver.team) } as React.CSSProperties}
                         >
                           <td className="py-3 px-4 text-center">
@@ -340,14 +376,24 @@ export function Standings() {
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-2">
                               <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={36} />
-                              <span className="px-2 py-0.5 rounded text-xs font-bold bg-surface text-gray-300 border border-gray-700 font-mono tabular-nums">
-                                {driver.driverNumber ?? driver.code}
+                              <span className="px-2 py-0.5 rounded text-xs font-bold bg-surface text-gray-300 border border-gray-700 font-mono tabular-nums" title={driverNumber != null ? `${driver.name} raced with #${driverNumber} in ${data.season}` : driver.code}>
+                                {driverNumber != null ? `#${driverNumber}` : driver.code}
                               </span>
                               <TeamLogo team={driver.team} size={20} className="hidden sm:inline-flex" />
                               <div>
-                                <p className="font-bold text-white text-sm">
+                                <p className="flex items-center gap-1.5 font-bold text-white text-sm">
                                   {driver.name}
-                                  {isLeader && champion && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300">Champion</span>}
+                                  <button
+                                    type="button"
+                                    onClick={() => setFavouriteDriver(isFavourite ? null : driver.code)}
+                                    aria-pressed={isFavourite}
+                                    aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
+                                    title={isFavourite ? 'Favourite driver' : 'Make favourite driver'}
+                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
+                                  >
+                                    <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
+                                  </button>
+                                  {isFavourite && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">Favourite</span>}
                                 </p>
                                 <p className="text-xs text-gray-400 md:hidden">{driver.team}</p>
                               </div>
@@ -357,8 +403,13 @@ export function Standings() {
                             <span className="text-xs" style={{ color: getTeamTextColor2026(driver.team) }}>{driver.team}</span>
                           </td>
                           <td className="min-w-[104px] py-3 px-4 text-center">
-                            <span className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}>
+                            <span
+                              className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}
+                              aria-label={`${driver.name}: ${driver.points} points`}
+                              data-points-for={driver.code}
+                            >
                               {driver.points}
+                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                             </span>
                             <div
                               className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
@@ -391,7 +442,7 @@ export function Standings() {
                             {driver.gap === null ? (
                               <span className="text-gray-400 text-xs">—</span>
                             ) : driver.gap === 0 ? (
-                              <span className="text-amber-400 text-xs font-bold">{champion ? 'Champion' : 'Leader'}</span>
+                              <span className="text-amber-400 text-xs font-bold">{driver.position === 1 ? 'Leader' : 'Level'}</span>
                             ) : (
                               <span className="text-gray-400 text-xs font-mono tabular-nums">-{driver.gap}</span>
                             )}
@@ -413,8 +464,10 @@ export function Standings() {
                 {filteredDrivers.map((driver) => {
                   const isLeader = driver.position === 1;
                   const isTop3 = driver.position <= 3;
+                  const isFavourite = favouriteDriver === driver.code;
+                  const driverNumber = seasonDriverNumber(data.season, driver.code, driver.driverNumber);
                   return (
-                    <article key={driver.code} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
+                    <article key={`${data.season}-${driver.code}`} data-favourite={isFavourite || undefined} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20 " : "") + (isFavourite ? "bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]" : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
                           {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
@@ -423,12 +476,21 @@ export function Standings() {
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-bold text-white">{driver.name}</p>
-                            {isLeader && champion && <span className="rounded-full border border-yellow-300/40 bg-yellow-300/10 px-1.5 py-0.5 text-[11px] font-bold uppercase text-yellow-300">Champion</span>}
+                            <button
+                              type="button"
+                              onClick={() => setFavouriteDriver(isFavourite ? null : driver.code)}
+                              aria-pressed={isFavourite}
+                              aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
+                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500'}`}
+                            >
+                              <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
+                            </button>
+                            {isFavourite && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-200">Favourite</span>}
                           </div>
-                          <p className="truncate text-xs text-gray-400">{driver.team} · {driver.driverNumber ?? driver.code}</p>
+                          <p className="truncate text-xs text-gray-400">{driver.team} · {driverNumber != null ? `#${driverNumber}` : driver.code}</p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{driver.points}</strong>
+                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")} aria-label={`${driver.name}: ${driver.points} points`} data-points-for={driver.code}>{driver.points}</strong>
                           <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                         </div>
                       </div>
@@ -438,7 +500,7 @@ export function Standings() {
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-gray-400">
                         {driversHaveWins && <span>{driver.wins ?? "—"} wins</span>}
                         {driversHavePodiums && <span>{driver.podiums ?? "—"} podiums</span>}
-                        <span className="ml-auto tabular-nums">{driver.gap === null ? "—" : driver.gap === 0 ? (champion ? "Champion" : "Leader") : "−" + driver.gap + " pts"}</span>
+                        <span className="ml-auto tabular-nums">{driver.gap === null ? "—" : driver.gap === 0 ? (driver.position === 1 ? "Leader" : "Level") : "−" + driver.gap + " pts"}</span>
                       </div>
                     </article>
                   );
@@ -487,7 +549,7 @@ export function Standings() {
               <div className="p-4">
                 <div className="flex items-center gap-2 text-amber-400 mb-1">
                   <Trophy className="h-4 w-4" />
-                  <span className="text-xs font-medium">{champion ? 'World Champion' : 'Championship leader'}</span>
+                  <span className="text-xs font-medium">{champion ? "Drivers' title winner" : 'Championship leader'}</span>
                 </div>
                 <p className="text-lg font-black text-white">{data.drivers[0].name}</p>
                 <p className="text-xs text-gray-400 mt-0.5 tabular-nums">{data.drivers[0].points} points</p>
@@ -534,12 +596,12 @@ export function Standings() {
               <div className="p-4">
                 <div className="flex items-center gap-2 text-purple-400 mb-1">
                   <TrendingUp className="h-4 w-4" />
-                  <span className="text-xs font-medium">Points gap</span>
+                  <span className="text-xs font-medium">Lead over second place</span>
                 </div>
                 <p className="mo-num text-lg font-black text-white tabular-nums">
-                  {data.drivers[1]?.gap != null && data.drivers[1].gap > 0 ? data.drivers[1].gap : '—'}
+                  {data.drivers[1]?.gap != null ? data.drivers[1].gap : '—'}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">points behind second place</p>
+                <p className="text-xs text-gray-400 mt-0.5">{data.drivers[0].name} is {leaderGapLabel(data.drivers[1]?.gap)}</p>
               </div>
             </div>
           </div>
@@ -565,7 +627,7 @@ export function Standings() {
         {/* CONSTRUCTORS STANDINGS */}
         <TabsContent value="constructors" key={animate ? `constructors-${introReplayTick}` : 'constructors-static'} className="mt-6 space-y-6">
           {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} />}
-          <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel={ctorChampion ? 'Champion' : 'Leader'} />
+          <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel="P1" />
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
               <div className="hidden sm:block overflow-x-auto max-h-[70vh]">
@@ -584,13 +646,15 @@ export function Standings() {
                     {data.constructors.map((team) => {
                       const isTop3 = team.position <= 3;
                       const isLeader = team.position === 1;
+                      const isFavouriteTeam = favouriteTeam === team.shortName;
 
                       return (
                         <tr
-                          key={team.position}
+                          key={`${data.season}-${team.shortName}`}
+                          data-favourite={isFavouriteTeam || undefined}
                           className={`hover:bg-muted/40 transition-colors ${
                             isLeader ? (ctorChampion ? 'champ-row' : 'bg-amber-950/20') : ''
-                          }`}
+                          } ${isFavouriteTeam ? 'bg-rose-950/25 shadow-[inset_3px_0_0_#fb7185]' : ''}`}
                         >
                           <td className="py-3 px-4 text-center">
                             {isTop3 ? (
@@ -609,7 +673,19 @@ export function Standings() {
                             <div className="flex items-center gap-3">
                               <TeamLogo team={team.shortName} size={32} />
                               <div>
-                                <p className="font-bold text-sm" style={{ color: getTeamTextColor2026(team.shortName) }}>{team.name}</p>
+                                <p className="flex items-center gap-1.5 font-bold text-sm" style={{ color: getTeamTextColor2026(team.shortName) }}>
+                                  {team.name}
+                                  <button
+                                    type="button"
+                                    onClick={() => setFavouriteTeam(isFavouriteTeam ? null : team.shortName)}
+                                    aria-pressed={isFavouriteTeam}
+                                    aria-label={isFavouriteTeam ? `Remove ${team.shortName} as favourite team` : `Make ${team.shortName} your favourite team`}
+                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavouriteTeam ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
+                                  >
+                                    <Heart className="h-4 w-4" fill={isFavouriteTeam ? 'currentColor' : 'none'} aria-hidden="true" />
+                                  </button>
+                                  {isFavouriteTeam && <span className="rounded-full border border-rose-300/40 bg-rose-400/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-200">Favourite</span>}
+                                </p>
                                 <p className="text-xs text-gray-400">{team.shortName}</p>
                               </div>
                             </div>
@@ -618,8 +694,13 @@ export function Standings() {
                             <span className="text-gray-300 text-xs font-mono">{team.carName ?? '—'}</span>
                           </td>
                           <td className="min-w-[104px] py-3 px-4 text-center">
-                            <span className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}>
+                            <span
+                              className={`mo-num font-black text-base tabular-nums ${isLeader ? 'text-amber-400' : 'text-white'}`}
+                              aria-label={`${team.name}: ${team.points} points`}
+                              data-points-for={team.shortName}
+                            >
                               {team.points}
+                              <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                             </span>
                             <div
                               className="mx-auto mt-1.5 h-1.5 w-full max-w-[88px] overflow-hidden rounded-full bg-gray-700/70"
@@ -642,7 +723,7 @@ export function Standings() {
                             {team.gap === null ? (
                               <span className="text-gray-400 text-xs">—</span>
                             ) : team.gap === 0 ? (
-                              <span className="text-amber-400 text-xs font-bold">{ctorChampion ? 'Champion' : 'Leader'}</span>
+                              <span className="text-amber-400 text-xs font-bold">{team.position === 1 ? 'Leader' : 'Level'}</span>
                             ) : (
                               <span className="text-gray-400 text-xs font-mono tabular-nums">-{team.gap}</span>
                             )}
@@ -667,8 +748,9 @@ export function Standings() {
                 {data.constructors.map((team) => {
                   const isLeader = team.position === 1;
                   const isTop3 = team.position <= 3;
+                  const isFavouriteTeam = favouriteTeam === team.shortName;
                   return (
-                    <article key={team.shortName} className={"standings-mobile-card rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15" : "")}>
+                    <article key={`${data.season}-${team.shortName}`} data-favourite={isFavouriteTeam || undefined} className={"standings-mobile-card rounded-xl border border-white/10 bg-gray-950/55 p-3 " + (isLeader ? "border-amber-400/35 bg-amber-950/15 " : "") + (isFavouriteTeam ? "border-rose-300/40 bg-rose-950/25" : "")}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>{team.position}</span>
                         <TeamLogo team={team.shortName} size={34} />
@@ -677,7 +759,7 @@ export function Standings() {
                           <p className="truncate text-xs text-gray-400">{team.shortName} · {team.drivers.join(" / ")}</p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")}>{team.points}</strong>
+                          <strong className={"mo-num text-lg font-black tabular-nums " + (isLeader ? "text-amber-400" : "text-white")} aria-label={`${team.name}: ${team.points} points`} data-points-for={team.shortName}>{team.points}</strong>
                           <span className="ml-1 text-[11px] font-semibold uppercase text-gray-500">pts</span>
                         </div>
                       </div>
@@ -685,7 +767,7 @@ export function Standings() {
                         <div className="h-full rounded-full" style={{ width: (maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(team.shortName) }} />
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-3">
-                        <span className="text-[11px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? (ctorChampion ? "Champion" : "Leader") : "−" + team.gap + " pts"}</span>
+                        <span className="text-[11px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? "Leader" : "−" + team.gap + " pts"}</span>
                         <button type="button" onClick={() => openConstructorDialog(team)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/10 px-3 text-xs font-semibold text-gray-200 hover:border-f1-red/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red" aria-label={"View details for " + team.name}>
                           Details <ChevronRight className="h-3.5 w-3.5" />
                         </button>
@@ -731,12 +813,12 @@ export function Standings() {
               <div className="p-4">
                 <div className="flex items-center gap-2 text-purple-400 mb-1">
                   <TrendingUp className="h-4 w-4" />
-                  <span className="text-xs font-medium">Points gap</span>
+                  <span className="text-xs font-medium">Lead over second place</span>
                 </div>
                 <p className="mo-num text-lg font-black text-white tabular-nums">
-                  {data.constructors[1]?.gap != null && data.constructors[1].gap > 0 ? data.constructors[1].gap : '—'}
+                  {data.constructors[1]?.gap != null ? data.constructors[1].gap : '—'}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">points behind second place</p>
+                <p className="text-xs text-gray-400 mt-0.5">{data.constructors[0].shortName} is {leaderGapLabel(data.constructors[1]?.gap)}</p>
               </div>
             </div>
 

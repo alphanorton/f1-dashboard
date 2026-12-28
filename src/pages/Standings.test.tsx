@@ -84,7 +84,7 @@ const sampleBundle = {
 describe('Standings page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAppStore.setState({ selectedSeason: 2026 });
+    useAppStore.setState({ selectedSeason: 2026, favouriteDriver: null, favouriteTeam: null });
   });
 
   it('renders drivers table, filters by search, and supports / keyboard shortcut', () => {
@@ -143,9 +143,65 @@ describe('Standings page', () => {
     expect(firstRowCells[0].textContent?.trim()).toBe('1');
     expect(firstRowCells[1].textContent).toContain('Max Verstappen');
     expect(firstRowCells[2].textContent?.trim()).toBe('Red Bull Racing');
-    expect(firstRowCells[3].textContent?.trim()).toBe('25');
+    expect(firstRowCells[3].textContent?.replace(/\s+/g, '')).toBe('25pts');
     expect(firstRowCells[4].textContent?.trim()).toBe('1');
     expect(firstRowCells[5].textContent?.trim()).toBe('1');
     expect(firstRowCells[6].textContent?.trim()).toBe('Leader');
+  });
+
+  it('shows points for every driver tied on the same total, with season-correct numbers', () => {
+    const tiedBundle = {
+      ...sampleBundle,
+      season: 2025,
+      calendar: { ...sampleBundle.calendar, season: 2025 },
+      standings: {
+        ...sampleBundle.standings,
+        season: 2025,
+        drivers: [
+          { position: 1, code: 'NOR', name: 'Lando Norris', team: 'McLaren', driverNumber: 1, points: 423, wins: 7, podiums: 18, gap: 0 },
+          { position: 2, code: 'VER', name: 'Max Verstappen', team: 'Red Bull Racing', driverNumber: 3, points: 421, wins: 8, podiums: 15, gap: 2 },
+          { position: 3, code: 'HUL', name: 'Nico Hulkenberg', team: 'Sauber', driverNumber: 27, points: 51, wins: 0, podiums: 1, gap: 372 },
+          { position: 4, code: 'HAD', name: 'Isack Hadjar', team: 'Racing Bulls', driverNumber: 6, points: 51, wins: 0, podiums: 1, gap: 372 },
+          { position: 5, code: 'LAW', name: 'Liam Lawson', team: 'Racing Bulls', driverNumber: 30, points: 38, wins: 0, podiums: 0, gap: 385 },
+          { position: 6, code: 'OCO', name: 'Esteban Ocon', team: 'Haas', driverNumber: 31, points: 38, wins: 0, podiums: 0, gap: 385 },
+          { position: 7, code: 'STR', name: 'Lance Stroll', team: 'Aston Martin', driverNumber: 18, points: 33, wins: 0, podiums: 0, gap: 390 },
+          { position: 8, code: 'TSU', name: 'Yuki Tsunoda', team: 'Red Bull Racing', driverNumber: 22, points: 33, wins: 0, podiums: 0, gap: 390 },
+          { position: 9, code: 'COL', name: 'Franco Colapinto', team: 'Alpine', driverNumber: 43, points: 0, wins: 0, podiums: 0, gap: 423 },
+          { position: 10, code: 'DOO', name: 'Jack Doohan', team: 'Alpine', driverNumber: 7, points: 0, wins: 0, podiums: 0, gap: 423 },
+        ],
+      },
+    };
+    useAppStore.setState({ selectedSeason: 2025 });
+    mockUseSeasonBundle.mockReturnValue({ data: tiedBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/standings']}>
+        <Standings />
+      </MemoryRouter>,
+    );
+
+    // Both drivers on each tied total keep a visible, individually labelled points value.
+    for (const [code, points] of [['HAD', 51], ['OCO', 38], ['TSU', 33], ['DOO', 0]] as const) {
+      const cells = container.querySelectorAll(`[data-points-for="${code}"]`);
+      expect(cells.length).toBeGreaterThan(0);
+      expect(cells[0].textContent).toContain(String(points));
+    }
+    expect(screen.getAllByLabelText(/Isack Hadjar: 51 points/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Jack Doohan: 0 points/).length).toBeGreaterThan(0);
+
+    // 2025 numbers, not the leaked 2026 ones (Norris #4, Verstappen #1).
+    expect(screen.getAllByText('#4').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('#1').length).toBeGreaterThan(0);
+    expect(screen.queryByText('#3')).toBeNull();
+
+    // The leader is ahead of second place, not behind it.
+    expect(screen.getByText(/Lando Norris is 2 points ahead of second place/)).toBeInTheDocument();
+    expect(screen.queryByText(/points behind second place/)).toBeNull();
+
+    // Exactly one clear-search control (no native type=search clear button).
+    const search = screen.getByLabelText(/search drivers/i) as HTMLInputElement;
+    expect(search.type).toBe('text');
+    fireEvent.change(search, { target: { value: 'Hadjar' } });
+    expect(screen.getAllByRole('button', { name: /clear driver search/i })).toHaveLength(1);
   });
 });

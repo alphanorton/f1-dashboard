@@ -14,8 +14,9 @@ import { clearDataSyncCache } from '@/api/dataSync';
 import { clearStaticJsonCache } from '@/hooks/useCachedData';
 import { clearSeasonBundleCache } from '@/lib/seasonData';
 import { toast } from '@/components/ui/toaster';
+import { imageCredits } from '@/lib/championImages';
 import {
-  Settings as SettingsIcon, Database, RefreshCw, Trash2, Share2, Copy, ShieldCheck,
+  Settings as SettingsIcon, Database, RefreshCw, Trash2, Share2, Copy, ShieldCheck, Image as ImageIcon, BookOpen,
 } from 'lucide-react';
 
 const MOTION_OPTIONS: Array<{ value: MotionMode; label: string; hint: string }> = [
@@ -39,6 +40,13 @@ export function Settings() {
     clearDataSyncCache();
     clearStaticJsonCache();
     clearSeasonBundleCache();
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('f1-racepace-')) localStorage.removeItem(key);
+      }
+    } catch {
+      // Storage unavailable; nothing else to clear.
+    }
     queryClient.clear();
     setCacheCleared(true);
     toast({
@@ -148,15 +156,113 @@ export function Settings() {
   
             <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-surface border border-gray-700/50">
               <div>
-                <p className="text-sm font-medium text-white">Live timing &amp; telemetry</p>
+                <p className="text-sm font-medium text-white">Historical telemetry (post-session)</p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Race results, pit stops, and stint telemetry across OpenF1 &amp; Jolpica
+                  Tyre stints, race pace, and lap telemetry from OpenF1 after sessions end.
+                  There is no live timing: OpenF1&apos;s free access is restricted while a session is running.
                 </p>
               </div>
               <span className="text-xs font-medium text-gray-300">
                 Read-only
               </span>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BookOpen className="h-5 w-5 text-emerald-400" />
+              Data sources &amp; methodology
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs leading-relaxed text-gray-400">
+            <p>
+              Everything here runs on free sources — no paid APIs and no live timing feed.
+              Coverage differs by page because the sources do: results and standings cover
+              2021–2026, while tyre stints and lap telemetry start in 2023.
+            </p>
+            <ul className="list-disc space-y-2 pl-4">
+              <li>
+                <strong className="text-gray-200">Jolpica F1 API</strong> — historical schedules,
+                race/sprint results, standings, qualifying, fastest laps, and pit stops (2021–2025,
+                plus current-season results where available).
+              </li>
+              <li>
+                <strong className="text-gray-200">OpenF1 (historical)</strong> — tyre stints, lap
+                times, sector times, car telemetry, race-control messages, and classifications for
+                2023–2026. Its free tier is restricted while a session is running, so these pages
+                are post-session analysis and fill in after sessions end.
+              </li>
+              <li>
+                <strong className="text-gray-200">Open-Meteo / MET Norway</strong> — the circuit
+                weather widget shows the <em>current</em> forecast at the circuit&apos;s location,
+                not a race-day forecast. Track temperature and tyre guidance derived from it are
+                model estimates, not sensor readings.
+              </li>
+              <li>
+                <strong className="text-gray-200">Bundled snapshots</strong> — the 2026 calendar,
+                standings, results, circuits, and some tyre presets ship as JSON with the site, so
+                they can lag the latest session until the next data sync/build.
+              </li>
+            </ul>
+            <p>
+              <strong className="text-gray-200">Methodology, briefly:</strong> race pace uses each
+              driver&apos;s median lap after excluding lap 1, pit in/out laps, safety-car/VSC/red-flag
+              laps, and outliers, normalised against the field median on the same lap. Tyre
+              degradation relates that normalised pace to tyre age by compound. Both are
+              indicative — traffic, DRS, and strategy still affect them — and each analysis section
+              states its own exclusions and limits.
+            </p>
+            <p>
+              <strong className="text-gray-200">Last updated:</strong> bundled snapshots are as
+              shipped with this build of the site; Jolpica and OpenF1 figures are fetched when you
+              open a page (and cached briefly in your browser), so their freshness depends on those
+              services publishing post-session data.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ImageIcon className="h-5 w-5 text-amber-400" />
+              Image credits
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-xs leading-relaxed text-gray-400">
+            <p>
+              Driver and champion photos are sourced from Wikimedia Commons and remain under
+              their original licences (typically Creative Commons Attribution or
+              Attribution-ShareAlike), credited to their respective photographers.
+            </p>
+            <p>
+              The full per-image attribution list — file, author, licence, and source link for
+              every photo — is maintained in <code className="text-gray-200">CREDITS.md</code> in
+              the project repository.
+            </p>
+            {imageCredits.length > 0 && (
+              <details>
+                <summary className="cursor-pointer font-semibold text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">
+                  Champion photo credits ({imageCredits.length})
+                </summary>
+                <ul className="mt-2 space-y-1.5">
+                  {imageCredits.map((credit) => (
+                    <li key={`${credit.usedFor}-${credit.sourceUrl}`}>
+                      <a
+                        href={credit.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-gray-200 underline decoration-gray-600 underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                      >
+                        {credit.title}
+                      </a>
+                      {credit.author ? ` — ${credit.author}` : ''} · {credit.license} · used for {credit.usedFor}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </CardContent>
         </Card>
         </div>

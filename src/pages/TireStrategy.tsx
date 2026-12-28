@@ -18,6 +18,8 @@ import {
   tyreIsPreSeasonTest,
   tyreIsRaceLikeSession,
   tyreLatestMeetingWithSource,
+  tyreMeetingRaceNumber,
+  tyreRaceMeetings,
   type TyreCompoundKey,
 } from './TireStrategy.helpers';
 import { findTyreAllocation2026, TYRE_ALLOCATIONS_2026 } from '@/lib/tyreAllocations2026';
@@ -27,6 +29,7 @@ import {
   buildDriverRows,
   calendarMatchesMeeting,
   fetchCalendarRaces,
+  fetchClassification,
   fetchDrivers,
   fetchJolpicaPitStops,
   fetchMeetings,
@@ -41,6 +44,7 @@ import {
   type AllocationTierFilter,
 } from '@/components/tyres/TyreAllocationsDrawer';
 import { PitStopFallbackSection } from '@/components/tyres/PitStopFallbackSection';
+import { RacePaceSection } from '@/components/tyres/RacePaceSection';
 import {
   CompoundSummarySection,
   DriverStintTimelineSection,
@@ -66,6 +70,7 @@ export function TireStrategy() {
   const [meetingKey, setMeetingKey] = useState<number | null>(null);
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(null);
   const [selectedDriverNumber, setSelectedDriverNumber] = useState<number | null>(null);
+  const [driverTouched, setDriverTouched] = useState(false);
   const [expandedStintKey, setExpandedStintKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export function TireStrategy() {
     setMeetingKey(null);
     setSelectedSessionKey(null);
     setSelectedDriverNumber(null);
+    setDriverTouched(false);
     setExpandedStintKey(null);
     setDriverSearch('');
     setCompoundFilter('ALL');
@@ -117,6 +123,14 @@ export function TireStrategy() {
 
   const activeMeetingIndex = useMemo(
     () => meetings.findIndex((m) => m.meeting_key === effectiveMeetingKey),
+    [meetings, effectiveMeetingKey],
+  );
+
+  // Pre-season testing is listed separately and never numbered as a race,
+  // so a 24-race season counts 1-24 (not 1-25 with testing as event 01).
+  const raceMeetings = useMemo(() => tyreRaceMeetings(meetings), [meetings]);
+  const activeRaceNumber = useMemo(
+    () => (effectiveMeetingKey != null ? tyreMeetingRaceNumber(meetings, effectiveMeetingKey) : null),
     [meetings, effectiveMeetingKey],
   );
 
@@ -177,10 +191,29 @@ export function TireStrategy() {
     staleTime: 10 * 60 * 1000,
   });
 
+  // Finishing classification (winner first). Non-blocking: rows reorder when
+  // it arrives, and the default selection/comparison follow until the user picks.
+  const classificationQuery = useQuery({
+    queryKey: ['tyre', 'classification', sessionKey],
+    queryFn: () => fetchClassification(sessionKey as number),
+    enabled: sessionKey != null,
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+  });
+
   const driverRows = useMemo(
-    () => buildDriverRows(stintsQuery.data ?? [], driversQuery.data ?? []),
-    [stintsQuery.data, driversQuery.data],
+    () => buildDriverRows(stintsQuery.data ?? [], driversQuery.data ?? [], classificationQuery.data ?? []),
+    [stintsQuery.data, driversQuery.data, classificationQuery.data],
   );
+
+  // Default to the race winner (first in classification order) until the
+  // user picks a driver themselves. Derived rather than an effect, so a
+  // click that lands while classification is still loading is never
+  // overridden by a queued effect afterwards.
+  const effectiveSelectedDriverNumber =
+    driverTouched && selectedDriverNumber != null && driverRows.some((r) => r.driverNumber === selectedDriverNumber)
+      ? selectedDriverNumber
+      : driverRows[0]?.driverNumber ?? null;
 
   const deferredDriverSearch = useDeferredValue(driverSearch);
 
@@ -202,11 +235,11 @@ export function TireStrategy() {
   const selectedDriverRow = useMemo(() => {
     if (filteredDriverRows.length === 0) return null;
     return (
-      filteredDriverRows.find((r) => r.driverNumber === selectedDriverNumber) ??
+      filteredDriverRows.find((r) => r.driverNumber === effectiveSelectedDriverNumber) ??
       filteredDriverRows[0] ??
       null
     );
-  }, [filteredDriverRows, selectedDriverNumber]);
+  }, [filteredDriverRows, effectiveSelectedDriverNumber]);
 
   const timelineMaxLap = useMemo(
     () => driverRows.reduce((acc, r) => Math.max(acc, r.maxLap), 0),
@@ -277,21 +310,18 @@ export function TireStrategy() {
     }
   }, [raceSessions, selectedSessionKey]);
 
-  useEffect(() => {
-    if (driverRows.length === 0) {
-      if (selectedDriverNumber != null) setSelectedDriverNumber(null);
-      return;
-    }
-    if (selectedDriverNumber == null || !driverRows.some((r) => r.driverNumber === selectedDriverNumber)) {
-      setSelectedDriverNumber(driverRows[0].driverNumber);
-    }
-  }, [driverRows, selectedDriverNumber]);
+
+  const handleSelectDriver = (driverNumber: number | null) => {
+    setDriverTouched(true);
+    setSelectedDriverNumber(driverNumber);
+  };
 
   const changeYear = (next: number) => {
     setYear(next);
     setMeetingKey(null);
     setSelectedSessionKey(null);
     setSelectedDriverNumber(null);
+    setDriverTouched(false);
     setExpandedStintKey(null);
     setDriverSearch('');
     setCompoundFilter('ALL');
@@ -302,6 +332,7 @@ export function TireStrategy() {
     setMeetingKey(key);
     setSelectedSessionKey(null);
     setSelectedDriverNumber(null);
+    setDriverTouched(false);
     setExpandedStintKey(null);
     setDriverSearch('');
     setCompoundFilter('ALL');
@@ -311,6 +342,7 @@ export function TireStrategy() {
   const changeSession = (key: number) => {
     setSelectedSessionKey(key);
     setSelectedDriverNumber(null);
+    setDriverTouched(false);
     setExpandedStintKey(null);
   };
 
@@ -321,8 +353,9 @@ export function TireStrategy() {
   };
 
   const handleInspectStint = (driverNumber: number, stintKey: string) => {
+    setDriverTouched(true);
     setSelectedDriverNumber(driverNumber);
-    setExpandedStintKey((prev) => (prev === stintKey && selectedDriverNumber === driverNumber ? null : stintKey));
+    setExpandedStintKey((prev) => (prev === stintKey && effectiveSelectedDriverNumber === driverNumber ? null : stintKey));
   };
 
   const status = useMemo(() => {
@@ -596,10 +629,35 @@ export function TireStrategy() {
         >
           <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <p className="min-w-0 break-words">
-            Live session in progress — showing available pit-stop and stint data.
+            A session is currently running and OpenF1 restricts its free historical access until it ends —
+            showing bundled and pit-stop data already available. Full stint data appears after the session.
+            This dashboard has no live timing.
           </p>
         </div>
       )}
+
+      {meetingsQuery.data?.openF1TimedOut && (
+        <div
+          role="status"
+          className="flex min-w-0 items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-3 text-xs leading-relaxed text-amber-100"
+        >
+          <CircleDot className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <p className="min-w-0 break-words">
+            The OpenF1 request timed out, so this list may only show bundled races.{' '}
+            <button type="button" onClick={() => void meetingsQuery.refetch()} className="font-bold underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200">
+              Retry
+            </button>
+          </p>
+        </div>
+      )}
+
+      <p className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-xs leading-relaxed text-gray-400">
+        <strong className="text-gray-200">Why 2023–2026 here, when the rest of the dashboard covers 2021–2026?</strong>{' '}
+        Tyre stints and lap telemetry come from OpenF1&apos;s historical archive, which starts in 2023.
+        Earlier seasons have results and standings from Jolpica and bundled snapshots, but no free
+        stint/telemetry source — so they are not shown here rather than guessed.
+        {selectedSeason < 2023 ? ` You selected ${selectedSeason} elsewhere, so this page starts at 2023.` : ''}
+      </p>
 
       {/* Quick Race Selector */}
       <section className="tyre-event-selector tyre-race-control-panel rc-rise min-w-0 overflow-hidden rounded-2xl border p-4 shadow-lg sm:p-5" style={{ '--rc-step': 0.6 } as React.CSSProperties}>
@@ -617,7 +675,9 @@ export function TireStrategy() {
               </div>
               {meetings.length > 0 && activeMeetingIndex >= 0 && (
                 <span className="shrink-0 font-mono text-xs text-gray-400 tabular-nums">
-                  Event {activeMeetingIndex + 1} / {meetings.length}
+                  {activeRaceNumber != null
+                    ? `Race ${activeRaceNumber} / ${raceMeetings.length}`
+                    : 'Pre-season testing · not a race'}
                 </span>
               )}
             </div>
@@ -644,11 +704,16 @@ export function TireStrategy() {
                 className="h-11 w-full min-w-0 max-w-full flex-1 truncate rounded-xl border border-gray-700 bg-surface px-3 text-sm font-semibold text-white outline-none transition focus:border-f1-red focus:ring-2 focus:ring-f1-red/20 disabled:opacity-50 sm:px-4"
               >
                 {meetings.length === 0 && <option value="">No events available</option>}
-                {meetings.map((m, idx) => (
-                  <option key={m.meeting_key} value={m.meeting_key}>
-                    {String(idx + 1).padStart(2, '0')} · {m.meeting_name ?? m.meeting_official_name ?? m.country_name ?? `Meeting ${m.meeting_key}`} ({formatSessionDate(m.date_start)})
-                  </option>
-                ))}
+                {meetings.map((m) => {
+                  const raceNumber = tyreMeetingRaceNumber(meetings, m.meeting_key);
+                  const prefix = raceNumber != null ? String(raceNumber).padStart(2, '0') : 'TEST';
+                  const suffix = raceNumber == null ? ' · pre-season testing (not a race)' : '';
+                  return (
+                    <option key={m.meeting_key} value={m.meeting_key}>
+                      {prefix} · {m.meeting_name ?? m.meeting_official_name ?? m.country_name ?? `Meeting ${m.meeting_key}`} ({formatSessionDate(m.date_start)}){suffix}
+                    </option>
+                  );
+                })}
               </select>
 
               <button
@@ -873,8 +938,8 @@ export function TireStrategy() {
           compoundFilter={compoundFilter}
           onCompoundFilterChange={setCompoundFilter}
           compoundLegend={compoundLegend}
-          selectedDriverNumber={selectedDriverNumber}
-          onSelectDriver={setSelectedDriverNumber}
+          selectedDriverNumber={effectiveSelectedDriverNumber}
+          onSelectDriver={handleSelectDriver}
           expandedStintKey={expandedStintKey}
           onInspectStint={handleInspectStint}
         />
@@ -882,8 +947,21 @@ export function TireStrategy() {
 
       {status === 'ready' && filteredDriverRows.length > 1 && (
         <DriverStrategyComparison
+          // Remount once classification arrives so the default pair becomes
+          // winner vs runner-up instead of whoever sorted first before it loaded.
+          key={`${sessionKey ?? 'none'}-${classificationQuery.isSuccess ? 'classified' : 'pending'}`}
           meetingTitle={activeMeeting?.meeting_official_name ?? activeMeeting?.meeting_name ?? 'Race'}
           driverRows={filteredDriverRows}
+        />
+      )}
+
+      {status === 'ready' && sessionKey != null && (
+        <RacePaceSection
+          key={sessionKey}
+          sessionKey={sessionKey}
+          meetingTitle={activeMeeting?.meeting_official_name ?? activeMeeting?.meeting_name ?? 'Race'}
+          driverRows={driverRows}
+          stints={stintsQuery.data ?? []}
         />
       )}
 

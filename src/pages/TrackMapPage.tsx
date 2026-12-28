@@ -15,6 +15,15 @@ const TrackWeatherWidget = lazy(() =>
   import('@/components/track/TrackWeatherWidget').then((m) => ({ default: m.TrackWeatherWidget })),
 );
 import { useChampion } from '@/hooks/useChampion';
+import { useAppStore } from '@/hooks/useAppStore';
+import { getGrandPrixCalendar } from '@/services/f1DataService';
+import { summarizeCalendarCounts, type GrandPrixCalendar } from '@/models/grandPrix';
+import {
+  buildSeasonCircuitList,
+  computeRaceDistanceKm,
+  type SeasonCircuit,
+} from '@/components/track/seasonCircuits';
+import { logger } from '@/lib/logger';
 import { circuitSlug, getTrackPath } from '@/lib/trackPaths';
 import { getCircuitPhoto } from '@/lib/circuitPhotos';
 import { getFlagUrl } from '@/lib/flags';
@@ -35,33 +44,7 @@ import {
   type OpenF1LocationSample,
 } from '@/lib/cornerTelemetry';
 
-interface Corner {
-  number: number;
-  name: string;
-  type: string;
-  speed: string;
-  gear: string | number;
-  notes?: string;
-}
-
-interface Circuit {
-  id: string;
-  name: string;
-  country: string;
-  city: string;
-  length: number;
-  laps: number;
-  turns: number;
-  raceDistance?: number;
-  capacity: number;
-  lapRecord: string;
-  maxGForce: string;
-  maxGForceHistorical?: boolean;
-  sectors: number;
-  trackMapUrl?: string;
-  flag?: string;
-  corners: Corner[];
-}
+type Circuit = SeasonCircuit;
 
 interface CircuitsData {
   season: number;
@@ -154,8 +137,13 @@ function deriveTrackCharacter(dataset: CircuitCornerTelemetryDataset): {
 }
 
 export function TrackMapPage() {
-  const { data, loading, refetch } = useCachedData<CircuitsData>('circuits', '/data/circuits.json');
-  const { data: telemetryFile } = useCachedData<CornerTelemetryFile>(
+  const selectedSeason = useAppStore((s) => s.selectedSeason);
+  const { data, loading, error: circuitsError, refetch } = useCachedData<CircuitsData>('circuits', '/data/circuits.json');
+  const [calendar, setCalendar] = useState<GrandPrixCalendar | null>(null);
+  const [calendarLoading, setCalendarLoading] = useState(true);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [calendarTick, setCalendarTick] = useState(0);
+  const { data: telemetryFile, error: telemetryError } = useCachedData<CornerTelemetryFile>(
     'corner_telemetry_2026',
     '/data/corner_telemetry_2026.json',
   );
@@ -177,9 +165,9 @@ export function TrackMapPage() {
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
 
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const mapRef = useRef<HTMLDivElement | null>(null);
-  const { champion, wins, season } = useChampion();
+  const { champion, wins, winCount, season } = useChampion();
   const winAt = (c: { name: string }) => {
     const slug = circuitSlug(c.name);
     return slug ? wins.get(slug) ?? null : null;
@@ -193,27 +181,76 @@ export function TrackMapPage() {
     setSelectedDriverNum('default');
     setCornerFilter('all');
     setLiveError(null);
-    setSearchParams({ circuit: c.id }, { replace: true });
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('circuit', c.id);
+        return next;
+      },
+      { replace: true },
+    );
     if (scroll) mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   useEffect(() => {
-    if (!data?.circuits.length) return;
-    setSelectedCircuit(
-      (c) =>
-        c ??
-        data.circuits.find((x) => x.id === new URLSearchParams(window.location.search).get('circuit')) ??
-        data.circuits[0],
-    );
-  }, [data]);
+    let cancelled = false;
+    setCalendarLoading(true);
+    setCalendarError(null);
+    getGrandPrixCalendar(selectedSeason)
+      .then((cal) => {
+        if (!cancelled) {
+          setCalendar(cal);
+          setCalendarLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          logger.error('Failed to load season calendar for track map', { error: String(err) });
+          setCalendar(null);
+          setCalendarError(
+            `The ${selectedSeason} calendar could not be loaded, so the circuit list below is the ${data?.season ?? 2026} archive instead.`,
+          );
+          setCalendarLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // data?.season is only used for the fallback message.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSeason, calendarTick]);
+
+  const seasonList = useMemo(() => {
+    if (!data?.circuits.length) return { circuits: [] as Circuit[], unmatched: [] };
+    if (!calendar || calendar.season !== selectedSeason) {
+      return { circuits: data.circuits as Circuit[], unmatched: [] };
+    }
+    return buildSeasonCircuitList(data.circuits, calendar.races);
+  }, [data, calendar, selectedSeason]);
+  const seasonCircuits = seasonList.circuits;
+
+  useEffect(() => {
+    if (!seasonCircuits.length) return;
+    setSelectedCircuit((current) => {
+      if (current && seasonCircuits.some((c) => c.id === current.id)) {
+        return seasonCircuits.find((c) => c.id === current.id) ?? current;
+      }
+      const fromUrl = searchParams.get('circuit');
+      return seasonCircuits.find((x) => x.id === fromUrl) ?? seasonCircuits[0];
+    });
+    // Only re-sync when the season list itself changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seasonCircuits]);
 
   const handleActiveCorner = useCallback((n: number | null) => setActiveCorner(n), []);
   const handleMeasured = useCallback((nums: number[]) => setMeasuredNums(nums), []);
 
+  const telemetrySeason = telemetryFile?.season ?? null;
+  const telemetryApplies = telemetrySeason !== null && telemetrySeason === selectedSeason;
   const baselineTelemetry: CircuitCornerTelemetryDataset | null = useMemo(() => {
-    if (!selectedCircuit || !telemetryFile?.circuits) return null;
+    if (!selectedCircuit || !telemetryFile?.circuits || !telemetryApplies) return null;
     return telemetryFile.circuits[selectedCircuit.id] ?? null;
-  }, [selectedCircuit, telemetryFile]);
+  }, [selectedCircuit, telemetryFile, telemetryApplies]);
 
   const activeTelemetry: CircuitCornerTelemetryDataset | null = useMemo(() => {
     if (!selectedCircuit) return null;
@@ -225,12 +262,20 @@ export function TrackMapPage() {
   }, [selectedCircuit, selectedDriverNum, customTelemetry, baselineTelemetry]);
 
   const activeCoords = useMemo(() => {
-    if (!selectedCircuit || !locationsFile?.locations) return null;
-    return (
-      locationsFile.locations.find(
-        (l) => l.trackMapId === selectedCircuit.id || l.calendarCircuit === selectedCircuit.name,
-      ) ?? null
+    if (!selectedCircuit) return null;
+    const fromFile = locationsFile?.locations.find(
+      (l) => l.trackMapId === selectedCircuit.id || l.calendarCircuit === selectedCircuit.name,
     );
+    if (fromFile) return fromFile;
+    if (typeof selectedCircuit.latitude === 'number' && typeof selectedCircuit.longitude === 'number') {
+      return {
+        calendarCircuit: selectedCircuit.name,
+        trackMapId: selectedCircuit.id,
+        latitude: selectedCircuit.latitude,
+        longitude: selectedCircuit.longitude,
+      };
+    }
+    return null;
   }, [selectedCircuit, locationsFile]);
 
   // Fetch OpenF1 driver roster when the user opens or triggers live driver selection
@@ -350,20 +395,37 @@ export function TrackMapPage() {
         <PageHeader title="Circuit maps" icon={MapIcon} />
         <ErrorState
           title="Could not load circuits"
-          message="The circuit data is unavailable right now."
+          message={circuitsError ?? 'The circuit data is unavailable right now.'}
           onRetry={refetch}
         />
       </div>
     );
   }
 
-  if (loading || !data) {
-    return <PageLoader message="Loading circuits..." />;
+  if (loading || !data || calendarLoading) {
+    return <PageLoader message={`Loading ${selectedSeason} circuits...`} />;
+  }
+
+  if (seasonCircuits.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Circuit maps" icon={MapIcon} />
+        <ErrorState
+          title={`No circuits for ${selectedSeason}`}
+          message={
+            calendarError ??
+            `No circuit on the ${selectedSeason} calendar could be matched to circuit data.`
+          }
+          onRetry={() => setCalendarTick((t) => t + 1)}
+        />
+      </div>
+    );
   }
 
   const activeRoster = baselineTelemetry ? sessionDrivers[baselineTelemetry.sessionKey] : undefined;
 
-  const activeCircuitIndex = selectedCircuit ? data.circuits.findIndex((c) => c.id === selectedCircuit.id) : -1;
+  const activeCircuitIndex = selectedCircuit ? seasonCircuits.findIndex((c) => c.id === selectedCircuit.id) : -1;
+  const calendarCounts = calendar && calendar.season === selectedSeason ? summarizeCalendarCounts(calendar.races) : null;
   const formatCoords = (lat: number, lon: number) =>
     `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} · ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
 
@@ -373,9 +435,45 @@ export function TrackMapPage() {
 
       <PageHeader
         title="Circuit maps"
-        subtitle={`${data.circuits.length} circuits`}
+        subtitle={
+          calendarCounts
+            ? `${seasonCircuits.length} circuits on the ${selectedSeason} calendar (${calendarCounts.held} held, ${calendarCounts.remaining} remaining${calendarCounts.cancelled > 0 ? `, ${calendarCounts.cancelled} cancelled excluded` : ''})`
+            : `${seasonCircuits.length} circuits`
+        }
         icon={MapIcon}
       />
+
+      {calendarError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          <span className="min-w-0">{calendarError}</span>
+          <button
+            type="button"
+            onClick={() => setCalendarTick((t) => t + 1)}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/40 px-3 font-semibold text-amber-100 hover:bg-amber-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry calendar
+          </button>
+        </div>
+      )}
+      {seasonList.unmatched.length > 0 && (
+        <p role="status" className="rounded-xl border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
+          No circuit data is available yet for{' '}
+          {seasonList.unmatched.map((r) => `${r.name} (${r.circuit})`).join(', ')}, so{' '}
+          {seasonList.unmatched.length === 1 ? 'it is' : 'they are'} not listed below.
+        </p>
+      )}
+      {telemetryError && !telemetryFile && (
+        <p role="status" className="rounded-xl border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
+          Corner telemetry could not be loaded; circuit layouts and specs are unaffected.
+        </p>
+      )}
+      {telemetrySeason !== null && !telemetryApplies && (
+        <p role="status" className="rounded-xl border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
+          Corner speed/gear telemetry is only available for {telemetrySeason} Qualifying. It is hidden for{' '}
+          {selectedSeason} rather than shown under the wrong season; circuit layouts and specs below are{' '}
+          {selectedSeason}-correct.
+        </p>
+      )}
 
       <div className="track-overview-layout">
         {selectedCircuit && (
@@ -392,7 +490,7 @@ export function TrackMapPage() {
             <div className="track-command-stats">
               <div><strong>{selectedCircuit.length.toFixed(3)}</strong><span>KM LENGTH</span></div>
               <div><strong>{selectedCircuit.turns}</strong><span>CORNERS</span></div>
-              <div><strong>{activeCircuitIndex + 1}/{data.circuits.length}</strong><span>IN ARCHIVE</span></div>
+              <div><strong>{activeCircuitIndex + 1}/{seasonCircuits.length}</strong><span>IN {selectedSeason} CALENDAR</span></div>
             </div>
           </section>
         )}
@@ -410,12 +508,12 @@ export function TrackMapPage() {
               id="circuit-select"
               value={selectedCircuit?.id || ''}
               onChange={(e) => {
-                const circuit = data.circuits.find((c) => c.id === e.target.value);
+                const circuit = seasonCircuits.find((c) => c.id === e.target.value);
                 if (circuit) pick(circuit);
               }}
               className="h-11 w-full min-w-0 flex-1 rounded-xl border border-rose-300/20 bg-[#0d090f] px-3.5 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-w-[250px]"
             >
-              {data.circuits.map((c) => (
+              {seasonCircuits.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.flag || '🏁'} {c.name} ({c.country})
                 </option>
@@ -426,7 +524,7 @@ export function TrackMapPage() {
                 <button
                   type="button"
                   aria-label="Jump to previous circuit"
-                  onClick={() => pick(data.circuits[(activeCircuitIndex - 1 + data.circuits.length) % data.circuits.length])}
+                  onClick={() => pick(seasonCircuits[(activeCircuitIndex - 1 + seasonCircuits.length) % seasonCircuits.length])}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/20 bg-black/35 text-gray-300 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -434,7 +532,7 @@ export function TrackMapPage() {
                 <button
                   type="button"
                   aria-label="Jump to next circuit"
-                  onClick={() => pick(data.circuits[(activeCircuitIndex + 1) % data.circuits.length])}
+                  onClick={() => pick(seasonCircuits[(activeCircuitIndex + 1) % seasonCircuits.length])}
                   className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-rose-300/20 bg-black/35 text-gray-300 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -456,6 +554,11 @@ export function TrackMapPage() {
             latitude={activeCoords.latitude}
             longitude={activeCoords.longitude}
             sessionKey={baselineTelemetry?.sessionKey ?? null}
+            contextNote={
+              selectedSeason < new Date().getFullYear()
+                ? `Current forecast at the circuit today — not ${selectedSeason} race-day weather.`
+                : 'Current forecast at the circuit — not a race-day forecast.'
+            }
           />
         </Suspense>
       )}
@@ -494,7 +597,7 @@ export function TrackMapPage() {
                         type="button"
                         className={btn}
                         aria-label="Previous circuit"
-                        onClick={() => pick(data.circuits[(i - 1 + data.circuits.length) % data.circuits.length])}
+                        onClick={() => pick(seasonCircuits[(i - 1 + seasonCircuits.length) % seasonCircuits.length])}
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -502,7 +605,7 @@ export function TrackMapPage() {
                         type="button"
                         className={btn}
                         aria-label="Next circuit"
-                        onClick={() => pick(data.circuits[(i + 1) % data.circuits.length])}
+                        onClick={() => pick(seasonCircuits[(i + 1) % seasonCircuits.length])}
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -612,7 +715,7 @@ export function TrackMapPage() {
             {activeTelemetry && (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rose-300/15 bg-black/25 px-4 py-2.5 text-xs text-gray-400">
                 <span>
-                  {activeTelemetry.season} Qualifying ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
+                  {activeTelemetry.season} {activeTelemetry.sessionName} ({activeTelemetry.driverName}, Lap {activeTelemetry.lapNumber}, {formatLapTime(activeTelemetry.lapDurationSec)})
                 </span>
                 <span className="font-mono text-[11px] text-rose-200/80 tabular-nums">
                   {activeTelemetry.corners.length} measured zones
@@ -742,6 +845,11 @@ export function TrackMapPage() {
                     );
                   })}
                 </div>
+              ) : selectedCircuit.corners.length === 0 ? (
+                <p className="text-xs leading-relaxed text-gray-400">
+                  Corner-by-corner data is not published for {selectedCircuit.name} in the free sources used here;
+                  the circuit has {selectedCircuit.turns} turns over {selectedCircuit.length.toFixed(3)} km.
+                </p>
               ) : (
                 <div className="grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                   {selectedCircuit.corners.map((corner, idx) => (
@@ -796,7 +904,7 @@ export function TrackMapPage() {
               <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
                 <Gauge className="h-3.5 w-3.5 text-f1-red" aria-hidden="true" /> Circuit facts
               </p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
                 {(() => {
                   const rec = parseLapRecord(selectedCircuit.lapRecord);
                   const tiles: Array<{
@@ -809,13 +917,18 @@ export function TrackMapPage() {
                     {
                       label: 'Laps',
                       value: selectedCircuit.laps,
-                      sub:
-                        selectedCircuit.raceDistance !== undefined
-                          ? `${selectedCircuit.raceDistance.toFixed(3)} km race`
-                          : 'Per circuit dataset',
+                      sub: 'Race laps',
+                    },
+                    {
+                      label: 'Race distance',
+                      value: (() => {
+                        const d = computeRaceDistanceKm(selectedCircuit);
+                        return d !== null ? d.toFixed(3) : '—';
+                      })(),
+                      sub: `${selectedCircuit.length.toFixed(3)} km x ${selectedCircuit.laps} laps`,
                     },
                     { label: 'Official turns', value: selectedCircuit.turns, sub: `${selectedCircuit.sectors} sectors` },
-                    { label: 'Spectator capacity', value: selectedCircuit.capacity.toLocaleString('en-US') },
+                    { label: 'Spectator capacity', value: selectedCircuit.capacity > 0 ? selectedCircuit.capacity.toLocaleString('en-US') : '—' },
                     {
                       label: selectedCircuit.maxGForceHistorical ? 'Highest documented G' : 'Max G-force',
                       value: selectedCircuit.maxGForce,
@@ -855,11 +968,11 @@ export function TrackMapPage() {
         </Card>
       )}
 
-      {data.circuits.length > 1 && (
+      {seasonCircuits.length > 1 && (
         <CircuitComparison
           key={selectedCircuit?.id ?? 'circuit-comparison'}
-          circuits={data.circuits}
-          telemetry={telemetryFile?.circuits}
+          circuits={seasonCircuits}
+          telemetry={telemetryApplies ? telemetryFile?.circuits : undefined}
           selectedCircuitId={selectedCircuit?.id}
         />
       )}
@@ -869,19 +982,19 @@ export function TrackMapPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Flag className="h-5 w-5 text-green-400" />
-            All circuits
+            All {selectedSeason} circuits
           </CardTitle>
           {champion && (
             <p className="flex items-center gap-1.5 pt-1 text-xs text-gray-400">
               <Crown className="h-3.5 w-3.5 text-yellow-300" aria-hidden="true" />
-              Crown marks circuits where {champion.name} won in {season} ({wins.size})
+              Crown marks circuits where {champion.name} won in {season} ({winCount} {winCount === 1 ? 'win' : 'wins'})
             </p>
           )}
         </CardHeader>
         <CardContent>
           <div className="track-circuit-grid grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {data.circuits.map((c) => {
-              const ct = telemetryFile?.circuits?.[c.id];
+            {seasonCircuits.map((c) => {
+              const ct = telemetryApplies ? telemetryFile?.circuits?.[c.id] : undefined;
               return (
                 <button
                   key={c.id}
