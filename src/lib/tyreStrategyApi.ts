@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { fetchStaticJson } from '@/hooks/useCachedData';
 import { fetchOpenF1, OpenF1Error } from '@/lib/openf1Client';
 import {
+  tyreCompoundKey,
   tyreNormalizeStint,
   type TyreCompoundKey,
 } from '@/pages/TireStrategy.helpers';
@@ -98,7 +99,9 @@ export interface PitStopDriverSummary {
 
 export interface MeetingsResult {
   meetings: OpenF1Meeting[];
+  /** OpenF1's free tier restricts access while a session is running; data is historical/post-session only. */
   openF1LiveLocked: boolean;
+  openF1TimedOut?: boolean;
 }
 
 export interface OpenF1Meeting {
@@ -240,6 +243,8 @@ export interface StintRow {
 
 export interface DriverRow {
   driverNumber: number;
+  /** Finishing classification position when OpenF1 session_result/position data is available. */
+  position: number | null;
   stints: StintRow[];
   maxLap: number;
   name: string;
@@ -287,14 +292,30 @@ export function calendarMatchesMeeting(cal: LocalCalendarRace, meeting: OpenF1Me
   return false;
 }
 
-async function fetchOpenF1Json<T>(pathAndQuery: string): Promise<{ data: T | null; liveLocked: boolean }> {
+export const OPENF1_TIMEOUT_MS = 20_000;
+
+/** Rejects with a clear timeout error instead of leaving a loading state spinning forever. */
+export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (err) => { clearTimeout(timer); reject(err); },
+    );
+  });
+}
+
+async function fetchOpenF1Json<T>(
+  pathAndQuery: string,
+): Promise<{ data: T | null; liveLocked: boolean; timedOut: boolean }> {
   try {
-    const list = await fetchOpenF1<unknown>(pathAndQuery);
-    return { data: list as unknown as T, liveLocked: false };
+    const list = await withTimeout(fetchOpenF1<unknown>(pathAndQuery), OPENF1_TIMEOUT_MS, 'OpenF1 request');
+    return { data: list as unknown as T, liveLocked: false, timedOut: false };
   } catch (err) {
     return {
       data: null,
       liveLocked: err instanceof OpenF1Error && err.kind === 'locked',
+      timedOut: err instanceof Error && /timed out/i.test(err.message),
     };
   }
 }
@@ -327,7 +348,7 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
   const presets = (await loadTyrePresets()).filter((p) => p.season === year);
   const presetMeetings = presets.map(presetMeeting);
 
-  const [{ data: remoteData, liveLocked }, calendarRaces, calendarMeetings] = await Promise.all([
+  const [{ data: remoteData, liveLocked, timedOut }, calendarRaces, calendarMeetings] = await Promise.all([
     fetchOpenF1Json<OpenF1Meeting[]>(`/meetings?year=${year}`),
     fetchCalendarRaces(year),
     fetchLocalCalendar(year),
@@ -366,6 +387,7 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
   return {
     meetings: [...enrichedPresetMeetings, ...filteredRemote, ...calendarOnly],
     openF1LiveLocked: liveLocked,
+    openF1TimedOut: timedOut,
   };
 }
 
@@ -611,7 +633,12 @@ export function teamColorStyle(colour: string | null): CSSProperties {
   return { backgroundColor: `#${hex}` };
 }
 
-export function buildDriverRows(stints: OpenF1Stint[], drivers: OpenF1Driver[]): DriverRow[] {
+export function buildDriverRows(
+  stints: OpenF1Stint[],
+  drivers: OpenF1Driver[],
+  classification: ClassificationEntry[] = [],
+): DriverRow[] {
+  const positionByDriver = new Map(classification.map((c) => [c.driverNumber, c.position]));
   const meta = new Map<number, OpenF1Driver>();
   for (const d of drivers) {
     if (d && typeof d.driver_number === 'number') meta.set(d.driver_number, d);
@@ -647,6 +674,7 @@ export function buildDriverRows(stints: OpenF1Stint[], drivers: OpenF1Driver[]):
     }
     rows.push({
       driverNumber,
+      position: positionByDriver.get(driverNumber) ?? null,
       stints: sorted,
       maxLap: sorted.reduce((acc, s) => Math.max(acc, s.lapEnd ?? s.lapStart), 0),
       name:
@@ -661,5 +689,529 @@ export function buildDriverRows(stints: OpenF1Stint[], drivers: OpenF1Driver[]):
       pitLaps,
     });
   }
-  return rows.sort((a, b) => b.maxLap - a.maxLap || a.name.localeCompare(b.name) || a.driverNumber - b.driverNumber);
+  // Finishing classification first (winner, runner-up, ...); drivers without a
+  // classification fall back to laps completed, then name, so the order is stable.
+  return rows.sort((a, b) => {
+    if (a.position != null && b.position != null) return a.position - b.position;
+    if (a.position != null) return -1;
+    if (b.position != null) return 1;
+    return b.maxLap - a.maxLap || a.name.localeCompare(b.name) || a.driverNumber - b.driverNumber;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Finishing classification (for ordering drivers winner-first)        */
+/* ------------------------------------------------------------------ */
+
+export interface ClassificationEntry {
+  driverNumber: number;
+  position: number;
+}
+
+interface SessionResultRow {
+  driver_number?: number | null;
+  position?: number | null;
+}
+
+interface PositionRow {
+  driver_number?: number | null;
+  position?: number | null;
+  date?: string | null;
+}
+
+export function classificationFromSessionResult(rows: SessionResultRow[]): ClassificationEntry[] {
+  const seen = new Set<number>();
+  const out: ClassificationEntry[] = [];
+  for (const row of rows) {
+    if (typeof row.driver_number !== 'number' || typeof row.position !== 'number' || row.position < 1) continue;
+    if (seen.has(row.driver_number)) continue;
+    seen.add(row.driver_number);
+    out.push({ driverNumber: row.driver_number, position: row.position });
+  }
+  return out.sort((a, b) => a.position - b.position);
+}
+
+/** Latest recorded position per driver from OpenF1's position feed (fallback when session_result is empty). */
+export function classificationFromPositions(rows: PositionRow[]): ClassificationEntry[] {
+  const latest = new Map<number, { position: number; ms: number }>();
+  for (const row of rows) {
+    if (typeof row.driver_number !== 'number' || typeof row.position !== 'number' || row.position < 1) continue;
+    const ms = row.date ? Date.parse(row.date) : 0;
+    const prev = latest.get(row.driver_number);
+    if (!prev || ms >= prev.ms) latest.set(row.driver_number, { position: row.position, ms: Number.isFinite(ms) ? ms : 0 });
+  }
+  return [...latest.entries()]
+    .map(([driverNumber, v]) => ({ driverNumber, position: v.position }))
+    .sort((a, b) => a.position - b.position);
+}
+
+/**
+ * Best-effort finishing order for a finished session. Never throws: an empty
+ * result simply means the page falls back to laps-completed ordering.
+ * Bundled presets carry no classification, and their session keys must not be
+ * sent to OpenF1 (they could collide with a real, unrelated session).
+ */
+export async function fetchClassification(sessionKey: number): Promise<ClassificationEntry[]> {
+  try {
+    const presets = await loadTyrePresets().catch(() => []);
+    if (presets.some((p) => p.session_key === sessionKey)) return [];
+    const { data } = await fetchOpenF1Json<SessionResultRow[]>(`/session_result?session_key=${sessionKey}`);
+    const fromResult = Array.isArray(data) ? classificationFromSessionResult(data) : [];
+    if (fromResult.length > 0) return fromResult;
+    const { data: positionData } = await fetchOpenF1Json<PositionRow[]>(`/position?session_key=${sessionKey}`);
+    return Array.isArray(positionData) ? classificationFromPositions(positionData) : [];
+  } catch {
+    return [];
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Race pace & tyre degradation (historical OpenF1 laps, 2023-2026)    */
+/*                                                                     */
+/* OpenF1's free tier is restricted while a session is running, so     */
+/* this is post-session analysis only - never live timing.             */
+/* ------------------------------------------------------------------ */
+
+export interface RacePaceLap {
+  driver_number: number;
+  lap_number: number;
+  lap_duration: number | null;
+  is_pit_out_lap?: boolean | null;
+}
+
+export interface RaceControlMessage {
+  lap_number?: number | null;
+  category?: string | null;
+  flag?: string | null;
+  message?: string | null;
+}
+
+export interface DriverPaceSummary {
+  driverNumber: number;
+  countedLaps: number;
+  excludedLaps: number;
+  medianSec: number;
+  meanSec: number;
+  /** Interquartile range of counted laps: smaller = more consistent. */
+  spreadIqrSec: number;
+  bestSec: number;
+  /** Median of (lap - field median on that lap). Negative = faster than the field's middle. */
+  medianDeltaToFieldSec: number | null;
+  /** This driver's median minus the quickest median in the field. */
+  gapToQuickestMedianSec: number;
+}
+
+export interface CompoundDegradation {
+  compoundKey: StintCompoundKey;
+  countedLaps: number;
+  /** Seconds per lap of tyre age (regression on field-normalised deltas); null when data is too thin. */
+  slopeSecPerLapOfAge: number | null;
+  earlyMedianDeltaSec: number | null;
+  lateMedianDeltaSec: number | null;
+  ageBuckets: Array<{ age: number; medianDeltaSec: number; laps: number }>;
+}
+
+export interface RacePaceAnalysis {
+  drivers: DriverPaceSummary[];
+  compounds: CompoundDegradation[];
+  countedLaps: number;
+  excluded: {
+    invalid: number;
+    firstLap: number;
+    pitInOut: number;
+    neutralised: number;
+    outlier: number;
+  };
+  neutralisedLaps: number[];
+}
+
+export function medianOf(values: number[]): number | null {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+export function meanOf(values: number[]): number | null {
+  const usable = values.filter(Number.isFinite);
+  if (usable.length === 0) return null;
+  return usable.reduce((a, b) => a + b, 0) / usable.length;
+}
+
+export function quantileOf(values: number[], q: number): number | null {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const pos = Math.min(1, Math.max(0, q)) * (sorted.length - 1);
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  return sorted[base + 1] != null ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+}
+
+/** Ordinary least-squares slope of y against x; null when x has no spread. */
+export function regressionSlope(points: Array<{ x: number; y: number }>): number | null {
+  const usable = points.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (usable.length < 2) return null;
+  const meanX = meanOf(usable.map((p) => p.x)) as number;
+  const meanY = meanOf(usable.map((p) => p.y)) as number;
+  let num = 0;
+  let den = 0;
+  for (const p of usable) {
+    num += (p.x - meanX) * (p.y - meanY);
+    den += (p.x - meanX) ** 2;
+  }
+  return den > 0 ? num / den : null;
+}
+
+/**
+ * Lap numbers run under safety car / virtual safety car / red flag, derived
+ * from race-control messages. A deployment covers its lap through the lap the
+ * ending message is issued on (inclusive); an unclosed deployment runs to the
+ * last lap seen in the messages. This is an approximation: race control does
+ * not timestamp every car's lap boundary, so the outlier filter below also
+ * removes slow laps this misses.
+ */
+export function neutralisedLapNumbers(messages: RaceControlMessage[]): number[] {
+  const laps = new Set<number>();
+  let openFrom: number | null = null;
+  let maxLapSeen = 0;
+  const sorted = [...messages]
+    .filter((m) => typeof m.lap_number === 'number' && m.lap_number >= 1)
+    .sort((a, b) => (a.lap_number as number) - (b.lap_number as number));
+  for (const m of sorted) {
+    const lap = m.lap_number as number;
+    maxLapSeen = Math.max(maxLapSeen, lap);
+    const text = `${m.category ?? ''} ${m.flag ?? ''} ${m.message ?? ''}`.toUpperCase();
+    const isNeutralisation =
+      text.includes('SAFETY CAR') || text.includes('VIRTUAL SAFETY') || text.includes('RED FLAG') || (m.flag ?? '').toUpperCase() === 'RED';
+    if (!isNeutralisation) continue;
+    const isEnding = /ENDING|END OF|IN THIS LAP|GREEN|RESTART|WITHDRAWN/.test(text);
+    if (isEnding) {
+      if (openFrom != null) {
+        for (let l = openFrom; l <= lap; l++) laps.add(l);
+        openFrom = null;
+      } else {
+        laps.add(lap);
+      }
+    } else if (openFrom == null) {
+      openFrom = lap;
+    }
+  }
+  if (openFrom != null) {
+    for (let l = openFrom; l <= Math.max(openFrom, maxLapSeen); l++) laps.add(l);
+  }
+  return [...laps].sort((a, b) => a - b);
+}
+
+interface CountedLap {
+  driverNumber: number;
+  lapNumber: number;
+  durationSec: number;
+  compoundKey: StintCompoundKey;
+  tyreAge: number | null;
+  deltaToFieldSec: number | null;
+}
+
+/**
+ * Pure race-pace calculation.
+ *
+ * Excluded: lap 1 (standing start), pit in/out laps (from stint boundaries
+ * and OpenF1's is_pit_out_lap flag), safety-car/VSC/red-flag laps (race
+ * control), and per-driver outliers slower than median + max(4s, 5%) or
+ * faster than 95% of the median (traffic, incidents, yellow flags and timing
+ * glitches the other filters miss).
+ *
+ * Normalisation: each counted lap is also expressed against the field median
+ * on that same lap number, which removes most fuel-burn, track-evolution and
+ * weather drift. There is no separate fuel correction and traffic/DRS effects
+ * remain, so treat gaps as indicative, not exact car pace.
+ */
+export function analyseRacePace(
+  laps: RacePaceLap[],
+  stints: OpenF1Stint[],
+  raceControl: RaceControlMessage[],
+): RacePaceAnalysis {
+  const neutralised = new Set(neutralisedLapNumbers(raceControl));
+  const excluded = { invalid: 0, firstLap: 0, pitInOut: 0, neutralised: 0, outlier: 0 };
+
+  const stintsByDriver = new Map<number, OpenF1Stint[]>();
+  for (const s of stints) {
+    if (typeof s.driver_number !== 'number') continue;
+    const list = stintsByDriver.get(s.driver_number) ?? [];
+    list.push(s);
+    stintsByDriver.set(s.driver_number, list);
+  }
+  const pitLapsByDriver = new Map<number, Set<number>>();
+  for (const [driver, list] of stintsByDriver) {
+    const sorted = [...list].sort((a, b) => (a.lap_start ?? 0) - (b.lap_start ?? 0));
+    const pitLaps = new Set<number>();
+    sorted.forEach((s, i) => {
+      if (i > 0 && typeof s.lap_start === 'number') pitLaps.add(s.lap_start); // out lap
+      if (i < sorted.length - 1 && typeof s.lap_end === 'number') pitLaps.add(s.lap_end); // in lap
+    });
+    pitLapsByDriver.set(driver, pitLaps);
+  }
+
+  const stintForLap = (driver: number, lap: number): OpenF1Stint | null =>
+    (stintsByDriver.get(driver) ?? []).find(
+      (s) => typeof s.lap_start === 'number' && lap >= s.lap_start && (s.lap_end == null || lap <= s.lap_end),
+    ) ?? null;
+
+  const candidates: CountedLap[] = [];
+  const excludedByDriver = new Map<number, number>();
+  const bumpExcluded = (driver: number) => excludedByDriver.set(driver, (excludedByDriver.get(driver) ?? 0) + 1);
+
+  for (const lap of laps) {
+    const driver = lap.driver_number;
+    if (
+      typeof driver !== 'number' ||
+      typeof lap.lap_number !== 'number' ||
+      typeof lap.lap_duration !== 'number' ||
+      !Number.isFinite(lap.lap_duration) ||
+      lap.lap_duration <= 10
+    ) {
+      excluded.invalid += 1;
+      if (typeof driver === 'number') bumpExcluded(driver);
+      continue;
+    }
+    if (lap.lap_number === 1) {
+      excluded.firstLap += 1;
+      bumpExcluded(driver);
+      continue;
+    }
+    if (lap.is_pit_out_lap || pitLapsByDriver.get(driver)?.has(lap.lap_number)) {
+      excluded.pitInOut += 1;
+      bumpExcluded(driver);
+      continue;
+    }
+    if (neutralised.has(lap.lap_number)) {
+      excluded.neutralised += 1;
+      bumpExcluded(driver);
+      continue;
+    }
+    const stint = stintForLap(driver, lap.lap_number);
+    const compoundKey: StintCompoundKey = tyreCompoundKey(stint?.compound) ?? 'UNKNOWN';
+    const tyreAge =
+      stint && typeof stint.lap_start === 'number'
+        ? (typeof stint.tyre_age_at_start === 'number' ? stint.tyre_age_at_start : 0) + (lap.lap_number - stint.lap_start)
+        : null;
+    candidates.push({
+      driverNumber: driver,
+      lapNumber: lap.lap_number,
+      durationSec: lap.lap_duration,
+      compoundKey,
+      tyreAge,
+      deltaToFieldSec: null,
+    });
+  }
+
+  // Per-driver outlier filter.
+  const byDriver = new Map<number, CountedLap[]>();
+  for (const c of candidates) {
+    const list = byDriver.get(c.driverNumber) ?? [];
+    list.push(c);
+    byDriver.set(c.driverNumber, list);
+  }
+  const counted: CountedLap[] = [];
+  for (const [driver, list] of byDriver) {
+    const med = medianOf(list.map((l) => l.durationSec));
+    for (const lap of list) {
+      if (med != null && list.length >= 3 && (lap.durationSec > med + Math.max(4, med * 0.05) || lap.durationSec < med * 0.95)) {
+        excluded.outlier += 1;
+        bumpExcluded(driver);
+      } else {
+        counted.push(lap);
+      }
+    }
+  }
+
+  // Field median per lap number for normalisation (needs a real field, not 1-2 cars).
+  const byLapNumber = new Map<number, number[]>();
+  for (const lap of counted) {
+    const list = byLapNumber.get(lap.lapNumber) ?? [];
+    list.push(lap.durationSec);
+    byLapNumber.set(lap.lapNumber, list);
+  }
+  for (const lap of counted) {
+    const field = byLapNumber.get(lap.lapNumber) ?? [];
+    const fieldMedian = field.length >= 4 ? medianOf(field) : null;
+    lap.deltaToFieldSec = fieldMedian != null ? lap.durationSec - fieldMedian : null;
+  }
+
+  const countedByDriver = new Map<number, CountedLap[]>();
+  for (const lap of counted) {
+    const list = countedByDriver.get(lap.driverNumber) ?? [];
+    list.push(lap);
+    countedByDriver.set(lap.driverNumber, list);
+  }
+  const medians = [...countedByDriver.values()]
+    .map((list) => medianOf(list.map((l) => l.durationSec)))
+    .filter((v): v is number => v != null);
+  const quickestMedian = medians.length > 0 ? Math.min(...medians) : 0;
+
+  const drivers: DriverPaceSummary[] = [...countedByDriver.entries()]
+    .map(([driverNumber, list]) => {
+      const durations = list.map((l) => l.durationSec);
+      const medianSec = medianOf(durations) ?? 0;
+      const q1 = quantileOf(durations, 0.25) ?? medianSec;
+      const q3 = quantileOf(durations, 0.75) ?? medianSec;
+      const deltas = list.map((l) => l.deltaToFieldSec).filter((v): v is number => v != null);
+      return {
+        driverNumber,
+        countedLaps: list.length,
+        excludedLaps: excludedByDriver.get(driverNumber) ?? 0,
+        medianSec,
+        meanSec: meanOf(durations) ?? medianSec,
+        spreadIqrSec: q3 - q1,
+        bestSec: Math.min(...durations),
+        medianDeltaToFieldSec: deltas.length > 0 ? medianOf(deltas) : null,
+        gapToQuickestMedianSec: medianSec - quickestMedian,
+      };
+    })
+    .sort((a, b) => {
+      const da = a.medianDeltaToFieldSec ?? Number.POSITIVE_INFINITY;
+      const db = b.medianDeltaToFieldSec ?? Number.POSITIVE_INFINITY;
+      return da - db || a.medianSec - b.medianSec;
+    });
+
+  const compounds: CompoundDegradation[] = (['SOFT', 'MEDIUM', 'HARD', 'INTERMEDIATE', 'WET'] as StintCompoundKey[])
+    .map((compoundKey) => {
+      const list = counted.filter(
+        (l) => l.compoundKey === compoundKey && l.tyreAge != null && l.deltaToFieldSec != null,
+      );
+      const points = list.map((l) => ({ x: l.tyreAge as number, y: l.deltaToFieldSec as number }));
+      const ages = points.map((p) => p.x);
+      const ageRange = ages.length > 0 ? Math.max(...ages) - Math.min(...ages) : 0;
+      const early = list.filter((l) => (l.tyreAge as number) <= 5).map((l) => l.deltaToFieldSec as number);
+      const late = list.filter((l) => (l.tyreAge as number) >= 12).map((l) => l.deltaToFieldSec as number);
+      const buckets = new Map<number, number[]>();
+      for (const l of list) {
+        const age = l.tyreAge as number;
+        const bucket = buckets.get(age) ?? [];
+        bucket.push(l.deltaToFieldSec as number);
+        buckets.set(age, bucket);
+      }
+      return {
+        compoundKey,
+        countedLaps: list.length,
+        slopeSecPerLapOfAge: list.length >= 10 && ageRange >= 5 ? regressionSlope(points) : null,
+        earlyMedianDeltaSec: early.length >= 5 ? medianOf(early) : null,
+        lateMedianDeltaSec: late.length >= 5 ? medianOf(late) : null,
+        ageBuckets: [...buckets.entries()]
+          .filter(([, values]) => values.length >= 3)
+          .map(([age, values]) => ({ age, medianDeltaSec: medianOf(values) ?? 0, laps: values.length }))
+          .sort((a, b) => a.age - b.age),
+      };
+    })
+    .filter((c) => c.countedLaps > 0);
+
+  return {
+    drivers,
+    compounds,
+    countedLaps: counted.length,
+    excluded,
+    neutralisedLaps: [...neutralised].sort((a, b) => a - b),
+  };
+}
+
+
+export function formatPaceLapTime(sec: number | null | undefined): string {
+  if (typeof sec !== 'number' || !Number.isFinite(sec) || sec <= 0) return '—';
+  const minutes = Math.floor(sec / 60);
+  const rest = sec - minutes * 60;
+  return `${minutes}:${rest.toFixed(3).padStart(6, '0')}`;
+}
+
+export interface RacePaceData {
+  laps: RacePaceLap[];
+  raceControl: RaceControlMessage[];
+  raceControlAvailable: boolean;
+  fromCache: boolean;
+}
+
+const RACE_PACE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const racePaceMemoryCache = new Map<number, { savedAt: number; data: RacePaceData }>();
+
+export function racePaceCacheKey(sessionKey: number): string {
+  return `f1-racepace-v1-${sessionKey}`;
+}
+
+function readRacePaceCache(sessionKey: number): RacePaceData | null {
+  const memory = racePaceMemoryCache.get(sessionKey);
+  if (memory && Date.now() - memory.savedAt < RACE_PACE_CACHE_TTL_MS) {
+    return { ...memory.data, fromCache: true };
+  }
+  try {
+    const raw = localStorage.getItem(racePaceCacheKey(sessionKey));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; laps?: RacePaceLap[]; raceControl?: RaceControlMessage[]; raceControlAvailable?: boolean };
+    if (!parsed.savedAt || Date.now() - parsed.savedAt >= RACE_PACE_CACHE_TTL_MS || !Array.isArray(parsed.laps)) return null;
+    return {
+      laps: parsed.laps,
+      raceControl: Array.isArray(parsed.raceControl) ? parsed.raceControl : [],
+      raceControlAvailable: parsed.raceControlAvailable !== false,
+      fromCache: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeRacePaceCache(sessionKey: number, data: RacePaceData): void {
+  racePaceMemoryCache.set(sessionKey, { savedAt: Date.now(), data });
+  try {
+    localStorage.setItem(
+      racePaceCacheKey(sessionKey),
+      JSON.stringify({
+        savedAt: Date.now(),
+        laps: data.laps,
+        raceControl: data.raceControl,
+        raceControlAvailable: data.raceControlAvailable,
+      }),
+    );
+  } catch {
+    // Quota/private-mode failures just mean no persistent cache.
+  }
+}
+
+/**
+ * Loads historical laps + race-control messages for one finished session.
+ * Throws on failure/timeout so the UI can show a retryable error state;
+ * race-control failure alone degrades to the outlier-filter approximation.
+ */
+export async function fetchRacePaceData(sessionKey: number): Promise<RacePaceData> {
+  const cached = readRacePaceCache(sessionKey);
+  if (cached) return cached;
+  const presets = await loadTyrePresets().catch(() => []);
+  if (presets.some((p) => p.session_key === sessionKey)) {
+    throw new Error('Race pace is not available for this bundled preset race: it has stint data but no lap-by-lap timing.');
+  }
+  const [lapsResult, raceControlResult] = await Promise.allSettled([
+    withTimeout(fetchOpenF1<RacePaceLap>(`/laps?session_key=${sessionKey}`), 30_000, 'OpenF1 laps request'),
+    withTimeout(fetchOpenF1<RaceControlMessage>(`/race_control?session_key=${sessionKey}`), 30_000, 'OpenF1 race-control request'),
+  ]);
+  if (lapsResult.status === 'rejected') {
+    const err = lapsResult.reason;
+    if (err instanceof OpenF1Error && err.kind === 'locked') {
+      throw new Error('OpenF1 free access is restricted while a session is running. Race pace appears after the session ends.');
+    }
+    throw err instanceof Error ? err : new Error('Could not load lap data from OpenF1');
+  }
+  const laps = (Array.isArray(lapsResult.value) ? lapsResult.value : []).map((l) => ({
+    driver_number: l.driver_number,
+    lap_number: l.lap_number,
+    lap_duration: l.lap_duration,
+    is_pit_out_lap: l.is_pit_out_lap ?? null,
+  }));
+  const raceControlAvailable = raceControlResult.status === 'fulfilled';
+  const raceControl = raceControlAvailable
+    ? (raceControlResult.value as RaceControlMessage[]).map((m) => ({
+        lap_number: m.lap_number ?? null,
+        category: m.category ?? null,
+        flag: m.flag ?? null,
+        message: m.message ?? null,
+      }))
+    : [];
+  const data: RacePaceData = { laps, raceControl, raceControlAvailable, fromCache: false };
+  if (laps.length > 0) writeRacePaceCache(sessionKey, data);
+  return data;
 }

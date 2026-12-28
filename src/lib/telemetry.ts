@@ -381,3 +381,72 @@ export function buildAlignedTelemetryComparison(
 ): AlignedTelemetryPoint[] {
   return compareTelemetry(samplesA, samplesB, lapA, lapB, { steps, alignBy }).points;
 }
+
+export interface SectorDelta {
+  sector: 1 | 2 | 3;
+  timeA: number | null;
+  timeB: number | null;
+  /** A minus B in seconds; positive means B was quicker in this sector. */
+  deltaSec: number | null;
+}
+
+export interface SectorDeltaSummary {
+  sectors: SectorDelta[];
+  /** Sector where the slower-overall driver lost the most time, if sectors are complete. */
+  biggestLossSector: 1 | 2 | 3 | null;
+  /** Plain-language sentence, e.g. "NOR lost most time in sector 2 (+0.214s to VER)." */
+  summary: string | null;
+}
+
+/**
+ * Where time was lost, from the two laps' sector times. Only sectors both
+ * laps recorded are compared; nothing is estimated for missing sectors.
+ */
+export function sectorDeltaSummary(
+  lapA: TelemetryLap | null,
+  lapB: TelemetryLap | null,
+  labelA: string,
+  labelB: string,
+): SectorDeltaSummary {
+  const pick = (lap: TelemetryLap | null, sector: 1 | 2 | 3): number | null => {
+    if (!lap) return null;
+    const value = sector === 1 ? lap.duration_sector_1 : sector === 2 ? lap.duration_sector_2 : lap.duration_sector_3;
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  };
+  const sectors: SectorDelta[] = ([1, 2, 3] as const).map((sector) => {
+    const timeA = pick(lapA, sector);
+    const timeB = pick(lapB, sector);
+    return { sector, timeA, timeB, deltaSec: timeA != null && timeB != null ? timeA - timeB : null };
+  });
+  const comparable = sectors.filter((s) => s.deltaSec != null);
+  if (comparable.length === 0) return { sectors, biggestLossSector: null, summary: null };
+
+  const totalDelta = comparable.reduce((sum, s) => sum + (s.deltaSec as number), 0);
+  const fmt = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(3)}s`;
+  if (Math.abs(totalDelta) < 0.005) {
+    return {
+      sectors,
+      biggestLossSector: null,
+      summary: `${labelA} and ${labelB} were effectively level across the recorded sectors (${fmt(totalDelta)} in total).`,
+    };
+  }
+  const loserIsA = totalDelta > 0;
+  const loser = loserIsA ? labelA : labelB;
+  const winner = loserIsA ? labelB : labelA;
+  // The loser's biggest loss: largest positive delta for A, largest negative for B.
+  const worst = comparable.reduce((acc, s) => {
+    const loss = loserIsA ? (s.deltaSec as number) : -(s.deltaSec as number);
+    const accLoss = loserIsA ? (acc.deltaSec as number) : -(acc.deltaSec as number);
+    return loss > accLoss ? s : acc;
+  });
+  const worstLoss = loserIsA ? (worst.deltaSec as number) : -(worst.deltaSec as number);
+  const gains = comparable
+    .filter((s) => s.sector !== worst.sector && (loserIsA ? (s.deltaSec as number) < -0.005 : (s.deltaSec as number) > 0.005))
+    .map((s) => `sector ${s.sector}`);
+  const summary =
+    worstLoss > 0.005
+      ? `${loser} lost most time in sector ${worst.sector} (${fmt(worstLoss)} to ${winner})` +
+        (gains.length > 0 ? `, while clawing some back in ${gains.join(' and ')}.` : '.')
+      : `${loser} was slower overall (${fmt(Math.abs(totalDelta))}) without one sector standing out.`;
+  return { sectors, biggestLossSector: worstLoss > 0.005 ? worst.sector : null, summary };
+}

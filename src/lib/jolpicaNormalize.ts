@@ -98,6 +98,14 @@ export interface SeasonBundle {
   standings: SeasonStandingsData;
   results: RaceResults;
   fastestLaps: SeasonFastestLapsData;
+  /**
+   * True when core data (calendar/standings) loaded but an optional part
+   * (results/sprint/fastest laps/constructors) failed or hit the load deadline.
+   * Partial bundles are never persisted and are treated as immediately stale,
+   * so the next mount/refetch retries the missing parts instead of serving
+   * incomplete data for a whole season.
+   */
+  partial?: boolean;
 }
 
 // ---- Jolpica Raw Shapes -----------------------------------------------------

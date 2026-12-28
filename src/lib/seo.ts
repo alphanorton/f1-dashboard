@@ -112,7 +112,7 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
     case '/settings':
       return {
         title: `Dashboard Settings | F1 Dashboard`,
-        description: `Configure motion preferences, cached season bundles, and live data synchronization for F1 Dashboard.`,
+        description: `Configure motion preferences, cached season bundles, and data sources for F1 Dashboard.`,
         isNoIndex: true,
       };
     default:

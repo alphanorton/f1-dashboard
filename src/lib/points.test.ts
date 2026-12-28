@@ -16,7 +16,7 @@
 //   5. the countback that orders the four drivers tied on 7 points
 
 import { test } from 'vitest';
-import { pointsForPosition, isPointsPosition, constructorPoints } from './points.ts';
+import { pointsForPosition, isPointsPosition, constructorPoints, leaderGapLabel, leaderGapShort, seasonDriverNumber, seasonRaceCounts, heldRaceNumber, seasonCountsLabel } from './points.ts';
 import { buildRoundAxisTicks } from './roundAxisTicks.ts';
 
 interface TinyAssert {
@@ -197,4 +197,43 @@ test('buildRoundAxisTicks keeps all ticks for short seasons and anchors 2026 23-
   for (let i = 1; i < ticks.length; i++) {
     assert.ok(ticks[i] > ticks[i - 1], 'ticks are strictly increasing');
   }
+});
+
+test('leader gap wording says the leader is ahead of second place', () => {
+  assert.equal(leaderGapLabel(2), '2 points ahead of second place');
+  assert.equal(leaderGapLabel(1), '1 point ahead of second place');
+  assert.equal(leaderGapLabel(0), 'level on points with second place');
+  assert.equal(leaderGapLabel(null), 'gap to second place unavailable');
+  assert.equal(leaderGapShort(2), '+2 ahead');
+  assert.equal(leaderGapShort(0), 'Level');
+});
+
+test('driver numbers are season-correct and never leak from 2026', () => {
+  // Jolpica reports today's permanent number for every season.
+  assert.equal(seasonDriverNumber(2025, 'NOR', 1), 4);
+  assert.equal(seasonDriverNumber(2026, 'NOR', 1), 1);
+  assert.equal(seasonDriverNumber(2025, 'VER', 3), 1);
+  assert.equal(seasonDriverNumber(2021, 'VER', 3), 33);
+  assert.equal(seasonDriverNumber(2026, 'VER', 3), 3);
+  assert.equal(seasonDriverNumber(2024, 'HAM', 44), 44);
+  assert.equal(seasonDriverNumber(2025, 'HAD', 6), 6);
+  // Unknown historical drivers are omitted, not guessed from a current number.
+  assert.equal(seasonDriverNumber(2025, 'LIN', 41), null);
+  assert.equal(seasonDriverNumber(2023, 'XXX', 99), null);
+  assert.equal(seasonDriverNumber(2026, 'XXX', 99), 99);
+});
+
+test('scheduled/held/cancelled counts explain 23 of 23 vs round 25', () => {
+  const races = Array.from({ length: 25 }, (_, i) => ({
+    round: i + 1,
+    status: i + 1 === 4 || i + 1 === 5 ? 'cancelled' : 'completed',
+  }));
+  const counts = seasonRaceCounts(races);
+  assert.equal(counts.scheduled, 25);
+  assert.equal(counts.held, 23);
+  assert.equal(counts.cancelled, 2);
+  assert.equal(heldRaceNumber(races, 25), 23);
+  assert.equal(heldRaceNumber(races, 6), 4);
+  assert.equal(heldRaceNumber(races, 4), null);
+  assert.equal(seasonCountsLabel(races), '23 of 23 held races · 25 scheduled · 2 cancelled');
 });

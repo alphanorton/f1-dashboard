@@ -27,7 +27,18 @@ vi.mock('@/lib/tyrePresets', async () => {
 
 import { OpenF1Error } from '@/lib/openf1Client';
 import {
+  analyseRacePace,
   buildDriverRows,
+  classificationFromPositions,
+  classificationFromSessionResult,
+  fetchClassification,
+  fetchRacePaceData,
+  formatPaceLapTime,
+  meanOf,
+  medianOf,
+  neutralisedLapNumbers,
+  quantileOf,
+  regressionSlope,
   calendarMatchesMeeting,
   fetchCalendarRaces,
   fetchDrivers,
@@ -237,5 +248,179 @@ describe('tyreStrategyApi', () => {
     );
 
     await expect(fetchJolpicaPitStops(2026, 1, 1, 'Albert Park')).rejects.toThrow(/non-JSON/i);
+  });
+});
+
+
+describe('classification ordering', () => {
+  it('orders drivers by finishing position, not alphabetically', () => {
+    const driver = (n: number, name: string, code: string) => ({
+      driver_number: n, broadcast_name: name, full_name: name, first_name: name.split(' ')[0],
+      last_name: name.split(' ')[1], name_acronym: code, team_name: 'Williams', team_colour: '005AFF', country_code: null,
+    });
+    const stint = (n: number) => ({
+      driver_number: n, stint_number: 1, lap_start: 1, lap_end: 57, compound: 'MEDIUM', tyre_age_at_start: 0,
+    });
+    const rows = buildDriverRows(
+      [stint(23), stint(55), stint(4)],
+      [driver(23, 'Alex Albon', 'ALB'), driver(55, 'Carlos Sainz', 'SAI'), driver(4, 'Lando Norris', 'NOR')],
+      [
+        { driverNumber: 4, position: 1 },
+        { driverNumber: 55, position: 2 },
+        { driverNumber: 23, position: 9 },
+      ],
+    );
+    expect(rows.map((r) => r.acronym)).toEqual(['NOR', 'SAI', 'ALB']);
+    expect(rows[0].position).toBe(1);
+  });
+
+  it('parses session_result and latest-position classifications', () => {
+    expect(classificationFromSessionResult([
+      { driver_number: 55, position: 2 }, { driver_number: 4, position: 1 }, { driver_number: 23, position: null },
+    ])).toEqual([{ driverNumber: 4, position: 1 }, { driverNumber: 55, position: 2 }]);
+    expect(classificationFromPositions([
+      { driver_number: 4, position: 3, date: '2025-01-01T10:00:00Z' },
+      { driver_number: 4, position: 1, date: '2025-01-01T12:00:00Z' },
+      { driver_number: 55, position: 2, date: '2025-01-01T12:00:00Z' },
+    ])).toEqual([{ driverNumber: 4, position: 1 }, { driverNumber: 55, position: 2 }]);
+  });
+
+  it('fetchClassification never throws and falls back to position feed', async () => {
+    mockFetchOpenF1.mockImplementation(async (path: string) =>
+      path.startsWith('/session_result')
+        ? []
+        : [{ driver_number: 4, position: 1, date: '2025-01-01T12:00:00Z' }],
+    );
+    await expect(fetchClassification(999001)).resolves.toEqual([{ driverNumber: 4, position: 1 }]);
+    mockFetchOpenF1.mockRejectedValue(new Error('down'));
+    await expect(fetchClassification(999002)).resolves.toEqual([]);
+  });
+});
+
+describe('race pace statistics', () => {
+  it('computes median, mean, quantiles and regression slope', () => {
+    expect(medianOf([3, 1, 2])).toBe(2);
+    expect(medianOf([1, 2, 3, 4])).toBe(2.5);
+    expect(medianOf([])).toBeNull();
+    expect(meanOf([90, 92])).toBe(91);
+    expect(quantileOf([80, 90, 100], 0.25)).toBe(85);
+    expect(regressionSlope([{ x: 0, y: 0 }, { x: 10, y: 1 }])).toBeCloseTo(0.1);
+    expect(regressionSlope([{ x: 5, y: 1 }, { x: 5, y: 2 }])).toBeNull();
+    expect(formatPaceLapTime(92.345)).toBe('1:32.345');
+  });
+
+  it('derives neutralised laps from race-control messages', () => {
+    expect(neutralisedLapNumbers([
+      { lap_number: 10, category: 'SafetyCar', flag: 'SAFETY CAR', message: 'SAFETY CAR DEPLOYED' },
+      { lap_number: 13, category: 'SafetyCar', flag: 'SAFETY CAR', message: 'SAFETY CAR IN THIS LAP' },
+      { lap_number: 20, category: 'Flag', flag: 'YELLOW', message: 'YELLOW IN SECTOR 2' },
+      { lap_number: 30, category: 'SafetyCar', flag: 'VIRTUAL SAFETY CAR', message: 'VIRTUAL SAFETY CAR DEPLOYED' },
+      { lap_number: 31, category: 'SafetyCar', flag: 'VIRTUAL SAFETY CAR', message: 'VIRTUAL SAFETY CAR ENDING' },
+    ])).toEqual([10, 11, 12, 13, 30, 31]);
+  });
+
+  it('excludes lap 1, pit laps, neutralised laps and outliers; normalises to field', () => {
+    // 4 drivers, laps 1..12. Driver 1 is 1s/lap quicker than the field middle.
+    const laps = [];
+    for (const [driver, base] of [[1, 89], [2, 90], [3, 91], [4, 92]] as const) {
+      for (let lap = 1; lap <= 12; lap++) {
+        laps.push({
+          driver_number: driver,
+          lap_number: lap,
+          lap_duration: lap === 1 ? base + 8 : lap === 6 ? base + 25 : lap === 9 ? base + 12 : base,
+          is_pit_out_lap: lap === 7,
+        });
+      }
+    }
+    // One traffic outlier for driver 1 on a counted lap.
+    laps.push({ driver_number: 1, lap_number: 11, lap_duration: 105, is_pit_out_lap: false });
+    const stints = [1, 2, 3, 4].flatMap((driver) => [
+      { driver_number: driver, stint_number: 1, lap_start: 1, lap_end: 6, compound: 'MEDIUM', tyre_age_at_start: 0 },
+      { driver_number: driver, stint_number: 2, lap_start: 7, lap_end: 12, compound: 'HARD', tyre_age_at_start: 0 },
+    ]);
+    const analysis = analyseRacePace(laps, stints, [
+      { lap_number: 9, category: 'SafetyCar', flag: 'SAFETY CAR', message: 'SAFETY CAR DEPLOYED' },
+      { lap_number: 9, category: 'SafetyCar', flag: 'SAFETY CAR', message: 'SAFETY CAR ENDING' },
+    ]);
+    expect(analysis.neutralisedLaps).toEqual([9]);
+    expect(analysis.excluded.firstLap).toBe(4);
+    expect(analysis.excluded.pitInOut).toBe(8); // lap 6 in + lap 7 out, per driver
+    expect(analysis.excluded.neutralised).toBe(4);
+    expect(analysis.excluded.outlier).toBeGreaterThanOrEqual(1);
+    expect(analysis.drivers[0].driverNumber).toBe(1);
+    expect(analysis.drivers[0].medianSec).toBe(89);
+    expect(analysis.drivers[0].medianDeltaToFieldSec).toBeCloseTo(-1.5);
+    expect(analysis.drivers[0].gapToQuickestMedianSec).toBe(0);
+    expect(analysis.drivers[3].gapToQuickestMedianSec).toBe(3);
+  });
+
+  it('estimates degradation slope from pace vs tyre age', () => {
+    // 4 drivers on MEDIUM for 20 laps; everyone slows 0.1s per lap of tyre age,
+    // but the field also speeds up 0.05s/lap (fuel), which normalisation removes.
+    const laps = [];
+    for (const [driver, base] of [[1, 88], [2, 89], [3, 90], [4, 91]] as const) {
+      for (let lap = 2; lap <= 21; lap++) {
+        const age = lap - 1;
+        laps.push({
+          driver_number: driver,
+          lap_number: lap,
+          lap_duration: base + age * 0.1 - lap * 0.05,
+          is_pit_out_lap: false,
+        });
+      }
+    }
+    const stints = [1, 2, 3, 4].map((driver) => ({
+      driver_number: driver, stint_number: 1, lap_start: 1, lap_end: 21, compound: 'MEDIUM', tyre_age_at_start: 0,
+    }));
+    const analysis = analyseRacePace(laps, stints, []);
+    const medium = analysis.compounds.find((c) => c.compoundKey === 'MEDIUM');
+    expect(medium).toBeDefined();
+    // All drivers share the same age profile, so field-normalised delta is flat:
+    // slope ~0 proves normalisation removed the shared fuel/age trend rather
+    // than inventing degradation. (Real races differ because ages differ.)
+    expect(Math.abs(medium!.slopeSecPerLapOfAge ?? 99)).toBeLessThan(0.01);
+    expect(medium!.ageBuckets.length).toBeGreaterThan(5);
+  });
+
+  it('finds a positive slope when one compound ages faster than the field', () => {
+    // Drivers 1-2 on SOFT ageing 0.15s/lap, drivers 3-4 on HARD ageing 0.02s/lap.
+    const laps = [];
+    for (const [driver, base, wear] of [[1, 88, 0.15], [2, 88.5, 0.15], [3, 89, 0.02], [4, 89.5, 0.02]] as const) {
+      for (let lap = 2; lap <= 21; lap++) {
+        laps.push({
+          driver_number: driver, lap_number: lap,
+          lap_duration: base + (lap - 1) * wear, is_pit_out_lap: false,
+        });
+      }
+    }
+    const stints = [1, 2, 3, 4].map((driver) => ({
+      driver_number: driver, stint_number: 1, lap_start: 1, lap_end: 21,
+      compound: driver <= 2 ? 'SOFT' : 'HARD', tyre_age_at_start: 0,
+    }));
+    const analysis = analyseRacePace(laps, stints, []);
+    const soft = analysis.compounds.find((c) => c.compoundKey === 'SOFT');
+    const hard = analysis.compounds.find((c) => c.compoundKey === 'HARD');
+    expect(soft!.slopeSecPerLapOfAge).toBeGreaterThan(0.03);
+    expect(hard!.slopeSecPerLapOfAge).toBeLessThan(soft!.slopeSecPerLapOfAge as number);
+    expect((soft!.lateMedianDeltaSec ?? 0)).toBeGreaterThan(soft!.earlyMedianDeltaSec ?? 0);
+  });
+
+  it('fetchRacePaceData caches and rejects preset sessions', async () => {
+    localStorage.clear();
+    mockFetchOpenF1.mockImplementation(async (path: string) =>
+      path.startsWith('/laps')
+        ? [{ driver_number: 1, lap_number: 2, lap_duration: 90, is_pit_out_lap: false }]
+        : [],
+    );
+    const first = await fetchRacePaceData(888001);
+    expect(first.fromCache).toBe(false);
+    expect(first.laps).toHaveLength(1);
+    const calls = mockFetchOpenF1.mock.calls.length;
+    const second = await fetchRacePaceData(888001);
+    expect(second.fromCache).toBe(true);
+    expect(mockFetchOpenF1.mock.calls.length).toBe(calls);
+
+    mockLoadTyrePresets.mockResolvedValue([{ session_key: 888002 }]);
+    await expect(fetchRacePaceData(888002)).rejects.toThrow(/bundled preset/i);
   });
 });

@@ -77,6 +77,8 @@ test('retries on transient 503 and throws rate_limited when 429 persists', async
     fetchJolpicaJson('/2021/results.json', { fetchImpl: limited.impl }),
     (err: unknown) => err instanceof JolpicaClientError && err.kind === 'rate_limited',
   );
+  // Bounded retries: 1 initial attempt + 2 retries, then the error surfaces.
+  assert.equal(limited.calls.length, 3);
 });
 
 test('never runs more than maxConcurrent requests simultaneously', async () => {
@@ -95,4 +97,75 @@ test('never runs more than maxConcurrent requests simultaneously', async () => {
     Array.from({ length: 8 }, (_, i) => fetchJolpicaJson(`/2021/${i + 1}/results.json`, { fetchImpl: impl })),
   );
   assert.equal(maxSeen, 2);
+});
+
+test('times out a hanging request (even if fetch ignores the abort signal) and surfaces a typed error', async () => {
+  configureJolpicaClient({ minGapMs: 0, timeoutMs: 40, tryProxy: false });
+  let calls = 0;
+  const impl = (async () => {
+    calls += 1;
+    return new Promise<Response>(() => {}); // never settles, ignores signal
+  }) as unknown as typeof fetch;
+  const started = Date.now();
+  await assert.rejects(
+    fetchJolpicaJson('/2021.json', { fetchImpl: impl }),
+    (err: unknown) => err instanceof JolpicaClientError && err.kind === 'timeout',
+  );
+  assert.equal(calls, 3); // bounded: initial + 2 retries
+  assert.ok(Date.now() - started < 2000, 'timeout must settle promptly, not hang');
+});
+
+test('times out when the response body stalls after headers arrive', async () => {
+  configureJolpicaClient({ minGapMs: 0, timeoutMs: 40, maxRetries: 0, tryProxy: false });
+  const impl = (async () =>
+    new Response(
+      new ReadableStream({
+        start() {
+          // never enqueue, never close: body stalls forever
+        },
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )) as unknown as typeof fetch;
+  await assert.rejects(
+    fetchJolpicaJson('/2024.json', { fetchImpl: impl }),
+    (err: unknown) => err instanceof JolpicaClientError && err.kind === 'timeout',
+  );
+});
+
+test('does not retry a non-retryable HTTP error and reports kind http with status', async () => {
+  configureJolpicaClient({ minGapMs: 0, tryProxy: false });
+  const { impl, calls } = scripted([res(404, { detail: 'nope' })]);
+  await assert.rejects(
+    fetchJolpicaJson('/1999.json', { fetchImpl: impl }),
+    (err: unknown) => err instanceof JolpicaClientError && err.kind === 'http' && err.status === 404,
+  );
+  assert.equal(calls.length, 1);
+});
+
+test('aborting during 429 backoff rejects promptly instead of sleeping through Retry-After', async () => {
+  configureJolpicaClient({ minGapMs: 0, tryProxy: false });
+  const { impl } = scripted([res(429, { detail: 'limit' }, { 'retry-after': '60' })]);
+  const controller = new AbortController();
+  const started = Date.now();
+  const pending = fetchJolpicaJson('/2021.json', { fetchImpl: impl, signal: controller.signal });
+  setTimeout(() => controller.abort(), 20);
+  await assert.rejects(pending, (err: unknown) => err instanceof Error && err.name === 'AbortError');
+  assert.ok(Date.now() - started < 1000);
+});
+
+test('aborting a queued request frees the queue for live waiters', async () => {
+  configureJolpicaClient({ maxConcurrent: 1, minGapMs: 0, timeoutMs: 2000, tryProxy: false });
+  const impl = (async (url: string) => {
+    await new Promise((r) => setTimeout(r, String(url).includes('/slow') ? 60 : 5));
+    return res(200, { MRData: { url: String(url) } });
+  }) as unknown as typeof fetch;
+  const slow = fetchJolpicaJson('/slow.json', { fetchImpl: impl });
+  const controller = new AbortController();
+  const queued = fetchJolpicaJson('/queued.json', { fetchImpl: impl, signal: controller.signal });
+  const behind = fetchJolpicaJson<{ MRData: { url: string } }>('/behind.json', { fetchImpl: impl });
+  setTimeout(() => controller.abort(), 10);
+  await assert.rejects(queued, (err: unknown) => err instanceof Error && err.name === 'AbortError');
+  await slow;
+  const out = await behind; // must not stall behind the aborted waiter
+  assert.ok(out.MRData.url.endsWith('/behind.json'));
 });

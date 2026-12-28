@@ -6,6 +6,7 @@ import {
   summarizeTelemetry,
   buildAlignedTelemetryComparison,
   compareTelemetry,
+  sectorDeltaSummary,
   type TelemetryLap,
   type TelemetryCarSample,
 } from './telemetry.ts';
@@ -191,4 +192,23 @@ test('samples without a usable speed are dropped, not drawn as 0 km/h', () => {
   assert.ok(summary);
   assert.equal(summary.sampleCount, 2);
   assert.equal(summary.avgSpeed, 230);
+});
+
+
+test('sectorDeltaSummary names where time was lost', () => {
+  const lapA: TelemetryLap = {
+    lap_number: 12, driver_number: 4, lap_duration: 90.0, date_start: '2025-03-01T14:20:00Z',
+    duration_sector_1: 28.0, duration_sector_2: 37.5, duration_sector_3: 24.5,
+  };
+  const lapB: TelemetryLap = {
+    lap_number: 12, driver_number: 1, lap_duration: 89.7, date_start: '2025-03-01T14:20:00Z',
+    duration_sector_1: 28.1, duration_sector_2: 37.2, duration_sector_3: 24.4,
+  };
+  const result = sectorDeltaSummary(lapA, lapB, 'NOR', 'VER');
+  assert.equal(result.biggestLossSector, 2);
+  assert.match(result.summary ?? '', /NOR lost most time in sector 2/);
+  assert.match(result.summary ?? '', /clawing some back in sector 1/);
+  assert.equal(sectorDeltaSummary(null, lapB, 'NOR', 'VER').summary, null);
+  const missing = sectorDeltaSummary({ ...lapA, duration_sector_2: null }, lapB, 'NOR', 'VER');
+  assert.equal(missing.sectors[1].deltaSec, null);
 });

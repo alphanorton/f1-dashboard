@@ -64,12 +64,21 @@ test('throws rate_limited when 429 persists, so the failure is never cached as d
 
 test('throws locked on 401 from every base', async () => {
   const { impl } = scripted([res(401, { detail: 'live' }), res(401, { detail: 'live' })]);
-  await assert.rejects(fetchOpenF1('/car_data?session_key=1', { fetchImpl: impl }), (e: unknown) => e instanceof OpenF1Error && e.kind === 'locked');
+  await assert.rejects(
+    fetchOpenF1('/car_data?session_key=1', { fetchImpl: impl }),
+    (e: unknown) =>
+      e instanceof OpenF1Error && e.kind === 'locked' && e.status === 401 && !/live/i.test(e.message),
+  );
 });
 
-test('throws network when nothing is reachable', async () => {
-  const { impl } = scripted([new TypeError('fetch failed'), new TypeError('fetch failed')]);
+test('throws network when nothing is reachable, after one direct retry', async () => {
+  const { impl, calls } = scripted([
+    new TypeError('fetch failed'), // proxy
+    new TypeError('fetch failed'), // direct
+    new TypeError('fetch failed'), // direct retry
+  ]);
   await assert.rejects(fetchOpenF1('/meetings?year=2025', { fetchImpl: impl }), (e: unknown) => e instanceof OpenF1Error && e.kind === 'network');
+  assert.equal(calls.length, 3);
 });
 
 test('aborted requests reject with AbortError and are not reported as network errors', async () => {
@@ -92,4 +101,27 @@ test('never runs more than the configured number of requests at once', async () 
   }) as unknown as typeof fetch;
   await Promise.all(Array.from({ length: 6 }, (_, i) => fetchOpenF1(`/laps?x=${i}`, { fetchImpl: impl })));
   assert.equal(peak, 2);
+});
+
+test('times out a hanging historical request and surfaces a typed timeout error', async () => {
+  configureOpenF1Client({ minGapMs: 0, timeoutMs: 40, tryProxy: false });
+  let calls = 0;
+  const impl = (async () => {
+    calls += 1;
+    return new Promise<Response>(() => {}); // never settles, ignores signal
+  }) as unknown as typeof fetch;
+  const started = Date.now();
+  await assert.rejects(
+    fetchOpenF1('/laps?session_key=1', { fetchImpl: impl }),
+    (e: unknown) => e instanceof OpenF1Error && e.kind === 'timeout',
+  );
+  assert.equal(calls, 2); // initial + one network/timeout retry, bounded
+  assert.ok(Date.now() - started < 2000);
+});
+
+test('skips the proxy entirely when tryProxy is false (production default)', async () => {
+  configureOpenF1Client({ minGapMs: 0, tryProxy: false });
+  const { impl, calls } = scripted([res(200, [{ ok: true }])]);
+  await fetchOpenF1('/meetings?year=2024', { fetchImpl: impl });
+  assert.deepEqual(calls, ['https://api.openf1.org/v1/meetings?year=2024']);
 });
