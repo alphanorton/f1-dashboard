@@ -3848,53 +3848,8 @@ html[data-reduced-motion="true"] .fl-wave-hero * {
 }
 
 
-/* ===== PRIORITY 3 UX fixes: intro must never hide/clip content, waves stay behind text ===== */
-/* Home intro: was a 46% center clip-path + 3.1s prelude overlay + main content
-   hidden ~2.8s and sections staggered up to ~4.7s (clipped "…mula 1 Analytics"
-   title, large dark empty area under the hero). Keep a brief fade/rise only. */
-.dashboard-page .dash-center-reveal {
-  animation: uxHeroIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.dashboard-page .dash-hero-prelude { display: none !important; }
-.dashboard-page .dash-hero-main-settle {
-  animation: uxHeroIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.dashboard-page .dash-rise {
-  animation-duration: 560ms;
-  animation-delay: calc(var(--dash-step, 0) * 70ms);
-}
-.dashboard-page .dash-stat-rise {
-  animation-duration: 560ms;
-  animation-delay: calc(120ms + var(--stat-idx, 0) * 70ms);
-}
-.dashboard-page .dash-leader-rise { animation-delay: calc(160ms + var(--leader-idx, 0) * 80ms); }
-.dashboard-page .dash-tool-rise { animation-delay: calc(220ms + var(--tool-idx, 0) * 60ms); }
-.dashboard-page[data-dash-animate="true"] .dx-seg,
-.dashboard-page[data-dash-animate="true"] .dx-seg[data-state="next"],
-.dashboard-page[data-dash-animate="true"] .dx-ring-arc { animation-delay: 180ms; }
-.dashboard-page[data-dash-animate="true"] .dash-split-focal-card { animation-delay: 260ms; }
-.dashboard-page[data-dash-animate="true"] .dash-split-focal-card::after { animation-delay: 700ms; }
-@media (min-width: 1536px) {
-  .dashboard-page[data-dash-animate="true"] .dash-split-grid,
-  .dashboard-page[data-dash-animate="true"] .dash-split-gap-slot { animation-duration: 1100ms; }
-}
-/* Sidebar no longer waits out a 2.75s prelude on Home */
-@media (min-width: 1024px) {
-  .f1-sidebar.f1-sidebar-cascade[data-home-entrance="true"],
-  .f1-sidebar.f1-sidebar-cascade[data-home-entrance="true"].f1-sidebar-compact {
-    animation-duration: 650ms;
-    animation-delay: 0ms;
-  }
-  .f1-sidebar[data-home-entrance="true"] .f1-sidebar-item-cascade {
-    animation-delay: calc(140ms + var(--nav-idx, 0) * 45ms);
-  }
-}
 /* Hero sizes to its content instead of reserving a tall empty band */
 .dashboard-page .dashboard-hero { min-height: 0; }
-@keyframes uxHeroIn {
-  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
 
 /* Decorative waves are fixed at z-index:-1 with pointer-events:none and are now
    dimmed (racing-background.css); make text cards near-opaque so lines cannot
@@ -3907,12 +3862,8 @@ html[data-reduced-motion="true"] .fl-wave-hero * {
   background: linear-gradient(145deg, rgba(16, 24, 37, 0.97), rgba(8, 12, 19, 0.98)) !important;
 }
 
-/* Standings: cards appear promptly; favourites picker is a compact strip,
+/* Standings: favourites picker is a compact strip,
    not a tall block pushing the table down. */
-.standings-crimson-stage[data-standings-animate="true"] .standings-card-rise {
-  animation-duration: 560ms;
-  animation-delay: calc(var(--st-step, 0) * 90ms);
-}
 .standings-page .standings-tabs [role="tab"] { min-height: 42px; }
 .standings-page section[aria-label="Your favourites"] { padding: 0.75rem 1rem !important; }
 .standings-page section[aria-label="Your favourites"] > p { margin-top: 0.25rem; }
