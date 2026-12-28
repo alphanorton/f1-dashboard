@@ -433,6 +433,28 @@ export function clampView(view: View, vb: ViewBox): View {
 }
 
 /**
+ * Initial viewBox for an outline: its bounding box plus uniform padding, so
+ * the whole circuit is inside the stage at zoom 1 for every outline.
+ * Long/thin circuits (Jeddah's bbox is ~129x610 units) would otherwise make
+ * the stage several times taller than the viewport and only the top slice
+ * would be visible; the component caps the rendered stage height and lets
+ * the SVG letterbox (preserveAspectRatio="xMidYMid meet"), so the full
+ * circuit stays visible and zoom/pan reveals detail. Pure for testing.
+ */
+export function fitViewBox(
+  bbox: [number, number, number, number],
+  w: number,
+  h: number,
+): ViewBox & { pad: number } {
+  const [x0, y0, x1, y1] = bbox;
+  const pad = 0.085 * Math.max(w, h);
+  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2, pad };
+}
+
+/** CSS cap for the rendered map stage height (see fitViewBox). */
+export const MAP_STAGE_MAX_HEIGHT = 'min(82vh, 780px)';
+
+/**
  * Documented corner name for a measured telemetry zone. Only attached when
  * the measured-zone count equals the official turn count; otherwise the
  * sequential measured numbering does not correspond to official turn

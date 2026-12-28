@@ -111,4 +111,12 @@ describe('championImages manifest', () => {
       expect(credit.usedFor).toBeTruthy();
     }
   });
+
+  it('anchors the 2026 Antonelli portrait near the top so banner crops keep his face', () => {
+    const img = championImages[2026].driver!;
+    expect(img.src).toBe('/champions/2026-driver.webp');
+    expect(img.credit).toMatch(/Steffen Prößdorf/);
+    const y = Number(img.objectPosition?.match(/(\d+)%\s*$/)?.[1]);
+    expect(y).toBeLessThanOrEqual(15);
+  });
 });

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import type { MeasuredCornerTelemetry } from '../../lib/cornerTelemetry.ts';
+import { readFileSync } from 'node:fs';
 import {
   brakingSegments,
   clampView,
   documentedCornerName,
+  fitViewBox,
+  MAP_STAGE_MAX_HEIGHT,
   matchesFilter,
   netBendAngleRad,
   placeCornerLabels,
@@ -175,4 +178,35 @@ test('placeCornerLabels on a narrow mobile stage keeps chips in bounds', () => {
   }
   // Crowded labels are hidden rather than stacked; markers still show numbers.
   assert.ok(placed.some((x) => x.visible));
+});
+
+test('fitViewBox contains every bundled outline whole at zoom 1', () => {
+  const paths = JSON.parse(
+    readFileSync(new URL('../../../public/data/track-paths.json', import.meta.url), 'utf8'),
+  ) as Record<string, { w: number; h: number; d: string; bbox: [number, number, number, number] }>;
+  const slugs = Object.keys(paths);
+  assert.equal(slugs.length, 26);
+  for (const slug of slugs) {
+    const t = paths[slug];
+    const vb = fitViewBox(t.bbox, t.w, t.h);
+    // Whole bbox inside the viewBox with padding on every side.
+    assert.ok(vb.x < t.bbox[0] && vb.y < t.bbox[1], `${slug} top-left padded`);
+    assert.ok(vb.x + vb.w > t.bbox[2] && vb.y + vb.h > t.bbox[3], `${slug} bottom-right padded`);
+    assert.ok(vb.pad > 0, `${slug} pad`);
+    // Stored bbox must match the path geometry (no stale bounds clipping
+    // the initial view), within curve-control-point slack.
+    const nums = [...t.d.matchAll(/-?\d+\.?\d*/g)].map((m) => Number(m[0]));
+    const xs = nums.filter((_, i) => i % 2 === 0);
+    const ys = nums.filter((_, i) => i % 2 === 1);
+    assert.ok(Math.abs(Math.min(...xs) - t.bbox[0]) < 2, `${slug} bbox x0`);
+    assert.ok(Math.abs(Math.max(...xs) - t.bbox[2]) < 2, `${slug} bbox x1`);
+    assert.ok(Math.abs(Math.min(...ys) - t.bbox[1]) < 2, `${slug} bbox y0`);
+    assert.ok(Math.abs(Math.max(...ys) - t.bbox[3]) < 2, `${slug} bbox y1`);
+  }
+  // Jeddah regression: long/thin outline, stage height is capped so the
+  // full circuit fits the viewport instead of rendering screens tall.
+  const jeddah = paths.jeddah;
+  const jvb = fitViewBox(jeddah.bbox, jeddah.w, jeddah.h);
+  assert.ok(jvb.h > jvb.w * 2, 'jeddah viewBox is tall/thin as traced');
+  assert.match(MAP_STAGE_MAX_HEIGHT, /vh/);
 });

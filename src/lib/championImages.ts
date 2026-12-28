@@ -27,6 +27,9 @@ export interface ChampionImage {
   credit?: string;
   license?: string;
   sourceUrl?: string;
+  /** CSS object-position focal point for wide banner crops, when the
+   *  default centre crop would cut the subject (e.g. a portrait photo). */
+  objectPosition?: string;
 }
 
 export const championImages: Record<number, { driver?: ChampionImage; constructor?: ChampionImage }> = {
@@ -115,6 +118,9 @@ export const championImages: Record<number, { driver?: ChampionImage; constructo
       credit: 'Steffen Prößdorf, CC BY-SA 4.0, via Wikimedia Commons',
       license: 'CC BY-SA 4.0',
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg',
+      // Portrait-style photo: face/cap sit in the top ~40% of the frame, so
+      // wide banner crops must anchor near the top or the face is cut off.
+      objectPosition: '50% 10%',
     },
     constructor: {
       src: '/champions/2026-constructor.webp',

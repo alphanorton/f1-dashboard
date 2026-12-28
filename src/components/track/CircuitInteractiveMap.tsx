@@ -27,6 +27,8 @@ import {
   clampView,
   computeGeometricLayout,
   documentedCornerName,
+  fitViewBox,
+  MAP_STAGE_MAX_HEIGHT,
   DEMAND_LABEL,
   matchesFilter,
   MAX_ZOOM,
@@ -157,12 +159,7 @@ export function CircuitInteractiveMap({
 
   const K = useMemo(() => (track ? Math.max(track.w, track.h) / 1920 : 1), [track]);
 
-  const vb = useMemo(() => {
-    if (!track) return null;
-    const [x0, y0, x1, y1] = track.bbox;
-    const pad = 0.085 * Math.max(track.w, track.h);
-    return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2, pad };
-  }, [track]);
+  const vb = useMemo(() => (track ? fitViewBox(track.bbox, track.w, track.h) : null), [track]);
 
   const bbDiag = useMemo(
     () => (track ? Math.hypot(track.bbox[2] - track.bbox[0], track.bbox[3] - track.bbox[1]) : 1),
@@ -278,11 +275,13 @@ export function CircuitInteractiveMap({
 
   const panByClient = (dxC: number, dyC: number) => {
     const svg = svgRef.current;
-    const rect = svg?.getBoundingClientRect();
-    if (!svg || !rect || !vb) return;
-    const ux = vb.w / rect.width;
-    const uy = vb.h / rect.height;
-    setView((v) => clampView({ ...v, tx: v.tx + dxC * ux, ty: v.ty + dyC * uy }, vb));
+    if (!svg || !vb) return;
+    // Units per CSS pixel from the live transform: correct even when the
+    // stage height cap letterboxes a tall outline (Jeddah/Bahrain), where
+    // vb.w / element width would overstate the scale.
+    const ctm = svg.getScreenCTM();
+    const unitsPerPx = ctm && ctm.a > 0 ? 1 / ctm.a : vb.w / Math.max(svg.getBoundingClientRect().width, 1);
+    setView((v) => clampView({ ...v, tx: v.tx + dxC * unitsPerPx, ty: v.ty + dyC * unitsPerPx }, vb));
   };
 
   const updateTrackProbe = useCallback(
@@ -557,7 +556,11 @@ export function CircuitInteractiveMap({
           <svg
             ref={svgRef}
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-            style={{ aspectRatio: `${vb.w} / ${vb.h}` }}
+            preserveAspectRatio="xMidYMid meet"
+            // Cap stage height so long/thin outlines (Jeddah, Bahrain) fit
+            // the viewport whole instead of rendering several screens tall;
+            // meet letterboxes the circuit centred, zoom/pan still works.
+            style={{ aspectRatio: `${vb.w} / ${vb.h}`, maxHeight: MAP_STAGE_MAX_HEIGHT }}
             className={cn('tmx-svg block w-full', telemetry && overlayMode !== 'clean' && 'cursor-crosshair', dragging && 'tmx-drag')}
             role="img"
             tabIndex={0}

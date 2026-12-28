@@ -109,6 +109,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
             alt={championPhoto.alt}
             loading="lazy"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-50"
+            style={championPhoto.objectPosition ? { objectPosition: championPhoto.objectPosition } : undefined}
           />
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#100c12]/95 via-[#100c12]/60 to-transparent" />
         </>

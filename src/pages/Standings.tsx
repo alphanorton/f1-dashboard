@@ -647,7 +647,7 @@ export function Standings() {
 
         {/* CONSTRUCTORS STANDINGS */}
         <TabsContent value="constructors" key={animate ? `constructors-${introReplayTick}` : 'constructors-static'} className="mt-4 space-y-4">
-          {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} />}
+          {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} showChampionPhoto />}
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel="P1" />
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">

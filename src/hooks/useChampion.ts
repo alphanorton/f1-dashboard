@@ -54,6 +54,7 @@ export interface ChampionImage {
   credit?: string;
   license?: string;
   sourceUrl?: string;
+  objectPosition?: string;
 }
 
 export type ChampionImageManifest = Record<
