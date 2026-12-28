@@ -15,6 +15,8 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 | Overview | Standings & Progression | Interactive Track Map |
 | --- | --- | --- |
 | ![Dashboard Overview](docs/screenshots/dashboard.png) | ![Drivers Standings](docs/screenshots/standings.png) | ![Interactive Circuit Map](docs/screenshots/track-map.png) |
+| Pit-Stop Analysis | Session Replay | Race Weekend Hub |
+| ![Pit-Stop Analysis](docs/screenshots/pit-stops.png) | ![Session Replay](docs/screenshots/replay.png) | ![Race Weekend Hub](docs/screenshots/race-weekend.png) |
 
 ## What's new
 
