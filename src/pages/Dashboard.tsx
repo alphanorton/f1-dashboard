@@ -7,7 +7,7 @@ import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, Arro
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
-import { useSeasonBundle } from '@/lib/seasonData';
+import { seasonDataAvailability, seasonPhaseLabel, useSeasonBundle } from '@/lib/seasonData';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
@@ -492,6 +492,40 @@ const UpcomingTile = React.memo(function UpcomingTile({ race, season, heldRound 
   );
 });
 
+/**
+ * Placeholder for a section whose data is missing from a partial bundle.
+ * Sections are labelled unavailable (with a retry) instead of rendering
+ * empty or zero-filled cards that look like real data.
+ */
+const UnavailableNote = React.memo(function UnavailableNote({
+  title,
+  message,
+  onRetry,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-4"
+    >
+      <div className="min-w-0">
+        <h2 className="font-f1 text-sm font-black uppercase tracking-wide text-white">{title}</h2>
+        <p className="mt-1 text-sm text-gray-400">{message}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg border border-white/20 px-3 py-1.5 text-xs font-bold text-gray-100 transition-colors hover:border-white/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+      >
+        Retry loading
+      </button>
+    </section>
+  );
+});
+
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-hidden="true">
@@ -560,33 +594,52 @@ export function Dashboard() {
     return slug ? circuitsData.circuits.find((c) => circuitSlug(c.name) === slug) ?? null : null;
   }, [formGuide, circuitsData]);
 
+  const availability = useMemo(
+    () =>
+      seasonDataAvailability({
+        calendar: calendarData,
+        standings: standingsData,
+        results: seasonQuery.data?.results ?? null,
+      }),
+    [calendarData, standingsData, seasonQuery.data?.results],
+  );
   const driverRows: LeaderRow[] = useMemo(
     () =>
-      (standingsData?.drivers ?? []).slice(0, 3).map((d) => ({
-        key: d.code,
-        position: d.position,
-        name: d.name,
-        sub: d.team,
-        points: d.points,
-        gap: d.gap,
-        color: getTeamColor2026(d.team),
-        textColor: getTeamTextColor2026(d.team),
-        ghost: d.code,
-      })),
+      (standingsData?.drivers ?? [])
+        .filter((d) => d.name?.trim())
+        .slice(0, 3)
+        .map((d) => ({
+          key: d.code,
+          position: d.position,
+          name: d.name,
+          sub: d.team,
+          points: d.points,
+          gap: d.gap,
+          color: getTeamColor2026(d.team),
+          textColor: getTeamTextColor2026(d.team),
+          ghost: d.code,
+        })),
     [standingsData]
   );
   const constructorRows: LeaderRow[] = useMemo(
     () =>
-      (standingsData?.constructors ?? []).slice(0, 3).map((t) => ({
-        key: t.name,
-        position: t.position,
-        name: t.name,
-        points: t.points,
-        gap: t.gap,
-        color: getTeamColor2026(t.name),
-        textColor: getTeamTextColor2026(t.name),
-        ghost: t.name.slice(0, 3).toUpperCase(),
-      })),
+      (standingsData?.constructors ?? [])
+        .filter((t) => (t.shortName || t.name)?.trim())
+        .slice(0, 3)
+        .map((t) => {
+          const displayName = t.shortName?.trim() ? t.shortName : t.name;
+          return {
+            key: displayName,
+            position: t.position,
+            name: displayName,
+            sub: t.drivers?.length ? t.drivers.join(' · ') : undefined,
+            points: t.points,
+            gap: t.gap,
+            color: getTeamColor2026(displayName),
+            textColor: getTeamTextColor2026(displayName),
+            ghost: displayName.slice(0, 3).toUpperCase(),
+          };
+        }),
     [standingsData]
   );
   const recentCompletedRaces = useMemo(
@@ -629,10 +682,15 @@ export function Dashboard() {
     () => getCircuitPhotoForRace(nextRace ?? lastCompletedRace, selectedSeason),
     [nextRace, lastCompletedRace, selectedSeason]
   );
-  const leadDriver = standingsData?.drivers?.[0] ?? null;
+  // A leader without a name (partial standings) is not rendered as a
+  // points-only card; the championship section labels it unavailable instead.
+  const leadDriver = standingsData?.drivers?.[0]?.name?.trim() ? standingsData.drivers[0] : null;
   const secondDriver = standingsData?.drivers?.[1] ?? null;
   const driverMargin = leadDriver && secondDriver ? leadDriver.points - secondDriver.points : null;
-  const leadConstructor = standingsData?.constructors?.[0] ?? null;
+  const leadConstructor =
+    standingsData?.constructors?.[0]?.shortName?.trim() || standingsData?.constructors?.[0]?.name?.trim()
+      ? standingsData.constructors[0]
+      : null;
   const secondConstructor = standingsData?.constructors?.[1] ?? null;
   const constructorMargin = leadConstructor && secondConstructor ? leadConstructor.points - secondConstructor.points : null;
 
@@ -694,7 +752,7 @@ export function Dashboard() {
 
       {seasonQuery.data?.partial && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-300/30 bg-sky-950/30 px-4 py-3 text-sm text-sky-100">
-          <span>Showing core {selectedSeason} data — some race details are still loading from the free data source.</span>
+          <span>Showing core {selectedSeason} data — some race details are still loading from the free data source. Retrying automatically; unavailable sections are labelled below.</span>
           <button type="button" onClick={refetchCalendar} className="inline-flex min-h-[40px] items-center rounded-lg border border-sky-200/40 px-3 py-1.5 text-xs font-bold text-sky-50 transition-colors hover:bg-sky-200/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200">Load full data</button>
         </div>
       )}
@@ -756,7 +814,7 @@ export function Dashboard() {
                   <div className="flex items-center gap-2.5">
                     <span className="h-[2px] w-10 rounded-full bg-gradient-to-r from-[#e10600] to-rose-300/90" />
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-rose-200/85">
-                      {season} Season Live
+                      {season} {seasonPhaseLabel(season, calendar)}
                     </span>
                   </div>
                 </div>
@@ -943,9 +1001,11 @@ export function Dashboard() {
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-gray-400">
-                      {leadConstructor.drivers.join(' · ')}
-                    </p>
+                    {leadConstructor.drivers.length > 0 && (
+                      <p className="truncate text-xs text-gray-400">
+                        {leadConstructor.drivers.join(' · ')}
+                      </p>
+                    )}
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="font-f1 text-base font-black tabular-nums text-white">{leadConstructor.points} <span className="text-[11px] font-semibold text-gray-400">pts</span></p>
@@ -976,6 +1036,25 @@ export function Dashboard() {
                         </p>
                         <p className="truncate text-xs text-gray-400">
                           {lastWinner.team || lastCompletedRace.name}
+                        </p>
+                      </>
+                    ) : lastCompletedRace ? (
+                      <>
+                        <p className="truncate text-[11px] font-medium text-gray-400">
+                          Latest winner unavailable
+                        </p>
+                        <p className="truncate text-sm font-bold text-white">
+                          {lastCompletedRace.name}
+                        </p>
+                        <p className="flex items-center gap-2 text-xs text-gray-400">
+                          <span className="truncate">Race result still loading.</span>
+                          <button
+                            type="button"
+                            onClick={refetchCalendar}
+                            className="shrink-0 font-bold text-rose-200 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                          >
+                            Retry
+                          </button>
                         </p>
                       </>
                     ) : nextRace ? (
@@ -1032,6 +1111,15 @@ export function Dashboard() {
       {calendar.length > 0 && (
         <div className="dash-rise" style={{ '--dash-step': 4.7 } as React.CSSProperties}>
           <SeasonTimeline calendar={calendar} results={resultsData as unknown as TimelineResults | null} />
+          {completedRaces.length > 0 && !availability.hasWinners && (
+            <div className="mt-3">
+              <UnavailableNote
+                title="Race winners unavailable"
+                message="The timeline shows the calendar, but race winners could not be loaded yet. Retrying automatically."
+                onRetry={refetchCalendar}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1063,14 +1151,38 @@ export function Dashboard() {
               <Skeleton className="h-72 w-full rounded-2xl" />
               <Skeleton className="h-72 w-full rounded-2xl" />
             </div>
-          ) : driverRows.length === 0 ? (
+          ) : driverRows.length === 0 && constructorRows.length === 0 ? (
             <div className="mt-8">
-              <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
+              {completedRaces.length > 0 ? (
+                <UnavailableNote
+                  title="Standings unavailable"
+                  message="Championship standings could not be loaded yet. Retrying automatically."
+                  onRetry={refetchCalendar}
+                />
+              ) : (
+                <EmptyState icon={Trophy} title="No standings yet" message="Championship data will appear after the first race." />
+              )}
             </div>
           ) : (
             <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
-              <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
-              <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
+              {driverRows.length > 0 ? (
+                <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
+              ) : (
+                <UnavailableNote
+                  title="Drivers' standings unavailable"
+                  message="Driver names and points could not be loaded yet. Retrying automatically."
+                  onRetry={refetchCalendar}
+                />
+              )}
+              {constructorRows.length > 0 ? (
+                <LeaderCard title="Constructors" icon={Users} rows={constructorRows} index={1} leaderLabel={constructorLeaderLabel} />
+              ) : (
+                <UnavailableNote
+                  title="Constructors' standings unavailable"
+                  message="Team names and points could not be loaded yet. Retrying automatically."
+                  onRetry={refetchCalendar}
+                />
+              )}
             </div>
           )}
         </div>
@@ -1092,11 +1204,13 @@ export function Dashboard() {
         </section>
         </div>
         <aside className="dashboard-insight-column" aria-label="Season insights and upcoming events">
-        {standingsData && (
+        {standingsData && availability.hasDriverStandings && (
           <div className="dash-rise" style={{ '--dash-step': 5.4 } as React.CSSProperties}>
             <FavouritePicker
-              drivers={standingsData.drivers.map((d) => ({ code: d.code, name: d.name, team: d.team }))}
-              teams={standingsData.constructors.map((c) => c.shortName)}
+              drivers={standingsData.drivers
+                .filter((d) => d.name?.trim())
+                .map((d) => ({ code: d.code, name: d.name, team: d.team }))}
+              teams={standingsData.constructors.map((c) => c.shortName).filter((name) => name?.trim())}
             />
             {(favouriteDriverRow || favouriteTeamRow) && (
               <div aria-label="Your favourites this season" className="mt-3 rounded-2xl border border-rose-300/25 bg-rose-950/20 p-4">
@@ -1122,12 +1236,22 @@ export function Dashboard() {
             )}
           </div>
         )}
-        {/* Recent form is factual: derived only from completed race results. */}
-        {formGuide && (
+        {/* Recent form is factual: derived only from completed race results.
+            Without classifications it would read "Last 0 Grands Prix / 0 pts",
+            so label it unavailable instead of rendering zero-filled rows. */}
+        {formGuide && formGuide.rounds.length > 0 ? (
           <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>
             <FormGuideCard guide={formGuide} circuit={nextCircuit} />
           </div>
-        )}
+        ) : formGuide && completedRaces.length > 0 ? (
+          <div className="dash-rise" style={{ '--dash-step': 5.6 } as React.CSSProperties}>
+            <UnavailableNote
+              title="Form guide unavailable"
+              message="Recent race classifications could not be loaded yet, so form cannot be shown. Retrying automatically."
+              onRetry={refetchCalendar}
+            />
+          </div>
+        ) : null}
 
         {/* Upcoming */}
         <section className="dashboard-section dash-rise dx-below-fold" style={{ '--dash-step': 6.4 } as React.CSSProperties}>

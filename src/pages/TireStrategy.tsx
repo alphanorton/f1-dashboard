@@ -703,7 +703,13 @@ export function TireStrategy() {
                 disabled={meetings.length === 0}
                 className="h-11 w-full min-w-0 max-w-full flex-1 truncate rounded-xl border border-gray-700 bg-surface px-3 text-sm font-semibold text-white outline-none transition focus:border-f1-red focus:ring-2 focus:ring-f1-red/20 disabled:opacity-50 sm:px-4"
               >
-                {meetings.length === 0 && <option value="">No events available</option>}
+                {meetings.length === 0 && (
+                  <option value="">
+                    {meetingsQuery.isLoading || meetingsQuery.isFetching
+                      ? `Loading ${year} events…`
+                      : 'No events available'}
+                  </option>
+                )}
                 {meetings.map((m) => {
                   const raceNumber = tyreMeetingRaceNumber(meetings, m.meeting_key);
                   const prefix = raceNumber != null ? String(raceNumber).padStart(2, '0') : 'TEST';
@@ -794,7 +800,7 @@ export function TireStrategy() {
                     onClick={() => changeSession(s.session_key)}
                     aria-pressed={isActive}
                     className={clsx(
-                      'min-h-9 rounded-lg border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
+                      'min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red',
                       isActive
                         ? 'border-f1-red bg-f1-red text-white'
                         : 'border-gray-700/60 bg-surface text-gray-300 hover:border-gray-500 hover:text-white',

@@ -234,7 +234,7 @@ export function Standings() {
 
   return (
     <div
-      className="standings-page standings-crimson-stage space-y-6"
+      className="standings-page standings-crimson-stage space-y-4"
       data-standings-animate={animate ? 'true' : 'false'}
     >
       <StandingsEntranceHero
@@ -291,7 +291,7 @@ export function Standings() {
         </TabsList>
 
         {/* DRIVERS STANDINGS */}
-        <TabsContent value="drivers" key={animate ? `drivers-${introReplayTick}` : 'drivers-static'} className="mt-6">
+        <TabsContent value="drivers" key={animate ? `drivers-${introReplayTick}` : 'drivers-static'} className="mt-4">
           {champion ? (
             <ChampionHero drivers={data.drivers} races={calendarData?.races ?? []} results={resultsData} season={data.season} />
           ) : null}
@@ -389,7 +389,7 @@ export function Standings() {
                                     aria-pressed={isFavourite}
                                     aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
                                     title={isFavourite ? 'Favourite driver' : 'Make favourite driver'}
-                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
+                                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
                                   >
                                     <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
                                   </button>
@@ -481,7 +481,7 @@ export function Standings() {
                               onClick={() => setFavouriteDriver(isFavourite ? null : driver.code)}
                               aria-pressed={isFavourite}
                               aria-label={isFavourite ? `Remove ${driver.name} as favourite driver` : `Make ${driver.name} your favourite driver`}
-                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500'}`}
+                              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavourite ? 'text-rose-300' : 'text-gray-500'}`}
                             >
                               <Heart className="h-4 w-4" fill={isFavourite ? 'currentColor' : 'none'} aria-hidden="true" />
                             </button>
@@ -625,7 +625,7 @@ export function Standings() {
         </TabsContent>
 
         {/* CONSTRUCTORS STANDINGS */}
-        <TabsContent value="constructors" key={animate ? `constructors-${introReplayTick}` : 'constructors-static'} className="mt-6 space-y-6">
+        <TabsContent value="constructors" key={animate ? `constructors-${introReplayTick}` : 'constructors-static'} className="mt-4 space-y-4">
           {calendarData && <ConstructorChampionBanner constructors={data.constructors} races={calendarData.races} results={resultsData} season={data.season} />}
           <Podium title="Constructors' championship podium" entries={constructorPodium} leaderLabel="P1" />
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
@@ -680,7 +680,7 @@ export function Standings() {
                                     onClick={() => setFavouriteTeam(isFavouriteTeam ? null : team.shortName)}
                                     aria-pressed={isFavouriteTeam}
                                     aria-label={isFavouriteTeam ? `Remove ${team.shortName} as favourite team` : `Make ${team.shortName} your favourite team`}
-                                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavouriteTeam ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
+                                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${isFavouriteTeam ? 'text-rose-300' : 'text-gray-500 hover:text-rose-200'}`}
                                   >
                                     <Heart className="h-4 w-4" fill={isFavouriteTeam ? 'currentColor' : 'none'} aria-hidden="true" />
                                   </button>
@@ -836,7 +836,7 @@ export function Standings() {
         </TabsContent>
 
         {/* TEAMMATE BATTLES */}
-        <TabsContent value="teammates" className="mt-6">
+        <TabsContent value="teammates" className="mt-4">
           {resultsData ? (
             <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
               <TeammateBattle results={resultsData} teamOrder={data.constructors.map((c) => c.shortName)} />
@@ -845,7 +845,7 @@ export function Standings() {
             <Skeleton className="h-72 w-full rounded-2xl" />
           )}
         </TabsContent>
-        <TabsContent value="comparison" className="mt-6">
+        <TabsContent value="comparison" className="mt-4">
           {resultsData ? (
             <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
               <DriverComparison drivers={data.drivers} results={resultsData} season={data.season} />
@@ -854,7 +854,7 @@ export function Standings() {
             <Skeleton className="h-72 w-full rounded-2xl" />
           )}
         </TabsContent>
-        <TabsContent value="constructor-comparison" className="mt-6">
+        <TabsContent value="constructor-comparison" className="mt-4">
           {resultsData ? (
             <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
               <ConstructorComparison constructors={data.constructors} results={resultsData} season={data.season} />

@@ -195,6 +195,10 @@ describe('TrackMapPage', () => {
     // 2026 telemetry must not be presented as 2025 data.
     expect(screen.getByText(/only available for 2026 Qualifying/i)).toBeInTheDocument();
     expect(screen.getByText(/hidden for 2025/i)).toBeInTheDocument();
+    // The archive corner guide must not contradict that: names only, no gear.
+    expect(screen.getByText(/lists documented corner names only/i)).toBeInTheDocument();
+    expect(screen.queryByText('G4')).not.toBeInTheDocument();
+    expect(screen.getByText(/sector-boundary and DRS-zone/i)).toBeInTheDocument();
   });
 
   it('renders error state when circuits fail to load', async () => {

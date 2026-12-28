@@ -177,7 +177,7 @@ describe('TireStrategy page', () => {
     expect((selectA as HTMLSelectElement).value).toBe('4');
     expect((selectB as HTMLSelectElement).value).toBe('1');
     expect(mockFetchRacePaceData).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /load race pace/i }));
+    fireEvent.click(screen.getByRole('button', { name: /show race pace/i }));
     expect(await screen.findByText(/strongest typical pace/i, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/Methodology & limits/i)).toBeInTheDocument();
   });
@@ -185,9 +185,16 @@ describe('TireStrategy page', () => {
   it('shows a retryable error when race pace fails', async () => {
     mockFetchRacePaceData.mockRejectedValue(new Error('OpenF1 laps request timed out after 30s'));
     renderTireStrategy();
-    fireEvent.click(await screen.findByRole('button', { name: /load race pace/i }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /show race pace/i }, { timeout: 5000 }));
     expect(await screen.findByText(/could not load race pace/i, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/timed out/i)).toBeInTheDocument();
+  });
+
+  it('shows a loading label, not "No events available", while meetings load', () => {
+    mockFetchMeetings.mockReturnValue(new Promise(() => {}));
+    renderTireStrategy();
+    expect(screen.getByRole('option', { name: /loading 2026 events/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /no events available/i })).not.toBeInTheDocument();
   });
 
   it('renders error state when meetings fail to load', async () => {

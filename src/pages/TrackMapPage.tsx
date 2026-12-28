@@ -21,6 +21,7 @@ import { summarizeCalendarCounts, type GrandPrixCalendar } from '@/models/grandP
 import {
   buildSeasonCircuitList,
   computeRaceDistanceKm,
+  layoutVintageNote,
   type SeasonCircuit,
 } from '@/components/track/seasonCircuits';
 import { logger } from '@/lib/logger';
@@ -81,20 +82,6 @@ interface OpenF1Lap {
   is_pit_out_lap?: boolean;
   date_start: string | null;
 }
-
-const SPEED_COLOR: Record<string, string> = {
-  very_fast: 'text-red-400',
-  fast: 'text-orange-400',
-  medium: 'text-yellow-400',
-  slow: 'text-blue-400',
-};
-
-const getSpeedColor = (speed: string) => SPEED_COLOR[speed] ?? 'text-gray-400';
-
-const getSpeedLabel = (speed: string) =>
-  ({ very_fast: 'Very fast', fast: 'Fast', medium: 'Medium', slow: 'Slow' }[speed] ?? speed);
-
-const SECTOR_COLORS = ['#e10600', '#00b6e8', '#f5c542'] as const;
 
 /** "1:19.813 (Charles Leclerc, Ferrari, 2024)" -> parts, when the record string follows that shape. */
 function parseLapRecord(record: string): { time: string | null; rest: string | null } {
@@ -469,9 +456,15 @@ export function TrackMapPage() {
       )}
       {telemetrySeason !== null && !telemetryApplies && (
         <p role="status" className="rounded-xl border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
-          Corner speed/gear telemetry is only available for {telemetrySeason} Qualifying. It is hidden for{' '}
-          {selectedSeason} rather than shown under the wrong season; circuit layouts and specs below are{' '}
-          {selectedSeason}-correct.
+          Measured corner speed/gear telemetry is only available for {telemetrySeason} Qualifying. It is
+          hidden for {selectedSeason} rather than shown under the wrong season, and the corner guide below
+          therefore lists documented corner names only — no speed or gear figures.
+        </p>
+      )}
+
+      {selectedCircuit && layoutVintageNote(selectedCircuit.id, selectedSeason) && (
+        <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+          {layoutVintageNote(selectedCircuit.id, selectedSeason)}
         </p>
       )}
 
@@ -684,7 +677,6 @@ export function TrackMapPage() {
                 <CircuitImage
                   circuitId={selectedCircuit.id}
                   name={selectedCircuit.name}
-                  trackMapUrl={selectedCircuit.trackMapUrl}
                   className="max-h-[560px]"
                   badge={
                     champion && winAt(selectedCircuit) ? (
@@ -851,6 +843,11 @@ export function TrackMapPage() {
                   the circuit has {selectedCircuit.turns} turns over {selectedCircuit.length.toFixed(3)} km.
                 </p>
               ) : (
+                <>
+                <p className="mb-2 text-[11px] text-gray-400">
+                  Documented corner names from the circuit archive. Speed and gear figures are not shown
+                  without measured telemetry for the selected season.
+                </p>
                 <div className="grid max-h-64 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                   {selectedCircuit.corners.map((corner, idx) => (
                     <div key={`${corner.number}-${idx}`} className="tmx-cornerrow tmx-cornerrow-static">
@@ -859,15 +856,13 @@ export function TrackMapPage() {
                         <span className="block truncate text-xs font-semibold text-white">{corner.name}</span>
                         {corner.notes && <span className="block truncate text-[11px] text-gray-500">{corner.notes}</span>}
                       </span>
-                      <span className={`shrink-0 text-[11px] font-bold uppercase ${getSpeedColor(corner.speed)}`}>
-                        {getSpeedLabel(corner.speed)}
-                      </span>
-                      <span className="w-10 shrink-0 text-right font-mono text-[11px] text-amber-400 tabular-nums">
-                        G{corner.gear}
+                      <span className="shrink-0 text-[11px] font-medium capitalize text-gray-400">
+                        {corner.type.replace(/-/g, ' ')}
                       </span>
                     </div>
                   ))}
                 </div>
+                </>
               )}
             </div>
 
@@ -955,14 +950,11 @@ export function TrackMapPage() {
                 })()}
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2" role="list" aria-label="Sectors">
-                {['Sector 1', 'Sector 2', 'Sector 3'].map((s, i) => (
-                  <span key={s} role="listitem" className="tmx-sector" style={{ borderColor: SECTOR_COLORS[i] }}>
-                    <span className="tmx-sector-dot" style={{ background: SECTOR_COLORS[i] }} aria-hidden="true" />
-                    {s}
-                  </span>
-                ))}
-              </div>
+              <p className="mt-4 text-[11px] leading-relaxed text-gray-400">
+                This circuit is timed in {selectedCircuit.sectors} sectors, but sector-boundary and DRS-zone
+                positions are not present in the free data used here, so they are not coloured or marked on
+                the schematic rather than estimated.
+              </p>
             </div>
           </CardContent>
         </Card>

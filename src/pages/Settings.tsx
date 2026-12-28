@@ -131,8 +131,8 @@ export function Settings() {
                       onClick={() => setMotionMode(option.value)}
                       className={
                         active
-                          ? 'min-h-[34px] rounded-md bg-f1-red px-2.5 sm:px-3 py-1 text-xs font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
-                          : 'min-h-[34px] rounded-md px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-f1-red'
+                          ? 'min-h-[40px] rounded-md bg-f1-red px-2.5 sm:px-3 py-1 text-xs font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
+                          : 'min-h-[40px] rounded-md px-2.5 sm:px-3 py-1 text-xs font-medium text-gray-300 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-f1-red'
                       }
                     >
                       {option.label}
@@ -177,6 +177,10 @@ export function Settings() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs leading-relaxed text-gray-400">
+            <p>
+              This is an unofficial fan project, not affiliated with Formula 1, the FIA, or any
+              team. Team and driver names and logos belong to their respective owners.
+            </p>
             <p>
               Everything here runs on free sources — no paid APIs and no live timing feed.
               Coverage differs by page because the sources do: results and standings cover
@@ -244,7 +248,7 @@ export function Settings() {
             {imageCredits.length > 0 && (
               <details>
                 <summary className="cursor-pointer font-semibold text-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red">
-                  Champion photo credits ({imageCredits.length})
+                  Champion image credits ({imageCredits.length})
                 </summary>
                 <ul className="mt-2 space-y-1.5">
                   {imageCredits.map((credit) => (
