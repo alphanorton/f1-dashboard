@@ -38,8 +38,8 @@ import {
   RACE_CONTROL_ROW_STYLE,
   type PitWallSectorTone,
 } from '@/components/pitwall/pitWallPrimitives';
+import { PitWallLiveTrackMap } from '@/components/pitwall/PitWallLiveTrackMap';
 import {
-  PitWallTrackSvg,
   resolveTrackFlagMode,
   type TrackFlagMode,
 } from '@/components/pitwall/PitWallTrackSvg';
@@ -394,6 +394,18 @@ export function LiveTiming() {
   );
   const trackCircuitName =
     info?.Meeting?.Circuit?.ShortName ?? info?.Meeting?.Location ?? nextRace?.circuit ?? null;
+
+  const mapDrivers = useMemo(
+    () =>
+      rows.map((r) => ({
+        driverNumber: r.racingNumber,
+        code: r.tla,
+        teamColor: r.teamColour,
+        position: r.position,
+        inPit: r.inPit,
+      })),
+    [rows],
+  );
 
   return (
     <div className="relative min-w-0 space-y-4 overflow-x-clip">
@@ -928,11 +940,16 @@ export function LiveTiming() {
 
         {/* Right Side Panel: Live Track Map + Gap Chart + Filterable Race Control */}
         <div className="min-w-0 space-y-4">
-          <PitWallTrackSvg
+          <PitWallLiveTrackMap
+            mode="live"
             circuitName={trackCircuitName}
             flagRaw={trackStatus}
             sectorFlags={marshalSectorFlags}
-            disclosure="Marshal sector colours reflect TrackStatus & Race Control sector flags; live GPS car coordinates require F1 TV telemetry."
+            drivers={mapDrivers}
+            liveSessionInfo={info}
+            heartbeatUtc={state.Heartbeat?.Utc}
+            isLive={isLive}
+            phase={phase}
           />
 
           {/* Gap-to-Leader Chart */}

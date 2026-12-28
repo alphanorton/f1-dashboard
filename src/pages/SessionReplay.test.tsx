@@ -207,8 +207,8 @@ describe('SessionReplay page', () => {
       expect(screen.getByText(/circle of doom/i)).toBeInTheDocument();
     });
 
-    // Honest GPS disclosure & circuit name
-    expect(screen.getByText(/live gps car coordinates are not published/i)).toBeInTheDocument();
+    // Honest OpenF1 location disclosure & circuit name
+    expect(screen.getByText(/openf1 location data is unavailable/i)).toBeInTheDocument();
 
     // Event marker track and Jump to Next Event button seek directly to the SC message
     expect(screen.getByLabelText(/replay timeline event markers/i)).toBeInTheDocument();

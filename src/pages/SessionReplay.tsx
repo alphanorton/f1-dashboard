@@ -46,7 +46,8 @@ import {
   PitWallTyreBadge,
   RACE_CONTROL_ROW_STYLE,
 } from '@/components/pitwall/pitWallPrimitives';
-import { PitWallTrackSvg } from '@/components/pitwall/PitWallTrackSvg';
+import { PitWallLiveTrackMap } from '@/components/pitwall/PitWallLiveTrackMap';
+import { pickReplayOutlineLapCandidates } from '@/lib/openf1Location';
 import { PitWallCircleOfDoom } from '@/components/pitwall/PitWallCircleOfDoom';
 import {
   computeReplayRowTones,
@@ -326,6 +327,25 @@ export function SessionReplay() {
     if (!nextEvent) return;
     commitElapsed(nextEvent.elapsedMs);
   }, [commitElapsed, nextEvent]);
+
+  const getLiveElapsedMs = useCallback(() => elapsedRef.current, []);
+
+  const outlineCandidates = useMemo(
+    () => (dataset ? pickReplayOutlineLapCandidates(dataset) : []),
+    [dataset],
+  );
+
+  const mapDrivers = useMemo(
+    () =>
+      (frame?.rows ?? []).map((r) => ({
+        driverNumber: r.number,
+        code: r.code,
+        teamColor: r.teamColor,
+        position: r.position,
+        inPit: r.inPit,
+      })),
+    [frame?.rows],
+  );
 
   const seekValue = durationMs > 0 ? Math.round((displayElapsedMs / durationMs) * 1000) : 0;
   const skipLabel = dataset?.granularity === 'lap-by-lap' ? '1 lap' : '30s';
@@ -942,12 +962,22 @@ export function SessionReplay() {
               </div>
             </section>
 
-            {/* Right Column: Circuit Outline + Circle of Doom + Colour-Coded Race Control */}
+            {/* Right Column: Live Car-Position Track Map + Circle of Doom + Colour-Coded Race Control */}
             <div className="min-w-0 space-y-4">
-              <PitWallTrackSvg
+              <PitWallLiveTrackMap
+                mode="replay"
                 circuitName={selectedRace?.circuit}
                 flagRaw={frame.trackFlag}
-                disclosure="Live GPS car coordinates are not published in historical OpenF1/Jolpica replay feeds; showing circuit outline with sector & flag colouring instead."
+                drivers={mapDrivers}
+                season={dataset.season}
+                sessionKey={dataset.openF1SessionKey}
+                sessionStartMs={dataset.startTimeMs}
+                sessionEndMs={dataset.endTimeMs}
+                elapsedMs={displayElapsedMs}
+                getLiveElapsedMs={getLiveElapsedMs}
+                isPlaying={isPlaying}
+                outlineLapWindow={outlineCandidates[0] ?? null}
+                outlineCandidates={outlineCandidates}
               />
 
               <PitWallCircleOfDoom rows={frame.rows} />

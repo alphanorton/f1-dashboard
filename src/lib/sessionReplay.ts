@@ -111,6 +111,8 @@ export interface ReplayDataset {
     hasWeather: boolean;
     hasPitStops: boolean;
   };
+  openF1SessionKey?: number;
+  openF1MeetingKey?: number;
   note?: string;
 }
 
@@ -429,6 +431,8 @@ export function buildOpenF1ReplayDataset(params: {
   stints?: OpenF1Stint[];
   raceControl?: OpenF1RaceControlRaw[];
   weather?: OpenF1WeatherRaw[];
+  sessionKey?: number;
+  meetingKey?: number;
 }): ReplayDataset | null {
   const {
     season,
@@ -442,6 +446,8 @@ export function buildOpenF1ReplayDataset(params: {
     stints = [],
     raceControl = [],
     weather = [],
+    sessionKey,
+    meetingKey,
   } = params;
 
   if (positions.length === 0 && laps.length === 0) return null;
@@ -627,6 +633,8 @@ export function buildOpenF1ReplayDataset(params: {
       hasWeather: weatherTimeline.length > 0,
       hasPitStops: stints.length > 0,
     },
+    ...(sessionKey != null ? { openF1SessionKey: sessionKey } : {}),
+    ...(meetingKey != null ? { openF1MeetingKey: meetingKey } : {}),
     note: 'Derived from OpenF1 timestamped position, lap, stint, interval, race-control, and weather feeds.',
   };
 }
@@ -882,6 +890,8 @@ export async function loadSessionReplayDataset(params: {
             stints,
             raceControl,
             weather,
+            sessionKey: session.session_key,
+            meetingKey: meeting.meeting_key,
           });
           if (openF1Dataset) return openF1Dataset;
         }
