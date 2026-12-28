@@ -62,7 +62,7 @@ describe('useCachedData & fetchStaticJson', () => {
   it('useCachedData handles loading, success, error, and refetch', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response('not found', { status: 404 }))
+      // 404 is not retryable: exactly one attempt, error surfaces immediately.
       .mockResolvedValueOnce(new Response('not found', { status: 404 }))
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ value: 42 }), {
@@ -77,7 +77,9 @@ describe('useCachedData & fetchStaticJson', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toContain('404');
+    expect(result.current.errorKind).toBe('http');
     expect(result.current.data).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
     act(() => {
       result.current.refetch();
@@ -85,5 +87,15 @@ describe('useCachedData & fetchStaticJson', () => {
 
     await waitFor(() => expect(result.current.data?.value).toBe(42));
     expect(result.current.error).toBeNull();
+    expect(result.current.errorKind).toBeNull();
+  });
+
+  it('does not retry HTML fallback responses', async () => {
+    const fetchMock = vi.fn(
+      async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchStaticJson('/data/spa.json')).rejects.toThrow(/Unexpected HTML response/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

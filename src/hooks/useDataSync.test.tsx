@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useDataSync } from './useDataSync';
 
 const mockSyncAllData = vi.fn();
@@ -41,6 +41,21 @@ describe('useDataSync hook', () => {
     const { result } = renderHook(() => useDataSync(2025));
 
     await waitFor(() => expect(result.current.syncError).toBe('Network offline'));
+    expect(result.current.isSyncing).toBe(false);
+  });
+  it('exposes retry that re-runs a failed sync', async () => {
+    mockIsCacheExpired.mockReturnValue(true);
+    mockSyncAllData.mockRejectedValueOnce(new Error('Network offline'));
+    const { result } = renderHook(() => useDataSync(2026));
+    await waitFor(() => expect(result.current.syncError).toBe('Network offline'));
+
+    const status = { success: true, updatedKeys: ['seasons'], failedKeys: [], timestamp: '2026-04-01T10:00:00Z' };
+    mockSyncAllData.mockResolvedValueOnce(status);
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => expect(result.current.lastSync).toEqual(status));
+    expect(result.current.syncError).toBeNull();
     expect(result.current.isSyncing).toBe(false);
   });
 });
