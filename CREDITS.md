@@ -11,8 +11,7 @@ photography is used, and nothing is hotlinked: every image is self-hosted.
 Modifications applied to every photograph unless noted otherwise: resized to
 1600 px wide (aspect ratio preserved, no crop) and re-encoded as WebP
 (quality 80; `2021-driver.webp` and `2021-constructor.webp` quality 74 to
-stay under 300 KB; `2022-constructor.webp` additionally cropped at the top
-to focus on the garage bays and driver signage; `2026-constructor.webp`
+stay under 300 KB; `2026-constructor.webp`
 cropped at the bottom to remove a blurred foreground head;
 `2024-constructor.webp` is a landscape crop of a 651×869 px portrait
 original, kept at its native 651 px width rather than upscaled).
@@ -24,7 +23,6 @@ original, kept at its native 651 px width rather than upscaled).
 | `public/champions/2021-driver.webp` (1600×644, 250 KB) | Max Verstappen (Austin 2021) — Verstappen's Red Bull RB16B in free practice at the Circuit of the Americas, Oct 2021 | Grahampurse | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_(Austin_2021).jpg |
 | `public/champions/2021-constructor.webp` (1600×894, 295 KB) | Mercedes F1 Team Garage, British GP, Silverstone 2021 (51348557562) — Mercedes mechanics working on a car in the team garage, 15 Jul 2021 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:Mercedes_F1_Team_Garage,_British_GP,_Silverstone_2021_(51348557562).jpg |
 | `public/champions/2022-driver.webp` (1600×928, 88 KB) | Max Verstappen 2022 — Verstappen's Red Bull RB18 at Imola, 23 Apr 2022 | Wastrick | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_2022.jpg |
-| `public/champions/2022-constructor.webp` (1600×945, 179 KB) | Circuit de Monaco - Redbull box (54799616884) — Red Bull Racing pit garage with Pérez/Verstappen signage, Monaco, 23 May 2022 | crash71100 | [CC0](https://creativecommons.org/publicdomain/zero/1.0) | https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Redbull_box_(54799616884).jpg |
 | `public/champions/2023-driver.webp` (1600×900, 85 KB) | FIA F1 Austria 2023 Nr. 1 (3) — Verstappen's Red Bull RB19 sparking, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._1_(3).jpg |
 | `public/champions/2024-constructor.webp` (651×366, 53 KB) | 2024 Singapore Grand Prix - Mclaren Pit Garage — McLaren mechanics in the team garage beneath the Norris/Piastri bay signage, Singapore, 19 Sep 2024 | Asalover2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg |
 | `public/champions/2024-driver.webp` (1600×913, 72 KB) | 2024 British Grand Prix, Verstappen (2) — Verstappen's Red Bull RB20 at Silverstone, 6 Jul 2024 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_Verstappen_(2).jpg |
@@ -36,29 +34,32 @@ original, kept at its native 651 px width rather than upscaled).
 
 Driver photographs show the named driver in that season's kit/car, taken
 during that season. Constructors' photographs show the whole team — the
-Mercedes garage crew (2021, and the 2025-photographed image used for 2026),
-Red Bull's Monaco pit garage with both drivers' signage (2022) and the
-McLaren garage crew (2024, 2025) — never a single driver or car. The
+Mercedes garage crew (2021, and the 2025-photographed image used for 2026)
+and the McLaren garage crew (2024, 2025) — never a single driver or car. The
 2024 McLaren photograph is the only freely licensed season-correct
 whole-team McLaren image found; its 651 px native width is below the other
 entries, so it is softer at large sizes. No suitable freely licensed
-whole-team photograph was found for Red Bull 2023 (all 927 files across
-the 2023 Grand Prix categories were checked; only single-car/driver shots
-and wrong-era crew photos), so that entry remains an original team
-graphic, below.
+whole-team photograph was found for Red Bull 2022 or 2023. For 2023 all
+927 files across the 2023 Grand Prix categories were checked. For 2022 the
+Monaco pit-garage photograph previously used showed only bay signage and
+equipment with no visible crew group in banner crops, and the 2022
+Monaco, French, British and Austrian Grand Prix categories contain no
+Red Bull crew/garage shot with multiple team members clearly visible.
+Those entries are original team graphics, below.
 
 ## Original graphics (not photographs)
 
 Where no suitable freely licensed whole-team photograph exists (Red Bull
-2023 only, after the search documented above), this is an original
-typographic graphic generated locally (Python/PIL, DejaVu Sans), labelled
-in-image as not a photograph and naming both of the team's drivers. No
+2022 and 2023, after the searches documented above), these are original
+typographic graphics generated locally (Python/PIL, DejaVu Sans), labelled
+in-image as not photographs and naming both of the team's drivers. No
 team logo is reproduced. (The typographic graphics previously used for
 McLaren 2024 and both 2026 entries were replaced with the real
 photographs credited above.)
 
 | File | Description |
 | --- | --- |
+| `public/champions/2022-constructor.webp` (1600×900, 86 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/gold graphic. Original F1 Dashboard artwork. |
 | `public/champions/2023-constructor.webp` (1600×900, 78 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/red/yellow graphic. Original F1 Dashboard artwork. |
 
 ## Social card
