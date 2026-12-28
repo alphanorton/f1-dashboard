@@ -7,9 +7,9 @@
     { "source": "/drivers", "destination": "/standings", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/grand-prix/:round", "destination": "/index.html" },
-    { "source": "/drivers/:driverId", "destination": "/index.html" },
-    { "source": "/teams/:teamId", "destination": "/index.html" }
+    { "source": "/grand-prix/:round", "destination": "/" },
+    { "source": "/drivers/:driverId", "destination": "/" },
+    { "source": "/teams/:teamId", "destination": "/" }
   ],
   "headers": [
     {
