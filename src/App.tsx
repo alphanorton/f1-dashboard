@@ -144,12 +144,6 @@ function App() {
                       </PageTransition>
                     </Suspense>
                   </RouteErrorBoundary>
-                  <footer className="mt-10 border-t border-white/10 pt-4 text-xs leading-relaxed text-white/50">
-                    Unofficial fan project, not affiliated with Formula 1, the FIA, or any team. Built on free data:
-                    Jolpica for historical results and standings, OpenF1 for post-session tyre and telemetry analysis
-                    (2023–2026; free access pauses during live sessions, so there is no live timing), and
-                    Open-Meteo / MET Norway for current circuit weather. Photo credits and methodology are in Settings.
-                  </footer>
                 </main>
               </div>
             </div>
