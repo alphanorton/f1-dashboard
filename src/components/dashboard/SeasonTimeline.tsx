@@ -4,14 +4,13 @@ import { useInView } from '@/hooks/useInView';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import { buildSeasonTimeline, timelineSummary, type TimelineCalendarRace, type TimelineResults, type TimelineSegment } from '@/lib/seasonTimeline';
 import { cn } from '@/lib/utils';
+import { scheduledRoundLabel } from '@/lib/points';
 
 const STATUS_WORD: Record<TimelineSegment['status'], string> = { completed: 'Completed', next: 'Next race', upcoming: 'Upcoming', cancelled: 'Cancelled' };
 
 function describe(s: TimelineSegment, heldNumber: number | null): string {
   const bits = [
-    heldNumber != null && heldNumber !== s.round
-      ? `Held race ${heldNumber}, scheduled round ${s.round}`
-      : `Round ${s.round}`,
+    scheduledRoundLabel(s.round, heldNumber),
     s.name,
     STATUS_WORD[s.status],
   ];
@@ -91,7 +90,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
       <div className="mt-3 flex items-start gap-3">
         <p className="st-detail min-h-[2.75rem] min-w-0 flex-1 text-sm text-gray-300" role="status" aria-live="polite">
           <span className="font-f1 text-xs font-black text-white">
-            {selHeld != null && selHeld !== sel.round ? `Held race ${selHeld} · scheduled round ${sel.round}` : `R${sel.round}`}
+            {scheduledRoundLabel(sel.round, selHeld)}
           </span>
           <span className="mx-2 text-gray-500">·</span>
           <span className="font-semibold text-white">{sel.name}</span>

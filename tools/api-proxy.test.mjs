@@ -173,3 +173,110 @@ test('live session handler strips BOM, caches, and maps failures to 502', async 
     globalThis.fetch = origFetch;
   }
 });
+
+import liveStreamHandler from '../api/live/stream.js';
+
+function mockStreamRes() {
+  const res = mockRes();
+  res.chunks = [];
+  res.ended = false;
+  res.writeHead = function (code, headers) {
+    this.statusCode = code;
+    Object.assign(this.headers, headers);
+    return this;
+  };
+  res.write = function (chunk) {
+    this.chunks.push(String(chunk));
+    return true;
+  };
+  res.end = function () {
+    this.ended = true;
+    return this;
+  };
+  return res;
+}
+
+class MockSocket {
+  static instances = [];
+  constructor(url) {
+    this.url = url;
+    this.listeners = {};
+    this.sent = [];
+    MockSocket.instances.push(this);
+  }
+  addEventListener(name, fn) {
+    (this.listeners[name] ??= []).push(fn);
+  }
+  emit(name, event = {}) {
+    for (const fn of this.listeners[name] ?? []) fn(event);
+  }
+  send(data) {
+    this.sent.push(data);
+  }
+  close() {
+    this.closed = true;
+  }
+}
+
+test('live stream sends connecting heartbeat before negotiate resolves, then snapshot and ping', async () => {
+  const origFetch = globalThis.fetch;
+  const origWebSocket = globalThis.WebSocket;
+  MockSocket.instances = [];
+  let resolveNegotiate;
+  globalThis.fetch = () =>
+    new Promise((resolve) => {
+      resolveNegotiate = () =>
+        resolve(new Response('{"connectionToken":"tok"}', { status: 200 }));
+    });
+  globalThis.WebSocket = MockSocket;
+  try {
+    const res = mockStreamRes();
+    const done = liveStreamHandler({ method: 'GET', on() {} }, res);
+    // Heartbeat is already out while negotiation is still pending, so the
+    // client can extend its deadline instead of timing out at 4.5s.
+    assert.match(res.chunks.join(''), /"kind":"connecting"/);
+    assert.equal(res.headers['Content-Type'], 'text/event-stream; charset=utf-8');
+
+    resolveNegotiate();
+    await done;
+    const socket = MockSocket.instances[0];
+    assert.match(socket.url, /id=tok/);
+    socket.emit('open');
+    assert.match(socket.sent[0], /"protocol":"json"/);
+    socket.emit('message', { data: '{}\x1e' });
+    assert.match(socket.sent[1], /"target":"Subscribe"/);
+    socket.emit('message', {
+      data: '{"type":3,"invocationId":"0","result":{"LapCount":{"CurrentLap":58}}}\x1e{"type":6}\x1e',
+    });
+    const body = res.chunks.join('');
+    assert.match(body, /"kind":"snapshot"/);
+    assert.match(body, /"kind":"ping"/);
+    socket.emit('close');
+    assert.match(res.chunks.join(''), /"kind":"error"/);
+    assert.equal(res.ended, true);
+  } finally {
+    globalThis.fetch = origFetch;
+    globalThis.WebSocket = origWebSocket;
+  }
+});
+
+test('live stream reports negotiate failure as an error event after the heartbeat', async () => {
+  const origFetch = globalThis.fetch;
+  const origWebSocket = globalThis.WebSocket;
+  globalThis.fetch = async () => new Response('no', { status: 403 });
+  globalThis.WebSocket = MockSocket;
+  try {
+    const res = mockStreamRes();
+    await liveStreamHandler({ method: 'GET', on() {} }, res);
+    const body = res.chunks.join('');
+    assert.match(body, /"kind":"connecting"/);
+    assert.match(body, /"kind":"error"/);
+    assert.equal(res.ended, true);
+    const post = mockStreamRes();
+    await liveStreamHandler({ method: 'POST', on() {} }, post);
+    assert.equal(post.statusCode, 405);
+  } finally {
+    globalThis.fetch = origFetch;
+    globalThis.WebSocket = origWebSocket;
+  }
+});

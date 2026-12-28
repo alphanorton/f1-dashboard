@@ -6,11 +6,13 @@ interface PageHeaderProps {
   title: string;
   subtitle?: string;
   icon?: LucideIcon;
+  /** Kicker context label, e.g. "Session status" for live/replay, "Driver identity" for profiles. */
+  context?: string;
   actions?: React.ReactNode;
   className?: string;
 }
 
-export function PageHeader({ title, subtitle, icon: Icon, actions, className }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, icon: Icon, actions, className, context = 'Data workspace' }: PageHeaderProps) {
   return (
     <header className={cn('f1-page-header', className)}>
       <div className="f1-page-heading">
@@ -18,7 +20,7 @@ export function PageHeader({ title, subtitle, icon: Icon, actions, className }: 
           <span className="f1-page-kicker-line" />
           <span>F1 / Race intelligence</span>
           <span className="f1-page-kicker-divider">—</span>
-          <span className="f1-page-kicker-context">Data workspace</span>
+          <span className="f1-page-kicker-context">{context}</span>
         </div>
         <div className="flex min-w-0 items-start gap-4">
           {Icon && (

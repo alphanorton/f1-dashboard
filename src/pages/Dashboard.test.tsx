@@ -220,7 +220,9 @@ describe('Dashboard page', () => {
     );
 
     expect(screen.getAllByText(/2 of 2 held races · 3 scheduled · 1 cancelled/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Latest winner · R2/).length).toBeGreaterThan(0);
+    // Scheduled round is primary everywhere; held-race number is explained.
+    expect(screen.getAllByText(/Latest winner · Round 3 \(held race 2\)/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Latest winner · R2/)).toBeNull();
     expect(screen.getByText(/season is complete or in its off-season/)).toBeInTheDocument();
   });
 });

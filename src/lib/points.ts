@@ -159,3 +159,14 @@ export function seasonCountsLabel(races: Array<{ status?: string }>): string {
   const base = `${held} of ${heldTotal} held races`;
   return cancelled > 0 ? `${base} · ${scheduled} scheduled · ${cancelled} cancelled` : base;
 }
+
+/**
+ * Primary round label used across the site: the SCHEDULED round number
+ * (Abu Dhabi 2026 = Round 25), with the held-race number explained only
+ * when cancellations make it differ ("Round 25 (held race 23)"). Form
+ * chips, calendars and hubs already label by scheduled round; counts of
+ * races actually run are phrased as "held races", never as round numbers.
+ */
+export function scheduledRoundLabel(round: number, held?: number | null): string {
+  return held != null && held !== round ? `Round ${round} (held race ${held})` : `Round ${round}`;
+}

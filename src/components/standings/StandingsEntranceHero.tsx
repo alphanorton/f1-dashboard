@@ -37,8 +37,19 @@ interface StandingsEntranceHeroProps {
   /** Top three drivers, in championship order. Fills the right-hand panel. */
   topDrivers?: StandingsTopDriver[];
   leadConstructor?: StandingsLeadConstructor | null;
-  /** Rounds completed out of the season total (cancelled rounds excluded). */
-  rounds?: { completed: number; total: number } | null;
+  /**
+   * Held races completed out of the held total (cancelled rounds excluded),
+   * plus the scheduled calendar so the label can explain e.g. "All 23 held
+   * races complete · scheduled rounds R1–R25 (2 cancelled)" instead of
+   * "All 23 rounds", which contradicted R21–R25 form/calendar labels.
+   */
+  rounds?: {
+    completed: number;
+    total: number;
+    scheduled?: number;
+    cancelled?: number;
+    finalRound?: number;
+  } | null;
   activeTab?: string;
   onSelectTab?: (tab: string) => void;
   replayTick: number;
@@ -90,9 +101,13 @@ export function StandingsEntranceHero({
   const maxPodiumPoints = Math.max(0, ...podium.map((d) => d.points));
   const hasSidePanels = Boolean(leadDriver || podium.length > 0 || leadConstructor);
   const seasonLine = rounds && rounds.total > 0
-    ? rounds.completed >= rounds.total
-      ? `All ${rounds.total} rounds complete`
-      : `${rounds.completed} of ${rounds.total} rounds complete`
+    ? rounds.cancelled && rounds.cancelled > 0
+      ? rounds.completed >= rounds.total
+        ? `All ${rounds.total} held races complete · scheduled rounds R1\u2013R${rounds.finalRound ?? rounds.scheduled ?? rounds.total} (${rounds.cancelled} cancelled)`
+        : `${rounds.completed} of ${rounds.total} held races complete · ${rounds.scheduled ?? rounds.total + rounds.cancelled} scheduled rounds (${rounds.cancelled} cancelled)`
+      : rounds.completed >= rounds.total
+        ? `All ${rounds.total} rounds complete`
+        : `${rounds.completed} of ${rounds.total} rounds complete`
     : null;
 
   return (

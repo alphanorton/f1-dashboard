@@ -1,0 +1,73 @@
+name: Sync pit-stop snapshots from Jolpica API
+
+# Keeps public/data/pitstops/<current-season>.json fresh after a race is held,
+# so /pit-stops serves bundled data instead of depending on the live API.
+# Results/standings/fastest laps are already automated by sync-results.yml
+# (every 5 min on race-week days, via tools/sync-results.py); this workflow
+# is the pit-stop counterpart and deliberately runs far less often because a
+# rebuild is ~30 paced requests.
+#
+# Guards (all in tools/build-pitstop-snapshots.mjs):
+#   - Skip-if-current: if the snapshot already covers every held round and the
+#     latest race is >48h old, the run makes zero API requests.
+#   - Sequential requests with a 700ms gap, bounded retry/backoff honouring
+#     Retry-After on 429/5xx (Jolpica free limits: 4 req/s, 500/hour per IP).
+#   - Validation before writing; any fetch/validation failure exits non-zero,
+#     so the commit step never runs and the site keeps the previous snapshot.
+#   - Unchanged-no-write: identical rebuilt data leaves the file untouched,
+#     so commits happen only when pit-stop data actually changed.
+# No secrets are needed: the Jolpica API is free and keyless, and the commit
+# uses the default GITHUB_TOKEN (contents: write below).
+on:
+  schedule:
+    - cron: '17 */6 * * 0,1,2' # every 6h Sun-Tue (race day + corrections window)
+    - cron: '41 7 * * 3'       # Wed safety check for late-published timing
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch and validate only, do not commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Same group as add-race.yml / sync-results.yml so data-writing workflows
+# never write the bundled JSON files at the same time.
+concurrency:
+  group: add-race
+  cancel-in-progress: false
+
+jobs:
+  sync-pitstops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch new pit stops into the bundled snapshot
+        run: node tools/build-pitstop-snapshots.mjs --current
+
+      - name: Validate snapshot coverage and page behaviour
+        run: |
+          npm ci
+          npx vitest run src/lib/pitStops.test.ts src/pages/PitStops.test.tsx
+
+      - name: Commit only if the snapshot changed
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/pitstops
+          if git diff --cached --quiet; then
+            echo "Pit-stop snapshot unchanged; nothing to commit."
+          else
+            git commit -m "Auto-sync pit-stop snapshot (Jolpica)"
+            git pull --rebase
+            git push
+          fi

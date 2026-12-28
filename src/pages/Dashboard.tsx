@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw } from 'lucide-react';
+import { Trophy, Flag, Zap, Clock3, MapPin, Users, CalendarDays, Hourglass, ArrowUpRight, ChevronRight, Crown, Activity, CircleDot, Gauge, Map, RotateCcw, Radio, History, Wrench } from 'lucide-react';
 import { useCachedData } from '@/hooks/useCachedData';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
@@ -30,7 +30,7 @@ import { circuitSlug } from '@/lib/trackPaths';
 import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
-import { heldRaceNumber, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
+import { heldRaceNumber, scheduledRoundLabel, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
   const tools = [
@@ -40,6 +40,9 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
     { label: 'Telemetry lab', detail: 'Lap-by-lap data', to: '/telemetry', icon: Activity, tone: 'blue' },
     { label: 'Fastest laps', detail: 'Pace benchmarks', to: '/fastest-laps', icon: Gauge, tone: 'purple' },
     { label: 'Track explorer', detail: 'Circuits worldwide', to: '/track-map', icon: Map, tone: 'green' },
+    { label: 'Live timing', detail: 'Session tower & feed', to: '/live', icon: Radio, tone: 'red' },
+    { label: 'Session replay', detail: 'Relive finished races', to: '/replay', icon: History, tone: 'cyan' },
+    { label: 'Pit stops', detail: 'Stop times & strategy', to: '/pit-stops', icon: Wrench, tone: 'amber' },
   ];
 
   return (
@@ -281,7 +284,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season, heldRound 
               Next Race
             </span>
             <span aria-hidden="true" className="text-white/30">·</span>
-            <span className="tabular-nums text-gray-300">{heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · scheduled round ${race.round}` : `Round ${race.round}`}</span>
+            <span className="tabular-nums text-gray-300">{scheduledRoundLabel(race.round, heldRound)}</span>
             {race.isSprint && (
               <>
                 <span aria-hidden="true" className="text-white/30">·</span>
@@ -385,7 +388,7 @@ const ResultCard = React.memo(function ResultCard({ race, season, heldRound }: {
       )}
       <div className="flex items-center gap-2 px-4 pt-4 text-xs">
         <FlagImg country={race.country} className="h-4 w-6 shrink-0 rounded-sm object-cover ring-1 ring-white/10" />
-        <span className="font-bold tabular-nums text-gray-300">{heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · round ${race.round}` : `Round ${race.round}`}</span>
+        <span className="font-bold tabular-nums text-gray-300">{scheduledRoundLabel(race.round, heldRound)}</span>
         {race.isSprint && (
           <>
             <span aria-hidden="true" className="text-white/30">·</span>
@@ -476,7 +479,7 @@ const UpcomingTile = React.memo(function UpcomingTile({ race, season, heldRound 
         <p className="mt-1 truncate text-xs text-gray-400">{race.circuit}</p>
         <p className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-gray-400">
           <CalendarDays className="h-3 w-3" aria-hidden="true" />
-          {race.weekendDates} · {heldRound != null && heldRound !== race.round ? `Held race ${heldRound} · scheduled round ${race.round}` : `Round ${race.round}`}
+          {race.weekendDates} · {scheduledRoundLabel(race.round, heldRound)}
         </p>
       </div>
       {photo && (
@@ -981,7 +984,7 @@ export function Dashboard() {
                     </p>
                   </div>
                   <span className="shrink-0 rounded-lg border border-white/20 bg-black/25 px-2.5 py-1 font-mono text-[11px] font-bold text-white tabular-nums">
-                    R{(lastCompletedRace ? heldRaceNumber(calendar, lastCompletedRace.round) : null) ?? (nextRace ? heldRaceNumber(calendar, nextRace.round) : null) ?? lastRound ?? nextRace?.round ?? 1}
+                    R{lastCompletedRace?.round ?? nextRace?.round ?? lastRound ?? 1}
                   </span>
                 </div>
               </div>
@@ -1027,7 +1030,7 @@ export function Dashboard() {
                     {lastCompletedRace && lastWinner ? (
                       <>
                         <p className="truncate text-[11px] font-medium text-gray-400">
-                          Latest winner · R{heldRaceNumber(calendar, lastCompletedRace.round) ?? lastCompletedRace.round} {lastCompletedRace.country}
+                          Latest winner · {scheduledRoundLabel(lastCompletedRace.round, heldRaceNumber(calendar, lastCompletedRace.round))} · {lastCompletedRace.country}
                         </p>
                         <p className="truncate text-sm font-bold text-white">
                           {lastWinner.name}
@@ -1058,7 +1061,7 @@ export function Dashboard() {
                     ) : nextRace ? (
                       <>
                         <p className="truncate text-[11px] font-medium text-gray-400">
-                          Next Grand Prix · {heldRaceNumber(calendar, nextRace.round) != null && heldRaceNumber(calendar, nextRace.round) !== nextRace.round ? `Held race ${heldRaceNumber(calendar, nextRace.round)} · scheduled round ${nextRace.round}` : `Round ${nextRace.round}`}
+                          Next Grand Prix · {scheduledRoundLabel(nextRace.round, heldRaceNumber(calendar, nextRace.round))}
                         </p>
                         <p className="truncate text-sm font-bold text-white">
                           {nextRace.name}

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import { seasonTotals, weekendPoints, tookPart } from '@/lib/weekendPoints';
+import { normalizeTeamId } from '@/lib/profiles';
 import type { RaceResults } from '@/models/grandPrix';
 
 interface ResultEntry {
@@ -40,6 +41,13 @@ export function usePointsProgression(
   officialOrder?: Array<{ code: string; driver: string; team: string }>,
   season = 2026,
   externalResults?: RaceResults | null,
+  /**
+   * When set (team profile pages), each series only accumulates points the
+   * driver scored FOR this team, so a mid-season mover's line ends on their
+   * for-team total (Lawson: 14 for Red Bull), not their season total (91).
+   * Rounds before joining / after leaving the team are null.
+   */
+  teamScope?: string,
 ): {
   loading: boolean;
   error: string | null;
@@ -89,27 +97,46 @@ export function usePointsProgression(
     }
 
     const rounds = blocks.map((b) => ({ round: b.round, race: b.name }));
+    const scopeId = teamScope ? normalizeTeamId(teamScope) : null;
     const series = topKeys.map((code) => {
       const info = meta.get(code) ?? { driver: code, team: '' };
       const points: PointsSeries['points'] = [];
       let running = 0;
-      for (const block of blocks) {
-        if (tookPart(block, code)) {
+      // Team-scoped lines only exist while the driver raced for that team.
+      const scopedIndexes = scopeId
+        ? blocks
+            .map((block, i) => (block.results.some((r) => r.code === code && normalizeTeamId(r.team) === scopeId) ? i : -1))
+            .filter((i) => i >= 0)
+        : [];
+      const firstScoped = scopedIndexes[0] ?? -1;
+      const lastScoped = scopedIndexes[scopedIndexes.length - 1] ?? -1;
+      blocks.forEach((block, i) => {
+        if (scopeId) {
+          if (i < firstScoped || i > lastScoped) {
+            points.push({ round: block.round, race: block.name, value: null });
+            return;
+          }
+          running +=
+            (block.results.find((r) => r.code === code && normalizeTeamId(r.team) === scopeId)?.points ?? 0) +
+            ((block.sprint ?? []).find((r) => r.code === code && normalizeTeamId(r.team) === scopeId)?.points ?? 0);
+          points.push({ round: block.round, race: block.name, value: running });
+        } else if (tookPart(block, code)) {
           running += weekendPoints(block, code); // Grand Prix + sprint, so the line ends on the championship total
           points.push({ round: block.round, race: block.name, value: running });
         } else {
           points.push({ round: block.round, race: block.name, value: null });
         }
-      }
+      });
+      const team = scopeId ? (teamScope as string) : info.team;
       return {
         key: code,
         driver: info.driver,
-        team: info.team,
-        color: getTeamColor2026(info.team),
+        team,
+        color: getTeamColor2026(team),
         points,
       };
     });
 
     return { loading: false, error: null, series, rounds };
-  }, [data, loading, error, topN, officialOrder]);
+  }, [data, loading, error, topN, officialOrder, teamScope]);
 }

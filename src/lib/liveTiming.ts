@@ -114,10 +114,79 @@ export interface LiveState {
 
 export type LiveClientEvent =
   | { kind: 'connecting' }
+  | { kind: 'ping' }
   | { kind: 'snapshot'; data: LiveState }
   | { kind: 'update'; topic: keyof LiveState; data: unknown; timestamp?: string | null }
   | { kind: 'rotate' }
   | { kind: 'error'; message?: string };
+
+/**
+ * Connection timing. The server-side negotiate alone may take up to 10s
+ * (AbortSignal.timeout in api/live/_feed.js) before the socket even opens,
+ * so the client's first deadline must comfortably exceed that. A
+ * `connecting` heartbeat from the bridge proves the request reached the
+ * server and negotiation is under way, so it extends the deadline — but
+ * only up to a hard cap, so a stream that heartbeats forever without a
+ * snapshot still resolves instead of spinning.
+ */
+export const LIVE_INITIAL_TIMEOUT_MS = 15000;
+export const LIVE_CONNECTING_EXTENSION_MS = 10000;
+export const LIVE_MAX_CONNECT_MS = 30000;
+/** After a snapshot, any event (update/ping) must arrive within this window. */
+export const LIVE_STALL_TIMEOUT_MS = 40000;
+/** Consecutive failed attempts before the page declares the feed unavailable. */
+export const LIVE_FAILURES_BEFORE_UNAVAILABLE = 3;
+
+export interface LiveAttempt {
+  startedAt: number;
+  deadline: number;
+}
+
+export function startLiveAttempt(now: number): LiveAttempt {
+  return { startedAt: now, deadline: now + LIVE_INITIAL_TIMEOUT_MS };
+}
+
+/**
+ * A `connecting` heartbeat pushes the deadline out, capped per attempt.
+ * It never shortens the existing deadline: an early heartbeat (sent before
+ * negotiation even starts) must not cut the initial window.
+ */
+export function extendLiveAttempt(attempt: LiveAttempt, now: number): LiveAttempt {
+  return {
+    startedAt: attempt.startedAt,
+    deadline: Math.max(
+      attempt.deadline,
+      Math.min(now + LIVE_CONNECTING_EXTENSION_MS, attempt.startedAt + LIVE_MAX_CONNECT_MS),
+    ),
+  };
+}
+
+/** Exponential backoff between attempts: 2s, 4s, 8s, 16s, then capped 30s. */
+export function liveRetryDelayMs(failures: number): number {
+  const exponent = Math.max(0, Math.min(failures - 1, 4));
+  return Math.min(30000, 2000 * 2 ** exponent);
+}
+
+export type LiveConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
+
+/**
+ * The single coherent state the page presents. Exactly one of these is
+ * shown at a time — never "No live session" alongside "Connecting…".
+ *  - connecting:  no snapshot yet, attempts still in flight
+ *  - live:        connected and the feed says the session is running
+ *  - no-session:  connected, but no session is running (final timing may show)
+ *  - unavailable: repeated attempts failed; retries continue in background
+ */
+export type LiveDisplayState = 'connecting' | 'live' | 'no-session' | 'unavailable';
+
+export function liveDisplayState(
+  connection: LiveConnectionState,
+  phase: SessionPhase,
+): LiveDisplayState {
+  if (connection === 'unavailable') return 'unavailable';
+  if (connection === 'connected') return phase === 'live' ? 'live' : 'no-session';
+  return 'connecting';
+}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -293,4 +362,88 @@ export function trackStatusLabel(state: LiveState): string | null {
   const status = state.TrackStatus;
   if (!status) return null;
   return TRACK_STATUS_LABELS[status.Status ?? ''] ?? status.Message ?? null;
+}
+
+/**
+ * Final-classification fallback from the bundled season results
+ * (/data/results.json). Shown when the feed is unavailable or no session
+ * is running and no feed timing exists, clearly labelled as the latest
+ * completed race — never presented as live.
+ */
+export interface FinalClassificationRow {
+  position: number | null;
+  driver: string;
+  code: string;
+  team: string;
+  status: string;
+  points: number | null;
+}
+
+export interface FinalClassification {
+  round: number;
+  name: string;
+  date: string;
+  circuit: string;
+  winnerTime: string | null;
+  rows: FinalClassificationRow[];
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return isPlainObject(value) ? value : null;
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function asNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** Latest race with a classification in bundled results data, or null. */
+export function latestFinalClassification(data: unknown): FinalClassification | null {
+  const races = asRecord(asRecord(data)?.races);
+  if (!races) return null;
+
+  let best: FinalClassification | null = null;
+  for (const raceValue of Object.values(races)) {
+    const race = asRecord(raceValue);
+    if (!race || !Array.isArray(race.results) || race.results.length === 0) continue;
+    const round = asNumber(race.round);
+    if (round === null) continue;
+    if (best && round <= best.round) continue;
+
+    const rows: FinalClassificationRow[] = [];
+    for (const entryValue of race.results) {
+      const entry = asRecord(entryValue);
+      if (!entry || !asString(entry.driver)) continue;
+      rows.push({
+        position: asNumber(entry.pos),
+        driver: asString(entry.driver),
+        code: asString(entry.code),
+        team: asString(entry.team),
+        status: asString(entry.status),
+        points: asNumber(entry.points),
+      });
+    }
+    if (rows.length === 0) continue;
+    // Classified finishers first in position order; unclassified (DNF)
+    // entries keep their bundled order after them.
+    rows.sort((a, b) => {
+      if (a.position === null && b.position === null) return 0;
+      if (a.position === null) return 1;
+      if (b.position === null) return -1;
+      return a.position - b.position;
+    });
+
+    best = {
+      round,
+      name: asString(race.name),
+      date: asString(race.date),
+      circuit: asString(race.circuit),
+      winnerTime: asString(race.winnerTime) || null,
+      rows,
+    };
+  }
+  return best;
 }

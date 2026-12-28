@@ -17,7 +17,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
   Clock,
   Flame,
   Info,
@@ -48,8 +47,10 @@ import {
   computeDurationHistogram,
   computePitImpact,
   computeStopCountDistribution,
+  fetchJolpicaLapPositions,
   fetchRacePitStopDataset,
   formatPitDuration,
+  loadSeasonPitStopDatasets,
   MAX_NORMAL_PIT_DURATION_SEC,
   rankFastestPitStops,
   resolveOfficialRound,
@@ -237,7 +238,8 @@ export function PitStops() {
     updateUrlParams(season, nextRound);
   };
 
-  // Single-race pit-stop query (includes optional lap-by-lap positions for derived impact)
+  // Single-race pit-stop query: bundled snapshot first (instant, offline-safe),
+  // live Jolpica API only for rounds the snapshot does not cover yet.
   const raceQuery = useQuery<RacePitStopDataset>({
     queryKey: ['pit-stops', 'race', season, selectedMeta?.officialRound],
     queryFn: ({ signal }) =>
@@ -249,7 +251,55 @@ export function PitStops() {
     staleTime: PIT_QUERY_STALE_MS,
   });
 
-  // Season-wide overview loader (explicitly triggered to avoid unthrottled 24-request bursts on mount)
+  // Lap-by-lap positions (derived impact tab) load in the background when the
+  // stops came from the bundled snapshot, so they never block first paint.
+  // Failure degrades to the impact tab's empty state, not a page error.
+  const lapPositionsQuery = useQuery({
+    queryKey: ['pit-stops', 'lap-positions', season, selectedMeta?.officialRound],
+    queryFn: ({ signal }) =>
+      fetchJolpicaLapPositions(season, selectedMeta!.officialRound, signal),
+    enabled:
+      scope === 'race' &&
+      Boolean(selectedMeta) &&
+      Boolean(raceQuery.data) &&
+      !raceQuery.data?.lapPositions &&
+      (raceQuery.data?.stops.length ?? 0) > 0,
+    staleTime: PIT_QUERY_STALE_MS,
+  });
+  const lapPositions = raceQuery.data?.lapPositions ?? lapPositionsQuery.data ?? null;
+
+  // Explicit refresh: bypass the bundled snapshot and re-fetch from Jolpica.
+  // On failure the bundled data stays on screen with an honest notice.
+  const [raceRefreshing, setRaceRefreshing] = useState(false);
+  const [raceRefreshError, setRaceRefreshError] = useState<string | null>(null);
+  useEffect(() => {
+    setRaceRefreshError(null);
+  }, [season, selectedRound]);
+  const refreshRaceFromApi = useCallback(async () => {
+    if (!selectedMeta || raceRefreshing) return;
+    setRaceRefreshing(true);
+    setRaceRefreshError(null);
+    try {
+      const data = await fetchRacePitStopDataset(season, selectedMeta, {
+        includeLapPositions: true,
+        forceApi: true,
+      });
+      queryClient.setQueryData(
+        ['pit-stops', 'race', season, selectedMeta.officialRound],
+        data,
+      );
+    } catch (err) {
+      setRaceRefreshError(
+        err instanceof Error ? err.message : 'Could not refresh from the Jolpica API.',
+      );
+    } finally {
+      setRaceRefreshing(false);
+    }
+  }, [queryClient, raceRefreshing, season, selectedMeta]);
+
+  // Season-wide overview: bundled snapshot rounds resolve instantly, missing
+  // rounds load through a bounded-concurrency pool (the shared Jolpica client
+  // additionally caps live API concurrency), partial results show as they land.
   const [seasonDatasets, setSeasonDatasets] = useState<RacePitStopDataset[]>([]);
   const [seasonFailed, setSeasonFailed] = useState<Array<{ round: number; raceName: string; message: string }>>([]);
   const [seasonLoading, setSeasonLoading] = useState(false);
@@ -269,56 +319,78 @@ export function PitStops() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const loadSeasonOverview = useCallback(async () => {
-    if (completedRaces.length === 0) return;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
+  const loadSeasonOverview = useCallback(
+    async (forceApi = false) => {
+      if (completedRaces.length === 0) return;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    setSeasonLoading(true);
-    setSeasonDatasets([]);
-    setSeasonFailed([]);
-    setSeasonProgress({ loaded: 0, total: completedRaces.length });
+      setSeasonLoading(true);
+      if (!forceApi) {
+        setSeasonDatasets([]);
+        setSeasonFailed([]);
+      }
+      setSeasonProgress({ loaded: 0, total: completedRaces.length });
 
-    const collected: RacePitStopDataset[] = [];
-    const failed: Array<{ round: number; raceName: string; message: string }> = [];
-
-    // Sequential gentle batches reuse the shared Jolpica rate limiter & React Query cache
-    for (let i = 0; i < completedRaces.length; i += 1) {
-      if (controller.signal.aborted) break;
-      const race = completedRaces[i];
-      const meta = raceMetaFor(race, allRaces);
       try {
-        const dataset = await queryClient.fetchQuery({
-          queryKey: ['pit-stops', 'season-round', season, meta.officialRound],
-          queryFn: () =>
-            fetchRacePitStopDataset(season, meta, {
-              includeLapPositions: false,
-              signal: controller.signal,
-            }),
-          staleTime: PIT_QUERY_STALE_MS,
-        });
-        collected.push(dataset);
-      } catch (err) {
-        if (controller.signal.aborted) break;
-        failed.push({
-          round: race.round,
-          raceName: race.name,
-          message: err instanceof Error ? err.message : 'Failed to load pit stops',
-        });
+        const { datasets, failed } = await loadSeasonPitStopDatasets(
+          season,
+          completedRaces.map((race) => raceMetaFor(race, allRaces)),
+          {
+            concurrency: 4,
+            forceApi,
+            signal: controller.signal,
+            onProgress: (progress) => {
+              if (controller.signal.aborted) return;
+              // Partial results are shown as rounds settle; on a forced
+              // refresh, keep the previous datasets until replacements land.
+              if (!forceApi || progress.datasets.length > 0) {
+                setSeasonDatasets(progress.datasets);
+              }
+              setSeasonFailed(progress.failed);
+              setSeasonProgress({ loaded: progress.loaded, total: progress.total });
+            },
+          },
+        );
+        if (!controller.signal.aborted) {
+          if (datasets.length > 0 || !forceApi) setSeasonDatasets(datasets);
+          setSeasonFailed(failed);
+          setSeasonLoadedFor(season);
+        }
+      } catch {
+        // Aborted (season switch / unmount / superseded load): the newer
+        // load owns the state, so leave it untouched.
+      } finally {
+        if (!controller.signal.aborted) setSeasonLoading(false);
       }
-      if (!controller.signal.aborted) {
-        setSeasonDatasets([...collected]);
-        setSeasonFailed([...failed]);
-        setSeasonProgress({ loaded: i + 1, total: completedRaces.length });
-      }
-    }
+    },
+    [allRaces, completedRaces, season],
+  );
 
-    if (!controller.signal.aborted) {
-      setSeasonLoading(false);
-      setSeasonLoadedFor(season);
+  // Entering Season Overview loads automatically: with a bundled snapshot
+  // this is instant and makes no API requests for covered rounds.
+  useEffect(() => {
+    if (
+      scope === 'season' &&
+      !bundleLoading &&
+      !bundleError &&
+      completedRaces.length > 0 &&
+      seasonLoadedFor !== season &&
+      !seasonLoading
+    ) {
+      void loadSeasonOverview(false);
     }
-  }, [allRaces, completedRaces, queryClient, season]);
+  }, [
+    bundleError,
+    bundleLoading,
+    completedRaces.length,
+    loadSeasonOverview,
+    scope,
+    season,
+    seasonLoadedFor,
+    seasonLoading,
+  ]);
 
   // Derived analytics for current view
   const raceAnalysis = useMemo(() => {
@@ -331,7 +403,7 @@ export function PitStops() {
     const stopDistribution = computeStopCountDistribution(data.summaries, raceResults);
     const durationHistogram = computeDurationHistogram(data.stops, 2);
     const { byDriver: driverTimeLost, byTeam: teamTimeLost } = aggregateTimeLostInPits(data.stops);
-    const impact = computePitImpact(data.stops, data.lapPositions);
+    const impact = computePitImpact(data.stops, lapPositions);
     const excludedOutliers = data.stops.filter((s) => s.isOutlier).length;
     return {
       totalStops: data.stops.length,
@@ -344,9 +416,9 @@ export function PitStops() {
       driverTimeLost,
       teamTimeLost,
       impact,
-      hasLapPositions: Boolean(data.lapPositions),
+      hasLapPositions: Boolean(lapPositions),
     };
-  }, [bundle, includeOutliers, raceQuery.data]);
+  }, [bundle, includeOutliers, lapPositions, raceQuery.data]);
 
   const seasonOverview = useMemo(
     () => aggregateSeasonPitOverview(seasonDatasets, completedRaces.length, seasonFailed),
@@ -487,6 +559,7 @@ export function PitStops() {
     <div className="pit-stops-page min-w-0 space-y-5 overflow-x-clip">
       <PageHeader
         title="Pit-Stop Analysis"
+        context="Strategy summary"
         subtitle={`Fastest stops, team averages, duration distribution, and pit-lane time lost for ${season}.`}
         icon={Timer}
         actions={
@@ -577,6 +650,23 @@ export function PitStops() {
         )}
 
         {scope === 'race' && selectedRace && (
+          <button
+            type="button"
+            onClick={() => void refreshRaceFromApi()}
+            disabled={raceRefreshing || raceQuery.isLoading}
+            aria-label="Refresh pit stops from the Jolpica API"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-gray-700/70 bg-gray-950/70 px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {raceRefreshing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>{raceRefreshing ? 'Refreshing…' : 'Refresh from API'}</span>
+          </button>
+        )}
+
+        {scope === 'race' && selectedRace && (
           <Link
             to={buildRaceWeekendPath(season, selectedRace.round)}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-gray-700/70 bg-gray-950/70 px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/40 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
@@ -590,7 +680,7 @@ export function PitStops() {
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
             <button
               type="button"
-              onClick={loadSeasonOverview}
+              onClick={() => void loadSeasonOverview(seasonLoadedFor === season)}
               disabled={seasonLoading || completedRaces.length === 0}
               className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-f1-red/60 bg-f1-red/20 px-4 text-sm font-bold text-white transition-colors hover:bg-f1-red/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -624,10 +714,29 @@ export function PitStops() {
             Durations measure <strong className="font-semibold text-white">pit-lane transit time</strong> (pit entry to pit exit, typically 18–35s), not stationary wheel-change time.
           </p>
           <p className="text-sky-200/80">
+            Held rounds load instantly from a bundled snapshot of Jolpica data; the live API is only used for newer rounds or when you press refresh.
+            {scope === 'race' && raceQuery.data?.source === 'bundled' && (
+              <> This race is showing the bundled snapshot{raceQuery.data.snapshotGeneratedAt ? ` (generated ${raceQuery.data.snapshotGeneratedAt.slice(0, 10)})` : ''}.</>
+            )}
+            {scope === 'season' && seasonDatasets.length > 0 && (
+              <> {seasonDatasets.filter((d) => d.source === 'bundled').length} of {seasonDatasets.length} loaded rounds came from the bundled snapshot.</>
+            )}
+          </p>
+          <p className="text-sky-200/80">
             Stops over <strong className="font-semibold text-white">{MAX_NORMAL_PIT_DURATION_SEC}s</strong> (red-flag holds or garage repairs) are flagged as outliers and excluded from team averages, medians, and cumulative time lost. Position impact is <strong className="font-semibold text-white">derived / estimated</strong> from lap-by-lap positions (not official timing deltas).
           </p>
         </div>
       </div>
+
+      {scope === 'race' && raceRefreshError && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-950/25 px-4 py-3 text-xs text-amber-100" role="status">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <p>
+            Could not refresh from the Jolpica API ({raceRefreshError}).{' '}
+            {raceQuery.data ? 'Showing the data already loaded.' : 'Press Refresh from API to try again.'}
+          </p>
+        </div>
+      )}
 
       {/* Bundle Loading / Error */}
       {bundleLoading && (
@@ -653,23 +762,35 @@ export function PitStops() {
         />
       )}
 
-      {/* Season Prompt State (before user triggers batch fetch) */}
-      {!bundleLoading && !bundleError && scope === 'season' && seasonLoadedFor !== season && !seasonLoading && seasonDatasets.length === 0 && (
+      {/* Season auto-load status (bundled snapshot first, API for missing rounds) */}
+      {!bundleLoading && !bundleError && scope === 'season' && seasonLoadedFor !== season && seasonDatasets.length === 0 && completedRaces.length > 0 && (
+        <div className="space-y-3" role="status" aria-label={`Loading ${season} season pit stops`}>
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
+            <span>Loading {season} season pit stops…</span>
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-hidden="true">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl bg-gray-800/70" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Honest season error: only when no round produced any data at all */}
+      {!bundleLoading && !bundleError && scope === 'season' && seasonLoadedFor === season && !seasonLoading && seasonDatasets.length === 0 && seasonFailed.length > 0 && (
+        <ErrorState
+          title="Pit-stop data unavailable"
+          message={`No ${season} rounds could be loaded. ${seasonFailed[0].message}`}
+          onRetry={() => void loadSeasonOverview(true)}
+        />
+      )}
+
+      {!bundleLoading && !bundleError && scope === 'season' && seasonLoadedFor === season && !seasonLoading && seasonOverview.totalStops === 0 && seasonFailed.length === 0 && (
         <EmptyState
-          icon={BarChart3}
-          title={`Load ${season} season pit stops`}
-          message={`Season overview aggregates ${completedRaces.length} completed rounds through the rate-limited Jolpica API. Click "Load Season" above to fetch all available rounds.`}
-          action={
-            <button
-              type="button"
-              onClick={loadSeasonOverview}
-              disabled={completedRaces.length === 0}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-50"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span>Load Season ({completedRaces.length} races)</span>
-            </button>
-          }
+          icon={Clock}
+          title="No pit-stop records published yet"
+          message={`There are no completed rounds with pit-stop timing for ${season} yet.`}
         />
       )}
 
@@ -752,7 +873,7 @@ export function PitStops() {
           <EmptyState
             icon={Clock}
             title="No pit-stop records published yet"
-            message={`Jolpica has no pit-stop timing records for ${selectedRace?.name ?? 'this race'} (${season}). Pit-stop data is usually published after the Grand Prix concludes.`}
+            message={`No pit-stop timing is published for ${selectedRace?.name ?? 'this race'} (${season}). This happens when a race ran without recorded pit stops (for example a shortened race) or the timing was never published — it is not a loading error.`}
           />
         )}
 
@@ -760,7 +881,7 @@ export function PitStops() {
       {!bundleLoading &&
         !bundleError &&
         ((scope === 'race' && raceAnalysis && raceAnalysis.totalStops > 0) ||
-          (scope === 'season' && seasonDatasets.length > 0)) && (
+          (scope === 'season' && seasonOverview.totalStops > 0)) && (
           <>
             {/* Three Pit-Wall KPI Cards */}
             <section

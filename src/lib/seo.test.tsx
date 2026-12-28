@@ -2,7 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { SeoManager } from './seo';
+import { readFileSync } from 'node:fs';
+import {
+  CURRENT_SEASON_CANCELLED_ROUNDS,
+  CURRENT_SEASON_DRIVER_NAMES,
+  CURRENT_SEASON_HELD_RACE_TOTAL,
+  CURRENT_SEASON_RACE_NAMES,
+  SeoManager,
+} from './seo';
 
 describe('SeoManager', () => {
   it('updates title, description, and canonical link for known routes and driver comparison', () => {
@@ -78,7 +85,7 @@ describe('SeoManager', () => {
       </MemoryRouter>,
     );
 
-    expect(document.title).toContain('VER (2024) Driver Profile');
+    expect(document.title).toBe('Max Verstappen (2024) Driver Profile | F1 Dashboard');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/drivers/ver?season=2024');
     unmount();
@@ -92,6 +99,50 @@ describe('SeoManager', () => {
     expect(document.title).toContain('Red Bull Racing (2026) Team Profile');
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/teams/red_bull');
+  });
+
+  it('matches prerendered titles for race weekend hubs, incl. cancelled rounds', () => {
+    document.head.innerHTML = '<title>Default</title><meta name="robots" content="noindex, nofollow" />';
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/grand-prix/25']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+    expect(document.title).toBe('Abu Dhabi Grand Prix \u2014 Round 25 (2026) Race Weekend Hub | F1 Dashboard');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
+      'scheduled Round 25 (held race 23 of 23; 2 rounds cancelled)',
+    );
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toContain('/grand-prix/25');
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/grand-prix/4']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+    expect(document.title).toBe('Bahrain Grand Prix \u2014 Round 4 (2026) Race Weekend Hub | F1 Dashboard');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
+      'was cancelled, so no race was held',
+    );
+  });
+
+  it('current-season SEO name maps match the bundled public data', () => {
+    const read = (file: string) => JSON.parse(readFileSync(`public/data/${file}`, 'utf8'));
+    const drivers = read('drivers.json').MRData.DriverTable.Drivers;
+    for (const d of drivers) {
+      expect(CURRENT_SEASON_DRIVER_NAMES[d.code]).toBe(`${d.givenName} ${d.familyName}`);
+    }
+    expect(Object.keys(CURRENT_SEASON_DRIVER_NAMES)).toHaveLength(drivers.length);
+
+    const calendar = read('calendar.json');
+    for (const race of calendar.races) {
+      expect(CURRENT_SEASON_RACE_NAMES[race.round]).toBe(race.name);
+    }
+    expect(Object.keys(CURRENT_SEASON_RACE_NAMES)).toHaveLength(calendar.races.length);
+    expect([...CURRENT_SEASON_CANCELLED_ROUNDS]).toEqual(
+      calendar.races.filter((r: { status: string }) => r.status === 'cancelled').map((r: { round: number }) => r.round),
+    );
+    expect(CURRENT_SEASON_HELD_RACE_TOTAL).toBe(calendar.races.length - CURRENT_SEASON_CANCELLED_ROUNDS.length);
   });
 
   it('sets indexable SEO metadata for /pit-stops', () => {

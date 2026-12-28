@@ -8,6 +8,8 @@ import { useAppStore } from '@/hooks/useAppStore';
 
 const mockUseSeasonBundle = vi.fn();
 const mockFetchRacePitStopDataset = vi.fn();
+const mockFetchJolpicaLapPositions = vi.fn();
+const mockLoadSeasonPitStopDatasets = vi.fn();
 
 vi.mock('@/lib/seasonData', async () => {
   const actual = await vi.importActual<typeof import('@/lib/seasonData')>('@/lib/seasonData');
@@ -22,6 +24,8 @@ vi.mock('@/lib/pitStops', async () => {
   return {
     ...actual,
     fetchRacePitStopDataset: (...args: unknown[]) => mockFetchRacePitStopDataset(...args),
+    fetchJolpicaLapPositions: (...args: unknown[]) => mockFetchJolpicaLapPositions(...args),
+    loadSeasonPitStopDatasets: (...args: unknown[]) => mockLoadSeasonPitStopDatasets(...args),
   };
 });
 
@@ -83,6 +87,8 @@ describe('PitStops page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAppStore.setState({ selectedSeason: 2026 });
+    mockFetchJolpicaLapPositions.mockResolvedValue(null);
+    mockLoadSeasonPitStopDatasets.mockResolvedValue({ datasets: [], failed: [] });
     mockUseSeasonBundle.mockReturnValue({
       data: sampleBundle,
       isLoading: false,
@@ -301,5 +307,149 @@ describe('PitStops page', () => {
     expect(stintSection).toHaveTextContent('L22');
     expect(stintSection).not.toHaveTextContent('SOFT');
   });
+  it('auto-loads season overview from the bundle and shows partial results with a coverage notice', async () => {
+    mockUseSeasonBundle.mockReturnValue({
+      data: {
+        ...sampleBundle,
+        calendar: {
+          season: 2026,
+          races: [
+            sampleBundle.calendar.races[0],
+            {
+              round: 2,
+              officialRound: 2,
+              name: 'Chinese Grand Prix',
+              circuit: 'Shanghai International Circuit',
+              locality: 'Shanghai',
+              country: 'China',
+              date: '2026-03-15',
+              weekendDates: 'Mar 13–15',
+              isSprint: true,
+              status: 'completed',
+            },
+          ],
+        },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const bundledDataset = {
+      meta: { round: 1, officialRound: 1, raceName: 'Australian Grand Prix' },
+      summaries: [
+        {
+          driverId: 'verstappen',
+          name: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 20, durationSec: 21.5, durationRaw: '21.500', time: '15:30:00' }],
+          stints: [],
+        },
+      ],
+      stops: [
+        {
+          driverId: 'verstappen',
+          driverName: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          stop: 1,
+          lap: 20,
+          durationSec: 21.5,
+          durationRaw: '21.500',
+          time: '15:30:00',
+          isOutlier: false,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+      ],
+      lapPositions: null,
+      source: 'bundled',
+    };
+    const failed = [{ round: 2, raceName: 'Chinese Grand Prix', message: 'rate limited' }];
+    mockLoadSeasonPitStopDatasets.mockImplementation(
+      async (_season: number, _metas: unknown, options: { onProgress?: (p: unknown) => void }) => {
+        options.onProgress?.({ loaded: 2, total: 2, datasets: [bundledDataset], failed });
+        return { datasets: [bundledDataset], failed };
+      },
+    );
+    mockFetchRacePitStopDataset.mockResolvedValue(bundledDataset);
+
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /season overview/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/coverage notice: 1 round could not be loaded \(R2\)/i)).toBeInTheDocument();
+    });
+    expect(mockLoadSeasonPitStopDatasets).toHaveBeenCalledWith(
+      2026,
+      expect.arrayContaining([expect.objectContaining({ round: 1 }), expect.objectContaining({ round: 2 })]),
+      expect.objectContaining({ concurrency: 4, forceApi: false }),
+    );
+    expect(screen.getAllByText('21.500s').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/1 of 1 loaded rounds came from the bundled snapshot/i)).toBeInTheDocument();
+  });
+
+  it('keeps bundled data on screen when an API refresh fails', async () => {
+    const bundledDataset = {
+      meta: { round: 1, officialRound: 1, raceName: 'Australian Grand Prix' },
+      summaries: [
+        {
+          driverId: 'verstappen',
+          name: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          totalLaps: 58,
+          stops: [{ stop: 1, lap: 20, durationSec: 21.5, durationRaw: '21.500', time: '15:30:00' }],
+          stints: [],
+        },
+      ],
+      stops: [
+        {
+          driverId: 'verstappen',
+          driverName: 'Max Verstappen',
+          code: 'VER',
+          team: 'Red Bull Racing',
+          position: 1,
+          stop: 1,
+          lap: 20,
+          durationSec: 21.5,
+          durationRaw: '21.500',
+          time: '15:30:00',
+          isOutlier: false,
+          round: 1,
+          officialRound: 1,
+          raceName: 'Australian Grand Prix',
+        },
+      ],
+      lapPositions: null,
+      source: 'bundled',
+      snapshotGeneratedAt: '2026-12-28T00:00:00.000Z',
+    };
+    mockFetchRacePitStopDataset.mockImplementation(
+      async (_season: number, _meta: unknown, options?: { forceApi?: boolean }) => {
+        if (options?.forceApi) throw new Error('rate limited');
+        return bundledDataset;
+      },
+    );
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText(/showing the bundled snapshot \(generated 2026-12-28\)/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /refresh pit stops from the jolpica api/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/could not refresh from the jolpica api \(rate limited\)/i)).toBeInTheDocument();
+    });
+    expect(screen.getAllByText('21.500s').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/pit-stop data unavailable/i)).not.toBeInTheDocument();
+  });
+
 });
 

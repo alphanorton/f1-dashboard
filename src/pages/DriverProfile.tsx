@@ -101,7 +101,7 @@ export function DriverProfile() {
   // Refine document title once driver name is resolved from data
   useEffect(() => {
     if (!activeSummary) return;
-    document.title = `${activeSummary.name} (${activeSummary.season}) | Driver Profile | F1 Dashboard`;
+    document.title = `${activeSummary.name} (${activeSummary.season}) Driver Profile | F1 Dashboard`;
   }, [activeSummary]);
 
   const selectSeason = (season: number) => {
@@ -121,7 +121,7 @@ export function DriverProfile() {
   if (allFailed) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Driver Profile" icon={User} />
+        <PageHeader title="Driver Profile" context="Driver identity" icon={User} />
         <ErrorState
           title="Could not load driver profile"
           message="Season data could not be loaded right now. Please try again."

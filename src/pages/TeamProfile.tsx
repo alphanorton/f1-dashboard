@@ -33,6 +33,7 @@ import {
   aggregateTeamSeasonStats,
   buildDriverProfilePath,
   formatTeamDisplayName,
+  formatTeamDriverPointsLabel,
   getTeamRecentResults,
   normalizeTeamId,
   useAllSeasonProfilesData,
@@ -92,7 +93,7 @@ export function TeamProfile() {
 
   useEffect(() => {
     if (!activeSummary) return;
-    document.title = `${activeSummary.name} (${activeSummary.season}) | Team Profile | F1 Dashboard`;
+    document.title = `${activeSummary.shortName} (${activeSummary.season}) Team Profile | F1 Dashboard`;
   }, [activeSummary]);
 
   const selectSeason = (season: number) => {
@@ -112,7 +113,7 @@ export function TeamProfile() {
   if (allFailed) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Team Profile" icon={Car} />
+        <PageHeader title="Team Profile" context="Team identity" icon={Car} />
         <ErrorState
           title="Could not load team profile"
           message="Season data could not be loaded right now. Please try again."
@@ -361,9 +362,12 @@ export function TeamProfile() {
                 </p>
               </div>
               <div className="shrink-0 text-right tabular-nums">
-                <p className="font-f1 text-lg font-black text-white">{d.points}</p>
+                <p className="font-f1 text-lg font-black text-white">{d.pointsForTeam}</p>
+                <p className="max-w-[180px] text-[11px] leading-snug text-gray-400">
+                  {formatTeamDriverPointsLabel(d, activeSummary.shortName)}
+                </p>
                 <p className="text-[11px] text-gray-400">
-                  {d.wins}W · {d.podiums}P
+                  {d.wins}W · {d.podiums}P for {activeSummary.shortName}
                 </p>
               </div>
             </Link>
@@ -432,7 +436,8 @@ export function TeamProfile() {
               resultsData={activeBundle.results}
               officialOrder={driverChartOrder}
               cancelledRounds={cancelledRounds}
-              title={`${activeSummary.season} driver points progression — ${activeSummary.shortName}`}
+              teamScope={activeSummary.shortName}
+              title={`${activeSummary.season} points scored for ${activeSummary.shortName} — driver progression`}
             />
           </CardContent>
         </Card>

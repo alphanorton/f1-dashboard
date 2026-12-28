@@ -70,6 +70,7 @@ export function PointsProgressionChart({
   season = 2026,
   resultsData,
   title,
+  teamScope,
 }: {
   officialOrder?: Array<{ code: string; driver: string; team: string }>;
   /** Highlights this driver's line (gold glow, thicker, drawn on top). */
@@ -82,8 +83,13 @@ export function PointsProgressionChart({
   resultsData?: RaceResults | null;
   /** Optional custom chart heading when reused outside the top-5 leaderboard. */
   title?: string;
+  /**
+   * Team profile pages: series/legend show points scored FOR this team only,
+   * never the driver's cross-team season total.
+   */
+  teamScope?: string;
 }): React.ReactElement {
-  const { series, rounds, loading, error } = usePointsProgression(5, officialOrder, season, resultsData);
+  const { series, rounds, loading, error } = usePointsProgression(Math.max(5, officialOrder?.length ?? 0), officialOrder, season, resultsData, teamScope);
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
   if (error) {
@@ -123,6 +129,13 @@ export function PointsProgressionChart({
           {lastRoundInfo ? ` · Final: R${lastRoundInfo.round} ${lastRoundInfo.race}` : ''}
         </span>
       </div>
+      {teamScope && (
+        <p className="text-xs text-gray-400">
+          Cumulative points scored for {teamScope} only — points a driver scored
+          with another team this season are excluded, so each line ends on that
+          driver&apos;s for-{teamScope} total, not their season total.
+        </p>
+      )}
       <div className="h-64 w-full min-w-0" role="img" aria-label={`Points progression chart for ${series.map((s) => s.driver).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
@@ -150,7 +163,11 @@ export function PointsProgressionChart({
               wrapperStyle={{ fontSize: 11, color: '#9ca3af', paddingTop: 8, cursor: 'pointer' }}
               formatter={(value: string) => {
                 const s = series.find((x) => x.key === value);
-                return s ? `${s.driver} (${s.team})${s.key === championCode ? ' · Champion' : ''}` : value;
+                if (!s) return value;
+                const finalValue = [...s.points].reverse().find((pt) => pt.value != null)?.value;
+                const scopeNote =
+                  teamScope && finalValue != null ? ` — ${finalValue} pts for ${teamScope}` : '';
+                return `${s.driver} (${s.team})${scopeNote}${s.key === championCode ? ' · Champion' : ''}`;
               }}
             />
             {clinchRound != null && (

@@ -16,7 +16,7 @@
 //   5. the countback that orders the four drivers tied on 7 points
 
 import { test } from 'vitest';
-import { pointsForPosition, isPointsPosition, constructorPoints, leaderGapLabel, leaderGapShort, seasonDriverNumber, seasonRaceCounts, heldRaceNumber, seasonCountsLabel } from './points.ts';
+import { pointsForPosition, isPointsPosition, constructorPoints, leaderGapLabel, leaderGapShort, seasonDriverNumber, seasonRaceCounts, heldRaceNumber, seasonCountsLabel, scheduledRoundLabel } from './points.ts';
 import { buildRoundAxisTicks } from './roundAxisTicks.ts';
 
 interface TinyAssert {
@@ -236,4 +236,12 @@ test('scheduled/held/cancelled counts explain 23 of 23 vs round 25', () => {
   assert.equal(heldRaceNumber(races, 6), 4);
   assert.equal(heldRaceNumber(races, 4), null);
   assert.equal(seasonCountsLabel(races), '23 of 23 held races · 25 scheduled · 2 cancelled');
+});
+
+test('scheduledRoundLabel keeps scheduled round primary, held race explained', () => {
+  assert.equal(scheduledRoundLabel(25, 23), 'Round 25 (held race 23)');
+  assert.equal(scheduledRoundLabel(6, 4), 'Round 6 (held race 4)');
+  assert.equal(scheduledRoundLabel(3, 3), 'Round 3');
+  assert.equal(scheduledRoundLabel(4, null), 'Round 4');
+  assert.equal(scheduledRoundLabel(1), 'Round 1');
 });
