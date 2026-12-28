@@ -33,10 +33,10 @@ const sections = [
   {
     label: 'Analysis',
     items: [
+      { name: 'Telemetry', href: '/telemetry', icon: Activity },
       { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
       { name: 'Pit Stops', href: '/pit-stops', icon: Timer },
       { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
-      { name: 'Telemetry', href: '/telemetry', icon: Activity },
     ],
   },
   {
