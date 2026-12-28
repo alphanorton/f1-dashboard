@@ -164,6 +164,11 @@ export function DriverStintTimelineSection({
           <p className="break-words font-f1 text-sm font-bold text-white">
             {meetingTitle} · {filteredDriverRows.length} drivers · {timelineMaxLap} laps
           </p>
+          <p className="mt-0.5 text-[11px] text-gray-400">
+            {filteredDriverRows.some((row) => row.position != null)
+              ? 'Ordered by finishing classification (winner first).'
+              : 'Classification unavailable for this session; ordered by laps completed.'}
+          </p>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -276,6 +281,9 @@ export function DriverStintTimelineSection({
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
+                      {row.position != null && (
+                        <span className="rounded bg-white/10 px-1 font-mono text-[11px] font-black text-white tabular-nums">P{row.position}</span>
+                      )}
                       <span className="font-mono text-xs font-black text-white">{row.acronym}</span>
                       <span className="truncate text-sm font-bold text-white">{row.name}</span>
                     </div>
@@ -407,6 +415,9 @@ export function DriverStintTimelineSection({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
+                      {row.position != null && (
+                        <span className="rounded bg-white/10 px-1 font-mono text-[11px] font-black text-white tabular-nums">P{row.position}</span>
+                      )}
                       <span className="font-mono text-xs font-extrabold text-white">{row.acronym}</span>
                       <span className="truncate text-xs font-semibold text-gray-200">{row.name}</span>
                     </span>
@@ -600,7 +611,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">
-                {driver.name} <span className="font-mono text-gray-400">#{driver.driverNumber}</span>
+                {driver.position != null ? `P${driver.position} · ` : ''}{driver.name} <span className="font-mono text-gray-400">#{driver.driverNumber}</span>
               </p>
               <p className="truncate text-xs text-gray-400">{driver.team}</p>
             </div>
@@ -709,7 +720,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-red">Strategy intelligence</p>
           <h2 className="mt-1 font-f1 text-sm font-bold uppercase tracking-wider text-white">Driver strategy comparison</h2>
-          <p className="mt-1 text-xs text-gray-400">{meetingTitle} · compare actual stint sequences side by side</p>
+          <p className="mt-1 text-xs text-gray-400">{meetingTitle} · defaults to winner vs runner-up · compare actual stint sequences side by side</p>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-2">
           <label className="grid gap-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -749,7 +760,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
         {renderDriver(driverB, 'B')}
       </div>
       <p className="mt-3 text-[11px] leading-relaxed text-gray-400">
-        Comparison uses recorded stint, compound, lap and pit-stop data only. It does not infer pace, tyre degradation or an optimal strategy.
+        Comparison uses recorded stint, compound, lap and pit-stop data only; pace and degradation are in the race-pace section below. It does not infer an optimal strategy.
       </p>
     </section>
   );
