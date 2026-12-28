@@ -22,22 +22,35 @@ describe('layout variants', () => {
     expect(selectLayoutVariant(null, 'albert_park', 2021)).toBeNull();
   });
 
-  it('bundled variants honestly have no outline yet', () => {
-    for (const circuit of Object.values(file.circuits)) {
-      for (const variant of circuit.variants) {
-        expect(variant.path).toBeNull();
-        expect(variant.unavailableReason).toBeTruthy();
-        expect(variant.source).toMatch(/Wikipedia/);
-      }
+  it('bundled variants carry OSM outlines except Marina Bay', () => {
+    // Albert Park pre-2022 and Catalunya final-chicane outlines are
+    // derived from OpenStreetMap centre-line geometry (ODbL).
+    for (const id of ['albert_park', 'catalunya']) {
+      const variant = file.circuits[id].variants[0];
+      expect(variant.path).not.toBeNull();
+      expect(variant.path?.source).toBe('openstreetmap');
+      expect(variant.path?.attribution).toMatch(/OpenStreetMap/);
+      expect(variant.unavailableReason).toBeUndefined();
     }
+    // Marina Bay pre-2023 cannot be derived from current OSM data; it
+    // stays an honest specs/reference entry with the reason recorded.
+    const marina = file.circuits.marina_bay.variants[0];
+    expect(marina.path).toBeNull();
+    expect(marina.unavailableReason).toMatch(/OpenStreetMap/);
   });
 
   it('reference note states old and current specs', () => {
-    const variant = selectLayoutVariant(file, 'catalunya', 2022)!;
-    const note = layoutReferenceNote(variant, 2022, { lengthKm: 4.657, turns: 14 });
+    // Marina Bay still has no historical outline: reference wording.
+    const marina = selectLayoutVariant(file, 'marina_bay', 2022)!;
+    const marinaNote = layoutReferenceNote(marina, 2022, { lengthKm: 4.94, turns: 19 });
+    expect(marinaNote).toMatch(/5\.063 km, 23 turns, 61 laps/);
+    expect(marinaNote).toMatch(/current layout shown as a reference/);
+    expect(marinaNote).toMatch(/not the 2022 circuit/);
+    // Catalunya now shows its season-correct chicane outline.
+    const catalunya = selectLayoutVariant(file, 'catalunya', 2022)!;
+    const note = layoutReferenceNote(catalunya, 2022, { lengthKm: 4.657, turns: 14 });
     expect(note).toMatch(/4\.675 km, 16 turns, 66 laps/);
-    expect(note).toMatch(/current layout shown as a reference/);
-    expect(note).toMatch(/not the 2022 circuit/);
+    expect(note).toMatch(/Showing the final-chicane layout outline used in 2022/);
   });
 
   it('variant with a sourced outline is used and labelled season-correct', () => {
