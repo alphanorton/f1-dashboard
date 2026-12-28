@@ -3,6 +3,7 @@ import { fetchStaticJson } from '@/hooks/useCachedData';
 import type { GrandPrixCalendar, RaceResults } from '@/models/grandPrix';
 import { circuitSlug } from '@/lib/trackPaths';
 import { fetchJolpicaJson } from '@/lib/jolpicaClient';
+import { enrichConstructorCarNames } from '@/lib/carNames';
 import {
   normalizeJolpicaCalendar,
   normalizeJolpicaFastestLaps,
@@ -328,6 +329,8 @@ async function loadSnapshotBundle(season: number): Promise<SeasonBundle | null> 
       seasonSnapshotPath(season),
     );
     if (!isCompleteBundle(raw, season)) return null;
+    // Snapshots predate the chassis-name table; fill carName from it.
+    enrichConstructorCarNames(season, raw.standings.constructors);
     // Strip snapshot-only extras (qualifying, provenance) from the runtime bundle.
     const bundle: SeasonBundle = {
       season,
@@ -376,6 +379,8 @@ function readStoredBundle(
     if (isExpired && !options.allowStale) {
       return null;
     }
+    // Bundles cached before the chassis-name table have carName: null.
+    enrichConstructorCarNames(season, parsed.data.standings.constructors);
     return parsed.data;
   } catch {
     try {

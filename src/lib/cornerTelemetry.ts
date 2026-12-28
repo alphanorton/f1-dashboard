@@ -680,7 +680,10 @@ export function buildCircuitCornerTelemetry(input: BuildCornerTelemetryInput): C
         : signedTurn >= 0
           ? 'right'
           : 'left';
-    const turnAngleDeg = Math.round((Math.max(absTurn, Math.abs(signedTurn)) * 180) / Math.PI);
+    // Net heading change only (0-180°): cumulative absolute steps across a
+    // complex exceed 360° (bundled data had 432°) and are not a bend angle.
+    // The UI no longer displays this value; it is kept sane for future use.
+    const turnAngleDeg = Math.round((Math.abs(wrapAngle(signedTurn)) * 180) / Math.PI);
 
     // Compute unit normal perpendicular to local track tangent, oriented outward from track centroid
     const prevT = trackPts[(center.trackIdx - 2 + trackPts.length) % trackPts.length];

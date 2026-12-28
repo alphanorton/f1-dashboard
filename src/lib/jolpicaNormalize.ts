@@ -9,6 +9,7 @@ import {
   type RaceResults,
   type SprintResultEntry,
 } from '../models/grandPrix.ts';
+import { carNameFor } from './carNames.ts';
 
 export const SUPPORTED_SEASONS = [2026, 2025, 2024, 2023, 2022, 2021] as const;
 export type SupportedSeason = (typeof SUPPORTED_SEASONS)[number];
@@ -411,7 +412,7 @@ export function normalizeJolpicaStandings(
       position: pos,
       name: cs.Constructor.name,
       shortName,
-      carName: null,
+      carName: carNameFor(season, shortName) ?? carNameFor(season, cs.Constructor.name),
       engine: null,
       powerUnit: null,
       drivers: roster,
