@@ -1,4 +1,5 @@
 import { fetchJolpicaJson } from '@/lib/jolpicaClient';
+import { isSnapshotQualifyingSeason, loadSnapshotQualifying } from '@/lib/snapshotQualifying';
 
 const CACHE_PREFIX = 'f1_data_sync_';
 const CACHE_EXPIRY_MS = 60 * 60 * 1000;
@@ -232,7 +233,32 @@ export async function getRaceResults(season: number, round: number) {
   return fetchWithCache<JolpicaMRDataResponse>(`results_${season}_${round}`, `${jolpica}/${season}/${round}/results.json`);
 }
 
+/**
+ * Season qualifying classifications (Grand Prix qualifying only; sprint
+ * qualifying/shootout is not in the Jolpica qualifying endpoint).
+ *
+ * Completed seasons 2021-2025 are served from the bundled season snapshot
+ * (offline, instant, no Jolpica rate-limit exposure); runtime Jolpica is
+ * only a fallback when the snapshot is missing or fails validation, and its
+ * errors still propagate so callers keep their timeout/error/retry UI.
+ * 2026 has no bundled qualifying data and keeps the existing Jolpica route.
+ */
 export async function getQualifying<T extends PaginatableRace = Record<string, unknown>>(season: number) {
+  if (isSnapshotQualifyingSeason(season)) {
+    const snapshotRaces = await loadSnapshotQualifying(season);
+    if (snapshotRaces) {
+      const total = snapshotRaces.reduce((sum, race) => sum + race.QualifyingResults.length, 0);
+      const response: JolpicaMRDataResponse<T> = {
+        MRData: {
+          total: String(total),
+          limit: String(total),
+          offset: '0',
+          RaceTable: { Races: snapshotRaces as unknown as T[] },
+        },
+      };
+      return response;
+    }
+  }
   return fetchPaginatedRaceTable<T>(`qualifying_v2_${season}`, `${jolpica}/${season}/qualifying.json`);
 }
 
