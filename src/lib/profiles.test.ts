@@ -12,6 +12,7 @@ import {
   driverMatchesId,
   findTeammateCode,
   formatTeamDisplayName,
+  formatTeamDriverPointsLabel,
   getDriverRecentResults,
   getTeamRecentResults,
   normalizeDriverId,
@@ -332,5 +333,41 @@ describe('team stats aggregation', () => {
     const recent = getTeamRecentResults(makeBundle(2024, true), 'red_bull', 5);
     expect(recent[0].round).toBe(2);
     expect(recent[0].weekendPoints).toBe(58);
+  });
+
+  it('labels mid-season movers with points for the team vs season total (Lawson 14/77/91)', () => {
+    const bundle = makeBundle(2026, true);
+    bundle.standings.drivers.push({
+      position: 9, driverNumber: 30, code: 'LAW', name: 'Liam Lawson',
+      nationality: 'New Zealand', team: 'Racing Bulls', points: 91,
+      wins: 0, podiums: 0, gap: 351, sprintPoints: 7,
+    });
+    bundle.results.races[1].results.push(
+      { pos: 5, driver: 'Liam Lawson', code: 'LAW', team: 'Red Bull Racing', points: 14, status: 'Finished' },
+    );
+    bundle.results.races[2].results.push(
+      { pos: 4, driver: 'Liam Lawson', code: 'LAW', team: 'Racing Bulls', points: 77, status: 'Finished' },
+    );
+
+    const redBull = aggregateTeamSeasonStats(bundle, 'red_bull', null)!;
+    const lawAtRedBull = redBull.drivers.find((d) => d.code === 'LAW')!;
+    expect(lawAtRedBull.pointsForTeam).toBe(14);
+    expect(lawAtRedBull.points).toBe(14);
+    expect(lawAtRedBull.seasonTotalPoints).toBe(91);
+    expect(formatTeamDriverPointsLabel(lawAtRedBull, redBull.shortName)).toBe(
+      '14 pts for Red Bull Racing (91 season total)',
+    );
+
+    const racingBulls = aggregateTeamSeasonStats(bundle, 'racing_bulls', null)!;
+    const lawAtRacingBulls = racingBulls.drivers.find((d) => d.code === 'LAW')!;
+    expect(lawAtRacingBulls.pointsForTeam).toBe(77);
+    expect(formatTeamDriverPointsLabel(lawAtRacingBulls, racingBulls.shortName)).toBe(
+      '77 pts for Racing Bulls (91 season total)',
+    );
+
+    // Single-team drivers get no redundant parenthetical.
+    expect(formatTeamDriverPointsLabel({ pointsForTeam: 341, seasonTotalPoints: 341 }, 'Red Bull Racing')).toBe(
+      '341 pts for Red Bull Racing',
+    );
   });
 });

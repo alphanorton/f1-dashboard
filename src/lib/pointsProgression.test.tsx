@@ -68,6 +68,34 @@ describe('usePointsProgression', () => {
     expect(result.current.series[1].points.map((p) => p.value)).toEqual([18, null]);
   });
 
+  it('team-scoped series only accumulates points scored for that team (Lawson split)', () => {
+    const results: RaceResults = {
+      season: 2026, asOfRound: 3, asOfDate: '2026-04-01', source: 'test',
+      pointsSystem: '25-18-15',
+      races: {
+        1: { round: 1, name: 'Australian GP', date: '2026-03-08', circuit: 'Albert Park',
+          results: [{ pos: 5, driver: 'Liam Lawson', code: 'LAW', team: 'Red Bull Racing', points: 14, status: 'Finished' }] },
+        2: { round: 2, name: 'Chinese GP', date: '2026-03-15', circuit: 'Shanghai',
+          results: [{ pos: 4, driver: 'Liam Lawson', code: 'LAW', team: 'Racing Bulls', points: 40, status: 'Finished' }] },
+        3: { round: 3, name: 'Japanese GP', date: '2026-03-29', circuit: 'Suzuka',
+          sprint: [{ pos: 2, driver: 'Liam Lawson', code: 'LAW', team: 'Racing Bulls', points: 7, status: 'Finished' }],
+          results: [{ pos: 6, driver: 'Liam Lawson', code: 'LAW', team: 'Racing Bulls', points: 30, status: 'Finished' }] },
+      },
+    };
+    const order = [{ code: 'LAW', driver: 'Liam Lawson', team: 'Racing Bulls' }];
+
+    const redBull = renderHook(() => usePointsProgression(1, order, 2026, results, 'Red Bull Racing'), { wrapper });
+    // Ends on the 14 scored for Red Bull, then the line stops (null), never 91.
+    expect(redBull.result.current.series[0].points.map((pt) => pt.value)).toEqual([14, null, null]);
+    expect(redBull.result.current.series[0].team).toBe('Red Bull Racing');
+
+    const racingBulls = renderHook(() => usePointsProgression(1, order, 2026, results, 'Racing Bulls'), { wrapper });
+    expect(racingBulls.result.current.series[0].points.map((pt) => pt.value)).toEqual([null, 40, 77]);
+
+    const unscoped = renderHook(() => usePointsProgression(1, order, 2026, results), { wrapper });
+    expect(unscoped.result.current.series[0].points.map((pt) => pt.value)).toEqual([14, 54, 91]);
+  });
+
   it('surfaces error state when externalResults is omitted and bundle query errors', () => {
     const { result } = renderHook(() => usePointsProgression(5), { wrapper });
     expect(result.current.error).toBe('bundle unavailable');

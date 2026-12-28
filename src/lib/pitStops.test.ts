@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import {
   aggregateSeasonPitOverview,
+  bundledRoundToDataset,
   aggregateTeamPitStats,
   aggregateTimeLostInPits,
   buildPitStopsPath,
@@ -9,11 +12,17 @@ import {
   computeMedian,
   computePitImpact,
   computeStopCountDistribution,
+  fetchRacePitStopDataset,
   flattenRacePitStops,
   formatPitDuration,
+  isAuthoritativeEmptyRound,
+  loadSeasonPitStopDatasets,
+  parseBundledPitStopSnapshot,
   parsePitDurationSeconds,
   rankFastestPitStops,
   resolveOfficialRound,
+  type BundledPitStopSnapshot,
+  type PitStopRoundMeta,
   type RacePitStopDataset,
 } from './pitStops';
 import type { PitStopDriverSummary } from '@/lib/tyreStrategyApi';
@@ -238,5 +247,244 @@ describe('pitStops helpers', () => {
     expect(overview.excludedOutliers).toBe(1);
     expect(overview.failedRounds).toHaveLength(1);
     expect(overview.fastestStops[0].code).toBe('NOR');
+  });
+});
+
+const bundledSnapshot: BundledPitStopSnapshot = {
+  season: 2026,
+  source: 'test',
+  generatedAt: '2026-12-28T00:00:00.000Z',
+  rounds: [
+    {
+      round: 18,
+      officialRound: 16,
+      raceName: 'Bahrain Grand Prix',
+      date: '2026-10-04',
+      drivers: [
+        ['verstappen', 'Max Verstappen', 'VER', 'Red Bull Racing', 1, 56],
+        ['norris', 'Lando Norris', 'NOR', 'McLaren', 2, 56],
+      ],
+      stops: [
+        [0, 1, 18, '21.400', '15:30:00'],
+        [1, 1, 19, '1:05.123', '15:31:00'],
+        [0, 2, 39, '22.000', '16:05:00'],
+      ],
+    },
+    {
+      round: 19,
+      officialRound: 17,
+      raceName: 'Singapore Grand Prix',
+      drivers: [],
+      stops: [],
+    },
+  ],
+};
+
+const bundledMeta: PitStopRoundMeta = {
+  round: 18,
+  officialRound: 16,
+  raceName: 'Bahrain Grand Prix in Malaysia',
+  circuit: 'Sepang International Circuit',
+};
+
+describe('bundled pit-stop snapshots', () => {
+  it('validates snapshot shape, season, and driver indexes', () => {
+    expect(parseBundledPitStopSnapshot(bundledSnapshot, 2026)).toBe(bundledSnapshot);
+    expect(parseBundledPitStopSnapshot(bundledSnapshot, 2025)).toBeNull();
+    expect(parseBundledPitStopSnapshot(null, 2026)).toBeNull();
+    expect(parseBundledPitStopSnapshot({ season: 2026, rounds: 'nope' }, 2026)).toBeNull();
+    const badIndex = structuredClone(bundledSnapshot);
+    badIndex.rounds[0].stops[0][0] = 99;
+    expect(parseBundledPitStopSnapshot(badIndex, 2026)).toBeNull();
+  });
+
+  it('decodes a bundled round into summaries, stints, and outlier-aware stops', () => {
+    const dataset = bundledRoundToDataset(bundledSnapshot, bundledMeta);
+    expect(dataset?.source).toBe('bundled');
+    expect(dataset?.snapshotGeneratedAt).toBe('2026-12-28T00:00:00.000Z');
+    expect(dataset?.meta.raceName).toBe('Bahrain Grand Prix in Malaysia');
+    expect(dataset?.stops).toHaveLength(3);
+    expect(dataset?.stops.find((s) => s.code === 'NOR')?.durationSec).toBeCloseTo(65.123, 3);
+    expect(dataset?.stops.find((s) => s.code === 'NOR')?.isOutlier).toBe(true);
+
+    const ver = dataset?.summaries.find((s) => s.code === 'VER');
+    expect(ver?.totalLaps).toBe(56);
+    expect(ver?.stints).toHaveLength(3);
+    expect(ver?.stints[2]).toMatchObject({ lapStart: 40, lapEnd: 56, laps: 17 });
+
+    expect(
+      bundledRoundToDataset(bundledSnapshot, { ...bundledMeta, officialRound: 99 }),
+    ).toBeNull();
+  });
+
+  it('serves a covered round from the bundle without touching the API', async () => {
+    const fetchSummaries = vi.fn(async () => {
+      throw new Error('API must not be called for a bundled round');
+    });
+    const dataset = await fetchRacePitStopDataset(2026, bundledMeta, {
+      bundledSnapshot,
+      fetchSummaries,
+      includeLapPositions: true,
+    });
+    expect(fetchSummaries).not.toHaveBeenCalled();
+    expect(dataset.source).toBe('bundled');
+    expect(dataset.stops).toHaveLength(3);
+    // Lap positions are left for the caller's background query.
+    expect(dataset.lapPositions).toBeNull();
+  });
+
+  it('falls back to the API for a round the snapshot does not cover', async () => {
+    const fetchSummaries = vi.fn(async () => sampleSummaries);
+    const dataset = await fetchRacePitStopDataset(
+      2026,
+      { ...bundledMeta, round: 25, officialRound: 23 },
+      { bundledSnapshot, fetchSummaries },
+    );
+    expect(fetchSummaries).toHaveBeenCalledTimes(1);
+    expect(dataset.source).toBe('api');
+    expect(dataset.stops).toHaveLength(5);
+  });
+
+  it('tries the API for a bundled round with zero stops, then keeps the empty bundle on API failure', async () => {
+    const emptyMeta = { ...bundledMeta, round: 19, officialRound: 17 };
+    const fetchSummaries = vi.fn(async () => {
+      throw new Error('Failed to fetch');
+    });
+    const dataset = await fetchRacePitStopDataset(2026, emptyMeta, {
+      bundledSnapshot,
+      fetchSummaries,
+    });
+    expect(fetchSummaries).toHaveBeenCalledTimes(1);
+    expect(dataset.source).toBe('bundled');
+    expect(dataset.stops).toEqual([]);
+  });
+
+  it('treats a zero-stop round from a completed season as genuinely empty, with no API call', async () => {
+    // e.g. the one-lap 2021 Belgian GP: upstream has no pit stops, ever.
+    const historicalSnapshot: BundledPitStopSnapshot = {
+      season: 2021,
+      rounds: [
+        { round: 12, officialRound: 12, raceName: 'Belgian Grand Prix', date: '2021-08-29', drivers: [], stops: [] },
+      ],
+    };
+    const meta = { round: 12, officialRound: 12, raceName: 'Belgian Grand Prix', date: '2021-08-29' };
+    expect(isAuthoritativeEmptyRound(historicalSnapshot, 2021, meta)).toBe(true);
+    const fetchSummaries = vi.fn(async () => {
+      throw new Error('API must not be called for a historical empty round');
+    });
+    const dataset = await fetchRacePitStopDataset(2021, meta, {
+      bundledSnapshot: historicalSnapshot,
+      fetchSummaries,
+    });
+    expect(fetchSummaries).not.toHaveBeenCalled();
+    expect(dataset.source).toBe('bundled');
+    expect(dataset.stops).toEqual([]);
+  });
+
+  it('throws only when neither bundle nor API has data, and forceApi bypasses the bundle', async () => {
+    const failing = vi.fn(async () => {
+      throw new Error('Failed to fetch');
+    });
+    await expect(
+      fetchRacePitStopDataset(2026, bundledMeta, { bundledSnapshot: null, fetchSummaries: failing }),
+    ).rejects.toThrow('Failed to fetch');
+
+    const fetchSummaries = vi.fn(async () => sampleSummaries);
+    const refreshed = await fetchRacePitStopDataset(2026, bundledMeta, {
+      bundledSnapshot,
+      fetchSummaries,
+      forceApi: true,
+    });
+    expect(fetchSummaries).toHaveBeenCalledTimes(1);
+    expect(refreshed.source).toBe('api');
+  });
+
+  it('loads a season with bounded concurrency, partial progress, and per-round failures', async () => {
+    const metas: PitStopRoundMeta[] = [1, 2, 3, 4, 5].map((round) => ({
+      round,
+      officialRound: round,
+      raceName: `Race ${round}`,
+    }));
+    let active = 0;
+    let maxActive = 0;
+    const progressLoads: number[] = [];
+    const { datasets, failed } = await loadSeasonPitStopDatasets(2026, metas, {
+      concurrency: 2,
+      onProgress: (progress) => progressLoads.push(progress.loaded),
+      loadRound: async (meta) => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, meta.round === 1 ? 20 : 1));
+        active -= 1;
+        if (meta.round === 3) throw new Error('rate limited');
+        return {
+          meta,
+          summaries: [],
+          stops: [],
+          lapPositions: null,
+          source: 'bundled' as const,
+        };
+      },
+    });
+
+    expect(maxActive).toBe(2);
+    expect(progressLoads).toEqual([1, 2, 3, 4, 5]);
+    expect(datasets.map((d) => d.meta.round)).toEqual([1, 2, 4, 5]);
+    expect(failed).toEqual([{ round: 3, raceName: 'Race 3', message: 'rate limited' }]);
+  });
+
+  it('ships a valid bundled snapshot for every supported season', () => {
+    const expectedRounds: Record<number, number> = {
+      2021: 22,
+      2022: 22,
+      2023: 22,
+      2024: 24,
+      2025: 24,
+      2026: 23,
+    };
+    for (const [seasonText, rounds] of Object.entries(expectedRounds)) {
+      const season = Number(seasonText);
+      const raw = JSON.parse(
+        readFileSync(path.join(process.cwd(), 'public', 'data', 'pitstops', `${season}.json`), 'utf8'),
+      ) as unknown;
+      const snapshot = parseBundledPitStopSnapshot(raw, season);
+      expect(snapshot, `${season} snapshot parses`).not.toBeNull();
+      expect(snapshot?.rounds).toHaveLength(rounds);
+      const stops = snapshot?.rounds.reduce((sum, round) => sum + round.stops.length, 0) ?? 0;
+      expect(stops, `${season} stop count`).toBeGreaterThan(700);
+      // Every round except the one-lap 2021 Belgian GP has recorded stops.
+      const emptyRounds = snapshot?.rounds.filter((round) => round.stops.length === 0) ?? [];
+      expect(emptyRounds.map((round) => round.officialRound)).toEqual(season === 2021 ? [12] : []);
+
+      // Coverage: every race the UI offers for this season (completed rounds
+      // in the bundled calendar) has a snapshot entry with the matching
+      // official round, so no selectable race depends on the live API.
+      const calendarFile =
+        season === 2026
+          ? path.join(process.cwd(), 'public', 'data', 'calendar.json')
+          : path.join(process.cwd(), 'public', 'data', 'seasons', `${season}.json`);
+      const calendarRaw = JSON.parse(readFileSync(calendarFile, 'utf8')) as {
+        calendar?: { races: Array<{ round: number; officialRound?: number; status: string }> };
+        races?: Array<{ round: number; officialRound?: number; status: string }>;
+      };
+      const calendarRaces = calendarRaw.calendar?.races ?? calendarRaw.races ?? [];
+      const selectable = calendarRaces
+        .filter((race) => race.status === 'completed')
+        .map((race) => ({
+          round: race.round,
+          officialRound:
+            race.officialRound ??
+            calendarRaces.filter((r) => r.round < race.round && r.status !== 'cancelled').length + 1,
+        }));
+      expect(selectable).toHaveLength(rounds);
+      const snapshotByRound = new Map(snapshot?.rounds.map((round) => [round.round, round]));
+      for (const race of selectable) {
+        const entry = snapshotByRound.get(race.round);
+        expect(entry, `${season} R${race.round} has a snapshot entry`).toBeDefined();
+        expect(entry?.officialRound, `${season} R${race.round} official round`).toBe(
+          race.officialRound,
+        );
+      }
+    }
   });
 });

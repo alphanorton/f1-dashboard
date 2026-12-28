@@ -23,6 +23,71 @@ const KNOWN_PATHS = new Set([
   '/settings',
 ]);
 
+
+/**
+ * Current-season (2026) names so client-side head metadata matches the
+ * prerendered static shells from tools/prerender-seo.mjs exactly (same
+ * title/description templates). Derived from public/data/drivers.json and
+ * calendar.json; seo.test.tsx cross-checks these maps against that data.
+ */
+export const CURRENT_SEASON_DRIVER_NAMES: Record<string, string> = {
+  VER: 'Max Verstappen',
+  LEC: 'Charles Leclerc',
+  NOR: 'Lando Norris',
+  SAI: 'Carlos Sainz',
+  PER: 'Sergio Pérez',
+  HAM: 'Lewis Hamilton',
+  RUS: 'George Russell',
+  ALO: 'Fernando Alonso',
+  PIA: 'Oscar Piastri',
+  STR: 'Lance Stroll',
+  ANT: 'Kimi Antonelli',
+  BEA: 'Oliver Bearman',
+  LIN: 'Arvid Lindblad',
+  BOR: 'Gabriel Bortoleto',
+  GAS: 'Pierre Gasly',
+  OCO: 'Esteban Ocon',
+  ALB: 'Alexander Albon',
+  LAW: 'Liam Lawson',
+  COL: 'Franco Colapinto',
+  HUL: 'Nico Hülkenberg',
+  HAD: 'Isack Hadjar',
+  BOT: 'Valtteri Bottas',
+};
+
+export const CURRENT_SEASON_RACE_NAMES: Record<number, string> = {
+  1: 'Australian Grand Prix',
+  2: 'Chinese Grand Prix',
+  3: 'Japanese Grand Prix',
+  4: 'Bahrain Grand Prix',
+  5: 'Saudi Arabian Grand Prix',
+  6: 'Miami Grand Prix',
+  7: 'Canadian Grand Prix',
+  8: 'Monaco Grand Prix',
+  9: 'Barcelona-Catalunya Grand Prix',
+  10: 'Austrian Grand Prix',
+  11: 'British Grand Prix',
+  12: 'Belgian Grand Prix',
+  13: 'Hungarian Grand Prix',
+  14: 'Dutch Grand Prix',
+  15: 'Italian Grand Prix',
+  16: 'Spanish Grand Prix',
+  17: 'Azerbaijan Grand Prix',
+  18: 'Bahrain Grand Prix in Malaysia',
+  19: 'Singapore Grand Prix',
+  20: 'United States Grand Prix',
+  21: 'Mexico City Grand Prix',
+  22: 'São Paulo Grand Prix',
+  23: 'Las Vegas Grand Prix',
+  24: 'Qatar Grand Prix',
+  25: 'Abu Dhabi Grand Prix',
+};
+
+/** Scheduled rounds cancelled in the current season (held-race numbering skips them). */
+export const CURRENT_SEASON_CANCELLED_ROUNDS: readonly number[] = [4, 5];
+export const CURRENT_SEASON_HELD_RACE_TOTAL = 23;
+const CURRENT_SEASON = 2026;
+
 function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): string {
   const clean = new URLSearchParams();
   const seasonParam = searchParams.get('season');
@@ -48,7 +113,23 @@ function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): str
 function getRouteSeo(pathname: string, season: number, searchParams: URLSearchParams): RouteSeoMeta & { isNotFound?: boolean; isNoIndex?: boolean } {
   const weekendMatch = pathname.match(/^\/grand-prix\/(\d+)$/);
   if (weekendMatch) {
-    const round = weekendMatch[1];
+    const round = Number.parseInt(weekendMatch[1], 10);
+    const raceName = season === CURRENT_SEASON ? CURRENT_SEASON_RACE_NAMES[round] : undefined;
+    if (raceName) {
+      // Primary label is the scheduled round; held-race number is explained
+      // when cancellations make the two differ. Mirrors prerender-seo.mjs.
+      const cancelledBefore = CURRENT_SEASON_CANCELLED_ROUNDS.filter((r) => r < round).length;
+      const isCancelled = CURRENT_SEASON_CANCELLED_ROUNDS.includes(round);
+      const held = round - cancelledBefore;
+      return {
+        title: `${raceName} \u2014 Round ${round} (${season}) Race Weekend Hub | F1 Dashboard`,
+        description: isCancelled
+          ? `The ${season} ${raceName} was scheduled as Round ${round} of the Formula 1 season but was cancelled, so no race was held.`
+          : held !== round
+            ? `Session schedule, weather forecast, circuit details, and weekend results for the ${season} ${raceName} \u2014 scheduled Round ${round} (held race ${held} of ${CURRENT_SEASON_HELD_RACE_TOTAL}; ${CURRENT_SEASON_CANCELLED_ROUNDS.length} rounds cancelled).`
+            : `Session schedule, weather forecast, circuit details, and weekend results for the ${season} ${raceName} \u2014 Round ${round} of the Formula 1 season.`,
+      };
+    }
     return {
       title: `Round ${round} Race Weekend Hub (${season}) | F1 Dashboard`,
       description: `Session schedule, weather forecast, circuit details, and weekend results for Round ${round} of the ${season} Formula 1 season.`,
@@ -58,9 +139,10 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
   const driverMatch = pathname.match(/^\/drivers\/([^/]+)$/);
   if (driverMatch) {
     const rawId = decodeURIComponent(driverMatch[1]).toUpperCase();
+    const driverName = CURRENT_SEASON_DRIVER_NAMES[rawId];
     return {
-      title: `${rawId} (${season}) Driver Profile | F1 Dashboard`,
-      description: `Season stats, 2021–2026 dashboard career totals, points progression, and recent race results for ${rawId} in Formula 1.`,
+      title: `${driverName ?? rawId} (${season}) Driver Profile | F1 Dashboard`,
+      description: `Season stats, 2021\u20132026 dashboard career totals, points progression, and recent race results for ${driverName ? `${driverName} (${rawId})` : rawId} in Formula 1.`,
     };
   }
 

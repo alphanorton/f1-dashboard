@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyLiveEvent,
+  extendLiveAttempt,
+  latestFinalClassification,
+  liveDisplayState,
+  liveRetryDelayMs,
   mergeDelta,
   sectorTone,
   sessionPhase,
+  startLiveAttempt,
   timingRows,
   trackStatusLabel,
+  LIVE_CONNECTING_EXTENSION_MS,
+  LIVE_INITIAL_TIMEOUT_MS,
+  LIVE_MAX_CONNECT_MS,
   type LiveState,
 } from './liveTiming';
 
@@ -176,5 +184,93 @@ describe('sessionPhase / sectorTone / trackStatusLabel', () => {
     expect(trackStatusLabel(snapshot)).toBe('All clear');
     expect(trackStatusLabel({ TrackStatus: { Status: '4', Message: 'SCDeployed' } })).toBe('Safety car');
     expect(trackStatusLabel({})).toBeNull();
+  });
+});
+
+describe('live connection timing', () => {
+  it('initial deadline comfortably exceeds the 10s server negotiate', () => {
+    expect(LIVE_INITIAL_TIMEOUT_MS).toBeGreaterThan(10000);
+    expect(startLiveAttempt(1000).deadline).toBe(1000 + LIVE_INITIAL_TIMEOUT_MS);
+  });
+
+  it('connecting heartbeat extends the deadline but never shortens it', () => {
+    const attempt = startLiveAttempt(0);
+    // Early heartbeat: initial window already longer, unchanged.
+    expect(extendLiveAttempt(attempt, 100).deadline).toBe(attempt.deadline);
+    // Late heartbeat (negotiate took ~12s): deadline pushed out.
+    const extended = extendLiveAttempt(attempt, 12000);
+    expect(extended.deadline).toBe(12000 + LIVE_CONNECTING_EXTENSION_MS);
+  });
+
+  it('repeated heartbeats cannot extend past the per-attempt cap', () => {
+    let attempt = startLiveAttempt(0);
+    for (const now of [10000, 20000, 25000, 29000]) {
+      attempt = extendLiveAttempt(attempt, now);
+    }
+    expect(attempt.deadline).toBe(LIVE_MAX_CONNECT_MS);
+  });
+
+  it('retry backoff doubles and caps at 30s', () => {
+    expect([1, 2, 3, 4, 5, 9].map(liveRetryDelayMs)).toEqual([
+      2000, 4000, 8000, 16000, 30000, 30000,
+    ]);
+  });
+});
+
+describe('liveDisplayState', () => {
+  it('is exactly one coherent state for every connection/phase pair', () => {
+    expect(liveDisplayState('connecting', 'unknown')).toBe('connecting');
+    expect(liveDisplayState('connecting', 'finished')).toBe('connecting');
+    expect(liveDisplayState('reconnecting', 'live')).toBe('connecting');
+    expect(liveDisplayState('connected', 'live')).toBe('live');
+    expect(liveDisplayState('connected', 'finished')).toBe('no-session');
+    expect(liveDisplayState('connected', 'unknown')).toBe('no-session');
+    expect(liveDisplayState('unavailable', 'live')).toBe('unavailable');
+    expect(liveDisplayState('unavailable', 'unknown')).toBe('unavailable');
+  });
+});
+
+describe('latestFinalClassification', () => {
+  const bundled = {
+    season: 2026,
+    races: {
+      '24': {
+        round: 24,
+        name: 'Qatar Grand Prix',
+        date: '2026-11-29',
+        circuit: 'Lusail',
+        results: [{ pos: 1, driver: 'A Driver', code: 'ADR', team: 'Team A', status: 'Finished', points: 25 }],
+      },
+      '25': {
+        round: 25,
+        name: 'Abu Dhabi Grand Prix',
+        date: '2026-12-06',
+        circuit: 'Yas Marina Circuit',
+        winnerTime: '1:27:36.635',
+        results: [
+          { pos: 2, driver: 'Oscar Piastri', code: 'PIA', team: 'McLaren', status: 'Finished', points: 18 },
+          { pos: null, driver: 'Valtteri Bottas', code: 'BOT', team: 'Cadillac', status: 'DNF', points: 0 },
+          { pos: 1, driver: 'Max Verstappen', code: 'VER', team: 'Red Bull Racing', status: 'Finished', points: 25 },
+        ],
+      },
+    },
+  };
+
+  it('picks the latest round and orders classified finishers before DNFs', () => {
+    const classification = latestFinalClassification(bundled);
+    expect(classification).toMatchObject({
+      round: 25,
+      name: 'Abu Dhabi Grand Prix',
+      winnerTime: '1:27:36.635',
+    });
+    expect(classification?.rows.map((r) => r.code)).toEqual(['VER', 'PIA', 'BOT']);
+    expect(classification?.rows[2].position).toBeNull();
+  });
+
+  it('returns null for missing or malformed bundled data', () => {
+    expect(latestFinalClassification(null)).toBeNull();
+    expect(latestFinalClassification({ races: [] })).toBeNull();
+    expect(latestFinalClassification({ races: { '1': { round: 1, results: [] } } })).toBeNull();
+    expect(latestFinalClassification({ races: { x: { results: [{ driver: 'X' }] } } })).toBeNull();
   });
 });

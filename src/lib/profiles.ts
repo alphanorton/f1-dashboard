@@ -444,10 +444,30 @@ export interface TeamDriverRow {
   code: string;
   name: string;
   driverNumber: number | null;
+  /** Points scored FOR this team only (same value as pointsForTeam). */
   points: number;
+  /** Points scored for this team; differs from the season total after a mid-season move. */
+  pointsForTeam: number;
+  /** Championship season total across all teams, when standings carry it. */
+  seasonTotalPoints: number | null;
   wins: number;
   podiums: number;
   position: number | null;
+}
+
+/**
+ * Unambiguous team-page points label, e.g. Lawson at Red Bull in 2026:
+ * "14 pts for Red Bull Racing (91 season total)". The parenthetical only
+ * appears when the driver also scored for another team that season.
+ */
+export function formatTeamDriverPointsLabel(
+  row: Pick<TeamDriverRow, 'pointsForTeam' | 'seasonTotalPoints'>,
+  teamShortName: string,
+): string {
+  const base = `${row.pointsForTeam} pts for ${teamShortName}`;
+  return row.seasonTotalPoints != null && row.seasonTotalPoints !== row.pointsForTeam
+    ? `${base} (${row.seasonTotalPoints} season total)`
+    : base;
 }
 
 export interface TeamSeasonSummary {
@@ -589,11 +609,14 @@ export function aggregateTeamSeasonStats(
   const drivers: TeamDriverRow[] = [...driverTotals.values()]
     .map((d) => {
       const st = bundle.standings.drivers.find((s) => s.code.toUpperCase() === d.code.toUpperCase());
+      const pointsForTeam = Number(d.points.toFixed(1));
       return {
         code: d.code,
         name: st?.name ?? d.name,
         driverNumber: seasonDriverNumber(bundle.season, d.code, st?.driverNumber),
-        points: Number(d.points.toFixed(1)),
+        points: pointsForTeam,
+        pointsForTeam,
+        seasonTotalPoints: st ? st.points : null,
         wins: d.wins,
         podiums: d.podiums,
         position: st?.position ?? null,
@@ -613,6 +636,8 @@ export function aggregateTeamSeasonStats(
           name: st.name,
           driverNumber: seasonDriverNumber(bundle.season, st.code, st.driverNumber),
           points: st.points,
+          pointsForTeam: st.points,
+          seasonTotalPoints: st.points,
           wins: st.wins ?? 0,
           podiums: st.podiums ?? 0,
           position: st.position,
