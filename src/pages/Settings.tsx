@@ -189,9 +189,10 @@ export function Settings() {
             </p>
             <ul className="list-disc space-y-2 pl-4">
               <li>
-                <strong className="text-gray-200">Jolpica F1 API</strong> — historical schedules,
-                race/sprint results, standings, qualifying, fastest laps, and pit stops (2021–2025,
-                plus current-season results where available).
+                <strong className="text-gray-200">Jolpica F1 API</strong> — schedules,
+                race/sprint results, standings, qualifying, fastest laps, and pit stops
+                (2021–2026). Held races are served from bundled snapshots of this data (below);
+                the live API is only a refresh or fallback for newer rounds.
               </li>
               <li>
                 <strong className="text-gray-200">OpenF1 (historical)</strong> — tyre stints, lap
@@ -212,9 +213,13 @@ export function Settings() {
                 model estimates, not sensor readings.
               </li>
               <li>
-                <strong className="text-gray-200">Bundled snapshots</strong> — the 2026 calendar,
-                standings, results, circuits, and some tyre presets ship as JSON with the site, so
-                they can lag the latest session until the next data sync/build.
+                <strong className="text-gray-200">Bundled snapshots (static-first)</strong> — the
+                calendar, standings, results, historical season archives, per-season pit-stop
+                snapshots, circuits, and some tyre presets ship as JSON with the site and load
+                instantly, including offline once cached. Automated syncs fetch new results,
+                standings, and pit stops from Jolpica after a race is held and commit them into
+                these files, so they can lag the latest session until the next sync runs; if
+                that sync fails, the previous snapshot keeps being served.
               </li>
             </ul>
             <p>
@@ -227,9 +232,11 @@ export function Settings() {
             </p>
             <p>
               <strong className="text-gray-200">Last updated:</strong> bundled snapshots are as
-              shipped with this build of the site; Jolpica and OpenF1 figures are fetched when you
-              open a page (and cached briefly in your browser), so their freshness depends on those
-              services publishing post-session data.
+              shipped with this build of the site and are refreshed automatically after race
+              weekends (results/standings within minutes of a complete classification, pit
+              stops within hours). OpenF1 figures and any live-API refresh are fetched when you
+              open a page (and cached briefly in your browser), so their freshness depends on
+              those services publishing post-session data.
             </p>
           </CardContent>
         </Card>

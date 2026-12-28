@@ -59,6 +59,36 @@ const finishedSnapshot = {
   },
 };
 
+const bundledResults = {
+  season: 2026,
+  races: {
+    '25': {
+      round: 25,
+      name: 'Abu Dhabi Grand Prix',
+      date: '2026-12-06',
+      circuit: 'Yas Marina Circuit',
+      winnerTime: '1:27:36.635',
+      results: [
+        { pos: 1, driver: 'Max Verstappen', code: 'VER', team: 'Red Bull Racing', status: 'Finished', points: 25 },
+        { pos: 2, driver: 'Oscar Piastri', code: 'PIA', team: 'McLaren', status: 'Finished', points: 18 },
+        { pos: null, driver: 'Valtteri Bottas', code: 'BOT', team: 'Cadillac', status: 'DNF', points: 0 },
+      ],
+    },
+  },
+};
+
+function mockFetch(calendarRaces: unknown[] = []) {
+  return vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () =>
+      url.includes('/data/results.json')
+        ? bundledResults
+        : url.includes('/api/live/session')
+          ? null
+          : { races: calendarRaces },
+  }));
+}
+
 describe('LiveTiming page', () => {
   afterEach(() => {
     MockEventSource.instances = [];
@@ -218,30 +248,22 @@ describe('LiveTiming page', () => {
     expect(screen.queryByText('DRS DISABLED')).not.toBeInTheDocument();
   });
 
-  it('resolves silent connecting stream to unavailable telemetry fields and renders bundled latest race & off-season tiles', async () => {
+  it('connecting heartbeat extends the deadline; silent attempts resolve to unavailable with final classification', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('EventSource', MockEventSource);
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => ({
-        ok: true,
-        json: async () =>
-          url.includes('/api/live/session')
-            ? null
-            : {
-                races: [
-                  {
-                    round: 25,
-                    name: 'Abu Dhabi Grand Prix',
-                    circuit: 'Yas Marina Circuit',
-                    country: 'UAE',
-                    date: '2026-12-06',
-                    status: 'completed',
-                    winner: 'Max Verstappen (Red Bull Racing)',
-                  },
-                ],
-              },
-      })),
+      mockFetch([
+        {
+          round: 25,
+          name: 'Abu Dhabi Grand Prix',
+          circuit: 'Yas Marina Circuit',
+          country: 'UAE',
+          date: '2026-12-06',
+          status: 'completed',
+          winner: 'Max Verstappen (Red Bull Racing)',
+        },
+      ]),
     );
 
     render(
@@ -250,28 +272,133 @@ describe('LiveTiming page', () => {
       </MemoryRouter>,
     );
 
-    // Explicit unavailable status bar telemetry fields shown immediately
+    // Explicit unavailable telemetry fields while still connecting.
     expect(screen.getByText('Clock: Unavailable')).toBeInTheDocument();
     expect(screen.getByText('Flag: Unavailable')).toBeInTheDocument();
     expect(screen.getByText('Track Temp: Unavailable')).toBeInTheDocument();
     expect(screen.getByText('Rainfall: Unavailable')).toBeInTheDocument();
 
-    // Even if EventSource stays open emitting { kind: 'connecting' } without a snapshot, handshake timeout resolves it
+    // One coherent state only: connecting, never "No live session" too.
+    // The old 4.5s timeout fired here while the server was still
+    // negotiating (up to 10s); the heartbeat must extend the deadline.
     await act(async () => {
       MockEventSource.instances[0].emit({ kind: 'connecting' });
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(14000);
+    });
+    expect(screen.getByText('Connecting to feed…')).toBeInTheDocument();
+    expect(screen.queryByText('No live session')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Feed unavailable/)).not.toBeInTheDocument();
+    // Final classification fallback is already labelled as not live.
+    expect(screen.getByText(/Final classification — R25 Abu Dhabi Grand Prix/)).toBeInTheDocument();
+    expect(screen.getByText(/not live timing/)).toBeInTheDocument();
+
+    // Attempt 1 times out (15s), retries after backoff; attempts 2 and 3
+    // also stay silent, then the page declares the feed unavailable.
+    await act(async () => {
+      vi.advanceTimersByTime(1000 + 2000);
+    });
+    expect(MockEventSource.instances).toHaveLength(2);
+    await act(async () => {
+      vi.advanceTimersByTime(15000 + 4000);
+    });
+    expect(MockEventSource.instances).toHaveLength(3);
+    expect(screen.getByText('Connecting to feed…')).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(15000);
     });
 
-    expect(screen.getByText(/Feed unavailable/)).toBeInTheDocument();
+    expect(screen.getByText('Feed unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Connecting to feed…')).not.toBeInTheDocument();
+    expect(screen.queryByText('No live session')).not.toBeInTheDocument();
+    expect(screen.getByText(/live feed could not be reached right now/)).toBeInTheDocument();
+    // Final timing table from bundled results, DNF unclassified last.
+    const table = screen.getByLabelText(/final classification of the latest completed race/i);
+    expect(table).toHaveTextContent('VER');
+    expect(table).toHaveTextContent('Max Verstappen');
+    expect(table).toHaveTextContent('NC');
     expect(screen.getByLabelText(/countdown unavailable/i)).toHaveTextContent('--');
     const summaryTiles = screen.getByLabelText(/latest completed session tiles/i);
     expect(summaryTiles).toHaveTextContent('R25 · Abu Dhabi Grand Prix');
-    expect(summaryTiles).toHaveTextContent('Yas Marina Circuit');
     expect(summaryTiles).toHaveTextContent('Max Verstappen (Red Bull Racing)');
-    expect(summaryTiles).toHaveTextContent('Unavailable');
-    expect(summaryTiles).toHaveTextContent('Bundled race result');
-    expect(summaryTiles).toHaveTextContent('View sector replay');
-    expect(summaryTiles.querySelectorAll('.truncate')).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
+  it('recovers from unavailable when a background retry gets a snapshot', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('EventSource', MockEventSource);
+    vi.stubGlobal('fetch', mockFetch());
+    render(
+      <MemoryRouter>
+        <LiveTiming />
+      </MemoryRouter>,
+    );
+
+    for (const backoff of [2000, 4000]) {
+      await act(async () => {
+        MockEventSource.instances[MockEventSource.instances.length - 1].onerror?.();
+        vi.advanceTimersByTime(backoff);
+      });
+    }
+    await act(async () => {
+      MockEventSource.instances[MockEventSource.instances.length - 1].onerror?.();
+    });
+    expect(screen.getByText('Feed unavailable')).toBeInTheDocument();
+
+    // Background retry (8s backoff) connects and receives the finalised
+    // snapshot: coherent no-session state with real final timing.
+    await act(async () => {
+      vi.advanceTimersByTime(8000);
+    });
+    await act(async () => {
+      MockEventSource.instances[MockEventSource.instances.length - 1].emit(finishedSnapshot);
+    });
+    expect(screen.queryByText('Feed unavailable')).not.toBeInTheDocument();
+    expect(screen.getByText('No live session')).toBeInTheDocument();
+    expect(screen.getByText(/Feed connected/)).toBeInTheDocument();
+    expect(screen.getByText('ANT')).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('ping heartbeats keep a live stream alive; a silent stall reconnects', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('EventSource', MockEventSource);
+    vi.stubGlobal('fetch', mockFetch());
+    render(
+      <MemoryRouter>
+        <LiveTiming />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      MockEventSource.instances[0].emit({
+        kind: 'snapshot',
+        data: {
+          SessionInfo: { Meeting: { Name: 'Test GP' }, Name: 'Race', Type: 'Race' },
+          SessionStatus: { Status: 'Started', Started: 'Started' },
+          TimingData: { Lines: { '4': { Position: '1', RacingNumber: '4' } } },
+          DriverList: { '4': { RacingNumber: '4', Tla: 'NOR', BroadcastName: 'L NORRIS' } },
+        },
+      });
+    });
+    expect(screen.getByText('Live')).toBeInTheDocument();
+
+    // Pings reset the stall watchdog.
+    await act(async () => {
+      vi.advanceTimersByTime(30000);
+      MockEventSource.instances[0].emit({ kind: 'ping' });
+      vi.advanceTimersByTime(30000);
+    });
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(MockEventSource.instances).toHaveLength(1);
+
+    // Silence beyond the stall window: drop and reconnect, showing the
+    // connecting state rather than stale "Live".
+    await act(async () => {
+      vi.advanceTimersByTime(10001 + 2000);
+    });
+    expect(screen.queryByText('Live', { selector: 'span' })).not.toBeInTheDocument();
+    expect(screen.getByText('Reconnecting to feed…')).toBeInTheDocument();
+    expect(MockEventSource.instances.length).toBeGreaterThan(1);
     vi.useRealTimers();
   });
 

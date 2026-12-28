@@ -354,6 +354,7 @@ export function SessionReplay() {
     <div className="min-w-0 space-y-4 overflow-x-clip">
       <PageHeader
         title="Session Replay"
+        context="Session status"
         subtitle="Replay finished Grand Prix sessions using historical timing data"
         icon={PlayCircle}
         actions={

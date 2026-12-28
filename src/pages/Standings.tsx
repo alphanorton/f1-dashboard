@@ -256,6 +256,9 @@ export function Standings() {
                   (r) => r.status !== 'cancelled' && r.status !== 'upcoming' && r.status !== 'next',
                 ).length,
                 total: calendarData.races.filter((r) => r.status !== 'cancelled').length,
+                scheduled: calendarData.races.length,
+                cancelled: calendarData.races.filter((r) => r.status === 'cancelled').length,
+                finalRound: Math.max(...calendarData.races.map((r) => r.round)),
               }
             : null
         }

@@ -21,11 +21,20 @@ import {
 import { PageHeader } from '@/components/ui/PageHeader';
 import {
   applyLiveEvent,
+  extendLiveAttempt,
+  latestFinalClassification,
+  liveDisplayState,
+  liveRetryDelayMs,
   sectorTone,
   sessionPhase,
+  startLiveAttempt,
   timingRows,
   trackStatusLabel,
+  LIVE_FAILURES_BEFORE_UNAVAILABLE,
+  LIVE_STALL_TIMEOUT_MS,
+  type FinalClassification,
   type LiveClientEvent,
+  type LiveConnectionState,
   type LiveSessionInfo,
   type LiveState,
   type LiveTimingLine,
@@ -53,7 +62,6 @@ import { cn } from '@/lib/utils';
  * never presenting stale data as live.
  */
 
-type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'unavailable';
 type RaceControlFilter = 'all' | 'flags' | 'sc' | 'other';
 
 interface CalendarRace {
@@ -77,94 +85,136 @@ interface SpeedTrapLine extends LiveTimingLine {
   };
 }
 
-const LIVE_HANDSHAKE_TIMEOUT_MS = 4500;
-
 function useLiveFeed() {
   const [state, setState] = useState<LiveState>({});
-  const [connection, setConnection] = useState<ConnectionState>('connecting');
+  const [connection, setConnection] = useState<LiveConnectionState>('connecting');
   const [everConnected, setEverConnected] = useState(false);
   const everConnectedRef = useRef(false);
   const failuresRef = useRef(0);
 
   useEffect(() => {
-    let source: EventSource | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
+    let closeCurrent: (() => void) | null = null;
 
-    const clearHandshake = () => {
-      if (handshakeTimer) {
-        clearTimeout(handshakeTimer);
-        handshakeTimer = null;
-      }
+    const scheduleRetry = () => {
+      if (disposed) return;
+      failuresRef.current += 1;
+      // Stay in one coherent state while retrying: "connecting" until the
+      // failure budget is spent, then "unavailable" (retries continue in
+      // the background and recover automatically). Never flap between
+      // "no session" and "connecting" the way the old 4.5s timeout did —
+      // it fired before the server's up-to-10s negotiate could finish.
+      setConnection(
+        failuresRef.current >= LIVE_FAILURES_BEFORE_UNAVAILABLE
+          ? 'unavailable'
+          : everConnectedRef.current
+            ? 'reconnecting'
+            : 'connecting',
+      );
+      retryTimer = setTimeout(connect, liveRetryDelayMs(failuresRef.current));
     };
 
     const connect = () => {
       if (disposed) return;
-      clearHandshake();
-      source = new EventSource('/api/live/stream');
+      const source = new EventSource('/api/live/stream');
+      let attempt = startLiveAttempt(Date.now());
+      let gotSnapshot = false;
+      let settled = false;
+      let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
 
-      // Resolve off-session or silently stalled streams cleanly rather than
-      // spinning on "Connecting to feed..." / "Waiting for..." indefinitely.
-      if (!everConnectedRef.current) {
-        handshakeTimer = setTimeout(() => {
-          if (disposed || everConnectedRef.current) return;
-          source?.close();
-          failuresRef.current = Math.max(failuresRef.current, 3);
-          setConnection('unavailable');
-          retryTimer = setTimeout(connect, 20000);
-        }, LIVE_HANDSHAKE_TIMEOUT_MS);
-      }
+      const clearDeadline = () => {
+        if (deadlineTimer) {
+          clearTimeout(deadlineTimer);
+          deadlineTimer = null;
+        }
+      };
+      const fail = () => {
+        if (settled || disposed) return;
+        settled = true;
+        clearDeadline();
+        source.close();
+        scheduleRetry();
+      };
+      const armDeadline = (ms: number) => {
+        clearDeadline();
+        deadlineTimer = setTimeout(fail, Math.max(0, ms));
+      };
+      closeCurrent = () => {
+        settled = true;
+        clearDeadline();
+        source.close();
+      };
+
+      armDeadline(attempt.deadline - Date.now());
 
       source.onmessage = (message) => {
+        if (disposed || settled) return;
         let event: LiveClientEvent;
         try {
           event = JSON.parse(message.data) as LiveClientEvent;
         } catch {
           return;
         }
-        if (event.kind === 'snapshot' || event.kind === 'update') {
-          clearHandshake();
+        if (event.kind === 'connecting' || (event.kind === 'ping' && !gotSnapshot)) {
+          // Bridge heartbeat: negotiation is under way, so extend the
+          // deadline (capped per attempt in extendLiveAttempt).
+          attempt = extendLiveAttempt(attempt, Date.now());
+          armDeadline(attempt.deadline - Date.now());
+        } else if (event.kind === 'ping') {
+          armDeadline(LIVE_STALL_TIMEOUT_MS);
+        } else if (event.kind === 'snapshot' || event.kind === 'update') {
+          gotSnapshot = true;
           failuresRef.current = 0;
           everConnectedRef.current = true;
           setEverConnected(true);
           setConnection('connected');
+          armDeadline(LIVE_STALL_TIMEOUT_MS);
           setState((previous) => applyLiveEvent(previous, event));
         } else if (event.kind === 'rotate') {
-          clearHandshake();
-          source?.close();
+          // Planned server-side rotation: reconnect immediately for a
+          // fresh snapshot without flickering the connection state.
+          settled = true;
+          clearDeadline();
+          source.close();
           connect();
         } else if (event.kind === 'error') {
-          clearHandshake();
-          source?.close();
-          scheduleRetry();
+          fail();
         }
       };
-      source.onerror = () => {
-        clearHandshake();
-        source?.close();
-        scheduleRetry();
-      };
-    };
-
-    const scheduleRetry = () => {
-      if (disposed) return;
-      failuresRef.current += 1;
-      setConnection(failuresRef.current >= 3 ? 'unavailable' : 'reconnecting');
-      const delay = Math.min(30000, 2000 * 2 ** Math.min(failuresRef.current, 4));
-      retryTimer = setTimeout(connect, delay);
+      source.onerror = fail;
     };
 
     connect();
     return () => {
       disposed = true;
-      clearHandshake();
       if (retryTimer) clearTimeout(retryTimer);
-      source?.close();
+      closeCurrent?.();
     };
   }, []);
 
   return { state, connection, everConnected };
+}
+
+/**
+ * Latest completed race classification from bundled results, used as the
+ * final-timing fallback when the feed has no timing to show. Fetched once
+ * the page knows it is not live; labelled as final, never as live.
+ */
+function useFinalClassification(enabled: boolean) {
+  const [classification, setClassification] = useState<FinalClassification | null>(null);
+  const requestedRef = useRef(false);
+  useEffect(() => {
+    if (!enabled || requestedRef.current) return;
+    requestedRef.current = true;
+    fetch('/data/results.json')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setClassification(latestFinalClassification(data));
+      })
+      .catch(() => undefined);
+  }, [enabled]);
+  return classification;
 }
 
 function useFallbackSession(enabled: boolean) {
@@ -247,10 +297,13 @@ function formatUtcClock(utcRaw?: string): string | null {
 
 export function LiveTiming() {
   const { state, connection, everConnected } = useLiveFeed();
-  const fallbackInfo = useFallbackSession(connection === 'unavailable' && !everConnected);
+  const fallbackInfo = useFallbackSession(connection === 'unavailable');
   const { nextRace, latestCompletedRace, loaded: calendarLoaded } = useCalendarSummary();
   const phase = sessionPhase(state);
-  const isLive = phase === 'live' && connection === 'connected';
+  // Exactly one coherent state drives the badge, feed status and notes.
+  const displayState = liveDisplayState(connection, phase);
+  const isLive = displayState === 'live';
+  const finalClassification = useFinalClassification(!isLive);
   const now = useNow(Boolean(nextRace) && !isLive);
 
   const [rcFilter, setRcFilter] = useState<RaceControlFilter>('all');
@@ -305,8 +358,13 @@ export function LiveTiming() {
   const hasSpeedTrap = Object.keys(speedTrapByNumber).length > 0;
 
   const info = state.SessionInfo ?? fallbackInfo ?? undefined;
-  const meetingName = info?.Meeting?.Name ?? 'Formula 1';
-  const sessionName = info?.Name ?? info?.Type ?? '';
+  const showFinalFallback = rows.length === 0 && !isLive && finalClassification !== null;
+  const meetingName =
+    info?.Meeting?.Name ??
+    (showFinalFallback ? finalClassification.name : undefined) ??
+    'Formula 1';
+  const sessionName =
+    info?.Name ?? info?.Type ?? (showFinalFallback ? 'Final classification' : '');
   const trackStatus = trackStatusLabel(state);
   const weather = state.WeatherData;
 
@@ -422,6 +480,8 @@ export function LiveTiming() {
 
       <PageHeader
         title="Live Timing"
+        context="Session status"
+        icon={Radio}
         subtitle="Timing tower, sectors, tyres and race control from the official live feed"
         actions={
           <Link
@@ -447,10 +507,20 @@ export function LiveTiming() {
         )}
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {isLive ? (
+          {displayState === 'live' ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-f1-red px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-white">
               <span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden="true" />
               Live
+            </span>
+          ) : displayState === 'connecting' ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-sky-200">
+              <Radio className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+              {everConnected ? 'Reconnecting to feed…' : 'Connecting to feed…'}
+            </span>
+          ) : displayState === 'unavailable' ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-red-400/40 bg-red-400/10 px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-red-200">
+              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+              Feed unavailable
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 font-mono text-xs font-black uppercase tracking-wider text-gray-300">
@@ -521,33 +591,34 @@ export function LiveTiming() {
             {weather?.WindSpeed ? <span>Wind {weather.WindSpeed} m/s</span> : null}
           </span>
 
-          <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-gray-400">
-            {connection === 'connected' ? (
-              <>
-                <Wifi className="h-4 w-4 text-emerald-300" aria-hidden="true" /> Feed connected
-              </>
-            ) : connection === 'unavailable' ? (
-              <>
-                <WifiOff className="h-4 w-4 text-red-300" aria-hidden="true" /> Feed unavailable
-              </>
-            ) : (
-              <>
-                <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" /> Connecting to feed…
-              </>
-            )}
-          </span>
+          {connection === 'connected' ? (
+            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-gray-400">
+              <Wifi className="h-4 w-4 text-emerald-300" aria-hidden="true" /> Feed connected
+            </span>
+          ) : connection === 'unavailable' ? (
+            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-gray-400">
+              <Radio className="h-4 w-4 animate-pulse" aria-hidden="true" /> Retrying automatically
+            </span>
+          ) : null}
         </div>
 
-        {!isLive && phase === 'finished' ? (
+        {displayState === 'no-session' && phase === 'finished' && rows.length > 0 ? (
           <p className="mt-2 text-xs text-gray-400 sm:text-sm">
             Showing the final timing from the most recent session. The tower updates live as soon as the next session starts.
           </p>
         ) : null}
 
-        {connection === 'unavailable' && !everConnected ? (
+        {displayState === 'unavailable' ? (
           <p className="mt-2 inline-flex items-start gap-2 text-sm text-red-200">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            The live feed could not be reached right now. This can happen between sessions or if the feed is temporarily closed; the rest of the dashboard is unaffected and this page keeps retrying.
+            <span>
+              The live feed could not be reached right now. This can happen between sessions or if the feed is temporarily closed; the rest of the dashboard is unaffected and this page keeps retrying.
+              {rows.length > 0
+                ? ' The tower below shows the last timing received before the connection dropped.'
+                : showFinalFallback
+                  ? ' The tower below shows the final classification of the latest completed race.'
+                  : ''}
+            </span>
           </p>
         ) : null}
       </section>
@@ -739,9 +810,9 @@ export function LiveTiming() {
               </div>
             ) : (
               <p className="mt-3 text-sm text-gray-400">
-                {connection === 'unavailable' || calendarLoaded
-                  ? 'Latest session telemetry is unavailable off-session. Open Session Replay for completed Grands Prix.'
-                  : 'Checking live feed and bundled calendar…'}
+                {displayState === 'connecting'
+                  ? 'Checking live feed and bundled calendar…'
+                  : 'Latest session telemetry is unavailable off-session. Open Session Replay for completed Grands Prix.'}
               </p>
             )}
           </div>
@@ -757,7 +828,7 @@ export function LiveTiming() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-gray-950/90 px-3.5 py-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-300">
-              Timing Tower
+              {showFinalFallback ? 'Final Classification' : 'Timing Tower'}
             </span>
             <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] text-gray-400">
               <span className="inline-flex items-center gap-1">
@@ -781,11 +852,71 @@ export function LiveTiming() {
             </div>
           </div>
 
-          {rows.length === 0 ? (
+          {rows.length === 0 && showFinalFallback ? (
+            <div>
+              <p className="border-b border-white/10 px-3.5 py-2.5 text-xs text-gray-300 sm:text-sm">
+                Final classification — R{finalClassification.round} {finalClassification.name}
+                {finalClassification.circuit ? ` · ${finalClassification.circuit}` : ''}
+                {finalClassification.date ? ` · ${finalClassification.date}` : ''}
+                {finalClassification.winnerTime
+                  ? ` · Winner ${finalClassification.winnerTime}`
+                  : ''}
+                . Latest completed race from bundled results, not live timing.
+              </p>
+              <div className="max-h-[74vh] overflow-auto">
+                <table
+                  className="w-full min-w-[520px] text-left text-xs sm:text-sm"
+                  aria-label="Final classification of the latest completed race"
+                >
+                  <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#0d1018]/95 backdrop-blur-sm">
+                    <tr className="text-[11px] uppercase tracking-wider text-gray-400">
+                      <th className="px-2.5 py-2.5 font-semibold">Pos</th>
+                      <th className="px-2.5 py-2.5 font-semibold">Driver</th>
+                      <th className="px-2.5 py-2.5 font-semibold">Team</th>
+                      <th className="px-2.5 py-2.5 font-semibold">Status</th>
+                      <th className="px-2.5 py-2.5 text-right font-semibold">Pts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {finalClassification.rows.map((row) => (
+                      <tr
+                        key={`${row.code || row.driver}-${row.position ?? 'nc'}`}
+                        className={cn(
+                          'border-b border-white/[0.05] text-gray-200 transition-colors hover:bg-white/[0.04]',
+                          row.position === 1 && 'bg-f1-red/[0.07]',
+                        )}
+                      >
+                        <td className="px-2.5 py-2 font-mono font-black tabular-nums text-white">
+                          {row.position ?? 'NC'}
+                        </td>
+                        <td className="px-2.5 py-2">
+                          <span className="inline-flex items-center gap-2">
+                            {row.code ? (
+                              <span className="font-mono font-bold text-white">{row.code}</span>
+                            ) : null}
+                            <span className="text-gray-300">{row.driver}</span>
+                          </span>
+                        </td>
+                        <td className="px-2.5 py-2 text-gray-300">{row.team || '—'}</td>
+                        <td className="px-2.5 py-2 font-mono text-xs text-gray-300">
+                          {row.status || '—'}
+                        </td>
+                        <td className="px-2.5 py-2 text-right font-mono tabular-nums">
+                          {row.points ?? '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : rows.length === 0 ? (
             <p className="p-6 text-sm text-gray-300">
-              {connection === 'unavailable'
+              {displayState === 'unavailable'
                 ? 'Live timing data is unavailable off-session or while the feed is closed. Replay completed sessions on the Session Replay page.'
-                : 'Connecting to live timing stream…'}
+                : displayState === 'no-session'
+                  ? 'No timing data for the latest session yet. Replay completed sessions on the Session Replay page.'
+                  : 'Connecting to live timing stream…'}
             </p>
           ) : (
             <div className="max-h-[74vh] overflow-auto">

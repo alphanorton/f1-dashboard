@@ -51,6 +51,7 @@ import { getFlagUrl } from '@/lib/flags';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { getTeamColor2026 } from '@/lib/teamColors';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
+import { heldRaceNumber, scheduledRoundLabel } from '@/lib/points';
 import { buildPitStopsPath } from '@/lib/pitStops';
 import { buildReplayPath } from '@/lib/sessionReplay';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
@@ -391,7 +392,7 @@ export function RaceWeekendHub() {
   if (error || !calendar) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Race Weekend Hub" icon={Flag} />
+        <PageHeader title="Race Weekend Hub" context="Race weekend" icon={Flag} />
         <ErrorState
           title="Could not load race weekend"
           message={error || 'The Grand Prix schedule could not be loaded right now.'}
@@ -404,7 +405,7 @@ export function RaceWeekendHub() {
   if (!race) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Race Weekend Hub" icon={Flag} />
+        <PageHeader title="Race Weekend Hub" context="Race weekend" icon={Flag} />
         <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
           <Flag className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
           <p className="mt-3 text-base font-semibold text-white">Grand Prix not found</p>
@@ -519,7 +520,7 @@ export function RaceWeekendHub() {
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-f1-red px-3 py-1 font-f1 text-[11px] font-bold uppercase tracking-wider text-white">
-                Round {race.round} · {season}
+                {scheduledRoundLabel(race.round, calendar ? heldRaceNumber(calendar.races, race.round) : null)} · {season}
               </span>
               {race.isSprint && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-200">
