@@ -68,12 +68,13 @@ describe('championImages manifest', () => {
   it('keeps only the 2023 constructors entry as a labelled graphic', () => {
     for (const season of SEASONS) {
       for (const kind of ['driver', 'constructor'] as const) {
-        if (season === 2023 && kind === 'constructor') continue;
+        if ((season === 2022 || season === 2023) && kind === 'constructor') continue;
         expect(championImages[season][kind]!.alt, `${season} ${kind}`).not.toMatch(
           /graphic|not a photograph/i,
         );
       }
     }
+    expect(championImages[2022].constructor!.alt).toMatch(/not a photograph/i);
     expect(championImages[2023].constructor!.alt).toMatch(/not a photograph/i);
   });
 
@@ -97,7 +98,8 @@ describe('championImages manifest', () => {
         /^(Lewis Hamilton|Sergio Pérez|Max Verstappen|Lando Norris|Oscar Piastri) driving/,
       );
     }
-    // The remaining graphic and the 2024 garage photo name both drivers.
+    // The remaining graphics and the 2024 garage photo name both drivers.
+    expect(championImages[2022].constructor!.alt).toMatch(/Verstappen.*Pérez/);
     expect(championImages[2023].constructor!.alt).toMatch(/Verstappen.*Pérez/);
     expect(championImages[2024].constructor!.alt).toMatch(/Norris.*Piastri/);
   });
@@ -121,12 +123,11 @@ describe('championImages manifest', () => {
   });
 
   it('anchors constructors team photos so wide banner crops show team members, not signage', () => {
-    // Crew sit low in the 2022 Red Bull and 2024 McLaren garage photos;
-    // the default centre_35% crop showed only bay signage/shutter.
+    // Crew sit low in the 2024 McLaren garage photo; the default
+    // centre_35% crop showed only bay signage/shutter.
     const yOf = (season: number) =>
       Number(championImages[season].constructor!.objectPosition?.match(/(\d+)%\s*$/)?.[1]);
     expect(yOf(2024)).toBeGreaterThanOrEqual(75);
-    expect(yOf(2022)).toBeGreaterThanOrEqual(60);
     expect(yOf(2021)).toBeGreaterThanOrEqual(40);
     expect(yOf(2025)).toBeGreaterThanOrEqual(40);
   });
