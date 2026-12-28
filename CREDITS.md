@@ -133,8 +133,8 @@ speed/gear and braking overlays derived from the OpenF1 qualifying-lap
 telemetry snapshot in `public/data/corner_telemetry_2026.json`. No official
 Formula 1, team or media track-map image is bundled, hotlinked or
 reproduced; the previously bundled downloaded map images under
-`public/data/track-maps/` were deleted, and circuits without an outline in
-the repo show a "no outline available" panel instead.
+`public/data/track-maps/` were deleted. All 30 circuits in the
+2021–2026 window now have a bundled outline.
 
 Sector boundaries and DRS zones (`public/data/track-zones.json`, built by
 `tools/build-track-geometry.mjs`) are derived from free OpenF1 data
@@ -145,12 +145,26 @@ traces. The Bahrain, Jeddah and Imola outlines in `track-paths.json` are
 original SVG generated from OpenF1 location traces by the same tool
 (chirality checked against each circuit's known running direction).
 Circuits whose last Grand Prix predates OpenF1 coverage (Paul Ricard 2022;
-Portimao, Sochi, Istanbul 2021) have no derived sector/DRS geometry and no
-outline yet — the UI states this rather than estimating. Historical
-layout variants and their specs are recorded in
-`public/data/track-layout-variants.json` (Wikipedia-checked); no
-historical outline is bundled yet, so pre-change seasons show the current
-layout explicitly labelled as a reference. Official corner names in
+Portimao, Sochi, Istanbul 2021) have no derived sector/DRS or braking
+geometry — the UI states this rather than estimating — but their outlines
+are original SVG derived from OpenStreetMap centre-line geometry
+(© OpenStreetMap contributors, available under the Open Database License
+1.0, https://opendatacommons.org/licenses/odbl/1-0/) by
+`tools/build-osm-outlines.mjs`, which documents the exact way ids and
+length checks (Paul Ricard via the Mistral chicane 5.846 km vs 5.842
+official; Portimao 4.648 vs 4.653; Sochi 5.858 vs 5.848; Istanbul Park
+5.345 vs 5.338). The attribution is shown in the Track Map legend.
+Historical layout variants and their specs are recorded in
+`public/data/track-layout-variants.json` (Wikipedia-checked). Two
+historical outlines are bundled, also derived from OpenStreetMap
+centre-line geometry (© OpenStreetMap contributors, ODbL) by the same
+tool: Albert Park pre-2022 (relation 280443, stitched length 5.303 km
+matching the old layout, not the current 5.278 km) and Catalunya with
+the final chicane (relation 2049529, 4.677 km vs 4.675 official).
+Marina Bay pre-2023 has no bundled historical outline: the OSM circuit
+relation is the current layout and the temporary floating-platform
+connectors no longer exist in the street graph, so pre-2023 seasons show
+the current layout explicitly labelled as a reference. Official corner names in
 `src/lib/cornerNames.ts` were cross-checked against the Wikipedia circuit
 articles; names are attached to map markers only when the marker count
 equals the official turn count.
