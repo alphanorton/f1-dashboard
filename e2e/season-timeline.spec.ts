@@ -14,21 +14,21 @@ test.describe('Season timeline', () => {
     await expect(tl.locator('.st-seg:has(.st-crown)')).toHaveCount(2);
     await expect(tl.locator('.st-seg[data-round="21"] .st-crown')).toHaveCount(1);
     await expect(tl.locator('.st-seg[data-round="22"] .st-crown')).toHaveCount(1);
-    await expect(tl).toContainText('23 of 23 races run');
+    await expect(tl).toContainText('23 of 23 held races run');
   });
 
   test('selecting a segment shows its race and winner; the arrows step through rounds', async ({ page }) => {
     await page.goto('/');
     const tl = page.getByRole('region', { name: /Season timeline/i });
     await tl.locator('.st-seg[data-round="14"]').click();
-    await expect(tl.getByRole('status')).toContainText('R14');
+    await expect(tl.getByRole('status')).toContainText('scheduled round 14');
     await expect(tl.getByRole('status')).toContainText('Sprint');
     await expect(tl.getByRole('status')).toContainText('Won by');
     await tl.getByRole('button', { name: 'Next round' }).click();
-    await expect(tl.getByRole('status')).toContainText('R15');
+    await expect(tl.getByRole('status')).toContainText('scheduled round 15');
     await tl.getByRole('button', { name: 'Previous round' }).click();
     await tl.getByRole('button', { name: 'Previous round' }).click();
-    await expect(tl.getByRole('status')).toContainText('R13');
+    await expect(tl.getByRole('status')).toContainText('scheduled round 13');
   });
 
   test('segments are keyboard reachable and announce themselves', async ({ page }) => {
