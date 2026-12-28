@@ -106,10 +106,7 @@
           "speed": "medium",
           "gear": 3
         }
-      ],
-      "trackMapUrl": "/data/track-maps/albert_park.png",
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com"
+      ]
     },
     {
       "id": "shanghai",
@@ -182,10 +179,7 @@
           "notes": "Slowest corner on the track"
         }
       ],
-      "capacity": 200000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/shanghai.png"
+      "capacity": 200000
     },
     {
       "id": "suzuka",
@@ -295,10 +289,7 @@
           "notes": "Highest G-load in F1: 5.8G"
         }
       ],
-      "capacity": 155000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/suzuka.png"
+      "capacity": 155000
     },
     {
       "id": "miami",
@@ -312,10 +303,7 @@
       "maxGForce": "5.0G (Turn 17)",
       "sectors": 3,
       "corners": [],
-      "capacity": 85000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/miami.png"
+      "capacity": 85000
     },
     {
       "id": "gilles_villeneuve",
@@ -381,10 +369,7 @@
           "notes": "Wall of Champions - famous incidents"
         }
       ],
-      "capacity": 100000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/montreal.png"
+      "capacity": 100000
     },
     {
       "id": "monaco",
@@ -479,10 +464,7 @@
           "gear": 4
         }
       ],
-      "capacity": 37000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/monaco.png"
+      "capacity": 37000
     },
     {
       "id": "catalunya",
@@ -491,7 +473,7 @@
       "city": "Montmeló (Barcelona)",
       "length": 4.657,
       "laps": 66,
-      "turns": 16,
+      "turns": 14,
       "lapRecord": "1:15.743 (Oscar Piastri, McLaren, 2025)",
       "maxGForce": "4.6G (Turn 9)",
       "sectors": 3,
@@ -539,10 +521,7 @@
           "gear": 2
         }
       ],
-      "capacity": 140700,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/barcelona.png"
+      "capacity": 140700
     },
     {
       "id": "red_bull_ring",
@@ -614,10 +593,7 @@
           "gear": 3
         }
       ],
-      "capacity": 142000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/red_bull_ring.png"
+      "capacity": 142000
     },
     {
       "id": "silverstone",
@@ -711,10 +687,7 @@
           "gear": 5
         }
       ],
-      "capacity": 150000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/silverstone.png"
+      "capacity": 150000
     },
     {
       "id": "spa",
@@ -796,10 +769,7 @@
           "gear": 2
         }
       ],
-      "capacity": 70000,
-      "trackMapUrl": "/data/track-maps/spa.png",
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Spa-Francorchamps layout (La Source, Eau Rouge-Raidillon, Kemmel, Les Combes, Pouhon, Blanchimont, Bus Stop)"
+      "capacity": 70000
     },
     {
       "id": "hungaroring",
@@ -813,10 +783,7 @@
       "maxGForce": "4.2G (Turn 4)",
       "sectors": 3,
       "corners": [],
-      "capacity": 70000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/hungaroring.png"
+      "capacity": 70000
     },
     {
       "id": "zandvoort",
@@ -882,10 +849,7 @@
           "notes": "19-degree banking"
         }
       ],
-      "capacity": 105000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/zandvoort.png"
+      "capacity": 105000
     },
     {
       "id": "monza",
@@ -951,10 +915,7 @@
           "notes": "Famous final corner"
         }
       ],
-      "capacity": 113860,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/monza.png"
+      "capacity": 113860
     },
     {
       "id": "madring",
@@ -1008,10 +969,7 @@
           "notes": "Exit of the Monumental"
         }
       ],
-      "capacity": 110000,
-      "trackMapUrl": "/data/track-maps/madrid.png",
-      "trackMapStatus": "official-remote",
-      "trackMapNote": "Official Formula 1 2026 MADRING circuit map; accessed from Formula1.com CDN"
+      "capacity": 110000
     },
     {
       "id": "baku",
@@ -1065,10 +1023,7 @@
           "notes": "Before the finish line"
         }
       ],
-      "capacity": 55000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/baku.png"
+      "capacity": 55000
     },
     {
       "id": "sepang",
@@ -1205,10 +1160,7 @@
           "notes": "Slow final hairpin onto the long main straight - overtaking opportunity into Turns 1-2"
         }
       ],
-      "capacity": 130000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Official-style F1 circuit map (Wikimedia Commons), current 15-corner GP layout",
-      "trackMapUrl": "/data/track-maps/sepang.png"
+      "capacity": 130000
     },
     {
       "id": "marina_bay",
@@ -1222,10 +1174,7 @@
       "maxGForce": "4.8G (Turn 7)",
       "sectors": 3,
       "corners": [],
-      "capacity": 80000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/singapore.png"
+      "capacity": 80000
     },
     {
       "id": "cota",
@@ -1285,10 +1234,7 @@
           "gear": 2
         }
       ],
-      "capacity": 120000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/cota.png"
+      "capacity": 120000
     },
     {
       "id": "rodriguez",
@@ -1332,10 +1278,7 @@
           "gear": "2-3"
         }
       ],
-      "capacity": 140000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/mexico.png"
+      "capacity": 140000
     },
     {
       "id": "interlagos",
@@ -1393,10 +1336,7 @@
           "gear": 4
         }
       ],
-      "capacity": 60000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/interlagos.png"
+      "capacity": 60000
     },
     {
       "id": "las_vegas",
@@ -1410,10 +1350,7 @@
       "maxGForce": "5.0G (Turn 14)",
       "sectors": 3,
       "corners": [],
-      "capacity": 105000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/las_vegas.png"
+      "capacity": 105000
     },
     {
       "id": "lusail",
@@ -1427,10 +1364,7 @@
       "maxGForce": "4.9G (Turn 6)",
       "sectors": 3,
       "corners": [],
-      "capacity": 80000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/losail.png"
+      "capacity": 80000
     },
     {
       "id": "yas_marina",
@@ -1481,10 +1415,7 @@
           "notes": "Under the W Hotel"
         }
       ],
-      "capacity": 60000,
-      "trackMapStatus": "local-downloaded",
-      "trackMapNote": "Downloaded from Formula1.com",
-      "trackMapUrl": "/data/track-maps/yas_marina.png"
+      "capacity": 60000
     }
   ]
 }
