@@ -251,3 +251,151 @@ export function calculatePointsForPosition(position: number | null): number {
   if (!position || position < 1 || position > 10) return 0;
   return POINTS_SYSTEM_2026[position] || 0;
 }
+
+// ==================== Classification display ====================
+// Published gaps are not always self-explanatory: a lapped finisher can carry
+// a seconds gap (e.g. "+2.135") with no lap indication, and retirements can
+// arrive as a raw reason ("Collision") or with no gap at all. These helpers
+// turn an entry plus the winner's lap count into an unambiguous display.
+
+export interface ClassificationDisplay {
+  /** Main interval/status text, e.g. "+7.335", "+1 LAP", "Retired". */
+  primary: string;
+  /** Short badge for non-finishers ("DNF", "DNS", "DSQ", "NC"), else null. */
+  badge: string | null;
+  /** Secondary detail (retirement reason, laps completed, seconds gap). */
+  detail: string | null;
+  isRetirement: boolean;
+  lapsDown: number;
+}
+
+const GENERIC_RETIREMENT = /^(dnf|retired|retirement|not classified|nc)$/i;
+
+function parseLapsDownText(text: string | null | undefined): number {
+  if (!text) return 0;
+  const m = text.trim().match(/^\+\s*(\d+)\s*laps?$/i);
+  return m ? Number.parseInt(m[1], 10) : 0;
+}
+
+/** Winner's lap count from the classification itself, or the published race laps. */
+export function winnerLapCount(entries: RaceResultEntry[], raceLaps?: number | null): number | null {
+  if (raceLaps && raceLaps > 0) return raceLaps;
+  const winner = entries.find((e) => e.pos === 1);
+  if (winner?.laps && winner.laps > 0) return winner.laps;
+  const finishedLaps = entries
+    .filter((e) => isFinishedStatus(e.status) && typeof e.laps === 'number')
+    .map((e) => e.laps as number);
+  return finishedLaps.length > 0 ? Math.max(...finishedLaps) : null;
+}
+
+export function isFinishedStatus(status: string | null | undefined): boolean {
+  if (!status) return false;
+  const s = status.trim();
+  return /^finished$/i.test(s) || /^\+\s*\d+\s*laps?$/i.test(s);
+}
+
+export function formatClassificationEntry(
+  entry: RaceResultEntry,
+  winnerLaps: number | null,
+): ClassificationDisplay {
+  const status = (entry.status ?? '').trim();
+  const gap = entry.gap?.trim() || null;
+  const finished = isFinishedStatus(status) || (entry.pos !== null && status === '');
+
+  if (finished) {
+    let lapsDown = parseLapsDownText(gap) || parseLapsDownText(status);
+    if (
+      lapsDown === 0 &&
+      winnerLaps !== null &&
+      typeof entry.laps === 'number' &&
+      entry.laps > 0 &&
+      entry.laps < winnerLaps
+    ) {
+      lapsDown = winnerLaps - entry.laps;
+    }
+    if (lapsDown > 0) {
+      const secondsGap = gap && !parseLapsDownText(gap) ? gap : null;
+      return {
+        primary: `+${lapsDown} ${lapsDown === 1 ? 'LAP' : 'LAPS'}`,
+        badge: null,
+        detail: secondsGap,
+        isRetirement: false,
+        lapsDown,
+      };
+    }
+    return {
+      primary: gap ?? (entry.pos === 1 ? 'Winner' : 'Finished'),
+      badge: null,
+      detail: null,
+      isRetirement: false,
+      lapsDown: 0,
+    };
+  }
+
+  // Non-finisher: never leave the row as a bare dash.
+  let badge = 'DNF';
+  let label = 'Retired';
+  if (/disqualified|dsq/i.test(status)) {
+    badge = 'DSQ';
+    label = 'Disqualified';
+  } else if (/did not start|withdrew|dns/i.test(status)) {
+    badge = 'DNS';
+    label = 'Did not start';
+  } else if (/not classified|^nc(\/dns)?$/i.test(status)) {
+    badge = status.toUpperCase().startsWith('NC') ? status.toUpperCase() : 'NC';
+    label = 'Not classified';
+  }
+
+  const lapsFromGap = gap?.match(/(\d+)\s*laps?/i);
+  const lapsCompleted =
+    typeof entry.laps === 'number' && entry.laps > 0
+      ? entry.laps
+      : lapsFromGap
+        ? Number.parseInt(lapsFromGap[1], 10)
+        : null;
+  const reason = status && !GENERIC_RETIREMENT.test(status) && badge === 'DNF' ? status : null;
+  const detailParts = [
+    reason,
+    lapsCompleted !== null ? `${lapsCompleted} ${lapsCompleted === 1 ? 'lap' : 'laps'} completed` : null,
+  ].filter(Boolean);
+
+  return {
+    primary: label,
+    badge,
+    detail: detailParts.length > 0 ? detailParts.join(' · ') : null,
+    isRetirement: true,
+    lapsDown: 0,
+  };
+}
+
+// ==================== Calendar event counts ====================
+// One vocabulary everywhere: "scheduled" includes cancelled races, "held" is
+// completed races, "remaining" is next/upcoming, and the final calendar is
+// scheduled minus cancelled.
+
+export interface CalendarCounts {
+  scheduled: number;
+  held: number;
+  remaining: number;
+  cancelled: number;
+  /** Races on the final calendar (scheduled - cancelled). */
+  finalCalendar: number;
+  sprintWeekends: number;
+}
+
+export function summarizeCalendarCounts(races: GrandPrixRace[]): CalendarCounts {
+  const cancelled = races.filter((r) => r.status === 'cancelled').length;
+  return {
+    scheduled: races.length,
+    held: races.filter((r) => r.status === 'completed').length,
+    remaining: races.filter((r) => r.status === 'upcoming' || r.status === 'next').length,
+    cancelled,
+    finalCalendar: races.length - cancelled,
+    sprintWeekends: races.filter((r) => r.isSprint && r.status !== 'cancelled').length,
+  };
+}
+
+/** Deep link to the shareable per-race report on the existing /grand-prix route. */
+export function buildRaceReportPath(season: number, round: number): string {
+  return `/grand-prix?season=${season}&race=${round}&report=1`;
+}
