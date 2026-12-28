@@ -27,7 +27,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 - **Session Replay** (`/replay`): replay finished races, sprints, qualifying and practice sessions with a live-style timing tower, adjustable speed and seek. 2023+ sessions use timestamped OpenF1 data; earlier races fall back to lap-by-lap Jolpica data, clearly labelled on the page.
 - **Race Weekend Hub** (`/grand-prix/:round`): one page per Grand Prix with the session schedule in your local time and circuit time, circuit weather, track facts and full weekend results.
 - **Driver & Team Profiles** (`/drivers/:driverId`, `/teams/:teamId`): season stats, points progression and season-by-season history for every driver and team (2021–2026 dashboard seasons).
-- **Pit-Stop Analysis** (`/pit-stops`): fastest stops, team pit-lane pace, stop distribution and time lost per driver and team, with a shareable social card. Durations are Jolpica pit-lane transit times, explained on the page.
+- **Pit-Stop Analysis** (`/pit-stops`): fastest stops, team pit-lane pace, stop distribution and time lost per driver and team, with a shareable social card. Durations are Jolpica pit-lane transit times, explained on the page. Every held race (2021–2026) loads instantly from a bundled snapshot — no live API dependency — with the API only as a refresh/fallback for newer rounds.
 - **Calendar Subscription**: download the full season or a single weekend as an `.ics` file, or add individual sessions to Google Calendar.
 - **CSV Export**: export standings, results, qualifying, fastest laps, pit-stop analysis and profile history to CSV with data-source attribution.
 
@@ -38,7 +38,7 @@ An interactive **multi-season Formula 1 analytics dashboard** covering **2021–
 - **1080×1350 Social Share Cards**: Export custom champion cards and driver head-to-head graphics directly to PNG or Web Share.
 - **Circuit Maps & World Tour Globe**: Track layouts, DRS/sector highlights, and corner telemetry.
 - **OpenF1 Tyre Strategy & Lap Telemetry**: Compound timelines, pit windows, race pace & tyre degradation, and lap/sector comparisons (`2023–2026`, post-session only).
-- **Unit & E2E Tests & Automated Sync**: Unit tests with Vitest (`npm test` / `npm run test:unit`), Playwright E2E coverage, plus GitHub Actions workflows for data auditing and Jolpica result synchronization.
+- **Unit & E2E Tests & Automated Sync**: Unit tests with Vitest (`npm test` / `npm run test:unit`), Playwright E2E coverage, plus GitHub Actions workflows that fetch new results/standings and pit stops from Jolpica after a race is held and commit them into the bundled JSON (see Data sources).
 
 ## Run locally
 
@@ -87,10 +87,18 @@ npm run audit
 
 ## Data sources
 
-- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for historical 2021–2025 schedules, race/sprint results, standings, qualifying, and fastest laps
+- [Jolpica F1 API](https://github.com/jolpica/jolpica-f1) for 2021–2026 schedules, race/sprint results, standings, qualifying, fastest laps, and pit stops
 - [OpenF1](https://openf1.org/) for historical (post-session) tyre stint, race-pace, and lap telemetry data (`2023–2026`, because its archive starts in 2023; free access is restricted while a session is running)
 - [Open-Meteo](https://open-meteo.com/) (primary) and [MET Norway](https://api.met.no/) (fallback) for the circuit weather widget. It shows the **current** forecast at the circuit's location, not the race-weekend forecast. Track temperature and the tyre guidance are **model estimates**, not sensor readings, and MET Norway rain figures are derived from forecast precipitation rather than true probabilities
-- Bundled JSON snapshots in `public/data/` for the 2026 season and circuit assets
+- Bundled JSON snapshots in `public/data/` are the primary source for held races: the 2026 season, historical 2021–2025 season archives, per-season pit-stop snapshots (`public/data/pitstops/`), and circuit assets. Pages load these first (instant, offline-safe once cached); live APIs are only a refresh/fallback for newer rounds, post-session OpenF1 analysis, weather, and live timing
+
+### Automated data refresh
+
+Free GitHub Actions workflows (no secrets; Jolpica is keyless) keep the bundled data current after a race is held, committing only when data actually changed and leaving the site untouched if the API fails:
+
+- `sync-results.yml` polls Jolpica every 5 minutes on race-week days and applies a complete, validated classification (results, standings, fastest laps, calendar) via `tools/sync-results.py`, with a 24-hour corrections window and rollback on audit failure.
+- `sync-pitstops.yml` runs every 6 hours Sun–Tue plus a Wednesday safety check, rebuilding the current season's pit-stop snapshot via `tools/build-pitstop-snapshots.mjs --current` (sequential, paced requests with retry/backoff; it skips the network entirely once the snapshot covers every held round and the latest race is over 48 hours old), validates coverage with the pit-stop tests, and commits only on change.
+- Historical season archives (`tools/build-season-snapshots.mjs`) and OpenF1 tyre/telemetry presets remain manual, one-off rebuilds: completed seasons do not change, and OpenF1 data is fetched post-session by the pages that need it.
 - Driver/champion photos from Wikimedia Commons under their original licences; see `CREDITS.md` for the full per-image attribution list
 
 ## License
