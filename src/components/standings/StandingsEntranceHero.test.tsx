@@ -72,6 +72,24 @@ describe('StandingsEntranceHero', () => {
     expect(onSelectTab).toHaveBeenCalledWith('comparison');
   });
 
+  it('explains held races vs scheduled rounds when rounds were cancelled', () => {
+    render(
+      <StandingsEntranceHero
+        season={2026}
+        leadDriver={{ code: 'ANT', name: 'Kimi Antonelli', team: 'Mercedes', points: 442 }}
+        topDrivers={topDrivers}
+        leadConstructor={{ name: 'Mercedes', points: 736, gapToSecond: 191 }}
+        rounds={{ completed: 23, total: 23, scheduled: 25, cancelled: 2, finalRound: 25 }}
+        activeTab="drivers"
+        onSelectTab={vi.fn()}
+        replayTick={0}
+      />,
+    );
+    // Not "All 23 rounds complete", which contradicted R21-R25 labels.
+    expect(screen.getByText('All 23 held races complete · scheduled rounds R1\u2013R25 (2 cancelled)')).toBeInTheDocument();
+    expect(screen.queryByText('All 23 rounds complete')).toBeNull();
+  });
+
   it('renders headline only when standings data is absent', () => {
     render(<StandingsEntranceHero season={2024} leadDriver={null} replayTick={0} />);
     expect(screen.getByRole('heading', { name: /2024 championship standings/i })).toBeInTheDocument();
