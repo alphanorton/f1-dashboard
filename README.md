@@ -48,12 +48,12 @@ npm run preview -- --host 127.0.0.1 --port 3001
 | Route | What it contains |
 | --- | --- |
 | `/` | Multi-season overview, title fight hero, recent form, and standings preview |
-| `/grand-prix` | Race calendar, sprint details, and Grand Prix weekend classifications |
-| `/standings` | Drivers, Constructors, Bar Chart Race, Teammates, and Driver/Team Comparison |
-| `/track-map` | Interactive circuit maps and World Tour Globe |
-| `/tyres` | OpenF1 tyre stint, strategy, race-pace, and degradation analysis (`2023–2026`) |
-| `/fastest-laps` | Fastest lap records and constructor benchmarks |
-| `/telemetry` | Lap time traces and corner speed comparison (`2023–2026`) |
+| [Grand Prix](https://f1-dashboard-taupe.vercel.app/grand-prix) | Race calendar, sprint details, and Grand Prix weekend classifications |
+| [Standings](https://f1-dashboard-taupe.vercel.app/standings) | Drivers, Constructors, Bar Chart Race, Teammates, and Driver/Team Comparison |
+| [Track Map](https://f1-dashboard-taupe.vercel.app/track-map) | Interactive circuit maps and World Tour Globe |
+| [Tyres](https://f1-dashboard-taupe.vercel.app/tyres) | OpenF1 tyre stint, strategy, race-pace, and degradation analysis (`2023–2026`) |
+| [Fastest Laps](https://f1-dashboard-taupe.vercel.app/fastest-laps) | Fastest lap records and constructor benchmarks |
+| [Telemetry](https://f1-dashboard-taupe.vercel.app/telemetry) | Lap time traces and corner speed comparison (`2023–2026`) |
 | `/settings` | Motion preferences, data sources & methodology, image credits, and cache controls |
 
 ## Project checks
