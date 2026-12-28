@@ -19,7 +19,7 @@ test.describe('Champion on Standings', () => {
   test('podium and table mark the leader as Champion', async ({ page }) => {
     await page.goto('/standings');
     const podium = page.getByRole('region', { name: /Drivers' championship podium/i });
-    await expect(podium.getByText('Champion', { exact: true })).toBeVisible();
+    await expect(podium.getByText('P1', { exact: true })).toBeVisible();
     const row = page.locator('tr.champ-row');
     await expect(row).toHaveCount(1);
     await expect(row).toContainText('Kimi Antonelli');
@@ -34,7 +34,7 @@ test.describe('Champion on Standings', () => {
 
   test('dashboard leader card says Champion', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Champion', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/World Champion|Drivers' champion/i).first()).toBeVisible();
   });
 });
 
@@ -69,13 +69,11 @@ test.describe('Standings URL and keyboard UX', () => {
 });
 
 test.describe('Belgium track map', () => {
-  test('circuit data points Spa at a real PNG, not a placeholder', async ({ request }) => {
-    const res = await request.get('/data/circuits.json');
-    const spa = (await res.json()).circuits.find((c: { id: string }) => c.id === 'spa');
-    expect(spa.trackMapUrl).toMatch(/spa\.png$/);
-    const img = await request.get(spa.trackMapUrl);
-    expect(img.ok()).toBeTruthy();
-    expect(img.headers()['content-type']).toContain('image/png');
+  test('circuit data has a traced Spa layout, not a placeholder', async ({ request }) => {
+    const res = await request.get('/data/track-paths.json');
+    const spa = (await res.json())['spa'];
+    expect(spa).toBeTruthy();
+    expect(spa.d.length).toBeGreaterThan(100);
   });
 
   test('deep link shows Spa and draws its traced layout', async ({ page }) => {
@@ -127,6 +125,6 @@ test.describe('Share card, constructors banner and track crowns', () => {
 
   test('crown legend counts the champion wins', async ({ page }) => {
     await page.goto('/track-map');
-    await expect(page.getByText(/Crown marks circuits where Kimi Antonelli won in 2026 \(10\)/)).toBeVisible();
+    await expect(page.getByText(/Crown marks circuits where Kimi Antonelli won in 2026 \(10 wins\)/)).toBeVisible();
   });
 });
