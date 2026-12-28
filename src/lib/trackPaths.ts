@@ -52,6 +52,15 @@ const CIRCUIT_SLUGS: Array<[RegExp, string]> = [
   [/las vegas/i, 'las_vegas'],
   [/lusail|losail/i, 'losail'],
   [/yas marina/i, 'yas_marina'],
+  [/bahrain|sakhir/i, 'bahrain'],
+  [/jeddah/i, 'jeddah'],
+  [/imola|enzo e dino ferrari/i, 'imola'],
+  [/portim[aã]o|algarve/i, 'portimao'],
+  [/paul ricard/i, 'paul_ricard'],
+  [/istanbul/i, 'istanbul'],
+  [/sochi/i, 'sochi'],
+  [/mugello/i, 'mugello'],
+  [/n[uü]rburgring/i, 'nurburgring'],
 ];
 
 export function circuitSlug(circuitName: string): string | null {
