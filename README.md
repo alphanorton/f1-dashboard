@@ -10,6 +10,10 @@
 
 An interactive **multi-season Formula 1 analytics dashboard** covering **2021–2026**: race calendars, championship standings, head-to-head driver & constructor telemetry, shareable 1080×1350 social cards, circuit maps, fastest laps, and OpenF1 tyre strategy.
 
+## Demo
+
+![F1 Dashboard demo](docs/demo-video.gif)
+
 ## Screenshots
 
 | Overview | Standings & Progression | Interactive Track Map |
