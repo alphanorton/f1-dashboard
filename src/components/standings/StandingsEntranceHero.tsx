@@ -61,7 +61,7 @@ export function StandingsEntranceHero({
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
       />
 
-      <div className="relative z-10 flex min-h-[208px] flex-col justify-between p-4 sm:min-h-[244px] sm:p-6 lg:min-h-[264px] lg:px-8 lg:py-5">
+      <div className="relative z-10 flex min-h-[176px] flex-col justify-between p-4 sm:min-h-[204px] sm:p-6 lg:min-h-[220px] lg:px-8 lg:py-5">
         {/* Top chrome: wordmark | solid light CTA */}
         <div className="flex items-center justify-between gap-4">
           <span className="standings-hero-brand whitespace-nowrap text-xs font-extrabold uppercase tracking-[0.22em] text-white/95 [text-shadow:0_2px_12px_rgba(0,0,0,0.45)] sm:text-[13px]">
@@ -72,7 +72,7 @@ export function StandingsEntranceHero({
             <button
               type="button"
               onClick={() => onSelectTab(ctaTarget)}
-              className="standings-hero-cta inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#160b0f] shadow-[0_10px_26px_rgba(0,0,0,0.32)] transition-colors hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4 sm:text-xs"
+              className="standings-hero-cta inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full bg-white px-3.5 py-1.5 text-[11px] font-semibold text-[#160b0f] shadow-[0_10px_26px_rgba(0,0,0,0.32)] transition-colors hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-4 sm:text-xs"
             >
               {ctaLabel}
             </button>
@@ -80,7 +80,7 @@ export function StandingsEntranceHero({
         </div>
 
         {/* Center focal headline + proof lockup matching the video's exact spatial balance */}
-        <div className="mx-auto my-auto flex max-w-3xl flex-col items-center py-4 text-center sm:py-5">
+        <div className="mx-auto my-auto flex max-w-3xl flex-col items-center py-3 text-center sm:py-4">
           <h1
             id="standings-hero-heading"
             className="standings-hero-title text-balance text-2xl font-normal tracking-[-0.03em] text-white [text-shadow:0_6px_28px_rgba(0,0,0,0.5)] sm:text-4xl lg:text-[2.95rem] lg:leading-[1.06]"
@@ -95,7 +95,7 @@ export function StandingsEntranceHero({
                 {isChampion ? `${season} title decided` : 'Championship leader'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/95 p-0.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/20 bg-black/50 p-0.5 shadow-[0_4px_14px_rgba(0,0,0,0.35)]">
                   <TeamLogo team={leadDriver.team} size={18} />
                 </span>
                 <span className="font-semibold tracking-[-0.01em] text-white">{leadDriver.name}</span>

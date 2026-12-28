@@ -117,7 +117,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
       <ConfettiBurst id={`constructors-${season}`} color={color} />
       <div className="relative z-10 p-4 sm:p-7">
         <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-6">
-          <TeamLogo team={leader.shortName} size={72} className="!h-14 !w-14 sm:!h-[72px] sm:!w-[72px]" />
+          <span className="inline-flex shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-black/45 p-2"><TeamLogo team={leader.shortName} size={72} className="!h-12 !w-12 sm:!h-16 sm:!w-16" /></span>
           <div className="min-w-0 flex-1">
             <span className="dx-pos dx-pos-pill max-w-full whitespace-normal rounded-xl px-2.5 py-1 text-left leading-snug sm:whitespace-nowrap sm:rounded-full sm:px-[10px]" data-p="1"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Constructors' Champion {season}</span>
             <h2 className="mt-2 break-words text-balance font-f1 text-xl font-black uppercase leading-tight text-white sm:mt-3 sm:text-3xl">{leader.name}</h2>
@@ -148,7 +148,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
       )}
       {(championPhoto?.credit ?? championPhoto?.license) && (
         <p className="relative z-10 px-4 pb-3 sm:px-7 text-[11px] font-medium tracking-wide text-white/55">
-          Photo:{' '}
+          {championPhoto.sourceUrl ? 'Photo:' : 'Graphic:'}{' '}
           {championPhoto.sourceUrl ? (
             <a href={championPhoto.sourceUrl} target="_blank" rel="noreferrer" className="underline decoration-white/30 underline-offset-2 hover:text-white">{championPhoto.credit ?? championPhoto.license}</a>
           ) : (
