@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShareCardDialog } from '@/components/standings/ShareCardDialog';
 import { getQualifying, getSprint } from '@/api/dataSync';
 import { renderDriverComparisonCard } from '@/lib/championCard';
-import { assetUrl } from '@/lib/teamAssets';
+import { headshotUrlsFor } from '@/lib/driverHeadshots';
 import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
 import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
@@ -230,10 +230,7 @@ export function DriverComparison({
     async (canvas: HTMLCanvasElement) => {
       if (!left || !right || !computed) return;
       const siteUrl = typeof window !== 'undefined' ? window.location.host : 'f1-dashboard';
-      const headshotList = (code: string) => [
-        assetUrl(`headshots/${code.toLowerCase()}.webp`),
-        assetUrl(`headshots/${code.toLowerCase()}.png`),
-      ];
+      const headshotList = (code: string) => headshotUrlsFor(code, season);
       await renderDriverComparisonCard(canvas, {
         season,
         leftName: left.name,

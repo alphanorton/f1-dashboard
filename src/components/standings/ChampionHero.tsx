@@ -151,7 +151,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
         </div>
 
         <div className="mt-4 flex items-center gap-4 sm:gap-6">
-          <div className="champ-avatar shrink-0"><DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={88} /></div>
+          <div className="champ-avatar shrink-0"><DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={88} season={season} /></div>
           <div className="min-w-0">
             <h2 className="text-balance font-f1 text-2xl font-black uppercase leading-tight text-white sm:text-4xl">{leader.name}</h2>
             <p className="mt-1 text-sm font-semibold" style={{ color: getTeamTextColor2026(leader.team) }}>
@@ -203,7 +203,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           </div>
         )}
         {(championPhoto?.credit ?? championPhoto?.license) && (
-          <p className="mt-3 text-[11px] font-medium tracking-wide text-white/55">Photo: {championPhoto.credit ?? championPhoto.license}</p>
+          <p className="mt-3 text-[11px] font-medium tracking-wide text-white/55">{championPhoto.sourceUrl ? 'Photo:' : 'Graphic:'} {championPhoto.credit ?? championPhoto.license}</p>
         )}
       </div>
     </section>

@@ -15,9 +15,15 @@ export interface ComparisonDriver {
 }
 
 export interface QualifyingApiRace {
+  round?: string;
+  raceName?: string;
   QualifyingResults?: Array<{
     position?: string;
     Driver?: { code?: string; driverId?: string };
+    Constructor?: { name?: string };
+    Q1?: string;
+    Q2?: string;
+    Q3?: string;
   }>;
 }
 
@@ -256,34 +262,40 @@ export function buildDriverComparisonData({
     });
   }
 
+  // Qualifying H2H rules (Grand Prix qualifying only; sprint
+  // qualifying/shootout sessions are not in this data and never counted):
+  // - A session counts only when BOTH drivers have a published
+  //   classification position in it. A driver who did not enter the session
+  //   (absent from the classification, e.g. withdrew after a practice crash)
+  //   makes the session not count for the pair, so part-season teammates are
+  //   compared over shared sessions only. The averages below are likewise
+  //   over shared sessions, not each driver's whole season.
+  // - No-time entries keep their published position and count: a driver who
+  //   crashed or did not run is classified last, and one whole session
+  //   (Miami 2025) has positions but no times in the source data. Excluding
+  //   no-time rows would silently drop real sessions.
+  // - Disqualified drivers stay in the source classification at their
+  //   on-track position, duplicating it. Equal positions are a shared
+  //   session with no H2H winner (a tie), never an invented order.
   const qualifyingRows = qualifyingRaces.map((r) => r.QualifyingResults ?? []);
-  const extractQualiPositions = (code: string) =>
-    qualifyingRows.flatMap((race) => {
-      const entry = race.find((row) => (row.Driver?.code ?? '').toUpperCase() === code.toUpperCase());
-      const pos = Number(entry?.position);
-      return Number.isFinite(pos) && pos > 0 ? [pos] : [];
-    });
-
-  const leftQualiPositions = extractQualiPositions(left.code);
-  const rightQualiPositions = extractQualiPositions(right.code);
   let leftQualiH2H = 0;
   let rightQualiH2H = 0;
   let qualifyingMeetings = 0;
+  let leftSharedPositionSum = 0;
+  let rightSharedPositionSum = 0;
   for (const race of qualifyingRows) {
     const a = Number(race.find((row) => (row.Driver?.code ?? '').toUpperCase() === left.code.toUpperCase())?.position);
     const b = Number(race.find((row) => (row.Driver?.code ?? '').toUpperCase() === right.code.toUpperCase())?.position);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 1 || b < 1) continue;
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 1 || b < 1) continue;
     qualifyingMeetings += 1;
+    leftSharedPositionSum += a;
+    rightSharedPositionSum += b;
     if (a < b) leftQualiH2H += 1;
     if (b < a) rightQualiH2H += 1;
   }
 
-  const leftQualiAvg = leftQualiPositions.length
-    ? leftQualiPositions.reduce((s, p) => s + p, 0) / leftQualiPositions.length
-    : null;
-  const rightQualiAvg = rightQualiPositions.length
-    ? rightQualiPositions.reduce((s, p) => s + p, 0) / rightQualiPositions.length
-    : null;
+  const leftQualiAvg = qualifyingMeetings ? leftSharedPositionSum / qualifyingMeetings : null;
+  const rightQualiAvg = qualifyingMeetings ? rightSharedPositionSum / qualifyingMeetings : null;
 
   let leftCum = 0;
   let rightCum = 0;
