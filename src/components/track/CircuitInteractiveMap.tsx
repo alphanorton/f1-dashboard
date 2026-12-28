@@ -522,12 +522,13 @@ export function CircuitInteractiveMap({
 
   // Start/finish: measured telemetry first, then the derived lap-fraction
   // mapping (lap fraction 0). The outline path's own start point is only
-  // start/finish for telemetry-generated outlines; for traced outlines it
+  // start/finish for data-generated outlines (OpenF1/OSM); for traced outlines it
   // is arbitrary, so no marker is shown rather than a wrong one.
   const sfPoint =
     telemetry?.startFinish ??
     (!trackPathOverride ? pointAtLapFrac(0) : null) ??
-    (track?.source === 'openf1-location' && layout?.origin
+    ((track?.source === 'openf1-location' || track?.source === 'openstreetmap') &&
+    layout?.origin
       ? { x: layout.origin.x, y: layout.origin.y, angleRad: layout.origin.a }
       : null);
 
@@ -960,7 +961,9 @@ export function CircuitInteractiveMap({
           outlineSource={
             track.source === 'openf1-location'
               ? `Outline generated from the ${track.sourceSeason} OpenF1 location trace`
-              : null
+              : track.source === 'openstreetmap'
+                ? `Outline derived from OpenStreetMap centre-line data (${track.attribution ?? '© OpenStreetMap contributors, ODbL'})`
+                : null
           }
         />
       )}

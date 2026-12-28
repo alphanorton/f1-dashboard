@@ -8,10 +8,17 @@ export interface TrackPath {
   h: number;
   d: string;
   bbox: [number, number, number, number];
-  /** Provenance when the outline was generated from telemetry (see tools/build-track-geometry.mjs). */
+  /**
+   * Provenance when the outline was generated from data:
+   * 'openf1-location' (tools/build-track-geometry.mjs) or
+   * 'openstreetmap' (tools/build-osm-outlines.mjs). Both start at
+   * start/finish and run in the direction of travel.
+   */
   source?: string;
   sourceSeason?: number;
   sessionKey?: number;
+  /** Data attribution that must be shown with the outline, if any. */
+  attribution?: string;
 }
 
 type TrackPathMap = Record<string, TrackPath>;
@@ -97,8 +104,8 @@ export const TRACK_PATH_SLUG_BY_CIRCUIT_ID: Record<string, string> = {
   bahrain: 'bahrain',
   jeddah: 'jeddah',
   imola: 'imola',
-  // No free outline sourced yet; slugs reserved so the lookup is stable
-  // when one is added to track-paths.json.
+  // Outlines derived from OpenStreetMap centre-line geometry
+  // (tools/build-osm-outlines.mjs); last GPs predate OpenF1.
   paul_ricard: 'paul_ricard',
   portimao: 'portimao',
   sochi: 'sochi',
