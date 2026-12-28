@@ -126,7 +126,10 @@ function App() {
               <Sidebar />
               <div className="f1-workspace-column flex min-w-0 flex-1 flex-col">
                 <Header />
-                <main id="main" className="f1-main race-control-main min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:pb-8 lg:p-8">
+                {/* Bottom padding must clear the fixed mobile tab bar (visible below lg):
+                    sm:p-6 alone would override pb-24 and slide the last content
+                    under the bar, so re-assert it at sm with the safe-area inset. */}
+                <main id="main" className="f1-main race-control-main min-w-0 flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-8">
                   <RouteErrorBoundary>
                     <Suspense fallback={<PageFallback />}>
                       <PageTransition>
