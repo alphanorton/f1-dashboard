@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CalendarRange, ChevronLeft, ChevronRight, Crown, Zap } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { buildSeasonTimeline, timelineSummary, type TimelineCalendarRace, type TimelineResults, type TimelineSegment } from '@/lib/seasonTimeline';
 import { cn } from '@/lib/utils';
 import { scheduledRoundLabel } from '@/lib/points';
@@ -55,7 +55,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
             </p>
           </div>
         </div>
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400" aria-label="Legend">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-300" aria-label="Legend">
           <li className="flex items-center gap-1.5"><span className="st-key st-key-win" aria-hidden="true" />Winner's team colour</li>
           <li className="flex items-center gap-1.5"><Zap className="h-3 w-3 text-yellow-300" aria-hidden="true" />Sprint weekend</li>
           <li className="flex items-center gap-1.5"><Crown className="h-3 w-3 text-yellow-300" aria-hidden="true" />Title decided</li>
@@ -64,7 +64,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
 
       <ol className="st-strip mt-4" style={{ '--n': segments.length } as React.CSSProperties} aria-label="Every round of the season, coloured by the winning team">
         {segments.map((s, i) => {
-          const color = s.winnerTeam ? getTeamColor2026(s.winnerTeam) : '#E10600';
+          const color = s.winnerTeam ? getTeamColor(s.winnerTeam) : '#E10600';
           return (
             <li
               key={s.round}
@@ -96,7 +96,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
           <span className="font-semibold text-white">{sel.name}</span>
           {sel.isSprint && <span className="ml-2 rounded-full border border-yellow-300/40 bg-yellow-300/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-yellow-300">Sprint</span>}
           <span className="ml-2 text-gray-400">
-            {sel.status === 'completed' && sel.winnerName ? <>Won by <span className="font-semibold" style={{ color: getTeamColor2026(sel.winnerTeam) }}>{sel.winnerName}</span> ({sel.winnerTeam})</> : STATUS_WORD[sel.status]}
+            {sel.status === 'completed' && sel.winnerName ? <>Won by <span className="font-semibold" style={{ color: getTeamColor(sel.winnerTeam) }}>{sel.winnerName}</span> ({sel.winnerTeam})</> : STATUS_WORD[sel.status]}
           </span>
           {sel.driversTitle && <span className="ml-2 inline-flex items-center gap-1 text-xs font-bold text-yellow-300"><Crown className="h-3 w-3" aria-hidden="true" />Drivers' title decided</span>}
           {sel.constructorsTitle && <span className="ml-2 inline-flex items-center gap-1 text-xs font-bold text-yellow-300"><Crown className="h-3 w-3" aria-hidden="true" />Constructors' title decided</span>}

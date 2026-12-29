@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildDynamicSeoRoutes, buildSitemapXml, NOT_FOUND_ROUTE, renderRouteHtml, routeOutputFile, SEO_ROUTES } from './prerender-seo.mjs';
+import { buildDynamicSeoRoutes, buildSitemapXml, buildStaticSeoRoutes, NOT_FOUND_ROUTE, renderRouteHtml, renderSummaryHtml, routeOutputFile, SEO_ROUTES } from './prerender-seo.mjs';
 
 const template = `<!doctype html>
 <html lang="en"><head>
@@ -59,6 +59,8 @@ test('routes are emitted as flat files for Vercel cleanUrls', () => {
   assert.equal(routeOutputFile({ path: '/' }), 'index.html');
   assert.equal(routeOutputFile({ path: '/standings' }), 'standings.html');
   assert.equal(routeOutputFile({ path: '/fastest-laps' }), 'fastest-laps.html');
+  assert.equal(routeOutputFile({ path: '/drivers' }), 'drivers.html');
+  assert.equal(routeOutputFile({ path: '/teams' }), 'teams.html');
   assert.equal(routeOutputFile({ path: '/drivers/ver' }), 'drivers/ver.html');
   assert.equal(routeOutputFile({ path: '/teams/red_bull' }), 'teams/red_bull.html');
   assert.equal(routeOutputFile({ path: '/grand-prix/25' }), 'grand-prix/25.html');
@@ -78,7 +80,10 @@ test('vercel.json redirects legacy paths permanently and has no SPA catch-all re
   const redirects = Object.fromEntries(config.redirects.map((r) => [r.source, r]));
   assert.deepEqual(redirects['/results'], { source: '/results', destination: '/grand-prix', permanent: true });
   assert.deepEqual(redirects['/calendar'], { source: '/calendar', destination: '/grand-prix', permanent: true });
-  assert.deepEqual(redirects['/drivers'], { source: '/drivers', destination: '/standings', permanent: true });
+  // /drivers is a real index page now (S1): no redirect may shadow it,
+  // and /teams must not redirect either.
+  assert.equal(redirects['/drivers'], undefined);
+  assert.equal(redirects['/teams'], undefined);
   // CSP/security headers must survive the routing change.
   const headerKeys = config.headers[0].headers.map((h) => h.key);
   assert.ok(headerKeys.includes('Content-Security-Policy'));
@@ -97,6 +102,8 @@ function loadBundledData() {
     driversData: read('drivers.json'),
     constructorsData: read('constructors.json'),
     calendarData: read('calendar.json'),
+    standingsData: read('standings.json'),
+    fastestLapsData: read('fastest_laps_2026.json'),
   };
 }
 
@@ -135,17 +142,109 @@ test('dynamic profile/hub routes are derived from bundled data with unique metad
 });
 
 test('sitemap lists every indexable static + dynamic route and matches public/sitemap.xml', () => {
-  const routes = [...SEO_ROUTES, ...buildDynamicSeoRoutes(loadBundledData())];
+  const data = loadBundledData();
+  const routes = [...buildStaticSeoRoutes(data), ...buildDynamicSeoRoutes(data)];
   const xml = buildSitemapXml(routes);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
   assert.equal(locs.length, routes.filter((r) => r.indexable !== false).length);
   assert.equal(new Set(locs).size, locs.length, 'duplicate sitemap URLs');
   assert.ok(!xml.includes('/settings'), 'settings must stay out of the sitemap');
-  for (const path of ['/drivers/ver', '/drivers/law', '/teams/red_bull', '/teams/racing_bulls', '/grand-prix/1', '/grand-prix/25']) {
+  for (const path of ['/drivers', '/teams', '/drivers/ver', '/drivers/law', '/teams/red_bull', '/teams/racing_bulls', '/grand-prix/1', '/grand-prix/25']) {
     assert.ok(locs.includes(`https://f1-dashboard-taupe.vercel.app${path}`), `missing ${path}`);
   }
   // The committed sitemap is generated from the same route list.
   const committed = readFileSync(new URL('../public/sitemap.xml', import.meta.url), 'utf8');
   assert.equal(committed, xml);
+});
+
+test('drivers/teams index routes have unique metadata matching the client SEO titles', () => {
+  for (const [path, title] of [
+    ['/drivers', '2026 Formula 1 Drivers | F1 Dashboard'],
+    ['/teams', '2026 Formula 1 Teams | F1 Dashboard'],
+  ]) {
+    const route = SEO_ROUTES.find((r) => r.path === path);
+    assert.ok(route, `missing ${path}`);
+    assert.equal(route.title, title);
+    const html = renderRouteHtml(template, route);
+    assert.ok(html.includes(`href="https://f1-dashboard-taupe.vercel.app${path}"`));
+    assert.ok(html.includes('name="robots" content="index, follow"'));
+  }
+});
+
+test('every route prerenders real summary content inside #root without breaking the SPA shell', () => {
+  const data = loadBundledData();
+  const routes = [...buildStaticSeoRoutes(data), ...buildDynamicSeoRoutes(data), NOT_FOUND_ROUTE];
+  for (const route of routes) {
+    assert.ok(route.summary?.heading, `missing summary for ${route.path}`);
+    const html = renderRouteHtml(template, route);
+    assert.ok(html.includes('data-prerender-summary'), `summary not injected for ${route.path}`);
+    assert.ok(html.includes(`<h1`), `missing h1 for ${route.path}`);
+    assert.ok(html.includes(escapeHtml(route.summary.heading)), `heading text for ${route.path}`);
+    // SPA entry and root container survive; React replaces the summary.
+    assert.ok(html.includes('id="root"'), `root lost for ${route.path}`);
+    assert.ok(html.includes('/src/main.tsx'), `script lost for ${route.path}`);
+    // Summary must be visible content, not hidden-text SEO.
+    assert.ok(!html.includes('display:none') && !html.includes('display: none'), `hidden summary for ${route.path}`);
+    assert.ok(!html.includes('visibility:hidden'), `hidden summary for ${route.path}`);
+  }
+});
+
+test('index, profile and hub summaries carry bundled facts and internal links', () => {
+  const data = loadBundledData();
+  const byPath = Object.fromEntries(
+    [...buildStaticSeoRoutes(data), ...buildDynamicSeoRoutes(data)].map((r) => [r.path, r]),
+  );
+  const drivers = data.standingsData.drivers;
+  const constructors = data.standingsData.constructors;
+
+  const driversHtml = renderRouteHtml(template, byPath['/drivers']);
+  assert.ok(driversHtml.includes(`All ${drivers.length} drivers`));
+  for (const d of drivers) {
+    assert.ok(driversHtml.includes(`href="/drivers/${d.code.toLowerCase()}"`), `driver link ${d.code}`);
+    assert.ok(driversHtml.includes(escapeHtml(d.name)), `driver name ${d.code}`);
+  }
+
+  const teamsHtml = renderRouteHtml(template, byPath['/teams']);
+  assert.ok(teamsHtml.includes(`All ${constructors.length} constructors`));
+  for (const c of constructors) {
+    assert.ok(teamsHtml.includes(escapeHtml(c.shortName)), `team name ${c.shortName}`);
+  }
+  assert.ok(teamsHtml.includes('href="/teams/red_bull"'));
+  assert.ok(teamsHtml.includes('href="/teams/aston_martin"'));
+
+  const verHtml = renderRouteHtml(template, byPath['/drivers/ver']);
+  const ver = drivers.find((d) => d.code === 'VER');
+  assert.ok(verHtml.includes('Max Verstappen'));
+  assert.ok(verHtml.includes(`${ver.points} points`));
+  assert.ok(verHtml.includes('href="/teams/red_bull"'));
+  assert.ok(verHtml.includes('href="/drivers"'));
+
+  const rbHtml = renderRouteHtml(template, byPath['/teams/red_bull']);
+  assert.ok(rbHtml.includes('Red Bull Racing'));
+  assert.ok(rbHtml.includes('href="/drivers/ver"'));
+  assert.ok(rbHtml.includes('href="/teams"'));
+
+  const hubHtml = renderRouteHtml(template, byPath['/grand-prix/25']);
+  assert.ok(hubHtml.includes('Abu Dhabi Grand Prix'));
+  assert.ok(hubHtml.includes('href="/grand-prix"'));
+  const cancelledHtml = renderRouteHtml(template, byPath['/grand-prix/4']);
+  assert.ok(cancelledHtml.includes('was cancelled, so no race was held'));
+
+  const homeHtml = renderRouteHtml(template, byPath['/']);
+  assert.ok(homeHtml.includes('href="/drivers"') && homeHtml.includes('href="/teams"'));
+});
+
+test('summary content is escaped and absent summaries leave the shell untouched', () => {
+  const html = renderSummaryHtml({
+    heading: 'A <script> heading',
+    paragraphs: ['Fish & Chips'],
+    items: [{ label: 'x" onmouseover="y', href: '/drivers?a="b"', detail: '<b>detail</b>' }],
+  });
+  assert.ok(!html.includes('<script> heading'));
+  assert.ok(html.includes('Fish &amp; Chips'));
+  assert.ok(!html.includes('<b>detail</b>'));
+  assert.equal(renderSummaryHtml(undefined), '');
+  const bare = renderRouteHtml(template, { path: '/example', title: 'T', description: 'D' });
+  assert.ok(bare.includes('<div id="root"></div>'));
 });

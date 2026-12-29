@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSeasonBundle } from '@/lib/seasonData';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { seasonTotals, weekendPoints, tookPart } from '@/lib/weekendPoints';
 import { normalizeTeamId } from '@/lib/profiles';
 import type { RaceResults } from '@/models/grandPrix';
@@ -132,7 +132,7 @@ export function usePointsProgression(
         key: code,
         driver: info.driver,
         team,
-        color: getTeamColor2026(team),
+        color: getTeamColor(team),
         points,
       };
     });

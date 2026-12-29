@@ -197,8 +197,10 @@ export function Settings() {
               <li>
                 <strong className="text-gray-200">OpenF1 (historical)</strong> — tyre stints, lap
                 times, sector times, car telemetry, race-control messages, and classifications for
-                2023–2026. Its free tier is restricted while a session is running, so these pages
-                are post-session analysis and fill in after sessions end.
+                2023–2026. Finished sessions are served from bundled per-weekend snapshots first;
+                the API is only a refresh/fallback for practice sessions, non-preset laps, or
+                races held since the last sync. Its free tier is restricted while a session is
+                running, so these pages are post-session analysis and fill in after sessions end.
               </li>
               <li>
                 <strong className="text-gray-200">Formula 1 live timing feed (public)</strong> — the
@@ -210,16 +212,18 @@ export function Settings() {
                 <strong className="text-gray-200">Open-Meteo / MET Norway</strong> — the circuit
                 weather widget shows the <em>current</em> forecast at the circuit&apos;s location,
                 not a race-day forecast. Track temperature and tyre guidance derived from it are
-                model estimates, not sensor readings.
+                model estimates, not sensor readings. If both providers fail, the last good
+                forecast (up to 24 hours old) is shown with a stale label and its age.
               </li>
               <li>
                 <strong className="text-gray-200">Bundled snapshots (static-first)</strong> — the
                 calendar, standings, results, historical season archives, per-season pit-stop
-                snapshots, circuits, and some tyre presets ship as JSON with the site and load
-                instantly, including offline once cached. Automated syncs fetch new results,
-                standings, and pit stops from Jolpica after a race is held and commit them into
-                these files, so they can lag the latest session until the next sync runs; if
-                that sync fails, the previous snapshot keeps being served.
+                snapshots, per-weekend OpenF1 tyre/telemetry snapshots, circuits, and some tyre
+                presets ship as JSON with the site and load instantly, including offline once
+                cached. Automated syncs fetch new results, standings, and pit stops from
+                Jolpica and new tyre/telemetry data from OpenF1 after a race is held and commit
+                them into these files, so they can lag the latest session until the next sync
+                runs; if that sync fails, the previous snapshot keeps being served.
               </li>
             </ul>
             <p>
@@ -234,9 +238,9 @@ export function Settings() {
               <strong className="text-gray-200">Last updated:</strong> bundled snapshots are as
               shipped with this build of the site and are refreshed automatically after race
               weekends (results/standings within minutes of a complete classification, pit
-              stops within hours). OpenF1 figures and any live-API refresh are fetched when you
-              open a page (and cached briefly in your browser), so their freshness depends on
-              those services publishing post-session data.
+              stops and OpenF1 tyre/telemetry snapshots within hours). Any live-API refresh or
+              fallback is fetched when you open a page (and cached briefly in your browser), so
+              its freshness depends on those services publishing post-session data.
             </p>
           </CardContent>
         </Card>

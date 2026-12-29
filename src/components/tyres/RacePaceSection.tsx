@@ -158,7 +158,7 @@ export function RacePaceSection({
         <div className="py-8">
           <TableSkeleton rows={5} message="Loading historical lap data for race pace..." />
           <p className="mt-2 text-center text-xs text-gray-400">
-            One request for the whole race&apos;s laps; it times out rather than spinning forever.
+            Bundled snapshot first; the OpenF1 API is only used for races not bundled yet.
           </p>
         </div>
       )}
@@ -197,7 +197,7 @@ export function RacePaceSection({
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-xs">
+            <table className="responsive-card-table w-full min-w-[640px] text-left text-xs">
               <caption className="sr-only">Race pace by driver, ordered by normalised median pace</caption>
               <thead>
                 <tr className="border-b border-gray-700/60 text-[11px] uppercase tracking-wider text-gray-400">
@@ -216,8 +216,8 @@ export function RacePaceSection({
                   const row = driverByNumber.get(driver.driverNumber);
                   return (
                     <tr key={driver.driverNumber} className="border-b border-gray-800/70 text-gray-200">
-                      <td className="py-2 pr-3 font-mono tabular-nums">{index + 1}</td>
-                      <td className="py-2 pr-3">
+                      <td data-label="Pace rank" className="py-2 pr-3 font-mono tabular-nums">{index + 1}</td>
+                      <td data-label="Driver" className="py-2 pr-3">
                         <span className="inline-flex min-w-0 items-center gap-2">
                           <span
                             className="h-6 w-1 shrink-0 rounded-full"
@@ -233,12 +233,12 @@ export function RacePaceSection({
                           </span>
                         </span>
                       </td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.medianSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{index === 0 ? '—' : signed(driver.gapToQuickestMedianSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{signed(driver.medianDeltaToFieldSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.meanSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{driver.spreadIqrSec.toFixed(3)}s</td>
-                      <td className="py-2 font-mono tabular-nums">{driver.countedLaps}</td>
+                      <td data-label="Median lap" className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.medianSec)}</td>
+                      <td data-label="Vs quickest median" className="py-2 pr-3 font-mono tabular-nums">{index === 0 ? '—' : signed(driver.gapToQuickestMedianSec)}</td>
+                      <td data-label="Vs field / lap" className="py-2 pr-3 font-mono tabular-nums">{signed(driver.medianDeltaToFieldSec)}</td>
+                      <td data-label="Mean" className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.meanSec)}</td>
+                      <td data-label="Spread (IQR)" className="py-2 pr-3 font-mono tabular-nums">{driver.spreadIqrSec.toFixed(3)}s</td>
+                      <td data-label="Laps counted" className="py-2 font-mono tabular-nums">{driver.countedLaps}</td>
                     </tr>
                   );
                 })}
@@ -260,7 +260,7 @@ export function RacePaceSection({
                 <DegradationChart compounds={analysis.compounds} />
               </div>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-xs">
+                <table className="responsive-card-table w-full min-w-[560px] text-left text-xs">
                   <caption className="sr-only">Tyre degradation summary by compound</caption>
                   <thead>
                     <tr className="border-b border-gray-700/60 text-[11px] uppercase tracking-wider text-gray-400">
@@ -274,15 +274,15 @@ export function RacePaceSection({
                   <tbody>
                     {analysis.compounds.map((compound) => (
                       <tr key={compound.compoundKey} className="border-b border-gray-800/70 text-gray-200">
-                        <td className="py-2 pr-3 font-semibold text-white">{COMPOUND_META[compound.compoundKey].label}</td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">{compound.countedLaps}</td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">
+                        <td data-label="Compound" className="py-2 pr-3 font-semibold text-white">{COMPOUND_META[compound.compoundKey].label}</td>
+                        <td data-label="Counted laps" className="py-2 pr-3 font-mono tabular-nums">{compound.countedLaps}</td>
+                        <td data-label="Drop-off per lap of tyre age" className="py-2 pr-3 font-mono tabular-nums">
                           {compound.slopeSecPerLapOfAge != null
                             ? `${signed(compound.slopeSecPerLapOfAge)} / lap of age`
                             : 'Not enough laps to estimate'}
                         </td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">{signed(compound.earlyMedianDeltaSec)}</td>
-                        <td className="py-2 font-mono tabular-nums">{signed(compound.lateMedianDeltaSec)}</td>
+                        <td data-label="Fresh vs field" className="py-2 pr-3 font-mono tabular-nums">{signed(compound.earlyMedianDeltaSec)}</td>
+                        <td data-label="Worn vs field" className="py-2 font-mono tabular-nums">{signed(compound.lateMedianDeltaSec)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -307,8 +307,13 @@ export function RacePaceSection({
               track-evolution effects; there is no separate fuel correction, and traffic, DRS trains and
               different strategies still affect the numbers. Degradation is a field-wide association between
               tyre age and pace, not a pure measure of one car&apos;s tyre wear. Source: OpenF1 historical
-              (post-session) data{query.data.fromCache ? ', served from this browser’s cache' : ''}; OpenF1 free
-              access is restricted while a session is running.
+              (post-session) data
+              {query.data.fromBundle
+                ? ', served from the bundled snapshot in this site (no live API call)'
+                : query.data.fromCache
+                  ? ', served from this browser’s cache'
+                  : ''}
+              ; OpenF1 free access is restricted while a session is running.
             </p>
           </div>
         </div>

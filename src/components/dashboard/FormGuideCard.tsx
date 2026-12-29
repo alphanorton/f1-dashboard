@@ -1,7 +1,7 @@
 import React from 'react';
 import { Activity, MapPin } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
-import { getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamTextColor } from '@/lib/teamColors';
 import type { FormGuide } from '@/lib/formGuide';
 
 export interface FormCircuitFacts {
@@ -56,7 +56,7 @@ export const FormGuideCard = React.memo(function FormGuideCard({ guide, circuit,
                 <p className="truncate text-sm font-bold text-white">{row.name}</p>
                 <p
                   className="truncate text-xs font-medium"
-                  style={{ color: getTeamTextColor2026(row.team) }}
+                  style={{ color: getTeamTextColor(row.team) }}
                 >
                   {row.team}
                 </p>

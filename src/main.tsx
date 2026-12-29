@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { Toaster } from './components/ui/toaster';
 import './index.css';
+import './styles/mobile-accessibility.css';
 
 const Analytics = () => null;
 

@@ -865,7 +865,7 @@ export function LiveTiming() {
               </p>
               <div className="max-h-[74vh] overflow-auto">
                 <table
-                  className="w-full min-w-[520px] text-left text-xs sm:text-sm"
+                  className="responsive-card-table w-full min-w-[520px] text-left text-xs sm:text-sm"
                   aria-label="Final classification of the latest completed race"
                 >
                   <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#0d1018]/95 backdrop-blur-sm">
@@ -886,22 +886,22 @@ export function LiveTiming() {
                           row.position === 1 && 'bg-f1-red/[0.07]',
                         )}
                       >
-                        <td className="px-2.5 py-2 font-mono font-black tabular-nums text-white">
+                        <td data-label="Pos" className="px-2.5 py-2 font-mono font-black tabular-nums text-white">
                           {row.position ?? 'NC'}
                         </td>
-                        <td className="px-2.5 py-2">
-                          <span className="inline-flex items-center gap-2">
+                        <td data-label="Driver" className="px-2.5 py-2">
+                          <span className="inline-flex flex-wrap items-center gap-2">
                             {row.code ? (
                               <span className="font-mono font-bold text-white">{row.code}</span>
                             ) : null}
                             <span className="text-gray-300">{row.driver}</span>
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 text-gray-300">{row.team || '—'}</td>
-                        <td className="px-2.5 py-2 font-mono text-xs text-gray-300">
+                        <td data-label="Team" className="px-2.5 py-2 text-gray-300">{row.team || '—'}</td>
+                        <td data-label="Status" className="px-2.5 py-2 font-mono text-xs text-gray-300">
                           {row.status || '—'}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono tabular-nums">
+                        <td data-label="Points" className="px-2.5 py-2 text-right font-mono tabular-nums">
                           {row.points ?? '—'}
                         </td>
                       </tr>
@@ -920,7 +920,7 @@ export function LiveTiming() {
             </p>
           ) : (
             <div className="max-h-[74vh] overflow-auto">
-              <table className="w-full min-w-[780px] text-left text-xs sm:text-sm">
+              <table className="responsive-card-table w-full min-w-[780px] text-left text-xs sm:text-sm">
                 <thead className="sticky top-0 z-10 border-b border-white/10 bg-[#0d1018]/95 backdrop-blur-sm">
                   <tr className="text-[11px] uppercase tracking-wider text-gray-400">
                     <th className="px-2.5 py-2.5 font-semibold">Pos</th>
@@ -954,7 +954,7 @@ export function LiveTiming() {
                         )}
                         style={{ '--team-color': row.teamColour } as CSSProperties}
                       >
-                        <td className="px-2.5 py-2 font-mono font-black tabular-nums text-white">
+                        <td data-label="Pos" className="px-2.5 py-2 font-mono font-black tabular-nums text-white">
                           <div className="inline-flex items-center gap-1.5">
                             <span>{row.position ?? '–'}</span>
                             {delta > 0 ? (
@@ -976,19 +976,20 @@ export function LiveTiming() {
                             ) : null}
                           </div>
                         </td>
-                        <td className="px-2.5 py-2">
-                          <span className="inline-flex items-center gap-2">
+                        <td data-label="Driver" className="px-2.5 py-2">
+                          <span className="inline-flex flex-wrap items-center gap-2">
                             <span className="font-mono font-bold text-white">{row.tla}</span>
-                            <span className="hidden truncate text-xs text-gray-300 2xl:inline">{row.name}</span>
-                            <span className="hidden text-[11px] text-gray-400 lg:inline">{row.team}</span>
+                            <span className="text-xs text-gray-300 sm:hidden 2xl:inline">{row.name}</span>
+                            <span className="text-[11px] text-gray-400 sm:hidden lg:inline">{row.team}</span>
                           </span>
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono tabular-nums">{row.gap || '—'}</td>
-                        <td className="px-2.5 py-2 text-right font-mono tabular-nums text-gray-300">
+                        <td data-label="Gap" className="px-2.5 py-2 text-right font-mono tabular-nums">{row.gap || '—'}</td>
+                        <td data-label="Interval" className="px-2.5 py-2 text-right font-mono tabular-nums text-gray-300">
                           {row.interval || '—'}
                           {row.catching ? <span className="text-emerald-300"> ↓</span> : null}
                         </td>
                         <td
+                          data-label="Last lap"
                           className={cn(
                             'px-2.5 py-2 text-right font-mono tabular-nums',
                             row.lastLapFastest
@@ -1000,7 +1001,7 @@ export function LiveTiming() {
                         >
                           {row.lastLap || '—'}
                         </td>
-                        <td className="px-2.5 py-2 text-right font-mono tabular-nums text-gray-300">
+                        <td data-label="Best lap" className="px-2.5 py-2 text-right font-mono tabular-nums text-gray-300">
                           {row.bestLap || '—'}
                         </td>
                         {[0, 1, 2].map((index) => {
@@ -1010,6 +1011,7 @@ export function LiveTiming() {
                           return (
                             <td
                               key={index}
+                              data-label={`Sector ${index + 1}`}
                               className={cn('px-2 py-2 text-right font-mono tabular-nums', PIT_WALL_SECTOR_TEXT[tone])}
                             >
                               <div>{sector?.Value || '—'}</div>
@@ -1031,6 +1033,7 @@ export function LiveTiming() {
                         })}
                         {hasSpeedTrap && (
                           <td
+                            data-label="Speed trap"
                             className={cn(
                               'px-2.5 py-2 text-right font-mono tabular-nums',
                               speedTrap ? PIT_WALL_SECTOR_TEXT[speedTrap.tone] : 'text-gray-500',
@@ -1039,15 +1042,15 @@ export function LiveTiming() {
                             {speedTrap ? `${speedTrap.value}` : '—'}
                           </td>
                         )}
-                        <td className="px-2.5 py-2">
+                        <td data-label="Tyre" className="px-2.5 py-2">
                           <PitWallTyreBadge
                             compound={row.compound}
                             age={row.tyreAge}
                             isNew={row.tyreNew}
                           />
                         </td>
-                        <td className="px-2 py-2 text-center font-mono tabular-nums">{row.pitStops ?? '—'}</td>
-                        <td className="px-2.5 py-2 font-mono text-xs font-semibold">
+                        <td data-label="Pit stops" className="px-2 py-2 text-center font-mono tabular-nums">{row.pitStops ?? '—'}</td>
+                        <td data-label="Status" className="px-2.5 py-2 font-mono text-xs font-semibold">
                           {row.retired ? (
                             <span className="text-red-300">OUT</span>
                           ) : row.inPit ? (

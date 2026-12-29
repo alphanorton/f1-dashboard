@@ -25,7 +25,7 @@ export function ExportCsvButton({
       aria-label={ariaLabel}
       title="Download currently displayed rows as CSV (UTF-8 for Excel). Data from Jolpica/OpenF1 under non-commercial terms."
       className={cn(
-        'inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/45 hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-xs font-semibold text-gray-200 transition-colors hover:border-rose-300/45 hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
     >

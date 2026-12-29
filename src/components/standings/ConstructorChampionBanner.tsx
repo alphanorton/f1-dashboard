@@ -1,12 +1,15 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Crown, Share2, Trophy, Users } from 'lucide-react';
 import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
-import { ShareCardDialog } from '@/components/standings/ShareCardDialog';
+// Lazy: the share dialog (and Radix dialog) only loads on first click.
+const ShareCardDialog = lazy(() =>
+  import('@/components/standings/ShareCardDialog').then((m) => ({ default: m.ShareCardDialog }))
+);
 import { renderConstructorCard, type ConstructorCardData } from '@/lib/championCard';
 import { teamSeason, type TeamBlock } from '@/lib/constructorSeason';
 import { assetUrl, teamSlug } from '@/lib/teamAssets';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor, teamTint } from '@/lib/teamColors';
 import { computeConstructorTitle, type ConstructorRow, type CalendarRaceRow } from '@/lib/constructorTitle';
 import { championImageFor } from '@/hooks/useChampion';
 
@@ -30,6 +33,7 @@ interface Props {
 export function ConstructorChampionBanner({ constructors, races, results = null, onlyWhenDecided = false, season = 2026, showChampionPhoto = false }: Props) {
   const info = useMemo(() => computeConstructorTitle(constructors, races), [constructors, races]);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareMounted, setShareMounted] = useState(false);
   const card = useMemo<ConstructorCardData | null>(() => {
     if (!info?.clinched || !results) return null;
     const { leader, second, gap, remainingCount } = info;
@@ -38,7 +42,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
     return {
       season,
       team: leader.name,
-      teamColor: getTeamColor2026(leader.shortName),
+      teamColor: getTeamColor(leader.shortName),
       points: leader.points,
       wins: teamStats.wins,
       podiums: teamStats.podiums,
@@ -60,7 +64,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   if (onlyWhenDecided && !info.clinched) return null;
   const { leader, second, gap, maxLeft, remainingCount, clinched } = info;
   const full = constructors.find((c) => c.shortName === leader.shortName);
-  const color = getTeamColor2026(leader.shortName);
+  const color = getTeamColor(leader.shortName);
   const championPhoto = showChampionPhoto ? championImageFor(season, 'constructor') : null;
 
   if (!clinched) {
@@ -108,6 +112,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
             src={championPhoto.src}
             alt={championPhoto.alt}
             loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-50"
             style={championPhoto.objectPosition ? { objectPosition: championPhoto.objectPosition } : undefined}
           />
@@ -122,7 +127,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
           <div className="min-w-0 flex-1">
             <span className="dx-pos dx-pos-pill max-w-full whitespace-normal rounded-xl px-2.5 py-1 text-left leading-snug sm:whitespace-nowrap sm:rounded-full sm:px-[10px]" data-p="1"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Constructors' Champion {season}</span>
             <h2 className="mt-2 break-words text-balance font-f1 text-xl font-black uppercase leading-tight text-white sm:mt-3 sm:text-3xl">{leader.name}</h2>
-            <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor2026(leader.shortName) }}>
+            <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor(leader.shortName) }}>
               {full?.drivers.join(' | ')} | {leader.points} points
             </p>
           </div>
@@ -133,18 +138,22 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
         <div className="relative z-10 px-4 pb-4 sm:px-7 sm:pb-7">
           <button
             type="button"
-            onClick={() => setShareOpen(true)}
+            onClick={() => { setShareMounted(true); setShareOpen(true); }}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-yellow-300/45 bg-yellow-300/10 px-5 text-sm font-bold text-yellow-200 shadow-sm transition-colors hover:border-yellow-300/70 hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:w-auto"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" /> Share constructors' card
           </button>
-          <ShareCardDialog
-            open={shareOpen}
-            onOpenChange={setShareOpen}
-            title="Constructors' champion card"
-            fileName={`${leader.shortName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${season}-constructors-champion.png`}
-            draw={draw}
-          />
+          {shareMounted && (
+            <Suspense fallback={null}>
+              <ShareCardDialog
+                open={shareOpen}
+                onOpenChange={setShareOpen}
+                title="Constructors' champion card"
+                fileName={`${leader.shortName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${season}-constructors-champion.png`}
+                draw={draw}
+              />
+            </Suspense>
+          )}
         </div>
       )}
       {(championPhoto?.credit ?? championPhoto?.license) && (

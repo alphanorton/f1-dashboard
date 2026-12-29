@@ -25,6 +25,7 @@ import {
 import { findTyreAllocation2026, TYRE_ALLOCATIONS_2026 } from '@/lib/tyreAllocations2026';
 import {
   COMPOUND_META,
+  FIRST_TYRE_YEAR,
   YEARS,
   buildDriverRows,
   calendarMatchesMeeting,
@@ -66,7 +67,7 @@ export function TireStrategy() {
     return subscribeReducedMotion(setReducedMotion);
   }, []);
 
-  const [year, setYear] = useState<number>(() => Math.max(2023, Math.min(2026, selectedSeason)));
+  const [year, setYear] = useState<number>(() => Math.max(FIRST_TYRE_YEAR, Math.min(YEARS[0], selectedSeason)));
   const [meetingKey, setMeetingKey] = useState<number | null>(null);
   const [selectedSessionKey, setSelectedSessionKey] = useState<number | null>(null);
   const [selectedDriverNumber, setSelectedDriverNumber] = useState<number | null>(null);
@@ -74,7 +75,7 @@ export function TireStrategy() {
   const [expandedStintKey, setExpandedStintKey] = useState<string | null>(null);
 
   useEffect(() => {
-    const clamped = Math.max(2023, Math.min(2026, selectedSeason));
+    const clamped = Math.max(FIRST_TYRE_YEAR, Math.min(YEARS[0], selectedSeason));
     setYear(clamped);
     setMeetingKey(null);
     setSelectedSessionKey(null);
@@ -394,6 +395,8 @@ export function TireStrategy() {
     null;
 
   const activeMeeting = meetings.find((m) => m.meeting_key === effectiveMeetingKey) ?? null;
+  // Pirelli allocation nominations are bundled for 2026 only; other seasons
+  // show no allocation card rather than reusing another year's compounds.
   const tyreAllocation =
     year === 2026 && activeMeeting
       ? findTyreAllocation2026([
@@ -419,7 +422,7 @@ export function TireStrategy() {
     : false;
 
   const officialJolpicaRound = useMemo(() => {
-    if (year === 2026 && activeCalendarRace) {
+    if (activeCalendarRace) {
       if (activeCalendarRace.status === 'cancelled' || activeCalendarRace.status === 'next' || activeCalendarRace.status === 'upcoming') {
         return null;
       }
@@ -429,13 +432,13 @@ export function TireStrategy() {
       ).length;
       return officialCount > 0 ? officialCount : null;
     }
-    if (year !== 2026 && !isFutureMeeting && activeMeeting && !tyreIsPreSeasonTest(activeMeeting)) {
+    if (!isFutureMeeting && activeMeeting && !tyreIsPreSeasonTest(activeMeeting)) {
       const racingMeetings = meetings.filter((m) => !tyreIsPreSeasonTest(m));
       const racingIndex = racingMeetings.findIndex((m) => m.meeting_key === activeMeeting.meeting_key);
       return racingIndex >= 0 ? racingIndex + 1 : null;
     }
     return null;
-  }, [year, activeCalendarRace, calendarQuery.data, isFutureMeeting, activeMeeting, meetings]);
+  }, [activeCalendarRace, calendarQuery.data, isFutureMeeting, activeMeeting, meetings]);
 
   const shouldFetchPitStops =
     status === 'empty' &&
@@ -563,6 +566,7 @@ export function TireStrategy() {
             aria-hidden="true"
             referrerPolicy="no-referrer"
             decoding="async"
+            fetchPriority="high"
             onError={() => setHeroImgFailed(true)}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[78%_54%] opacity-60 sm:object-[72%_52%] sm:opacity-75"
           />
@@ -652,11 +656,12 @@ export function TireStrategy() {
       )}
 
       <p className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-xs leading-relaxed text-gray-400">
-        <strong className="text-gray-200">Why 2023–2026 here, when the rest of the dashboard covers 2021–2026?</strong>{' '}
-        Tyre stints and lap telemetry come from OpenF1&apos;s historical archive, which starts in 2023.
+        <strong className="text-gray-200">Why {FIRST_TYRE_YEAR}–{YEARS[0]} here, when the rest of the dashboard covers 2021–{YEARS[0]}?</strong>{' '}
+        Tyre stints and lap telemetry come from OpenF1&apos;s historical archive, which starts in {FIRST_TYRE_YEAR}.
         Earlier seasons have results and standings from Jolpica and bundled snapshots, but no free
-        stint/telemetry source — so they are not shown here rather than guessed.
-        {selectedSeason < 2023 ? ` You selected ${selectedSeason} elsewhere, so this page starts at 2023.` : ''}
+        stint/telemetry source — so they are not shown here rather than guessed. Finished races are
+        served from bundled snapshots in this site first; OpenF1 is only used for races not bundled yet.
+        {selectedSeason < FIRST_TYRE_YEAR ? ` You selected ${selectedSeason} elsewhere, so this page starts at ${FIRST_TYRE_YEAR}.` : ''}
       </p>
 
       {/* Quick Race Selector */}
@@ -891,7 +896,7 @@ export function TireStrategy() {
                       ? 'Tyre strategy and pit-stop records become available once the race weekend is complete.'
                       : 'No stint or pit-stop data available for this session yet.'
                 }
-                className="mx-auto max-w-xl py-12"
+                className="mx-auto max-w-xl"
                 action={
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {canJumpToLatest && latestDataMeeting && (

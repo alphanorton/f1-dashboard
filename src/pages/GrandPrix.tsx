@@ -380,7 +380,7 @@ export function GrandPrix() {
             onBack={closeReport}
           />
         ) : (
-          <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+          <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-5 py-7 text-center sm:py-8">
             <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
             <p className="mt-3 text-base font-semibold text-white">Race not found</p>
             <p className="mt-1 text-sm text-gray-400">
@@ -746,7 +746,7 @@ export function GrandPrix() {
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1010,7 +1010,7 @@ export function GrandPrix() {
           </div>
 
           {filteredRaces.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+            <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-5 py-7 text-center sm:py-8">
               <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
               <p className="mt-3 text-base font-semibold text-white">No Grand Prix match your search</p>
               <p className="mt-1 text-sm text-gray-400">

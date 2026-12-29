@@ -4,7 +4,7 @@ import { Award, CalendarDays, CalendarPlus, ChevronRight, Clock, Download, Flag,
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { buildGoogleCalendarUrl, buildSeasonIcs, downloadIcsFile } from '@/lib/icsCalendar';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
@@ -212,7 +212,7 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
                 <ol className="rd-podium">
                   {podiumOrder.map((slot) => {
                     const { first, last } = splitName(slot.driver);
-                    const color = getTeamColor2026(slot.team);
+                    const color = getTeamColor(slot.team);
                     return (
                       <li
                         key={slot.pos}
@@ -266,7 +266,7 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
                   {entries.map((r, idx) => {
                     const display = formatClassificationEntry(r, winnerLapCount(entries, result?.raceLaps));
                     const out = display.isRetirement;
-                    const color = getTeamColor2026(r.team);
+                    const color = getTeamColor(r.team);
                     const posCls =
                       r.pos === 1 ? 'rd-pos-1' : r.pos === 2 ? 'rd-pos-2' : r.pos === 3 ? 'rd-pos-3' : '';
                     return (

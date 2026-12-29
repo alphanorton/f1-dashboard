@@ -29,7 +29,7 @@ import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { formatLapTime } from '@/lib/motion';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 
 const FastestLapsBreakdown = lazy(() =>
   import('@/components/charts/FastestLapsBreakdown').then((m) => ({ default: m.FastestLapsBreakdown })),
@@ -254,7 +254,7 @@ export function FastestLaps() {
         counts.set(r.team, {
           team: r.team,
           count: 1,
-          color: getTeamColor2026(r.team),
+          color: getTeamColor(r.team),
         });
       }
     }
@@ -663,7 +663,7 @@ export function FastestLaps() {
                               {race.team && (
                                 <span
                                   className="h-3.5 w-1 shrink-0 rounded-full"
-                                  style={{ backgroundColor: getTeamColor2026(race.team) }}
+                                  style={{ backgroundColor: getTeamColor(race.team) }}
                                 />
                               )}
                               <div className="min-w-0">
@@ -840,7 +840,7 @@ export function FastestLaps() {
                                   {race.team && (
                                     <span
                                       className="h-3 w-1 rounded-full"
-                                      style={{ backgroundColor: getTeamColor2026(race.team) }}
+                                      style={{ backgroundColor: getTeamColor(race.team) }}
                                     />
                                   )}
                                   <span className="text-xs text-gray-300">{race.team ?? '—'}</span>

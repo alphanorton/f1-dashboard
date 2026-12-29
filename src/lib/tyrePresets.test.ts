@@ -6,8 +6,10 @@ import {
 
 const ok = (v: unknown, m: string) => { if (!v) throw new Error(m); };
 
-const raw = JSON.parse(readFileSync('public/data/tyres/2026_r16.json', 'utf8'));
 const index = JSON.parse(readFileSync('public/data/tyres/index.json', 'utf8'));
+// Preset files are named <season>_<slug>.json and registered in the index;
+// discover them from the index instead of hardcoding one season/round.
+const raw = JSON.parse(readFileSync(`public/data/tyres/${index.presets[0].file}`, 'utf8'));
 
 test('every file in the tyre index parses as a valid preset', () => {
   for (const e of index.presets) {
@@ -15,13 +17,13 @@ test('every file in the tyre index parses as a valid preset', () => {
     ok(p, `${e.file} is not a valid preset`);
   }
 });
-test('R16 preset is converted to OpenF1-shaped rows', () => {
+test('bundled preset is converted to OpenF1-shaped rows', () => {
   const p = parsePreset(raw)!;
   ok(presetMeeting(p).meeting_key === p.meeting_key, 'meeting key');
   ok(presetSession(p).session_key === p.session_key, 'session key');
   ok(presetSession(p).session_type === 'Race', 'session is race-like');
   ok(presetStints(p).length === p.stints.length, 'stint count preserved');
-  ok(presetDrivers(p).length === 22, 'one driver row per car');
+  ok(presetDrivers(p).length === new Set(p.stints.map((s) => s.driver_number)).size, 'one driver row per car');
 });
 test('unknown compounds stay null instead of being guessed', () => {
   const p = parsePreset(raw)!;

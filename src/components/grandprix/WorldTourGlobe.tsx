@@ -1058,7 +1058,7 @@ export function WorldTourGlobe({ races, season }: { races: GrandPrixRace[]; seas
                       R{String(race.round).padStart(2, '0')}
                     </span>
                     {flagUrl && (
-                      <img src={flagUrl} alt="" className="h-3 w-4 shrink-0 rounded-[1px] object-cover" />
+                      <img src={flagUrl} alt="" width={16} height={12} loading="lazy" decoding="async" className="h-3 w-4 shrink-0 rounded-[1px] object-cover" />
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-medium leading-tight">{race.name}</p>

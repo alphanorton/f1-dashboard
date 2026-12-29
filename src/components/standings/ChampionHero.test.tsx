@@ -49,7 +49,7 @@ describe('ChampionHero component', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders champion identity, stats, sprint note, and opens share dialog on click', () => {
+  it('renders champion identity, stats, sprint note, and opens share dialog on click', async () => {
     render(<ChampionHero drivers={drivers} races={races} results={results} season={2026} />);
 
     expect(screen.getByRole('region', { name: 'Kimi Antonelli, 2026 World Champion' })).toBeInTheDocument();
@@ -60,6 +60,6 @@ describe('ChampionHero component', () => {
 
     const shareButton = screen.getByRole('button', { name: /share champion card/i });
     fireEvent.click(shareButton);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });
