@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -345,5 +347,33 @@ describe('SessionReplay page', () => {
     });
     expect(screen.getByText(/lap-by-lap · jolpica/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/grand prix/i)).toHaveValue('1');
+  });
+
+  it('keeps the mobile tower POS label clear of the team-color inset bar', async () => {
+    const dataset = buildOpenF1ReplayDataset({
+      season: 2026,
+      round: 1,
+      raceName: 'Australian Grand Prix',
+      sessionName: 'Race',
+      drivers: [
+        { driver_number: 1, name_acronym: 'VER', full_name: 'Max Verstappen', team_name: 'Red Bull Racing', team_colour: '3671C6' },
+      ],
+      positions: [{ driver_number: 1, date: '2026-03-08T04:00:00Z', position: 1 }],
+      laps: [{ driver_number: 1, lap_number: 1, date_start: '2026-03-08T04:00:00Z', lap_duration: 85.0 }],
+    });
+    mockLoadReplay.mockResolvedValue(dataset);
+    renderReplay();
+
+    const tower = await screen.findByRole('region', { name: /^timing tower$/i });
+    const table = tower.querySelector('table');
+    expect(table?.className).toContain('responsive-card-table');
+    const row = tower.querySelector('tbody > tr.team-row-bar');
+    expect(row).not.toBeNull();
+    const posCell = row?.querySelector('td[data-label="Pos"]');
+    expect(posCell).not.toBeNull();
+
+    const css = readFileSync(path.resolve(process.cwd(), 'src/styles/mobile-accessibility.css'), 'utf8');
+    expect(css).toMatch(/\.responsive-card-table\s*>\s*tbody\s*>\s*tr\.team-row-bar\s*\{[\s\S]*?box-shadow:\s*inset 3px 0 0 var\(--team-color\);[\s\S]*?padding-inline-start:\s*calc\(0\.75rem \+ 4px\);/);
+    expect(css).toMatch(/\.responsive-card-table\s*>\s*tbody\s*>\s*tr\.team-row-bar\s*>\s*td:first-child[\s\S]*?box-shadow:\s*none;/);
   });
 });

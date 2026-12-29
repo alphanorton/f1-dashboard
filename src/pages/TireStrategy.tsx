@@ -566,7 +566,7 @@ export function TireStrategy() {
             aria-hidden="true"
             referrerPolicy="no-referrer"
             decoding="async"
-            fetchPriority="high"
+            {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
             onError={() => setHeroImgFailed(true)}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[78%_54%] opacity-60 sm:object-[72%_52%] sm:opacity-75"
           />

@@ -27,7 +27,6 @@ import type { TimelineResults } from '@/lib/seasonTimeline';
 import { FormGuideCard, type FormCircuitFacts } from '@/components/dashboard/FormGuideCard';
 import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
-import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { heldRaceNumber, scheduledRoundLabel, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
@@ -80,6 +79,9 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
 
 const MiniWorldTourCard = React.lazy(() =>
   import('@/components/grandprix/worldTour/MiniWorldTourCard').then((module) => ({ default: module.MiniWorldTourCard })),
+);
+const NextRaceGlobe = React.lazy(() =>
+  import('@/components/grandprix/worldTour/NextRaceGlobe').then((module) => ({ default: module.NextRaceGlobe })),
 );
 
 interface Race {
@@ -169,14 +171,20 @@ const DeferredNextRaceGlobe = React.memo(function DeferredNextRaceGlobe({ race, 
     return () => observer.disconnect();
   }, []);
 
+  const globePlaceholder = (
+    <div aria-hidden="true" className="flex h-full min-h-[210px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)] sm:min-h-[250px]">
+      <span className="h-20 w-20 rounded-full border border-slate-400/20 border-t-[#ff4b55] shadow-[0_0_24px_rgba(255,75,85,0.08)]" />
+    </div>
+  );
+
   return (
     <div ref={containerRef} className="h-full min-h-[210px] min-w-0 sm:min-h-[250px]">
       {nearViewport ? (
-        <NextRaceGlobe race={race} season={season} />
+        <React.Suspense fallback={globePlaceholder}>
+          <NextRaceGlobe race={race} season={season} />
+        </React.Suspense>
       ) : (
-        <div aria-hidden="true" className="flex h-full min-h-[210px] items-center justify-center rounded-xl border border-white/10 bg-[radial-gradient(circle_at_38%_48%,rgba(35,78,102,0.24),transparent_46%),linear-gradient(135deg,#0b121b,#070b11)] sm:min-h-[250px]">
-          <span className="h-20 w-20 rounded-full border border-slate-400/20 border-t-[#ff4b55] shadow-[0_0_24px_rgba(255,75,85,0.08)]" />
-        </div>
+        globePlaceholder
       )}
     </div>
   );
@@ -750,7 +758,7 @@ export function Dashboard() {
               aria-hidden="true"
               referrerPolicy="no-referrer"
               decoding="async"
-              fetchPriority="high"
+              {...({ fetchpriority: 'high' } as React.ImgHTMLAttributes<HTMLImageElement>)}
               className="dx-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
             <div aria-hidden="true" className="dx-hero-scrim pointer-events-none absolute inset-0" />

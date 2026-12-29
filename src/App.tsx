@@ -11,7 +11,6 @@ import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { NotFoundPoster } from '@/components/layout/NotFoundPoster';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Dashboard } from '@/pages/Dashboard';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSpotlight } from '@/hooks/useSpotlight';
 import { PageTransition } from '@/components/motion/PageTransition';
@@ -35,6 +34,7 @@ function lazyWithRetry<T extends React.ComponentType<unknown>>(
   });
 }
 
+const Dashboard = lazyWithRetry(() => import('@/pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const TrackMapPage = lazyWithRetry(() => import('@/pages/TrackMapPage').then((m) => ({ default: m.TrackMapPage })));
 const Standings = lazyWithRetry(() => import('@/pages/Standings').then((m) => ({ default: m.Standings })));
 const GrandPrix = lazyWithRetry(() => import('@/pages/GrandPrix').then((m) => ({ default: m.GrandPrix })));

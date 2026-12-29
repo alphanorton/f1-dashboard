@@ -188,6 +188,23 @@
     padding: 0.75rem;
   }
 
+  /* On mobile card rows, td:first-child has padding: 0 so the desktop
+   * inset bar clips straight over the POS label/badge. Move the 3px
+   * team stripe onto the card row itself and reserve start padding. */
+  .responsive-card-table > tbody > tr.team-row-bar {
+    box-shadow: inset 3px 0 0 var(--team-color);
+    padding-inline-start: calc(0.75rem + 4px);
+  }
+
+  [dir='rtl'] .responsive-card-table > tbody > tr.team-row-bar {
+    box-shadow: inset -3px 0 0 var(--team-color);
+  }
+
+  .responsive-card-table > tbody > tr.team-row-bar > td:first-child,
+  [dir='rtl'] .responsive-card-table > tbody > tr.team-row-bar > td:first-child {
+    box-shadow: none;
+  }
+
   .responsive-card-table > tbody > tr > td,
   .responsive-card-table > tbody > tr > th {
     display: block;
@@ -196,6 +213,10 @@
     text-align: left !important;
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .responsive-card-table > tbody > tr > td[data-label='Pos'] {
+    overflow: visible;
   }
 
   .responsive-card-table > tbody > tr > td::before {

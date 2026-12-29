@@ -6,9 +6,9 @@
     { "source": "/calendar", "destination": "/grand-prix", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/grand-prix/:round", "destination": "/" },
-    { "source": "/drivers/:driverId", "destination": "/" },
-    { "source": "/teams/:teamId", "destination": "/" }
+    { "source": "/grand-prix/:round(1[0-9]|2[0-5]|[1-9])", "destination": "/" },
+    { "source": "/drivers/:driverId(ALB|ALO|ANT|BEA|BOR|BOT|COL|DEV|DOO|GAS|GIO|HAD|HAM|HUL|KUB|LAT|LAW|LEC|LIN|MAG|MAZ|MSC|NOR|OCO|PER|PIA|RAI|RIC|RUS|SAI|SAR|STR|TSU|VER|VET|ZHO|alb|albon|alexander_albon|alo|alonso|andrea_kimi_antonelli|ant|antonelli|antonio_giovinazzi|arvid_lindblad|bea|bearman|bor|bortoleto|bot|bottas|carlos_sainz|charles_leclerc|col|colapinto|daniel_ricciardo|de_vries|dev|doo|doohan|esteban_ocon|fernando_alonso|franco_colapinto|gabriel_bortoleto|gas|gasly|george_russell|gio|giovinazzi|guanyu_zhou|had|hadjar|ham|hamilton|hul|hulkenberg|isack_hadjar|jack_doohan|kevin_magnussen|kimi_antonelli|kimi_raikkonen|kub|kubica|lance_stroll|lando_norris|lat|latifi|law|lawson|lec|leclerc|lewis_hamilton|liam_lawson|lin|lindblad|logan_sargeant|mag|magnussen|max_verstappen|maz|mazepin|mick_schumacher|msc|nicholas_latifi|nico_hulkenberg|nikita_mazepin|nor|norris|nyck_de_vries|oco|ocon|oliver_bearman|oscar_piastri|per|perez|pia|piastri|pierre_gasly|rai|raikkonen|ric|ricciardo|robert_kubica|rus|russell|sai|sainz|sar|sargeant|schumacher|sebastian_vettel|sergio_perez|str|stroll|tsu|tsunoda|valtteri_bottas|ver|verstappen|vet|vettel|vries|yuki_tsunoda|zho|zhou)", "destination": "/" },
+    { "source": "/teams/:teamId(alfa_romeo|alfa_romeo_racing|alphatauri|alpine|alpine_f1_team|aston_martin|aston_martin_aramco|aston_martin_aramco_f1_team|audi|audi_f1_team|bwt_alpine_f1_team|cadillac|cadillac_f1|cadillac_f1_team|ferrari|haas|haas_f1_team|kick_sauber|mclaren|mclaren_f1_team|mercedes|mercedes-amg|mercedes-amg-petronas|mercedes-amg-petronas-f1-team|mercedes_amg|mercedes_amg_petronas|mercedes_amg_petronas_f1_team|moneygram_haas_f1_team|oracle_red_bull_racing|racing_bulls|rb|rb_f1_team|red_bull|red_bull_racing|sauber|scuderia_alphatauri|scuderia_ferrari|scuderia_ferrari_hp|stake_f1_team_kick_sauber|visa_cash_app_racing_bulls|visa_cash_app_rb|visa_cash_app_rb_f1_team|williams|williams_racing)", "destination": "/" }
   ],
   "headers": [
     {

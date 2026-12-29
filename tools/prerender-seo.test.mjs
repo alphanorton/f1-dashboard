@@ -66,17 +66,64 @@ test('routes are emitted as flat files for Vercel cleanUrls', () => {
   assert.equal(routeOutputFile({ path: '/grand-prix/25' }), 'grand-prix/25.html');
 });
 
-test('vercel.json redirects legacy paths permanently and has no SPA catch-all rewrite', () => {
+test('vercel.json redirects legacy paths permanently and restricts dynamic rewrites to valid IDs', () => {
   const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.cleanUrls, true);
   assert.equal(config.trailingSlash, false);
-    // Only the dynamic routes rewrite to the SPA entry; no catch-all,
-    // unknown paths still return a real 404.
-    assert.deepEqual(config.rewrites, [
-      { source: '/grand-prix/:round', destination: '/' },
-      { source: '/drivers/:driverId', destination: '/' },
-      { source: '/teams/:teamId', destination: '/' },
-    ]);
+  // Only validated dynamic routes rewrite to the SPA entry; no catch-all,
+  // so unknown static and invalid dynamic paths return a real 404.
+  assert.equal(config.rewrites.length, 3);
+  for (const rw of config.rewrites) {
+    assert.equal(rw.destination, '/');
+    assert.notEqual(rw.source, '/(.*)');
+    assert.notEqual(rw.source, '/grand-prix/:round');
+    assert.notEqual(rw.source, '/drivers/:driverId');
+    assert.notEqual(rw.source, '/teams/:teamId');
+  }
+  const matchers = config.rewrites.map((rw) => {
+    const pattern = rw.source.replace(/:[A-Za-z0-9_]+\(([^)]+)\)/g, '(?:$1)');
+    return new RegExp(`^${pattern}$`);
+  });
+  const matchesAny = (pathname) => matchers.some((re) => re.test(pathname));
+
+  // Valid dynamic routes must match
+  for (const valid of [
+    '/grand-prix/1',
+    '/grand-prix/12',
+    '/grand-prix/25',
+    '/drivers/ver',
+    '/drivers/VER',
+    '/drivers/max_verstappen',
+    '/drivers/verstappen',
+    '/drivers/ric',
+    '/drivers/andrea_kimi_antonelli',
+    '/drivers/de_vries',
+    '/teams/red_bull',
+    '/teams/racing_bulls',
+    '/teams/rb',
+    '/teams/alphatauri',
+    '/teams/mercedes-amg',
+    '/teams/cadillac',
+  ]) {
+    assert.ok(matchesAny(valid), `expected valid route to match rewrite: ${valid}`);
+  }
+
+  // Invalid dynamic and unknown paths must NOT match (real HTTP 404)
+  for (const invalid of [
+    '/grand-prix/0',
+    '/grand-prix/01',
+    '/grand-prix/26',
+    '/grand-prix/999',
+    '/grand-prix/abc',
+    '/drivers/nonexistent',
+    '/drivers/zzz',
+    '/teams/fake-team',
+    '/teams/unknown_team',
+    '/this-does-not-exist',
+  ]) {
+    assert.ok(!matchesAny(invalid), `expected invalid route to 404: ${invalid}`);
+  }
+
   const redirects = Object.fromEntries(config.redirects.map((r) => [r.source, r]));
   assert.deepEqual(redirects['/results'], { source: '/results', destination: '/grand-prix', permanent: true });
   assert.deepEqual(redirects['/calendar'], { source: '/calendar', destination: '/grand-prix', permanent: true });

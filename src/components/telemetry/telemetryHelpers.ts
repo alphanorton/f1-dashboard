@@ -61,7 +61,7 @@ export interface OpenF1Driver {
   team_colour?: string | null;
 }
 
-export type TooltipMode = 'speed' | 'delta' | 'time' | 'inputs' | 'gear';
+export type TooltipMode = 'speed' | 'delta' | 'time' | 'inputs' | 'gear' | 'rpm';
 
 /** Locked access lasts until the running session ends; a network blip deserves one retry. */
 export const retryPolicy = (failureCount: number, error: unknown) =>
@@ -203,35 +203,50 @@ export function useLaps(sessionKey: number | null, driverNumber: number | null) 
   });
 }
 
-export function useCarData(
+export interface CarDataWithSource {
+  samples: TelemetryCarSample[];
+  source: 'snapshot' | 'openf1';
+}
+
+export function useCarDataWithSource(
   sessionKey: number | null,
   driverNumber: number | null,
   lapNumber: number | null,
   win: TelemetryWindow | null,
 ) {
-  return useQuery({
+  return useQuery<CarDataWithSource>({
     queryKey: ['telemetry', 'car_data', sessionKey, driverNumber, lapNumber],
     enabled: sessionKey != null && driverNumber != null && win != null,
     staleTime: IMMUTABLE_STALE_MS,
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      // Bundled preset (default pair's best lap, downsampled) first; any
-      // other driver/lap is an API fallback for that single lap window
-      // (about 350 samples per driver).
+      // Bundled preset (default pair's best lap, pre-downsampled at build time)
+      // first; any other driver/lap falls back to raw OpenF1 car_data (~3.7 Hz).
       const bundled = snapshotTelemetryPreset(
         await loadSnapshotSessionData(sessionKey as number).catch(() => null),
         driverNumber as number,
         lapNumber,
       );
-      if (bundled) return bundled;
-      return fetchOpenF1WithTimeout<TelemetryCarSample>(
+      if (bundled) return { samples: bundled, source: 'snapshot' };
+      const samples = await fetchOpenF1WithTimeout<TelemetryCarSample>(
         `/car_data?session_key=${sessionKey}&driver_number=${driverNumber}` +
           `&date>=${encodeURIComponent(win!.startIso)}&date<=${encodeURIComponent(win!.endIso)}`,
         { signal },
       );
+      return { samples, source: 'openf1' };
     },
   });
+}
+
+export function useCarData(
+  sessionKey: number | null,
+  driverNumber: number | null,
+  lapNumber: number | null,
+  win: TelemetryWindow | null,
+) {
+  const query = useCarDataWithSource(sessionKey, driverNumber, lapNumber, win);
+  return { ...query, data: query.data?.samples };
 }
 
 export function normalizeTeamColor(hex: string | null | undefined, fallback = '#E10600'): string {

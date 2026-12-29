@@ -191,7 +191,7 @@ export function TelemetryShowcaseHero({
             <span className="truncate font-semibold text-white">{labelB}</span>
           </div>
           <span className="shrink-0 font-mono text-[11px] text-gray-400 tabular-nums">
-            {isLoading ? 'Syncing telemetry…' : `${alignedData.length} lap samples`}
+            {isLoading ? 'Syncing telemetry…' : `${alignedData.length} aligned pts`}
           </span>
         </div>
       </div>

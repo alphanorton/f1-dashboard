@@ -10,8 +10,11 @@ import {
   Flame,
   Gauge,
   Info,
+  RotateCcw,
   Timer,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   Area,
@@ -19,6 +22,7 @@ import {
   ComposedChart,
   Line,
   LineChart,
+  ReferenceArea,
   ReferenceLine,
   Tooltip,
   XAxis,
@@ -31,10 +35,13 @@ import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs
 import { useAppStore } from '@/hooks/useAppStore';
 import type { OpenF1ErrorKind } from '@/lib/openf1Client';
 import {
+  buildAxisTicks,
   compareTelemetry,
   computeLapTimeWindow,
+  formatAxisTick,
   pickBestLap,
   sectorDeltaSummary,
+  sliceTelemetryRange,
   summarizeTelemetry,
   type DriverTelemetrySummary,
   type TelemetryAlignment,
@@ -57,10 +64,9 @@ import {
   sessionPriority,
   signedSeconds,
   STALE_MS,
-  useCarData,
+  useCarDataWithSource,
   useLaps,
   worstKind,
-  X_TICKS,
   YEARS,
   type OpenF1Driver,
   type TooltipMode,
@@ -70,10 +76,15 @@ import {
   DriverLapPicker,
   DriverLegend,
   DriverSummaryCard,
+  DrsIndicatorStrip,
   SegmentedControl,
   TelemetryChartTooltip,
 } from '@/components/telemetry/TelemetryWidgets';
 import { TelemetryShowcaseHero } from '@/components/telemetry/TelemetryShowcaseHero';
+
+type InputChannel = 'both' | 'throttle' | 'brake';
+
+const MIN_ZOOM_SPAN = 2;
 
 export function LapTelemetry() {
   const selectedSeason = useAppStore((s) => s.selectedSeason);
@@ -86,8 +97,11 @@ export function LapTelemetry() {
   const [driverNumB, setDriverNumB] = useState<number | null>(null);
   const [lapChoiceA, setLapChoiceA] = useState<'best' | number>('best');
   const [lapChoiceB, setLapChoiceB] = useState<'best' | number>('best');
-  const [inputChannel, setInputChannel] = useState<'throttle' | 'brake'>('throttle');
+  const [inputChannel, setInputChannel] = useState<InputChannel>('both');
   const [alignBy, setAlignBy] = useState<TelemetryAlignment>('distance');
+  const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
+  const [dragStart, setDragStart] = useState<number | null>(null);
+  const [dragEnd, setDragEnd] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => isReducedMotionActive());
   const [revealRun, setRevealRun] = useState(0);
 
@@ -99,6 +113,9 @@ export function LapTelemetry() {
     setSelectedSessionKey(null);
     setDriverNumA(null);
     setDriverNumB(null);
+    setZoomRange(null);
+    setDragStart(null);
+    setDragEnd(null);
   }, [selectedSeason]);
 
   useEffect(() => {
@@ -223,24 +240,65 @@ export function LapTelemetry() {
   const winA = useMemo(() => computeLapTimeWindow(activeLapA), [activeLapA]);
   const winB = useMemo(() => computeLapTimeWindow(activeLapB), [activeLapB]);
 
-  const carDataAQuery = useCarData(effectiveSessionKey, effectiveDriverNumA, activeLapA?.lap_number ?? null, winA);
-  const carDataBQuery = useCarData(effectiveSessionKey, effectiveDriverNumB, activeLapB?.lap_number ?? null, winB);
-  const samplesA = orEmpty(carDataAQuery.data);
-  const samplesB = orEmpty(carDataBQuery.data);
+  const carDataAQuery = useCarDataWithSource(effectiveSessionKey, effectiveDriverNumA, activeLapA?.lap_number ?? null, winA);
+  const carDataBQuery = useCarDataWithSource(effectiveSessionKey, effectiveDriverNumB, activeLapB?.lap_number ?? null, winB);
+  const samplesA = orEmpty(carDataAQuery.data?.samples);
+  const samplesB = orEmpty(carDataBQuery.data?.samples);
+  const sourceA = carDataAQuery.data?.source ?? null;
+  const sourceB = carDataBQuery.data?.source ?? null;
 
   const comparison = useMemo(
-    () => compareTelemetry(samplesA, samplesB, activeLapA, activeLapB, { steps: 100, alignBy }),
+    () => compareTelemetry(samplesA, samplesB, activeLapA, activeLapB, { alignBy, resolution: 'full' }),
     [samplesA, samplesB, activeLapA, activeLapB, alignBy],
   );
   const alignedData = comparison.points;
   const hasChartData = alignedData.some((p) => p.speedA != null || p.speedB != null);
   const byDistance = comparison.alignment === 'distance';
+  const distanceAvailable = comparison.distanceAvailable ?? byDistance;
   const hasDelta = alignedData.some((p) => p.speedDelta != null);
   const hasTimeDelta = byDistance && alignedData.some((p) => p.deltaTime != null);
   const axisLabel = byDistance ? 'Lap distance' : 'Lap time';
 
   const summaryA = useMemo(() => summarizeTelemetry(samplesA, winA), [samplesA, winA]);
   const summaryB = useMemo(() => summarizeTelemetry(samplesB, winB), [samplesB, winB]);
+  const hasRpm = alignedData.some((p) => (p.rpmA != null && p.rpmA > 0) || (p.rpmB != null && p.rpmB > 0));
+
+  const zoomStart = zoomRange ? zoomRange[0] : 0;
+  const zoomEnd = zoomRange ? zoomRange[1] : 100;
+  const zoomSpan = Math.max(MIN_ZOOM_SPAN, zoomEnd - zoomStart);
+  const isZoomed = zoomRange != null && (zoomStart > 0.05 || zoomEnd < 99.95);
+  const visibleData = useMemo(
+    () => sliceTelemetryRange(alignedData, zoomStart, zoomEnd),
+    [alignedData, zoomStart, zoomEnd],
+  );
+  const xTicks = useMemo(() => buildAxisTicks(zoomStart, zoomEnd, 5), [zoomStart, zoomEnd]);
+
+  const applyZoom = (nextStart: number, nextEnd: number) => {
+    const lo = Math.max(0, Math.min(100 - MIN_ZOOM_SPAN, Math.round(nextStart * 10) / 10));
+    const hi = Math.max(lo + MIN_ZOOM_SPAN, Math.min(100, Math.round(nextEnd * 10) / 10));
+    if (lo <= 0.05 && hi >= 99.95) {
+      setZoomRange(null);
+    } else {
+      setZoomRange([lo, hi]);
+    }
+    setDragStart(null);
+    setDragEnd(null);
+  };
+  const zoomIn = () => {
+    const center = (zoomStart + zoomEnd) / 2;
+    const half = Math.max(MIN_ZOOM_SPAN / 2, zoomSpan * 0.25);
+    applyZoom(center - half, center + half);
+  };
+  const zoomOut = () => {
+    const center = (zoomStart + zoomEnd) / 2;
+    const half = zoomSpan;
+    applyZoom(center - half, center + half);
+  };
+  const resetZoom = () => {
+    setZoomRange(null);
+    setDragStart(null);
+    setDragEnd(null);
+  };
 
   const colorA = normalizeTeamColor(driverA?.team_colour, '#E10600');
   const colorB = pickSecondaryColor(colorA, driverB?.team_colour);
@@ -269,9 +327,23 @@ export function LapTelemetry() {
   if (hasChartData && !hasDelta) {
     notices.push('Time delta and Speed difference charts are hidden because car telemetry is only available for one driver.');
   }
-  if (comparison.requested === 'distance' && comparison.alignment === 'time' && hasChartData) {
+  if (hasChartData && !distanceAvailable) {
     notices.push(
-      'Distance alignment needs continuous car data for the whole lap, so this comparison uses share of lap time instead. Positions are only approximate.',
+      'Distance alignment is unavailable because these car data samples have gaps over 2s or cover less than 90% of the lap, so this comparison uses share of lap time instead.',
+    );
+  }
+  if (hasChartData && (sourceA === 'snapshot' || sourceB === 'snapshot')) {
+    const snapParts = [
+      sourceA === 'snapshot' ? `${labelA}: ${samplesA.length}` : null,
+      sourceB === 'snapshot' ? `${labelB}: ${samplesB.length}` : null,
+    ].filter(Boolean);
+    notices.push(
+      `Bundled snapshot preset loaded (${snapParts.join(' · ')} pre-downsampled samples). Choose another driver or lap to fetch full raw ~3.7 Hz OpenF1 car_data.`,
+    );
+  }
+  if (comparison.decimated) {
+    notices.push(
+      `Display capped to ${alignedData.length} points with peak-preserving decimation (from ${samplesA.length} / ${samplesB.length} raw samples); speed peaks and brake/gear/DRS transitions are preserved.`,
     );
   }
   (
@@ -295,6 +367,7 @@ export function LapTelemetry() {
     setDriverNumB(null);
     setLapChoiceA('best');
     setLapChoiceB('best');
+    resetZoom();
   };
   const changeYear = (nextYear: number) => {
     setYearTouched(true);
@@ -312,6 +385,10 @@ export function LapTelemetry() {
     setSelectedSessionKey(key);
     resetPicks();
   };
+  const changeAlignBy = (next: TelemetryAlignment) => {
+    setAlignBy(next);
+    resetZoom();
+  };
   const swapDrivers = () => {
     setDriverNumA(effectiveDriverNumB);
     setDriverNumB(effectiveDriverNumA);
@@ -323,10 +400,10 @@ export function LapTelemetry() {
     <XAxis
       type="number"
       dataKey="progress"
-      domain={[0, 100]}
-      ticks={X_TICKS}
+      domain={[zoomStart, zoomEnd]}
+      ticks={xTicks}
       allowDataOverflow
-      tickFormatter={(v) => `${v}%`}
+      tickFormatter={(v) => formatAxisTick(Number(v), zoomSpan)}
       stroke="#6B7280"
       tick={{ fill: '#9CA3AF', fontSize: 11 }}
     />
@@ -343,6 +420,32 @@ export function LapTelemetry() {
   const margin = { top: 6, right: 12, left: -12, bottom: 0 };
   const sync = 'lap-telemetry-sync';
   const animate = !reducedMotion;
+  // Disable Recharts path morph animations on dense full-res traces for smooth weak-phone rendering.
+  const animateCharts = animate && visibleData.length <= 220;
+
+  const chartControlBtnClass =
+    'inline-flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] items-center justify-center gap-1 rounded-md border border-gray-700/80 bg-gray-900/80 px-2 text-[11px] font-semibold text-gray-200 hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 disabled:cursor-not-allowed disabled:opacity-40';
+
+  const handleDragStart = (state: { activeLabel?: string | number } | null) => {
+    const val = Number(state?.activeLabel);
+    if (Number.isFinite(val)) {
+      setDragStart(val);
+      setDragEnd(val);
+    }
+  };
+  const handleDragMove = (state: { activeLabel?: string | number } | null) => {
+    if (dragStart == null) return;
+    const val = Number(state?.activeLabel);
+    if (Number.isFinite(val)) setDragEnd(val);
+  };
+  const handleDragEnd = () => {
+    if (dragStart != null && dragEnd != null && Math.abs(dragEnd - dragStart) >= MIN_ZOOM_SPAN) {
+      applyZoom(Math.min(dragStart, dragEnd), Math.max(dragStart, dragEnd));
+    } else {
+      setDragStart(null);
+      setDragEnd(null);
+    }
+  };
 
   const topSpeedText = (label: string, s: DriverTelemetrySummary | null) =>
     s ? `${label} top speed ${s.topSpeed} km/h` : `${label} no data`;
@@ -660,22 +763,112 @@ export function LapTelemetry() {
           )}
 
           <div
-            className="tel-rise tel-crimson-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300/15 bg-surface px-4 py-3"
+            className="tel-rise tel-crimson-surface space-y-3 rounded-xl border border-rose-300/15 bg-surface px-4 py-3"
             style={{ '--tel-step': 6.9 } as React.CSSProperties}
           >
-            <p className="text-xs text-gray-300">
-              <span className="font-semibold text-white">Horizontal axis:</span>{' '}
-              {byDistance ? 'Estimated lap distance' : 'Share of lap time'}
-            </p>
-            <SegmentedControl<TelemetryAlignment>
-              ariaLabel="Chart alignment"
-              value={alignBy}
-              onChange={setAlignBy}
-              options={[
-                { value: 'distance', label: 'Distance' },
-                { value: 'time', label: 'Lap time' },
-              ]}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs text-gray-300">
+                  <span className="font-semibold text-white">Horizontal axis:</span>{' '}
+                  {byDistance ? 'Estimated lap distance' : 'Share of lap time'}
+                  <span className="ml-2 font-mono text-[11px] text-gray-400 tabular-nums">
+                    · {visibleData.length} pts{isZoomed ? ` · Showing ${zoomStart.toFixed(1)}%–${zoomEnd.toFixed(1)}%` : ' · Full lap'}
+                  </span>
+                </p>
+              </div>
+              <SegmentedControl<TelemetryAlignment>
+                ariaLabel="Chart alignment"
+                value={distanceAvailable ? comparison.alignment : 'time'}
+                onChange={(next) => {
+                  if (next === 'distance' && !distanceAvailable) return;
+                  changeAlignBy(next);
+                }}
+                options={[
+                  {
+                    value: 'distance',
+                    label: distanceAvailable ? 'Distance' : 'Distance (N/A)',
+                    disabled: !distanceAvailable,
+                    title: distanceAvailable
+                      ? 'Align by estimated lap distance'
+                      : 'Unavailable: requires continuous car data with no gaps over 2s and at least 90% lap coverage',
+                  },
+                  { value: 'time', label: 'Lap time' },
+                ]}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-800/70 pt-2.5" aria-label="Telemetry zoom controls">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-gray-300">
+                <label className="inline-flex items-center gap-1.5">
+                  <span className="uppercase tracking-wider text-gray-400">From</span>
+                  <input
+                    type="number"
+                    aria-label="Zoom range start percent"
+                    min={0}
+                    max={Math.max(0, Math.round((zoomEnd - MIN_ZOOM_SPAN) * 10) / 10)}
+                    step={1}
+                    value={Math.round(zoomStart * 10) / 10}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) applyZoom(val, zoomEnd);
+                    }}
+                    className="min-h-[44px] w-16 rounded-md border border-gray-700 bg-gray-900 px-2 font-mono text-xs text-white tabular-nums focus:border-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 sm:min-h-[32px]"
+                  />
+                  <span className="text-gray-400">%</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5">
+                  <span className="uppercase tracking-wider text-gray-400">To</span>
+                  <input
+                    type="number"
+                    aria-label="Zoom range end percent"
+                    min={Math.min(100, Math.round((zoomStart + MIN_ZOOM_SPAN) * 10) / 10)}
+                    max={100}
+                    step={1}
+                    value={Math.round(zoomEnd * 10) / 10}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (Number.isFinite(val)) applyZoom(zoomStart, val);
+                    }}
+                    className="min-h-[44px] w-16 rounded-md border border-gray-700 bg-gray-900 px-2 font-mono text-xs text-white tabular-nums focus:border-f1-red focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60 sm:min-h-[32px]"
+                  />
+                  <span className="text-gray-400">%</span>
+                </label>
+                <span className="hidden text-[11px] text-gray-400 md:inline">Drag across the speed trace to zoom</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={zoomIn}
+                  disabled={zoomSpan <= MIN_ZOOM_SPAN + 0.1}
+                  aria-label="Zoom in"
+                  className={chartControlBtnClass}
+                >
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Zoom in</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={zoomOut}
+                  disabled={!isZoomed}
+                  aria-label="Zoom out"
+                  className={chartControlBtnClass}
+                >
+                  <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Zoom out</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  disabled={!isZoomed}
+                  aria-label="Reset zoom"
+                  className={`${chartControlBtnClass} ${isZoomed ? 'border-f1-red/60 text-white hover:border-f1-red' : ''}`}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset zoom</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div id="tel-speed-section">
@@ -683,17 +876,47 @@ export function LapTelemetry() {
               icon={<Gauge className="h-4 w-4 text-rose-400" aria-hidden="true" />}
               title="Speed trace (km/h)"
               right={<DriverLegend colorA={colorA} colorB={colorB} labelA={labelA} labelB={labelB} />}
-              ariaLabel={`Speed trace by ${axisLabel.toLowerCase()}. ${topSpeedText(labelA, summaryA)}. ${topSpeedText(labelB, summaryB)}.`}
+              ariaLabel={`Speed trace by ${axisLabel.toLowerCase()}. ${topSpeedText(labelA, summaryA)}. ${topSpeedText(labelB, summaryB)}.${isZoomed ? ` Zoomed to ${zoomStart.toFixed(1)}%–${zoomEnd.toFixed(1)}%.` : ''}`}
               heightClass="h-64 sm:h-72"
               step={7.4}
+              footer={
+                <DrsIndicatorStrip
+                  points={alignedData}
+                  zoomStart={zoomStart}
+                  zoomEnd={zoomEnd}
+                  labelA={labelA}
+                  labelB={labelB}
+                  colorA={colorA}
+                  colorB={colorB}
+                  hasDrsA={summaryA?.hasDrs === true}
+                  hasDrsB={summaryB?.hasDrs === true}
+                />
+              }
             >
-              <LineChart data={alignedData} syncId={sync} margin={margin}>
+              <LineChart
+                data={visibleData}
+                syncId={sync}
+                margin={margin}
+                onMouseDown={handleDragStart}
+                onMouseMove={handleDragMove}
+                onMouseUp={handleDragEnd}
+                onMouseLeave={handleDragEnd}
+              >
                 {grid}
                 {xAxis}
                 <YAxis stroke="#6B7280" tick={yTick} domain={[40, 'dataMax + 15']} />
                 {tooltip('speed')}
-                <Line type="monotone" dataKey="speedA" stroke={colorA} strokeWidth={2} dot={false} isAnimationActive={animate} />
-                <Line type="monotone" dataKey="speedB" stroke={colorB} strokeWidth={2} dot={false} isAnimationActive={animate} />
+                <Line type="monotone" dataKey="speedA" stroke={colorA} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
+                <Line type="monotone" dataKey="speedB" stroke={colorB} strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
+                {dragStart != null && dragEnd != null && Math.abs(dragEnd - dragStart) > 0 && (
+                  <ReferenceArea
+                    x1={Math.min(dragStart, dragEnd)}
+                    x2={Math.max(dragStart, dragEnd)}
+                    stroke="#E10600"
+                    strokeOpacity={0.6}
+                    fill="rgba(225, 6, 0, 0.16)"
+                  />
+                )}
               </LineChart>
             </ChartCard>
           </div>
@@ -708,13 +931,13 @@ export function LapTelemetry() {
                 heightClass="h-44"
                 step={8.0}
               >
-                <ComposedChart data={alignedData} syncId={sync} margin={margin}>
+                <ComposedChart data={visibleData} syncId={sync} margin={margin}>
                   {grid}
                   {xAxis}
                   <YAxis stroke="#6B7280" tick={yTick} tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}s`} />
                   <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
                   {tooltip('time')}
-                  <Area type="monotone" dataKey="deltaTime" stroke="#d96b76" fill="rgba(205, 86, 98, 0.16)" strokeWidth={1.9} isAnimationActive={animate} />
+                  <Area type="monotone" dataKey="deltaTime" stroke="#d96b76" fill="rgba(205, 86, 98, 0.16)" strokeWidth={1.9} connectNulls={false} isAnimationActive={animateCharts} />
                 </ComposedChart>
               </ChartCard>
             </div>
@@ -729,45 +952,152 @@ export function LapTelemetry() {
               heightClass="h-44"
               step={8.6}
             >
-              <ComposedChart data={alignedData} syncId={sync} margin={margin}>
+              <ComposedChart data={visibleData} syncId={sync} margin={margin}>
                 {grid}
                 {xAxis}
                 <YAxis stroke="#6B7280" tick={yTick} tickFormatter={(v: number) => `${v > 0 ? `+${v}` : v}`} />
                 <ReferenceLine y={0} stroke="rgba(255,255,255,0.28)" />
                 {tooltip('delta')}
-                <Area type="monotone" dataKey="speedDelta" stroke="#e4939c" fill="rgba(228, 147, 156, 0.13)" strokeWidth={1.75} isAnimationActive={animate} />
+                <Area type="monotone" dataKey="speedDelta" stroke="#e4939c" fill="rgba(228, 147, 156, 0.13)" strokeWidth={1.75} connectNulls={false} isAnimationActive={animateCharts} />
               </ComposedChart>
             </ChartCard>
           )}
 
           <div id="tel-inputs-section" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <ChartCard
-              icon={<Flame className="h-4 w-4 text-rose-400" aria-hidden="true" />}
-              title={inputChannel === 'throttle' ? 'Throttle (%)' : 'Brake (%)'}
-              right={
-                <SegmentedControl<'throttle' | 'brake'>
-                  ariaLabel="Pedal input trace"
-                  value={inputChannel}
-                  onChange={setInputChannel}
-                  options={[
-                    { value: 'throttle', label: 'Throttle' },
-                    { value: 'brake', label: 'Brake' },
-                  ]}
-                />
-              }
-              ariaLabel={`${inputChannel === 'throttle' ? 'Throttle' : 'Brake'} application around the lap for ${labelA} and ${labelB}`}
-              heightClass="h-48"
-              step={9.1}
-            >
-              <LineChart data={alignedData} syncId={sync} margin={margin}>
-                {grid}
-                {xAxis}
-                <YAxis domain={[0, 100]} stroke="#6B7280" tick={yTick} />
-                {tooltip('inputs')}
-                <Line type={inputChannel === 'brake' ? 'stepAfter' : 'monotone'} dataKey={inputChannel === 'throttle' ? 'throttleA' : 'brakeA'} stroke={colorA} strokeWidth={1.8} dot={false} isAnimationActive={animate} />
-                <Line type={inputChannel === 'brake' ? 'stepAfter' : 'monotone'} dataKey={inputChannel === 'throttle' ? 'throttleB' : 'brakeB'} stroke={colorB} strokeWidth={1.8} dot={false} isAnimationActive={animate} />
-              </LineChart>
-            </ChartCard>
+            <div className="xl:col-span-2">
+              <ChartCard
+                icon={<Flame className="h-4 w-4 text-rose-400" aria-hidden="true" />}
+                title={
+                  inputChannel === 'both'
+                    ? 'Throttle & Brake (%)'
+                    : inputChannel === 'throttle'
+                      ? 'Throttle (%)'
+                      : 'Brake (%)'
+                }
+                right={
+                  <SegmentedControl<InputChannel>
+                    ariaLabel="Pedal input trace"
+                    value={inputChannel}
+                    onChange={setInputChannel}
+                    options={[
+                      { value: 'both', label: 'Both' },
+                      { value: 'throttle', label: 'Throttle' },
+                      { value: 'brake', label: 'Brake' },
+                    ]}
+                  />
+                }
+                ariaLabel={`${inputChannel === 'both' ? 'Throttle and brake' : inputChannel === 'throttle' ? 'Throttle' : 'Brake'} application around the lap for ${labelA} and ${labelB}`}
+                heightClass="h-52"
+                step={9.1}
+                footer={
+                  inputChannel !== 'throttle' ? (
+                    <p className="mt-2.5 border-t border-gray-800/70 pt-2 text-[11px] text-gray-400">
+                      {inputChannel === 'both'
+                        ? 'Solid lines show throttle (0–100%). Dashed shaded steps show brake — OpenF1 reports brake as discrete on/off (0 or 100), never modulated pressure.'
+                        : 'OpenF1 car_data reports brake as discrete on/off (0 or 100), not modulated pedal pressure.'}
+                    </p>
+                  ) : undefined
+                }
+              >
+                <ComposedChart data={visibleData} syncId={sync} margin={margin}>
+                  {grid}
+                  {xAxis}
+                  <YAxis domain={[0, 100]} stroke="#6B7280" tick={yTick} />
+                  {tooltip('inputs')}
+                  {(inputChannel === 'both' || inputChannel === 'brake') && (
+                    <>
+                      <Area
+                        type="stepAfter"
+                        dataKey="brakeA"
+                        stroke={colorA}
+                        strokeWidth={1.4}
+                        strokeDasharray={inputChannel === 'both' ? '4 3' : undefined}
+                        fill={colorA}
+                        fillOpacity={inputChannel === 'both' ? 0.14 : 0.18}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={animateCharts}
+                      />
+                      <Area
+                        type="stepAfter"
+                        dataKey="brakeB"
+                        stroke={colorB}
+                        strokeWidth={1.4}
+                        strokeDasharray={inputChannel === 'both' ? '4 3' : undefined}
+                        fill={colorB}
+                        fillOpacity={inputChannel === 'both' ? 0.12 : 0.15}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={animateCharts}
+                      />
+                    </>
+                  )}
+                  {(inputChannel === 'both' || inputChannel === 'throttle') && (
+                    <>
+                      <Line
+                        type="monotone"
+                        dataKey="throttleA"
+                        stroke={colorA}
+                        strokeWidth={1.9}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={animateCharts}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="throttleB"
+                        stroke={colorB}
+                        strokeWidth={1.9}
+                        dot={false}
+                        connectNulls={false}
+                        isAnimationActive={animateCharts}
+                      />
+                    </>
+                  )}
+                </ComposedChart>
+              </ChartCard>
+            </div>
+
+            {hasRpm ? (
+              <ChartCard
+                icon={<Activity className="h-4 w-4 text-sky-400" aria-hidden="true" />}
+                title="Engine RPM"
+                right={<DriverLegend colorA={colorA} colorB={colorB} labelA={labelA} labelB={labelB} />}
+                ariaLabel={`Engine RPM around the lap for ${labelA} and ${labelB}`}
+                heightClass="h-48"
+                step={9.35}
+              >
+                <LineChart data={visibleData} syncId={sync} margin={margin}>
+                  {grid}
+                  {xAxis}
+                  <YAxis
+                    stroke="#6B7280"
+                    tick={yTick}
+                    domain={['dataMin - 500', 'dataMax + 400']}
+                    tickFormatter={(v: number) => `${Math.round(v / 1000)}k`}
+                  />
+                  {tooltip('rpm')}
+                  <Line type="monotone" dataKey="rpmA" stroke={colorA} strokeWidth={1.8} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
+                  <Line type="monotone" dataKey="rpmB" stroke={colorB} strokeWidth={1.8} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
+                </LineChart>
+              </ChartCard>
+            ) : (
+              <section
+                aria-label="Engine RPM unavailable"
+                className="tel-rise tel-crimson-surface flex min-w-0 flex-col justify-between rounded-xl border border-rose-300/15 bg-surface p-4"
+                style={{ '--tel-step': 9.35 } as React.CSSProperties}
+              >
+                <div className="mb-3 flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <h3 className="font-f1 text-sm font-bold uppercase tracking-wider text-white">Engine RPM</h3>
+                </div>
+                <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-gray-700/70 bg-black/20 px-4 text-center">
+                  <p className="max-w-xs text-xs leading-relaxed text-gray-400">
+                    RPM data is unavailable in the returned OpenF1 car_data samples for these laps. Missing values are left blank rather than estimated.
+                  </p>
+                </div>
+              </section>
+            )}
 
             <ChartCard
               icon={<Zap className="h-4 w-4 text-amber-300" aria-hidden="true" />}
@@ -777,13 +1107,13 @@ export function LapTelemetry() {
               heightClass="h-48"
               step={9.5}
             >
-              <LineChart data={alignedData} syncId={sync} margin={margin}>
+              <LineChart data={visibleData} syncId={sync} margin={margin}>
                 {grid}
                 {xAxis}
                 <YAxis domain={[1, 8]} ticks={[1, 2, 3, 4, 5, 6, 7, 8]} allowDataOverflow stroke="#6B7280" tick={yTick} />
                 {tooltip('gear')}
-                <Line type="stepAfter" dataKey="gearA" stroke={colorA} strokeWidth={1.8} dot={false} isAnimationActive={animate} />
-                <Line type="stepAfter" dataKey="gearB" stroke={colorB} strokeWidth={1.8} dot={false} isAnimationActive={animate} />
+                <Line type="stepAfter" dataKey="gearA" stroke={colorA} strokeWidth={1.8} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
+                <Line type="stepAfter" dataKey="gearB" stroke={colorB} strokeWidth={1.8} dot={false} connectNulls={false} isAnimationActive={animateCharts} />
               </LineChart>
             </ChartCard>
           </div>

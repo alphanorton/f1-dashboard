@@ -60,6 +60,15 @@ export interface TelemetryComparison {
   /** Share (0..1) of each lap's duration spanned by the returned car samples, null when there are none. */
   coverageA: number | null;
   coverageB: number | null;
+  /** Effective resolution mode used to build `points`. */
+  resolution?: 'full' | 'uniform';
+  /** Number of valid raw samples received for each driver inside the lap window. */
+  sampleCountA?: number;
+  sampleCountB?: number;
+  /** True when both laps have continuous car data supporting estimated distance alignment. */
+  distanceAvailable?: boolean;
+  /** True when peak-preserving decimation capped an unusually large point array. */
+  decimated?: boolean;
 }
 
 export interface DriverTelemetrySummary {
@@ -68,9 +77,20 @@ export interface DriverTelemetrySummary {
   fullThrottlePct: number;
   brakingPct: number;
   maxRpm: number;
+  hasRpm?: boolean;
   drsPct: number;
   hasDrs?: boolean;
+  drsOpenCount?: number;
+  drsEligibleCount?: number;
   sampleCount: number;
+}
+
+export type DrsSegmentState = 'open' | 'eligible' | 'closed' | 'missing';
+
+export interface DrsSegment {
+  start: number;
+  end: number;
+  state: DrsSegmentState;
 }
 
 export function isValidTimedLap(lap: TelemetryLap): boolean {
@@ -130,8 +150,8 @@ interface NormalizedSample {
   throttle: number;
   brake: number;
   gear: number;
-  rpm: number;
-  drs: number;
+  rpm: number | null;
+  drs: number | null;
 }
 
 function clampPct(v: number): number {
@@ -160,8 +180,8 @@ function normalizeSamples(
       throttle: clampPct(s.throttle),
       brake: clampPct(s.brake),
       gear: Number.isFinite(s.n_gear) ? s.n_gear : 0,
-      rpm: Number.isFinite(s.rpm) ? s.rpm : 0,
-      drs: Number.isFinite(s.drs) ? s.drs : 0,
+      rpm: typeof s.rpm === 'number' && Number.isFinite(s.rpm) && s.rpm >= 0 ? s.rpm : null,
+      drs: typeof s.drs === 'number' && Number.isFinite(s.drs) ? s.drs : null,
     });
   }
   out.sort((a, b) => a.progress - b.progress);
@@ -217,8 +237,8 @@ interface ResampledPoint {
   throttle: number;
   brake: number;
   gear: number;
-  rpm: number;
-  drs: number;
+  rpm: number | null;
+  drs: number | null;
 }
 
 function pointFrom(s: NormalizedSample): ResampledPoint {
@@ -264,12 +284,189 @@ function sampleAtX(sorted: NormalizedSample[], target: number): ResampledPoint |
     tSec: lerp(prev.tSec, next.tSec),
     speed: Math.round(lerp(prev.speed, next.speed)),
     throttle: Math.round(lerp(prev.throttle, next.throttle)),
-    rpm: Math.round(lerp(prev.rpm, next.rpm)),
+    rpm: prev.rpm != null && next.rpm != null ? Math.round(lerp(prev.rpm, next.rpm)) : nearest.rpm,
     // Brake (on/off), gear and DRS are discrete: interpolating them draws ramps that never happened.
     brake: nearest.brake,
     gear: nearest.gear,
     drs: nearest.drs,
   };
+}
+
+/**
+ * OpenF1 `car_data.drs` code classification:
+ * - 10, 12, 14: DRS open / active
+ * - 8: detected, eligible once in activation zone
+ * - 0, 1 (and other non-negative codes < 8): closed / off
+ * - null / undefined / negative / NaN: missing
+ */
+export function drsStateFromCode(code: number | null | undefined): DrsSegmentState {
+  if (typeof code !== 'number' || !Number.isFinite(code) || code < 0) return 'missing';
+  if (code >= 10) return 'open';
+  if (code === 8) return 'eligible';
+  return 'closed';
+}
+
+export function drsStatusLabel(code: number | null | undefined): string {
+  const state = drsStateFromCode(code);
+  if (state === 'open') return 'DRS open';
+  if (state === 'eligible') return 'DRS eligible';
+  if (state === 'closed') return 'DRS off';
+  return 'DRS N/A';
+}
+
+/** Build contiguous DRS indicator segments over the active axis points. */
+export function computeDrsSegments(
+  points: AlignedTelemetryPoint[],
+  side: 'A' | 'B',
+): DrsSegment[] {
+  if (points.length === 0) return [];
+  const get = (pt: AlignedTelemetryPoint) => (side === 'A' ? pt.drsA : pt.drsB);
+  const segments: DrsSegment[] = [];
+
+  for (let i = 0; i < points.length; i += 1) {
+    const start = points[i].progress;
+    const end = i < points.length - 1 ? points[i + 1].progress : start;
+    if (end <= start && points.length > 1) continue;
+    const state = drsStateFromCode(get(points[i]));
+    const last = segments[segments.length - 1];
+    if (last && last.state === state && Math.abs(last.end - start) < 0.05) {
+      last.end = Math.max(last.end, end);
+    } else {
+      segments.push({ start, end: Math.max(end, start), state });
+    }
+  }
+  return segments;
+}
+
+/**
+ * Peak-preserving decimation for abnormally dense traces (> maxPoints).
+ * Keeps endpoints, per-bucket min/max speed & RPM indices, and discrete
+ * brake/gear/DRS transition points so sharp braking zones, apexes, and shift
+ * peaks are never smoothed away.
+ */
+export function decimatePreservePeaks(
+  points: AlignedTelemetryPoint[],
+  maxPoints: number,
+): AlignedTelemetryPoint[] {
+  const cap = Math.max(4, Math.floor(maxPoints));
+  if (points.length <= cap) return points;
+
+  const keep = new Set<number>([0, points.length - 1]);
+  // Always keep discrete state transitions (brake, gear, DRS) when budget permits.
+  const maxTransitionPoints = Math.floor(cap * 0.35);
+  let transitionCount = 0;
+  for (let i = 1; i < points.length - 1 && transitionCount < maxTransitionPoints; i += 1) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    if (
+      prev.brakeA !== curr.brakeA ||
+      prev.brakeB !== curr.brakeB ||
+      prev.gearA !== curr.gearA ||
+      prev.gearB !== curr.gearB ||
+      drsStateFromCode(prev.drsA) !== drsStateFromCode(curr.drsA) ||
+      drsStateFromCode(prev.drsB) !== drsStateFromCode(curr.drsB)
+    ) {
+      keep.add(i);
+      transitionCount += 1;
+    }
+  }
+
+  const remainingBudget = Math.max(2, cap - keep.size);
+  const bucketCount = Math.max(1, Math.floor(remainingBudget / 2));
+  const innerLen = points.length - 2;
+  for (let b = 0; b < bucketCount; b += 1) {
+    const from = 1 + Math.floor((b * innerLen) / bucketCount);
+    const to = Math.min(points.length - 1, 1 + Math.floor(((b + 1) * innerLen) / bucketCount));
+    if (from >= to) continue;
+
+    let minIdx = from;
+    let maxIdx = from;
+    let minVal = Infinity;
+    let maxVal = -Infinity;
+    for (let i = from; i < to; i += 1) {
+      const p = points[i];
+      const v = p.speedA ?? p.speedB ?? p.rpmA ?? p.rpmB;
+      if (v == null) continue;
+      if (v < minVal) {
+        minVal = v;
+        minIdx = i;
+      }
+      if (v > maxVal) {
+        maxVal = v;
+        maxIdx = i;
+      }
+    }
+    keep.add(minIdx);
+    keep.add(maxIdx);
+  }
+
+  return Array.from(keep)
+    .sort((a, b) => a - b)
+    .slice(0, cap)
+    .map((i) => points[i]);
+}
+
+/**
+ * Slice points to `[startPct, endPct]` keeping one flanking point on each side
+ * so chart lines meet the zoom boundaries cleanly instead of ending mid-air.
+ */
+export function sliceTelemetryRange(
+  points: AlignedTelemetryPoint[],
+  startPct: number,
+  endPct: number,
+): AlignedTelemetryPoint[] {
+  if (points.length === 0) return [];
+  const lo = Math.max(0, Math.min(100, startPct));
+  const hi = Math.max(lo, Math.min(100, endPct));
+  if (lo <= 0 && hi >= 100) return points;
+
+  let firstIn = -1;
+  let lastIn = -1;
+  for (let i = 0; i < points.length; i += 1) {
+    const x = points[i].progress;
+    if (x >= lo && x <= hi) {
+      if (firstIn === -1) firstIn = i;
+      lastIn = i;
+    }
+  }
+  if (firstIn === -1) {
+    // Include nearest surrounding points if zooming between two samples.
+    let before = -1;
+    let after = -1;
+    for (let i = 0; i < points.length; i += 1) {
+      if (points[i].progress < lo) before = i;
+      else if (after === -1) after = i;
+    }
+    return [before, after].filter((idx) => idx >= 0).map((idx) => points[idx]);
+  }
+  const from = Math.max(0, firstIn - 1);
+  const to = Math.min(points.length, lastIn + 2);
+  return points.slice(from, to);
+}
+
+/** Generate clean evenly spaced axis ticks inside `[startPct, endPct]`. */
+export function buildAxisTicks(startPct: number, endPct: number, count = 5): number[] {
+  const lo = Math.max(0, Math.min(100, startPct));
+  const hi = Math.max(lo, Math.min(100, endPct));
+  const span = hi - lo;
+  if (span <= 0) return [Math.round(lo * 10) / 10];
+  if (lo === 0 && hi === 100 && count === 5) return [0, 25, 50, 75, 100];
+  const digits = span < 15 ? 1 : 0;
+  const scale = 10 ** digits;
+  const ticks: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const v = lo + (span * i) / (count - 1);
+    const rounded = Math.round(v * scale) / scale;
+    if (ticks.length === 0 || ticks[ticks.length - 1] !== rounded) {
+      ticks.push(rounded);
+    }
+  }
+  return ticks;
+}
+
+export function formatAxisTick(value: number, span: number): string {
+  const digits = span < 15 ? 1 : 0;
+  return `${Number(value).toFixed(digits)}%`;
 }
 
 export function summarizeTelemetry(samples: TelemetryCarSample[], win: TelemetryWindow | null): DriverTelemetrySummary | null {
@@ -280,43 +477,59 @@ export function summarizeTelemetry(samples: TelemetryCarSample[], win: Telemetry
   let topSpeed = 0;
   let speedSum = 0;
   let maxRpm = 0;
+  let hasRpm = false;
   let fullThrottleCount = 0;
   let brakingCount = 0;
-  let drsCount = 0;
+  let drsValidCount = 0;
+  let drsOpenCount = 0;
+  let drsEligibleCount = 0;
 
   for (const s of norm) {
     if (s.speed > topSpeed) topSpeed = s.speed;
-    if (s.rpm > maxRpm) maxRpm = s.rpm;
+    if (s.rpm != null && s.rpm > 0) {
+      hasRpm = true;
+      if (s.rpm > maxRpm) maxRpm = s.rpm;
+    }
     speedSum += s.speed;
     if (s.throttle >= 95) fullThrottleCount += 1;
     if (s.brake > 0) brakingCount += 1;
-    if (s.drs >= 10) drsCount += 1;
+    if (s.drs != null) {
+      drsValidCount += 1;
+      const state = drsStateFromCode(s.drs);
+      if (state === 'open') drsOpenCount += 1;
+      else if (state === 'eligible') drsEligibleCount += 1;
+    }
   }
 
-  const hasDrs = samples.some(
-    (s) => typeof s.drs === 'number' && Number.isFinite(s.drs) && Date.parse(s.date) >= win.startMs - 500,
-  );
+  const hasDrs = drsValidCount > 0;
 
   return {
     topSpeed: Math.round(topSpeed),
     avgSpeed: Math.round(speedSum / norm.length),
     fullThrottlePct: Math.round((fullThrottleCount / norm.length) * 100),
     brakingPct: Math.round((brakingCount / norm.length) * 100),
-    maxRpm: Math.round(maxRpm),
-    drsPct: Math.round((drsCount / norm.length) * 100),
+    maxRpm: hasRpm ? Math.round(maxRpm) : 0,
+    hasRpm,
+    drsPct: hasDrs ? Math.round((drsOpenCount / drsValidCount) * 100) : 0,
     hasDrs,
+    drsOpenCount,
+    drsEligibleCount,
     sampleCount: norm.length,
   };
 }
+
+export const FULL_RESOLUTION_MAX_POINTS = 900;
 
 export function compareTelemetry(
   samplesA: TelemetryCarSample[],
   samplesB: TelemetryCarSample[],
   lapA: TelemetryLap | null,
   lapB: TelemetryLap | null,
-  opts: { steps?: number; alignBy?: TelemetryAlignment } = {},
+  opts: { steps?: number; alignBy?: TelemetryAlignment; resolution?: 'full' | 'uniform'; maxPoints?: number } = {},
 ): TelemetryComparison {
+  const resolution = opts.resolution ?? 'uniform';
   const steps = Math.max(1, Math.floor(opts.steps ?? 100));
+  const maxPoints = Math.max(20, Math.floor(opts.maxPoints ?? FULL_RESOLUTION_MAX_POINTS));
   const requested = opts.alignBy ?? 'time';
   const winA = computeLapTimeWindow(lapA);
   const winB = computeLapTimeWindow(lapB);
@@ -326,27 +539,55 @@ export function compareTelemetry(
   const coverageB = coverageOf(normB, winB);
 
   if (normA.length === 0 && normB.length === 0) {
-    return { points: [], alignment: requested, requested, coverageA, coverageB };
+    return {
+      points: [],
+      alignment: requested,
+      requested,
+      coverageA,
+      coverageB,
+      resolution,
+      sampleCountA: 0,
+      sampleCountB: 0,
+      distanceAvailable: false,
+      decimated: false,
+    };
   }
+
+  const distA = normA.length > 0 && winA ? toDistanceAxis(normA, winA) : null;
+  const distB = normB.length > 0 && winB ? toDistanceAxis(normB, winB) : null;
+  // Both laps must be on the same axis, so one unreliable lap makes distance unavailable for the pair.
+  const distanceAvailable = (normA.length === 0 || distA != null) && (normB.length === 0 || distB != null);
 
   let alignment: TelemetryAlignment = 'time';
   let axisA = normA;
   let axisB = normB;
-  if (requested === 'distance') {
-    const distA = normA.length > 0 && winA ? toDistanceAxis(normA, winA) : null;
-    const distB = normB.length > 0 && winB ? toDistanceAxis(normB, winB) : null;
-    // Both laps must be on the same axis, so one unreliable lap sends the pair back to time.
-    if ((normA.length === 0 || distA) && (normB.length === 0 || distB)) {
-      alignment = 'distance';
-      axisA = distA ?? [];
-      axisB = distB ?? [];
+  if (requested === 'distance' && distanceAvailable) {
+    alignment = 'distance';
+    axisA = distA ?? [];
+    axisB = distB ?? [];
+  }
+
+  // Build axis coordinates: uniform grid (backward-compat default) or full union of real samples.
+  let positions: number[];
+  if (resolution === 'full') {
+    const rawPositions: number[] = [];
+    for (const s of axisA) rawPositions.push(s.x);
+    for (const s of axisB) rawPositions.push(s.x);
+    rawPositions.sort((a, b) => a - b);
+    positions = [];
+    for (const x of rawPositions) {
+      const clamped = Math.max(0, Math.min(100, x));
+      if (positions.length === 0 || clamped - positions[positions.length - 1] >= 0.01) {
+        positions.push(clamped);
+      }
     }
+  } else {
+    positions = Array.from({ length: steps + 1 }, (_, i) => (i / steps) * 100);
   }
 
   const round3 = (v: number) => Math.round(v * 1000) / 1000;
-  const points: AlignedTelemetryPoint[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const pct = (i / steps) * 100;
+  let points: AlignedTelemetryPoint[] = [];
+  for (const pct of positions) {
     const a = sampleAtX(axisA, pct);
     const b = sampleAtX(axisB, pct);
     points.push({
@@ -367,7 +608,25 @@ export function compareTelemetry(
       deltaTime: alignment === 'distance' && a && b ? round3(a.tSec - b.tSec) : null,
     });
   }
-  return { points, alignment, requested, coverageA, coverageB };
+
+  let decimated = false;
+  if (resolution === 'full' && points.length > maxPoints) {
+    points = decimatePreservePeaks(points, maxPoints);
+    decimated = true;
+  }
+
+  return {
+    points,
+    alignment,
+    requested,
+    coverageA,
+    coverageB,
+    resolution,
+    sampleCountA: normA.length,
+    sampleCountB: normB.length,
+    distanceAvailable,
+    decimated,
+  };
 }
 
 /** Kept for existing callers: returns only the points. Defaults to the original time alignment. */

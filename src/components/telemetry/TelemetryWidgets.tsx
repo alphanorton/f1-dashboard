@@ -2,10 +2,13 @@ import React from 'react';
 import { ResponsiveContainer } from 'recharts';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { formatLapTime } from '@/lib/motion';
-import type {
-  AlignedTelemetryPoint,
-  DriverTelemetrySummary,
-  TelemetryLap,
+import {
+  computeDrsSegments,
+  drsStatusLabel,
+  type AlignedTelemetryPoint,
+  type DriverTelemetrySummary,
+  type DrsSegmentState,
+  type TelemetryLap,
 } from '@/lib/telemetry';
 import {
   formatDriverLabel,
@@ -25,7 +28,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   ariaLabel,
 }: {
-  options: ReadonlyArray<{ value: T; label: string }>;
+  options: ReadonlyArray<{ value: T; label: string; disabled?: boolean; title?: string }>;
   value: T;
   onChange: (next: T) => void;
   ariaLabel: string;
@@ -41,12 +44,19 @@ export function SegmentedControl<T extends string>({
           key={opt.value}
           type="button"
           role="radio"
+          disabled={opt.disabled}
+          aria-disabled={opt.disabled || undefined}
+          title={opt.title}
           aria-checked={value === opt.value}
-          onClick={() => onChange(opt.value)}
+          onClick={() => {
+            if (!opt.disabled) onChange(opt.value);
+          }}
           className={
-            value === opt.value
-              ? 'min-h-[32px] rounded-md bg-f1-red px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70'
-              : 'min-h-[32px] rounded-md px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60'
+            opt.disabled
+              ? 'min-h-[32px] cursor-not-allowed rounded-md px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-gray-500 opacity-55'
+              : value === opt.value
+                ? 'min-h-[32px] rounded-md bg-f1-red px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70'
+                : 'min-h-[32px] rounded-md px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red/60'
           }
         >
           {opt.label}
@@ -63,6 +73,7 @@ export function ChartCard({
   ariaLabel,
   heightClass,
   step = 5,
+  footer,
   children,
 }: {
   icon: React.ReactNode;
@@ -71,6 +82,7 @@ export function ChartCard({
   ariaLabel: string;
   heightClass: string;
   step?: number;
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -93,7 +105,141 @@ export function ChartCard({
         </div>
         <span aria-hidden="true" className="tel-chart-cursor pointer-events-none" />
       </div>
+      {footer}
     </section>
+  );
+}
+
+const DRS_SEGMENT_CLASS: Record<DrsSegmentState, string> = {
+  open: 'bg-sky-400',
+  eligible: 'bg-amber-400/90',
+  closed: 'bg-white/[0.08]',
+  missing: 'bg-transparent border-y border-dashed border-gray-600/40',
+};
+
+export function DrsIndicatorStrip({
+  points,
+  zoomStart,
+  zoomEnd,
+  labelA,
+  labelB,
+  colorA,
+  colorB,
+  hasDrsA,
+  hasDrsB,
+}: {
+  points: AlignedTelemetryPoint[];
+  zoomStart: number;
+  zoomEnd: number;
+  labelA: string;
+  labelB: string;
+  colorA: string;
+  colorB: string;
+  hasDrsA: boolean;
+  hasDrsB: boolean;
+}) {
+  const span = Math.max(0.01, zoomEnd - zoomStart);
+  const segsA = hasDrsA ? computeDrsSegments(points, 'A') : [];
+  const segsB = hasDrsB ? computeDrsSegments(points, 'B') : [];
+
+  const renderRow = (label: string, color: string, hasDrs: boolean, segments: ReturnType<typeof computeDrsSegments>) => {
+    const visible = segments
+      .map((seg) => {
+        const clampedStart = Math.max(zoomStart, seg.start);
+        const clampedEnd = Math.min(zoomEnd, seg.end);
+        return clampedEnd > clampedStart ? { ...seg, start: clampedStart, end: clampedEnd } : null;
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
+    const openCount = visible.filter((s) => s.state === 'open').length;
+    const openShare = visible
+      .filter((s) => s.state === 'open')
+      .reduce((acc, s) => acc + ((s.end - s.start) / span) * 100, 0);
+
+    return (
+      <div className="flex items-center gap-2.5">
+        <span className="flex w-12 shrink-0 items-center gap-1.5 font-mono text-[11px] font-semibold text-gray-300">
+          <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+          <span className="truncate">{label}</span>
+        </span>
+        {!hasDrs ? (
+          <div className="flex h-2.5 flex-1 items-center rounded border border-dashed border-gray-700/70 bg-black/20 px-2">
+            <span className="text-[10px] leading-none text-gray-500">DRS unavailable</span>
+          </div>
+        ) : (
+          <div
+            role="img"
+            aria-label={
+              openCount > 0
+                ? `${label} DRS open in ${openCount} segment${openCount === 1 ? '' : 's'} (${Math.round(openShare)}% of visible range)`
+                : `${label} DRS closed across visible range`
+            }
+            className="relative h-2.5 flex-1 overflow-hidden rounded bg-black/40 ring-1 ring-white/5"
+          >
+            {visible.map((seg, idx) => (
+              <span
+                key={`${seg.start}-${idx}`}
+                style={{
+                  left: `${((seg.start - zoomStart) / span) * 100}%`,
+                  width: `${Math.max(0.35, ((seg.end - seg.start) / span) * 100)}%`,
+                }}
+                title={
+                  seg.state === 'open'
+                    ? `DRS open (${seg.start.toFixed(1)}%–${seg.end.toFixed(1)}%)`
+                    : seg.state === 'eligible'
+                      ? `DRS eligible (${seg.start.toFixed(1)}%–${seg.end.toFixed(1)}%)`
+                      : seg.state === 'closed'
+                        ? `DRS off (${seg.start.toFixed(1)}%–${seg.end.toFixed(1)}%)`
+                        : `DRS missing (${seg.start.toFixed(1)}%–${seg.end.toFixed(1)}%)`
+                }
+                className={`absolute inset-y-0 ${DRS_SEGMENT_CLASS[seg.state]}`}
+              />
+            ))}
+          </div>
+        )}
+        <span className="w-10 shrink-0 text-right font-mono text-[10px] tabular-nums text-gray-400">
+          {!hasDrs ? '—' : `${Math.round(openShare)}%`}
+        </span>
+      </div>
+    );
+  };
+
+  const anyDrsOpen =
+    segsA.some((s) => s.state === 'open' && s.end > zoomStart && s.start < zoomEnd) ||
+    segsB.some((s) => s.state === 'open' && s.end > zoomStart && s.start < zoomEnd);
+
+  return (
+    <div className="mt-3 space-y-1.5 border-t border-gray-800/80 pt-3" aria-label="DRS activation segments">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span className="font-semibold uppercase tracking-wider text-gray-300">DRS segments</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-gray-400">
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-2 w-2.5 rounded-[2px] bg-sky-400" aria-hidden="true" />
+            Open
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-2 w-2.5 rounded-[2px] bg-amber-400/90" aria-hidden="true" />
+            Eligible
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="inline-block h-2 w-2.5 rounded-[2px] bg-white/[0.12]" aria-hidden="true" />
+            Off
+          </span>
+        </div>
+      </div>
+      <div className="space-y-1.5 pl-0 sm:pl-9 sm:pr-3">
+        {renderRow(labelA, colorA, hasDrsA, segsA)}
+        {renderRow(labelB, colorB, hasDrsB, segsB)}
+      </div>
+      {!hasDrsA && !hasDrsB ? (
+        <p className="text-[11px] text-gray-400">
+          DRS channel is unavailable in the returned OpenF1 car_data samples for these laps.
+        </p>
+      ) : !anyDrsOpen ? (
+        <p className="text-[11px] text-gray-400">
+          No DRS activation (OpenF1 codes 10/12/14) recorded in the visible range.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -144,16 +290,31 @@ export function TelemetryChartTooltip({
     </div>
   );
 
+  const numericLabel = Number(label);
+  const formattedAxis = Number.isFinite(numericLabel)
+    ? (Math.abs(numericLabel - Math.round(numericLabel)) < 0.05 ? numericLabel.toFixed(0) : numericLabel.toFixed(1))
+    : String(label ?? '');
+
   return (
     <div className="rounded-lg border border-gray-700 bg-[#0B0E16]/95 px-3 py-2 text-xs shadow-xl">
       <p className="mb-1.5 font-mono text-[11px] font-semibold text-gray-400">
-        {axisLabel} {Number(label).toFixed(0)}%
+        {axisLabel} {formattedAxis}%
       </p>
       <div className="space-y-1 tabular-nums">
         {mode === 'speed' && (
           <>
-            {pt.speedA != null && row(labelA, colorA, `${pt.speedA} km/h${pt.gearA ? ` · G${pt.gearA}` : ''}`)}
-            {pt.speedB != null && row(labelB, colorB, `${pt.speedB} km/h${pt.gearB ? ` · G${pt.gearB}` : ''}`)}
+            {pt.speedA != null &&
+              row(
+                labelA,
+                colorA,
+                `${pt.speedA} km/h${pt.gearA ? ` · G${pt.gearA}` : ''}${pt.drsA != null ? ` · ${drsStatusLabel(pt.drsA)}` : ''}`,
+              )}
+            {pt.speedB != null &&
+              row(
+                labelB,
+                colorB,
+                `${pt.speedB} km/h${pt.gearB ? ` · G${pt.gearB}` : ''}${pt.drsB != null ? ` · ${drsStatusLabel(pt.drsB)}` : ''}`,
+              )}
           </>
         )}
         {mode === 'delta' && pt.speedDelta != null && (
@@ -176,14 +337,24 @@ export function TelemetryChartTooltip({
         )}
         {mode === 'inputs' && (
           <>
-            {pt.throttleA != null && row(labelA, colorA, `Thr ${pt.throttleA}% · Brk ${pt.brakeA ?? 0}%`)}
-            {pt.throttleB != null && row(labelB, colorB, `Thr ${pt.throttleB}% · Brk ${pt.brakeB ?? 0}%`)}
+            {(pt.throttleA != null || pt.brakeA != null) &&
+              row(labelA, colorA, `Thr ${pt.throttleA != null ? `${pt.throttleA}%` : '—'} · Brk ${pt.brakeA != null ? `${pt.brakeA}%` : '—'}`)}
+            {(pt.throttleB != null || pt.brakeB != null) &&
+              row(labelB, colorB, `Thr ${pt.throttleB != null ? `${pt.throttleB}%` : '—'} · Brk ${pt.brakeB != null ? `${pt.brakeB}%` : '—'}`)}
           </>
         )}
         {mode === 'gear' && (
           <>
             {pt.gearA != null && row(labelA, colorA, `G${pt.gearA}${pt.rpmA ? ` · ${pt.rpmA.toLocaleString()} rpm` : ''}`)}
             {pt.gearB != null && row(labelB, colorB, `G${pt.gearB}${pt.rpmB ? ` · ${pt.rpmB.toLocaleString()} rpm` : ''}`)}
+          </>
+        )}
+        {mode === 'rpm' && (
+          <>
+            {pt.rpmA != null &&
+              row(labelA, colorA, `${pt.rpmA.toLocaleString()} rpm${pt.gearA ? ` · G${pt.gearA}` : ''}${pt.drsA != null ? ` · ${drsStatusLabel(pt.drsA)}` : ''}`)}
+            {pt.rpmB != null &&
+              row(labelB, colorB, `${pt.rpmB.toLocaleString()} rpm${pt.gearB ? ` · G${pt.gearB}` : ''}${pt.drsB != null ? ` · ${drsStatusLabel(pt.drsB)}` : ''}`)}
           </>
         )}
       </div>
@@ -329,7 +500,7 @@ export function DriverSummaryCard({
       <div className="mt-4 grid grid-cols-2 gap-x-2 gap-y-3 border-t border-gray-800/80 pt-3 sm:grid-cols-3">
         {metric('Top speed', summary ? `${summary.topSpeed} km/h` : null)}
         {metric('Avg speed', summary ? `${summary.avgSpeed} km/h` : null)}
-        {metric('Max RPM', summary && summary.maxRpm > 0 ? summary.maxRpm.toLocaleString() : null)}
+        {metric('Max RPM', summary ? (summary.hasRpm === false || summary.maxRpm <= 0 ? 'N/A' : summary.maxRpm.toLocaleString()) : null)}
         {metric('Full throttle', summary ? `${summary.fullThrottlePct}%` : null, 'text-emerald-400')}
         {metric('Braking', summary ? `${summary.brakingPct}%` : null, 'text-red-400')}
         {metric('DRS open', summary ? (summary.hasDrs === false ? 'N/A' : `${summary.drsPct}%`) : null, 'text-sky-300')}

@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
@@ -62,8 +63,123 @@ function liveApiDevPlugin(): Plugin {
   };
 }
 
+const VALID_STATIC_ROUTES = new Set([
+  '/',
+  '/grand-prix',
+  '/standings',
+  '/drivers',
+  '/teams',
+  '/track-map',
+  '/tyres',
+  '/pit-stops',
+  '/fastest-laps',
+  '/telemetry',
+  '/live',
+  '/replay',
+  '/settings',
+]);
+
+function loadVercelRouteMatchers(): {
+  redirects: Map<string, string>;
+  rewriteRegexes: RegExp[];
+} {
+  try {
+    const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8')) as {
+      redirects?: Array<{ source: string; destination: string }>;
+      rewrites?: Array<{ source: string; destination: string }>;
+    };
+    const redirects = new Map((config.redirects ?? []).map((r) => [r.source, r.destination]));
+    const rewriteRegexes = (config.rewrites ?? []).map((r) => {
+      const pattern = r.source.replace(/:[A-Za-z0-9_]+\(([^)]+)\)/g, '(?:$1)');
+      return new RegExp(`^${pattern}$`);
+    });
+    return { redirects, rewriteRegexes };
+  } catch {
+    return { redirects: new Map(), rewriteRegexes: [] };
+  }
+}
+
+function shouldCheckHtmlRoute(req: IncomingMessage): string | null {
+  const method = req.method?.toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return null;
+  const rawUrl = req.url ?? '/';
+  const rawPath = rawUrl.split('?')[0] ?? '/';
+  let pathname = rawPath;
+  try {
+    pathname = decodeURIComponent(rawPath);
+  } catch {
+    pathname = rawPath;
+  }
+  if (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/assets/') ||
+    pathname.startsWith('/@') ||
+    pathname.startsWith('/src/') ||
+    pathname.startsWith('/node_modules/') ||
+    pathname.startsWith('/__')
+  ) {
+    return null;
+  }
+  if (path.posix.extname(pathname)) return null;
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return normalized;
+}
+
+function spaStatus404Plugin(): Plugin {
+  const { redirects, rewriteRegexes } = loadVercelRouteMatchers();
+
+  const isKnownRoute = (normalized: string) =>
+    VALID_STATIC_ROUTES.has(normalized) || rewriteRegexes.some((re) => re.test(normalized));
+
+  return {
+    name: 'spa-status-404',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const normalized = shouldCheckHtmlRoute(req);
+        if (!normalized) return next();
+        const redirectTarget = redirects.get(normalized);
+        if (redirectTarget) {
+          res.statusCode = 301;
+          res.setHeader('Location', redirectTarget);
+          res.end();
+          return;
+        }
+        if (isKnownRoute(normalized)) return next();
+
+        const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
+        const transformed = await server.transformIndexHtml(req.url ?? normalized, rawHtml);
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(req.method?.toUpperCase() === 'HEAD' ? undefined : transformed);
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const normalized = shouldCheckHtmlRoute(req);
+        if (!normalized) return next();
+        const redirectTarget = redirects.get(normalized);
+        if (redirectTarget) {
+          res.statusCode = 301;
+          res.setHeader('Location', redirectTarget);
+          res.end();
+          return;
+        }
+        if (isKnownRoute(normalized)) return next();
+
+        const distDir = path.resolve(__dirname, 'dist');
+        const notFoundFile = path.join(distDir, '404.html');
+        const fallbackFile = fs.existsSync(notFoundFile) ? notFoundFile : path.join(distDir, 'index.html');
+        if (!fs.existsSync(fallbackFile)) return next();
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(req.method?.toUpperCase() === 'HEAD' ? undefined : fs.readFileSync(fallbackFile));
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), liveApiDevPlugin()],
+  plugins: [react(), liveApiDevPlugin(), spaStatus404Plugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
