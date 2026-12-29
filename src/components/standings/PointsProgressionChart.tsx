@@ -7,7 +7,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Legend,
   ReferenceLine,
 } from 'recharts';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -157,23 +156,6 @@ export function PointsProgressionChart({
               tickFormatter={(value: number) => String(value)}
             />
             <Tooltip content={<ProgressionTooltip />} />
-            <Legend
-              onMouseEnter={(o) => setFocusKey(String(o.value))}
-              onMouseLeave={() => setFocusKey(null)}
-              onClick={(o) => {
-                const key = String(o.value);
-                setFocusKey((prev) => (prev === key ? null : key));
-              }}
-              wrapperStyle={{ fontSize: 12, color: '#d1d5db', paddingTop: 8, cursor: 'pointer' }}
-              formatter={(value: string) => {
-                const s = series.find((x) => x.key === value);
-                if (!s) return value;
-                const finalValue = [...s.points].reverse().find((pt) => pt.value != null)?.value;
-                const scopeNote =
-                  teamScope && finalValue != null ? ` — ${finalValue} pts for ${teamScope}` : '';
-                return `${s.driver} (${s.team})${scopeNote}${s.key === championCode ? ' · Champion' : ''}`;
-              }}
-            />
             {clinchRound != null && (
               <ReferenceLine
                 x={clinchRound}
@@ -208,6 +190,36 @@ export function PointsProgressionChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
+      {/* Legend lives in normal flow below the fixed-height chart. Recharts'
+          in-chart legend overflows its container with a full 22-driver
+          field and paints over the following panel. */}
+      <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3" aria-label="Chart legend">
+        {series.map((s) => {
+          const finalValue = [...s.points].reverse().find((pt) => pt.value != null)?.value;
+          const scopeNote =
+            teamScope && finalValue != null ? ` — ${finalValue} pts for ${teamScope}` : '';
+          const label = `${s.driver} (${s.team})${scopeNote}${s.key === championCode ? ' · Champion' : ''}`;
+          const active = focusKey === s.key;
+          return (
+            <li key={s.key} className="min-w-0">
+              <button
+                type="button"
+                aria-pressed={active}
+                aria-label={`Highlight ${label}`}
+                onMouseEnter={() => setFocusKey(s.key)}
+                onMouseLeave={() => setFocusKey(null)}
+                onFocus={() => setFocusKey(s.key)}
+                onBlur={() => setFocusKey(null)}
+                onClick={() => setFocusKey((prev) => (prev === s.key ? null : s.key))}
+                className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red ${active ? 'bg-white/10 text-white' : 'text-gray-300 hover:bg-white/5'}`}
+              >
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
+                <span className="min-w-0 break-words [overflow-wrap:normal]">{label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

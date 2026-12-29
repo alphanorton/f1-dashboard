@@ -80,7 +80,7 @@ export function DriversIndex() {
               <Link
                 to={buildDriverProfilePath(driver.code)}
                 aria-label={`${driver.name} driver profile`}
-                className="flex h-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#120e14]/90 p-4 shadow-lg transition-colors hover:border-rose-300/40 hover:bg-[#171019] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                className="flex h-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#120e14]/90 rc-crimson-surface p-4 shadow-lg transition-colors hover:border-rose-300/40 hover:bg-[#171019] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
                 <span className="flex items-center gap-3">
                   <DriverAvatar code={driver.code} name={driver.name} team={driver.team} size={52} />
@@ -161,7 +161,7 @@ export function TeamsIndex() {
 
       <Link
         to="/teams/legends"
-        className="group flex min-h-[56px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-[#120e14]/90 px-4 py-3.5 shadow-lg transition-colors hover:border-amber-300/55 hover:bg-[#17111a] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-5"
+        className="group flex min-h-[56px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-[#120e14]/90 rc-crimson-surface px-4 py-3.5 shadow-lg transition-colors hover:border-amber-300/55 hover:bg-[#17111a] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-5"
         style={{
           backgroundImage: 'radial-gradient(420px 140px at 0% 50%, rgba(245, 158, 11, 0.12), transparent 72%)',
         }}
@@ -204,7 +204,7 @@ export function TeamsIndex() {
               <Link
                 to={buildTeamProfilePath(team.shortName)}
                 aria-label={`${team.shortName} team profile`}
-                className="flex h-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#120e14]/90 p-4 shadow-lg transition-colors hover:border-rose-300/40 hover:bg-[#171019] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                className="flex h-full flex-col gap-3 rounded-2xl border border-white/10 bg-[#120e14]/90 rc-crimson-surface p-4 shadow-lg transition-colors hover:border-rose-300/40 hover:bg-[#171019] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
                 <span className="flex items-center gap-3">
                   <TeamLogo team={team.shortName} size={52} />

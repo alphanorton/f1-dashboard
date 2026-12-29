@@ -31,7 +31,7 @@ export function TeamLegendCard({
     <article
       aria-labelledby={headingId}
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#120e14]/90 shadow-lg transition-colors hover:border-white/25',
+        'flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#120e14]/90 rc-crimson-surface shadow-lg transition-colors hover:border-white/25',
         className,
       )}
       style={{

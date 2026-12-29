@@ -921,7 +921,7 @@ export function PitStops() {
 
               {/* Card 2: Best Team Average */}
               <div
-                className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
+                className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4"
                 style={
                   {
                     '--team-color': bestTeam ? getTeamColor(bestTeam.team) : '#6B7280',
@@ -951,7 +951,7 @@ export function PitStops() {
 
               {/* Card 3: Most Time Lost */}
               <div
-                className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
+                className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4"
                 style={
                   {
                     '--team-color': mostTimeLost ? getTeamColor(mostTimeLost.team) : '#6B7280',
@@ -1160,7 +1160,7 @@ export function PitStops() {
                 {barRankingSlice.length > 0 && (
                   <section
                     aria-label="Fastest pit stops horizontal bar ranking"
-                    className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
+                    className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4"
                   >
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -1257,7 +1257,7 @@ export function PitStops() {
                 )}
 
                 {/* Compact Pit-Wall Fastest Stops Table */}
-                <section aria-label="Fastest pit stops ranking" className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
+                <section aria-label="Fastest pit stops ranking" className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm md:min-w-[640px]">
                       <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-[11px] font-bold uppercase tracking-wider text-gray-400 sm:text-xs">
@@ -1399,7 +1399,7 @@ export function PitStops() {
                 {stintTimelineData && (
                   <section
                     aria-label="Per-driver stint timeline strip"
-                    className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
+                    className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4"
                   >
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -1522,7 +1522,7 @@ export function PitStops() {
             {activeTab === 'teams' && (
               <section aria-label="Team pit-stop averages and medians" className="space-y-4">
                 {chartTeamData.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4">
+                  <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4">
                     <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-300">
                       Average vs Median Pit-Lane Time by Team (seconds)
                     </h2>
@@ -1561,7 +1561,7 @@ export function PitStops() {
                   </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface">
                   <div className="overflow-x-auto">
                     <table className="responsive-card-table w-full min-w-[600px] text-left text-sm">
                       <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
@@ -1614,7 +1614,7 @@ export function PitStops() {
             {/* Tab: Stop Count Distribution & Duration Histogram */}
             {activeTab === 'distribution' && (
               <section aria-label="Pit-stop distributions" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4">
+                <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4">
                   <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-300">
                     Stop Count per Driver
                   </h2>
@@ -1650,7 +1650,7 @@ export function PitStops() {
                   )}
                 </div>
 
-                <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4">
+                <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4">
                   <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-300">
                     Stop Duration Distribution (excluding &gt;{MAX_NORMAL_PIT_DURATION_SEC}s)
                   </h2>
@@ -1691,7 +1691,7 @@ export function PitStops() {
             {/* Tab: Total Time Lost in Pits */}
             {activeTab === 'time-lost' && (
               <section aria-label="Total time lost in pits" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface">
                   <div className="border-b border-white/10 px-4 py-3">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-gray-300">
                       Cumulative Pit-Lane Time by Driver
@@ -1747,7 +1747,7 @@ export function PitStops() {
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface">
                   <div className="border-b border-white/10 px-4 py-3">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-gray-300">
                       Cumulative Pit-Lane Time by Team
@@ -1838,7 +1838,7 @@ export function PitStops() {
                     message="Position impact cannot be derived for this race because lap-by-lap position data was not returned by Jolpica."
                   />
                 ) : (
-                  <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
+                  <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface">
                     <div className="overflow-x-auto">
                       <table className="responsive-card-table w-full min-w-[640px] text-left text-sm">
                         <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
