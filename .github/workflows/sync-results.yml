@@ -39,6 +39,10 @@ jobs:
       - name: Check the API and update the data
         run: python3 tools/sync-results.py ${{ inputs.dry_run && '--dry-run' || '' }}
 
+      - name: Rebuild the global search index from bundled data
+        if: ${{ !inputs.dry_run }}
+        run: node tools/build-search-index.mjs
+
       - name: Commit the result
         if: ${{ !inputs.dry_run }}
         run: |
