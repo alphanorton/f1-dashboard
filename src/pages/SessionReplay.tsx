@@ -411,7 +411,7 @@ export function SessionReplay() {
       {/* Selectors */}
       <section
         aria-label="Replay session selectors"
-        className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5 sm:flex-row sm:flex-wrap sm:items-end"
+        className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-3.5 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="replay-season-select" className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
@@ -796,7 +796,7 @@ export function SessionReplay() {
             {/* Left Column: Pit-Wall Timing Tower */}
             <section
               aria-label="Replay timing tower"
-              className="min-w-0 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90"
+              className="min-w-0 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface"
             >
               <div className="space-y-2 border-b border-white/10 bg-gray-950/90 px-3 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1036,7 +1036,7 @@ export function SessionReplay() {
 
               <section
                 aria-label="Replay race control messages"
-                className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5"
+                className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-3.5"
               >
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <h3 className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">

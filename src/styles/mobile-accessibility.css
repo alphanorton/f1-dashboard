@@ -84,12 +84,15 @@
    * native <select> controls (wrapping breaks the control) and labels
    * inside absolutely-positioned stint/segment bars, where the full
    * text is already in the button's aria-label and the sequence list
-   * below the bar. Desktop keeps the designed single-line ellipsis. */
+   * below the bar. Desktop keeps the designed single-line ellipsis.
+   * break-word (not anywhere): `anywhere` shrinks min-content sizing,
+   * letting flex siblings squeeze names into letter-by-letter columns. */
   .truncate {
     overflow: visible;
     text-overflow: clip;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   select.truncate,
@@ -212,7 +215,8 @@
     padding: 0 !important;
     text-align: left !important;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 
   .responsive-card-table > tbody > tr > td[data-label='Pos'] {

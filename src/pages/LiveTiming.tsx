@@ -498,7 +498,7 @@ export function LiveTiming() {
       <section
         aria-label="Session status"
         className={cn(
-          'rounded-xl border bg-[#0b0d14]/95 p-3.5 shadow-lg transition-colors',
+          'rounded-xl border bg-[#0b0d14]/95 rc-crimson-surface p-3.5 shadow-lg transition-colors',
           flagGlowMode === 'red'
             ? 'border-red-500/60'
             : flagGlowMode === 'yellow'
@@ -630,7 +630,7 @@ export function LiveTiming() {
           className="grid grid-cols-1 gap-4 lg:grid-cols-2"
         >
           {/* Next Session Countdown Card */}
-          <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-f1-redText">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -713,7 +713,7 @@ export function LiveTiming() {
           </div>
 
           {/* Latest Session Summary Card */}
-          <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-4">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
                 <Activity className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
@@ -824,7 +824,7 @@ export function LiveTiming() {
         {/* Left: Full Pit-Wall Timing Tower */}
         <section
           aria-label="Timing tower"
-          className="min-w-0 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 shadow-lg"
+          className="min-w-0 w-full overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface shadow-lg"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-gray-950/90 px-3.5 py-2.5">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-300">
@@ -1089,7 +1089,7 @@ export function LiveTiming() {
           {/* Gap-to-Leader Chart */}
           <section
             aria-label="Gap to leader chart"
-            className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5"
+            className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-3.5"
           >
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
               <h3 className="text-xs font-black uppercase tracking-wider text-white">
@@ -1139,7 +1139,7 @@ export function LiveTiming() {
           {/* Filterable Race Control Messages */}
           <section
             aria-label="Race control"
-            className="rounded-xl border border-white/10 bg-[#0b0d14]/90 p-3.5 shadow-lg"
+            className="rounded-xl border border-white/10 bg-[#0b0d14]/90 rc-crimson-surface p-3.5 shadow-lg"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">

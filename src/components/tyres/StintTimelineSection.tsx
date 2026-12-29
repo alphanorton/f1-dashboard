@@ -596,24 +596,24 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
   const renderDriver = (driver: DriverRow | null, side: 'A' | 'B') => {
     if (!driver) {
       return (
-        <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-4">
+        <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 rc-crimson-surface p-4">
           <p className="text-sm text-gray-400">Choose a second driver to compare strategies.</p>
         </article>
       );
     }
     return (
-      <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 p-3.5 sm:p-4">
+      <article className="min-w-0 rounded-xl border border-gray-700/60 bg-black/20 rc-crimson-surface p-3.5 sm:p-4">
         <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span
               className="h-9 w-1 shrink-0 rounded-full"
               style={teamColorStyle(driver.teamColour) || { backgroundColor: '#64748b' }}
             />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">
-                {driver.position != null ? `P${driver.position} · ` : ''}{driver.name} <span className="font-mono text-gray-400">#{driver.driverNumber}</span>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-bold text-white [overflow-wrap:normal]">
+                {driver.position != null ? `P${driver.position} · ` : ''}{driver.name} <span className="whitespace-nowrap font-mono text-gray-400">#{driver.driverNumber}</span>
               </p>
-              <p className="truncate text-xs text-gray-400">{driver.team}</p>
+              <p className="break-words text-xs text-gray-400 [overflow-wrap:normal]">{driver.team}</p>
             </div>
           </div>
           <span className="shrink-0 rounded-md border border-gray-700/70 px-2 py-1 font-mono text-[11px] font-bold text-gray-300">
@@ -715,7 +715,7 @@ export function DriverStrategyComparison({ meetingTitle, driverRows }: { meeting
   };
 
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 rc-crimson-surface p-4 sm:p-5">
       <div className="mb-4 flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-f1-redText">Strategy intelligence</p>
@@ -778,9 +778,9 @@ export function SelectedDriverStintsCard({
   return (
     <section
       id="selected-driver-stints"
-      className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 p-4 sm:p-5"
+      className="min-w-0 overflow-hidden rounded-xl border border-gray-700/50 bg-muted/40 rc-crimson-surface p-4 sm:p-5"
     >
-      <div className="mb-4 flex min-w-0 flex-wrap items-start justify-between gap-3">
+      <div className="mb-4 flex min-w-0 flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-black text-white"
@@ -788,25 +788,25 @@ export function SelectedDriverStintsCard({
           >
             {driver.acronym}
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-xs uppercase tracking-widest text-gray-400">Selected driver</p>
-            <p className="truncate font-f1 text-base font-bold text-white">
+            <p className="break-words font-f1 text-base font-bold text-white [overflow-wrap:normal]">
               {driver.name}{' '}
-              <span className="text-gray-400 tabular-nums">#{driver.driverNumber}</span>
+              <span className="whitespace-nowrap text-gray-400 tabular-nums">#{driver.driverNumber}</span>
             </p>
-            <p className="truncate text-xs text-gray-400">{driver.team}</p>
+            <p className="break-words text-xs text-gray-400 [overflow-wrap:normal]">{driver.team}</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-4 text-left sm:text-right">
-          <div>
+        <div className="grid w-full grid-cols-3 gap-3 text-left sm:w-auto sm:gap-4 sm:text-right">
+          <div className="min-w-0">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.totalStints}</p>
             <p className="text-xs uppercase tracking-wide text-gray-400">Stints</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.pitLaps.length}</p>
             <p className="text-xs uppercase tracking-wide text-gray-400">Pit stops</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="font-f1 text-lg font-bold text-white tabular-nums">{driver.maxLap}</p>
             <p className="text-xs uppercase tracking-wide text-gray-400">Laps covered</p>
           </div>
