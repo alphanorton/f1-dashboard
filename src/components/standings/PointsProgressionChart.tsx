@@ -160,7 +160,11 @@ export function PointsProgressionChart({
             <Legend
               onMouseEnter={(o) => setFocusKey(String(o.value))}
               onMouseLeave={() => setFocusKey(null)}
-              wrapperStyle={{ fontSize: 11, color: '#9ca3af', paddingTop: 8, cursor: 'pointer' }}
+              onClick={(o) => {
+                const key = String(o.value);
+                setFocusKey((prev) => (prev === key ? null : key));
+              }}
+              wrapperStyle={{ fontSize: 12, color: '#d1d5db', paddingTop: 8, cursor: 'pointer' }}
               formatter={(value: string) => {
                 const s = series.find((x) => x.key === value);
                 if (!s) return value;

@@ -494,7 +494,7 @@ export function DriverProfile() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="responsive-card-table w-full min-w-[640px] text-sm">
               <thead className="bg-muted/80 text-[11px] uppercase tracking-wider text-gray-400">
                 <tr>
                   <th className="px-4 py-2.5 text-left font-bold">Season</th>
@@ -518,7 +518,7 @@ export function DriverProfile() {
                       key={row.season}
                       className={`transition-colors hover:bg-muted/40 ${isActive ? 'bg-white/[0.04]' : ''}`}
                     >
-                      <td className="px-4 py-2.5">
+                      <td data-label="Season" className="px-4 py-2.5">
                         <button
                           type="button"
                           onClick={() => selectSeason(row.season)}
@@ -530,7 +530,7 @@ export function DriverProfile() {
                           {row.season}
                         </button>
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td data-label="Team" className="px-4 py-2.5">
                         <Link
                           to={buildTeamProfilePath(row.team, row.season)}
                           className="inline-flex items-center gap-2 text-xs font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -540,25 +540,25 @@ export function DriverProfile() {
                           <span>{row.team}</span>
                         </Link>
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono text-xs tabular-nums text-gray-300">
+                      <td data-label="Car number" className="px-3 py-2.5 text-center font-mono text-xs tabular-nums text-gray-300">
                         {row.driverNumber != null ? `#${row.driverNumber}` : '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-f1 font-bold tabular-nums text-white">
+                      <td data-label="Position" className="px-3 py-2.5 text-center font-f1 font-bold tabular-nums text-white">
                         {row.position != null ? `P${row.position}` : 'NC'}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-bold tabular-nums text-white">
+                      <td data-label="Points" className="px-3 py-2.5 text-right font-mono font-bold tabular-nums text-white">
                         {row.points}
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-gray-200">{row.wins}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-gray-200">{row.podiums}</td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-gray-300">
+                      <td data-label="Wins" className="px-3 py-2.5 text-center tabular-nums text-gray-200">{row.wins}</td>
+                      <td data-label="Podiums" className="px-3 py-2.5 text-center tabular-nums text-gray-200">{row.podiums}</td>
+                      <td data-label="Poles" className="px-3 py-2.5 text-center tabular-nums text-gray-300">
                         {row.poles != null ? row.poles : '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-gray-300">
+                      <td data-label="Fastest laps" className="px-3 py-2.5 text-center tabular-nums text-gray-300">
                         {row.fastestLaps != null ? row.fastestLaps : '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-center tabular-nums text-gray-300">{row.starts}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-xs tabular-nums text-gray-300">
+                      <td data-label="Starts" className="px-3 py-2.5 text-center tabular-nums text-gray-300">{row.starts}</td>
+                      <td data-label="Best finish" className="px-3 py-2.5 text-center font-mono text-xs tabular-nums text-gray-300">
                         {row.bestFinish != null ? `P${row.bestFinish}` : '—'}
                       </td>
                     </tr>

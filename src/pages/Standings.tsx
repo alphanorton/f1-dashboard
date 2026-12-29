@@ -519,7 +519,7 @@ export function Standings() {
                     })}
                     {filteredDrivers.length === 0 && (
                       <tr>
-                        <td colSpan={5 + (driversHaveWins ? 1 : 0) + (driversHavePodiums ? 1 : 0)} className="px-4 py-8 text-center text-sm text-gray-400">
+                        <td colSpan={5 + (driversHaveWins ? 1 : 0) + (driversHavePodiums ? 1 : 0)} className="px-4 py-6 text-center text-sm text-gray-400">
                           No drivers match “{driverSearch}”.
                         </td>
                       </tr>
@@ -574,7 +574,7 @@ export function Standings() {
                     </article>
                   );
                 })}
-                {filteredDrivers.length === 0 && <p className="px-2 py-8 text-center text-sm text-gray-400">No drivers match “{driverSearch}”.</p>}
+                {filteredDrivers.length === 0 && <p className="px-2 py-6 text-center text-sm text-gray-400">No drivers match “{driverSearch}”.</p>}
               </div>
             </CardContent>
           </Card>

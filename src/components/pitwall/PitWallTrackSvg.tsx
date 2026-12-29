@@ -235,7 +235,7 @@ export function PitWallTrackSvg({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-white/5 bg-[#07090f] px-4 py-8 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-white/5 bg-[#07090f] px-4 py-5 text-center">
           <MapPinOff className="h-5 w-5 text-gray-500" aria-hidden="true" />
           <p className="mt-2 text-xs font-semibold text-gray-300">
             Circuit outline unavailable

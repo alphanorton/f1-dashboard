@@ -1,0 +1,214 @@
+/*
+ * Mobile / accessibility pass (V1–V5, S8/S9).
+ *
+ * Loaded after index.css from main.tsx so these rules win at equal
+ * specificity without touching index.css (and its animation timing).
+ * Desktop layout is unchanged: everything below is either a contrast
+ * lift for the dimmest text greys or scoped to small viewports.
+ */
+
+/* ---- S8: contrast lift for the dimmest text greys (all viewports) ----
+ * gray-500 (#6b7280) / gray-600 (#4b5563) on the near-black surfaces
+ * fall below WCAG AA for small text. Lift them to gray-400 (#9ca3af),
+ * which keeps the muted look while clearing AA on those surfaces.
+ * Only the text colour utilities are remapped; borders/backgrounds
+ * using the same palette steps are untouched. */
+.text-gray-500,
+.text-zinc-500,
+.text-slate-500 {
+  color: #9ca3af;
+}
+
+.text-gray-600,
+.text-zinc-600,
+.text-slate-600 {
+  color: #9ca3af;
+}
+
+/* Recharts axis ticks are rendered as SVG text with a presentation
+ * fill (#9ca3af / hsl muted); CSS fill wins over the attribute. */
+.recharts-cartesian-axis-tick text {
+  fill: #c3cad6;
+}
+
+/* Legends must wrap instead of clipping/overflowing on narrow screens,
+ * and stay readable (inline wrapperStyle fontSize is overridden). */
+.recharts-legend-wrapper {
+  max-width: 100%;
+}
+
+.recharts-default-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 1rem;
+  row-gap: 0.25rem;
+}
+
+.recharts-legend-item {
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  /* ---- V4: readable chart labels/legends on mobile ---- */
+  .recharts-cartesian-axis-tick text {
+    font-size: 12px;
+  }
+
+  .recharts-legend-wrapper {
+    font-size: 13px !important;
+    line-height: 1.45;
+  }
+
+  .recharts-tooltip-wrapper {
+    max-width: calc(100vw - 2rem);
+  }
+
+  /* ---- S8: no text below 11px, and 11px labels step up to 12px ---- */
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .text-\[11px\] {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  /* ---- V2: names/labels wrap on mobile instead of truncating ----
+   * Audited all 167 `truncate` usages: they are overwhelmingly driver,
+   * team, race and circuit names plus short labels, where an ellipsis
+   * hides real information. On mobile they wrap (cards grow a line)
+   * rather than clip. Two intentional exceptions keep the ellipsis:
+   * native <select> controls (wrapping breaks the control) and labels
+   * inside absolutely-positioned stint/segment bars, where the full
+   * text is already in the button's aria-label and the sequence list
+   * below the bar. Desktop keeps the designed single-line ellipsis. */
+  .truncate {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  select.truncate,
+  button.absolute .truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+
+/* ---- S9: minimum 44px touch targets on touch-sized viewports ----
+ * Buttons, selects, inputs and tabs get a 44px floor. Absolutely
+ * positioned segment/marker buttons inside proportional bars/maps
+ * (including .tmx-cornerbadge map badges) are excluded (a 44px floor would burst their track; their rows/bars
+ * already expose larger labelled targets), as are switches and
+ * checkbox/radio/range inputs whose box is the control itself. */
+@media (max-width: 1023px) {
+  button:not(.absolute):not(.tmx-cornerbadge):not([role='switch']),
+  [role='tab'],
+  [role='button']:not(.absolute),
+  select,
+  textarea,
+  summary {
+    min-height: 44px;
+  }
+
+  button:not(.absolute):not(.tmx-cornerbadge):not([role='switch']) {
+    min-width: 44px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']) {
+    min-height: 44px;
+  }
+
+  /* Link-as-button controls that declare a sub-44px min-height. */
+  a[class*='min-h-'] {
+    min-height: 44px;
+  }
+
+  /* Select option rows (Radix) are menuitems, not buttons. */
+  [role='option'],
+  [role='menuitem'] {
+    min-height: 44px;
+  }
+}
+
+/* ---- V1: responsive card tables on phones ----
+ * Tables tagged .responsive-card-table keep their desktop markup and
+ * columns; below sm each row becomes a two-column card and every cell
+ * shows its column name from data-label, so nothing is hidden behind
+ * horizontal scrolling and no information is dropped. The header row
+ * is visually hidden (the per-cell labels replace it visually). */
+@media (max-width: 639px) {
+  .responsive-card-table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .responsive-card-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .responsive-card-table > tbody {
+    display: block;
+  }
+
+  .responsive-card-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.875rem;
+    row-gap: 0.625rem;
+    padding: 0.75rem;
+  }
+
+  .responsive-card-table > tbody > tr > td,
+  .responsive-card-table > tbody > tr > th {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    text-align: left !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-card-table > tbody > tr > td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.35;
+    text-transform: uppercase;
+    color: #a8b0bf;
+  }
+
+  /* Cells without a label (empty-state colspan rows) and row headers
+   * (e.g. circuit-comparison metric names) span the whole card. */
+  .responsive-card-table > tbody > tr > td:not([data-label]),
+  .responsive-card-table > tbody > tr > td[colspan],
+  .responsive-card-table > tbody > tr > th[scope='row'] {
+    grid-column: 1 / -1;
+  }
+
+  .responsive-card-table > tbody > tr > td:not([data-label])::before {
+    content: none;
+  }
+
+  .responsive-card-table .whitespace-nowrap {
+    white-space: normal;
+  }
+}
