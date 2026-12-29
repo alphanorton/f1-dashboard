@@ -2,7 +2,7 @@ import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 import { DEFAULT_SEASON } from '@/lib/jolpicaNormalize';
 import { fetchOpenF1 } from '@/lib/openf1Client';
 import { resolveOfficialRound } from '@/lib/pitStops';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { normalizedRaceName, type OpenF1Meeting, type OpenF1Session, type OpenF1Stint } from '@/lib/tyreStrategyApi';
 import type { GrandPrixRace, RaceResultEntry } from '@/models/grandPrix';
 
@@ -546,7 +546,7 @@ export function buildOpenF1ReplayDataset(params: {
     const team = d.team_name ?? '';
     const color = d.team_colour
       ? `#${d.team_colour.replace(/^#/, '')}`
-      : getTeamColor2026(team);
+      : getTeamColor(team);
     driverMetaMap.set(key, {
       key,
       number: key,
@@ -714,7 +714,7 @@ export function buildJolpicaLapReplayDataset(params: {
           code: matchedResult?.code ?? driverId.slice(0, 3).toUpperCase(),
           name: matchedResult?.driver ?? fallbackName,
           team,
-          teamColor: getTeamColor2026(team),
+          teamColor: getTeamColor(team),
         });
       }
 

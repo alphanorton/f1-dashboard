@@ -2,7 +2,7 @@
 // Pure drawing code: no React, following the style of src/lib/championCard.ts.
 
 import { formatPitDuration, type PitStopRecord } from '@/lib/pitStops';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 
 export interface PitStopCardData {
   season: number;
@@ -51,7 +51,7 @@ export async function renderPitStopCard(canvas: HTMLCanvasElement, d: PitStopCar
   }
 
   const top = d.fastestStops[0] ?? null;
-  const accentColor = top ? getTeamColor2026(top.team) : ACCENT;
+  const accentColor = top ? getTeamColor(top.team) : ACCENT;
 
   // Background
   ctx.fillStyle = '#0B0B14';
@@ -179,7 +179,7 @@ export async function renderPitStopCard(canvas: HTMLCanvasElement, d: PitStopCar
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    const teamCol = getTeamColor2026(stop.team);
+    const teamCol = getTeamColor(stop.team);
     roundRect(ctx, 84, ry + 16, 8, 46, 4);
     ctx.fillStyle = teamCol;
     ctx.fill();

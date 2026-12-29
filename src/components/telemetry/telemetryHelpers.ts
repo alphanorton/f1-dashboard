@@ -7,6 +7,14 @@ import {
   type TelemetryLap,
   type TelemetryWindow,
 } from '@/lib/telemetry';
+import {
+  loadOpenF1SnapshotIndex,
+  loadSnapshotMeetingByKey,
+  loadSnapshotSessionData,
+  snapshotDrivers,
+  snapshotLaps,
+  snapshotTelemetryPreset,
+} from '@/lib/openf1Snapshots';
 
 export const FIRST_YEAR = 2023; // OpenF1 history starts in 2023
 const CURRENT_YEAR = new Date().getFullYear();
@@ -89,6 +97,88 @@ export async function fetchOpenF1WithTimeout<T>(
   }
 }
 
+/**
+ * Bundled-first telemetry data. The OpenF1 API is only a refresh/fallback:
+ * meetings refresh when the current-season snapshot is over 48h old (a race
+ * may have been held since the last sync), and sessions/drivers/laps/car
+ * data fall back to the API only when they are not in the bundle (practice
+ * sessions, non-preset drivers/laps). Bundled failures never throw here;
+ * API failures keep the existing typed OpenF1Error behaviour.
+ */
+export async function fetchTelemetryMeetings(
+  year: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<OpenF1Meeting[]> {
+  const index = await loadOpenF1SnapshotIndex(year).catch(() => null);
+  if (!index) {
+    return fetchOpenF1WithTimeout<OpenF1Meeting>(`/meetings?year=${year}`, options);
+  }
+  const bundled: OpenF1Meeting[] = index.meetings.map((m) => ({
+    meeting_key: m.meeting_key,
+    meeting_name: m.meeting_name ?? `Meeting ${m.meeting_key}`,
+    meeting_official_name: m.meeting_official_name,
+    location: m.location,
+    country_name: m.country_name,
+    date_start: m.date_start,
+    is_cancelled: m.is_cancelled,
+  }));
+  const generatedMs = index.generatedAt ? Date.parse(index.generatedAt) : NaN;
+  const snapshotStale =
+    year === new Date().getFullYear() &&
+    (!Number.isFinite(generatedMs) || Date.now() - generatedMs > 48 * 3600_000);
+  if (!snapshotStale) return bundled;
+  try {
+    const remote = await fetchOpenF1WithTimeout<OpenF1Meeting>(`/meetings?year=${year}`, options);
+    const bundledKeys = new Set(bundled.map((m) => m.meeting_key));
+    return [...bundled, ...remote.filter((m) => !bundledKeys.has(m.meeting_key))];
+  } catch {
+    return bundled; // Refresh failed (e.g. live lock): bundled data still works.
+  }
+}
+
+export async function fetchTelemetrySessions(
+  meetingKey: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<OpenF1Session[]> {
+  const snapshotMeeting = await loadSnapshotMeetingByKey(meetingKey).catch(() => null);
+  if (snapshotMeeting) {
+    const index = await loadOpenF1SnapshotIndex(snapshotMeeting.season).catch(() => null);
+    const meta = index?.meetings.find((m) => m.meeting_key === meetingKey);
+    if (meta && meta.sessions.length > 0) {
+      return meta.sessions
+        .filter((session) => !session.is_cancelled)
+        .map((session) => ({
+          session_key: session.session_key,
+          meeting_key: session.meeting_key,
+          session_name: session.session_name ?? `Session ${session.session_key}`,
+          session_type: session.session_type ?? '',
+          date_start: session.date_start,
+          date_end: session.date_end,
+        }));
+    }
+  }
+  return fetchOpenF1WithTimeout<OpenF1Session>(`/sessions?meeting_key=${meetingKey}`, options);
+}
+
+export async function fetchTelemetryDrivers(
+  sessionKey: number,
+  options: { signal?: AbortSignal } = {},
+): Promise<OpenF1Driver[]> {
+  const snapshotData = await loadSnapshotSessionData(sessionKey).catch(() => null);
+  const bundled = snapshotDrivers(snapshotData);
+  if (bundled) {
+    // Default comparison pair first: the bundled telemetry preset drivers
+    // (Qualifying P1/P2, Race P1/P2), so the page opens on bundled data.
+    const presetOrder = Object.keys(snapshotData?.telemetryPresets ?? {}).map(Number);
+    const rank = (driverNumber: number) => {
+      const i = presetOrder.indexOf(driverNumber);
+      return i === -1 ? presetOrder.length + driverNumber : i;
+    };
+    return [...bundled].sort((a, b) => rank(a.driver_number) - rank(b.driver_number));
+  }
+  return fetchOpenF1WithTimeout<OpenF1Driver>(`/drivers?session_key=${sessionKey}`, options);
+}
+
 export function useLaps(sessionKey: number | null, driverNumber: number | null) {
   return useQuery({
     queryKey: ['telemetry', 'laps', sessionKey, driverNumber],
@@ -97,6 +187,13 @@ export function useLaps(sessionKey: number | null, driverNumber: number | null) 
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
+      const bundled = snapshotLaps(
+        await loadSnapshotSessionData(sessionKey as number).catch(() => null),
+        driverNumber as number,
+      );
+      if (bundled) {
+        return bundled.filter(isValidTimedLap).sort((a, b) => a.lap_number - b.lap_number);
+      }
       const list = await fetchOpenF1WithTimeout<TelemetryLap>(
         `/laps?session_key=${sessionKey}&driver_number=${driverNumber}`,
         { signal },
@@ -118,13 +215,22 @@ export function useCarData(
     staleTime: IMMUTABLE_STALE_MS,
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
-    queryFn: ({ signal }) =>
-      // A single lap window is about 350 samples per driver.
-      fetchOpenF1WithTimeout<TelemetryCarSample>(
+    queryFn: async ({ signal }) => {
+      // Bundled preset (default pair's best lap, downsampled) first; any
+      // other driver/lap is an API fallback for that single lap window
+      // (about 350 samples per driver).
+      const bundled = snapshotTelemetryPreset(
+        await loadSnapshotSessionData(sessionKey as number).catch(() => null),
+        driverNumber as number,
+        lapNumber,
+      );
+      if (bundled) return bundled;
+      return fetchOpenF1WithTimeout<TelemetryCarSample>(
         `/car_data?session_key=${sessionKey}&driver_number=${driverNumber}` +
           `&date>=${encodeURIComponent(win!.startIso)}&date<=${encodeURIComponent(win!.endIso)}`,
         { signal },
-      ),
+      );
+    },
   });
 }
 

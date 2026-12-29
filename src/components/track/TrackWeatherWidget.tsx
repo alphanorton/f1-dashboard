@@ -16,6 +16,7 @@ import {
 import {
   assessTyreWeatherImpact,
   fetchCircuitLiveWeather,
+  formatWeatherAge,
   type WeatherVisualKind,
 } from '@/lib/trackWeather';
 import { fetchOpenF1 } from '@/lib/openf1Client';
@@ -217,7 +218,9 @@ export function TrackWeatherWidget({
         <div className="flex min-w-0 items-center gap-2.5">
           <WeatherConditionIcon kind={weather.visualKind} isDay={weather.isDay} className="h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white">Current weather at circuit</h3>
+            <h3 className="text-sm font-bold text-white">
+              {weather.isStale ? 'Last known weather at circuit (stale)' : 'Current weather at circuit'}
+            </h3>
             <p className="truncate text-xs text-gray-400">
               {city}, {country} · Now at the circuit ·{' '}
               {weather.source === 'met-no'
@@ -226,6 +229,12 @@ export function TrackWeatherWidget({
               · {weather.conditionLabel}
             </p>
             {contextNote && <p className="text-[11px] font-medium text-amber-200/90">{contextNote}</p>}
+            {weather.isStale && (
+              <p role="status" className="text-[11px] font-medium text-amber-200/90">
+                Stale forecast — live weather providers are unavailable, so this is the last good
+                forecast from {formatWeatherAge(weather.fetchedAt)}. Treat it as indicative, not current.
+              </p>
+            )}
           </div>
         </div>
 
@@ -377,6 +386,9 @@ export function TrackWeatherWidget({
       </div>
 
       <p className="border-t border-rose-300/12 px-4 py-2 text-[11px] leading-relaxed text-gray-500">
+        {weather.isStale
+          ? `Stale: last good forecast fetched ${formatWeatherAge(weather.fetchedAt)}; both live providers failed on the latest refresh. `
+          : ''}
         {weather.source === 'met-no'
           ? 'Source: MET Norway (fallback). Rain outlook is estimated from forecast precipitation, not a model probability. '
           : 'Source: Open-Meteo. '}

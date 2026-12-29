@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { useSeasonBundle } from '@/lib/seasonData';
 import type { RaceResults } from '@/models/grandPrix';
-import { getTeamColor2026, teamTint } from '@/lib/teamColors';
+import { getTeamColor, teamTint } from '@/lib/teamColors';
 import { isReducedMotionActive } from '@/lib/motionPrefs';
 
 interface OfficialDriver {
@@ -240,7 +240,7 @@ export function BarChartRace({
             const r = rank.get(d.code) ?? 99;
             const shown = r < VISIBLE;
             const pts = frame.points[d.code] ?? 0;
-            const color = getTeamColor2026(d.team);
+            const color = getTeamColor(d.team);
             const delta = prevRank && playing ? (prevRank.get(d.code) ?? r) - r : 0;
             return (
               <div

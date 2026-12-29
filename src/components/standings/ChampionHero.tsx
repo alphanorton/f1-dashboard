@@ -4,7 +4,7 @@ import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
 import { ChampionShareDialog } from '@/components/standings/ChampionShareDialog';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
-import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor, teamTint } from '@/lib/teamColors';
 import { computeTitleFight } from '@/components/dashboard/TitleFightCard';
 import type { ResultsFile } from '@/lib/teammates';
 import { findClinchRound, clinchHeadline } from '@/lib/titleClinch';
@@ -70,7 +70,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
     return {
       name: leader.name,
       team: leader.team,
-      teamColor: getTeamColor2026(leader.team),
+      teamColor: getTeamColor(leader.team),
       code: leader.code,
       number: seasonDriverNumber(season, leader.code, full?.driverNumber),
       points: leader.points,
@@ -94,7 +94,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
   const leaderNumber = seasonDriverNumber(season, leader.code, fullLeader?.driverNumber);
   // Only this season's champion photo; otherwise the gradient + avatar.
   const championPhoto = championImageFor(season, 'driver');
-  const color = getTeamColor2026(leader.team);
+  const color = getTeamColor(leader.team);
   const stats = [
     { icon: Flag, label: 'GP wins', value: line.wins },
     { icon: Medal, label: 'Podiums', value: line.podiums },
@@ -155,7 +155,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
           <div className="champ-avatar shrink-0"><DriverAvatar code={leader.code} name={leader.name} team={leader.team} size={88} season={season} /></div>
           <div className="min-w-0">
             <h2 className="text-balance font-f1 text-2xl font-black uppercase leading-tight text-white sm:text-4xl">{leader.name}</h2>
-            <p className="mt-1 text-sm font-semibold" style={{ color: getTeamTextColor2026(leader.team) }}>
+            <p className="mt-1 text-sm font-semibold" style={{ color: getTeamTextColor(leader.team) }}>
               {leader.team}{leaderNumber ? ` · #${leaderNumber}` : ''}{fullLeader?.nationality ? ` · ${fullLeader.nationality}` : ''}
             </p>
             <p className="mt-2 flex items-end gap-2">

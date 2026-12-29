@@ -158,7 +158,7 @@ export function RacePaceSection({
         <div className="py-8">
           <TableSkeleton rows={5} message="Loading historical lap data for race pace..." />
           <p className="mt-2 text-center text-xs text-gray-400">
-            One request for the whole race&apos;s laps; it times out rather than spinning forever.
+            Bundled snapshot first; the OpenF1 API is only used for races not bundled yet.
           </p>
         </div>
       )}
@@ -307,8 +307,13 @@ export function RacePaceSection({
               track-evolution effects; there is no separate fuel correction, and traffic, DRS trains and
               different strategies still affect the numbers. Degradation is a field-wide association between
               tyre age and pace, not a pure measure of one car&apos;s tyre wear. Source: OpenF1 historical
-              (post-session) data{query.data.fromCache ? ', served from this browser’s cache' : ''}; OpenF1 free
-              access is restricted while a session is running.
+              (post-session) data
+              {query.data.fromBundle
+                ? ', served from the bundled snapshot in this site (no live API call)'
+                : query.data.fromCache
+                  ? ', served from this browser’s cache'
+                  : ''}
+              ; OpenF1 free access is restricted while a session is running.
             </p>
           </div>
         </div>

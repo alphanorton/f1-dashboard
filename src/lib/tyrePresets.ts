@@ -5,7 +5,7 @@
 // with OpenF1 data, so a race can be added by dropping a file in - no code change needed.
 // Presets never invent data: stints without a verified compound are omitted from the visual timeline.
 
-import { getTeamColor2026 } from './teamColors.ts';
+import { getTeamColor } from './teamColors.ts';
 
 export interface TyrePresetStint {
   driver: string;
@@ -150,7 +150,7 @@ export function presetDrivers(p: TyrePreset): PresetDriver[] {
       last_name: parts.length > 1 ? parts.slice(1).join(' ') : null,
       name_acronym: s.driver_code,
       team_name: s.team || null,
-      team_colour: getTeamColor2026(s.team).replace('#', ''),
+      team_colour: getTeamColor(s.team).replace('#', ''),
       country_code: null,
     });
   }

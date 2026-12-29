@@ -11,7 +11,7 @@ import {
 import { Award } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 
 export interface FastestLapDriverStat {
   code: string;
@@ -96,7 +96,7 @@ export function FastestLapsBreakdown({
                 />
                 <Bar dataKey="count" radius={[0, 6, 6, 0]} maxBarSize={28}>
                   {driverStats.map((entry) => (
-                    <Cell key={entry.code} fill={getTeamColor2026(entry.team)} />
+                    <Cell key={entry.code} fill={getTeamColor(entry.team)} />
                   ))}
                 </Bar>
               </BarChart>

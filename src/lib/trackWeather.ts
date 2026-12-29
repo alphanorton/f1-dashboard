@@ -16,6 +16,16 @@ export type WeatherSource = 'open-meteo' | 'met-no';
 export interface CircuitLiveWeather {
   /** Which provider produced this forecast. */
   source: WeatherSource;
+  /** When this forecast was fetched from the provider (ISO timestamp). */
+  fetchedAt?: string;
+  /**
+   * True when both providers failed and this is the last good forecast from
+   * cache. The UI must label it stale with its age; it is never presented
+   * as a live reading.
+   */
+  isStale?: boolean;
+  /** Why the live providers failed, when `isStale` is true. */
+  staleReason?: string;
   /**
    * True when `rainProbabilityPct` / `peakRainNext6hPct` are derived from forecast precipitation
    * amounts (MET Norway does not publish a probability) rather than a provider-supplied probability.
@@ -56,6 +66,111 @@ let weatherProxyState: 'unknown' | 'ok' | 'unavailable' = 'unknown';
 
 export function configureWeatherClient(state: 'unknown' | 'ok' | 'unavailable' = 'unknown'): void {
   weatherProxyState = state;
+}
+
+/* ------------------------------------------------------------------ */
+/* Last-good forecast cache (stale fallback)                           */
+/*                                                                     */
+/* Every successful forecast is cached per circuit coordinates (memory */
+/* + localStorage). When both Open-Meteo and MET Norway fail, the      */
+/* cached forecast is returned marked `isStale` with its fetch time,   */
+/* so the widget can show it with an honest stale label instead of an  */
+/* error. Forecasts older than 24h are not served at all: a day-old    */
+/* "current weather" would be misleading even when labelled.           */
+/* ------------------------------------------------------------------ */
+
+export const WEATHER_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const WEATHER_CACHE_PREFIX = 'f1-circuit-weather-v1';
+const weatherMemoryCache = new Map<string, CircuitLiveWeather>();
+
+function weatherCacheKey(latitude: number, longitude: number): string {
+  return `${WEATHER_CACHE_PREFIX}:${latitude.toFixed(4)},${longitude.toFixed(4)}`;
+}
+
+function isUsableCachedWeather(value: unknown): value is CircuitLiveWeather {
+  if (!value || typeof value !== 'object') return false;
+  const w = value as CircuitLiveWeather;
+  return (
+    (w.source === 'open-meteo' || w.source === 'met-no') &&
+    typeof w.fetchedAt === 'string' &&
+    Number.isFinite(Date.parse(w.fetchedAt)) &&
+    typeof w.airTempC === 'number' &&
+    typeof w.trackTempC === 'number' &&
+    typeof w.conditionLabel === 'string' &&
+    Array.isArray(w.hourlyNext6h)
+  );
+}
+
+export function readCachedCircuitWeather(
+  latitude: number,
+  longitude: number,
+  now = Date.now(),
+): CircuitLiveWeather | null {
+  const key = weatherCacheKey(latitude, longitude);
+  const candidates: unknown[] = [weatherMemoryCache.get(key)];
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    if (raw) candidates.push(JSON.parse(raw));
+  } catch {
+    // Corrupt/blocked storage just means no persistent cache.
+  }
+  for (const candidate of candidates) {
+    if (!isUsableCachedWeather(candidate)) continue;
+    const ageMs = now - Date.parse(candidate.fetchedAt as string);
+    if (ageMs >= 0 && ageMs <= WEATHER_CACHE_MAX_AGE_MS) return candidate;
+  }
+  return null;
+}
+
+export function writeCachedCircuitWeather(
+  weather: CircuitLiveWeather,
+  requestedLatitude?: number,
+  requestedLongitude?: number,
+): void {
+  const stamped: CircuitLiveWeather = {
+    ...weather,
+    fetchedAt: weather.fetchedAt ?? new Date().toISOString(),
+    isStale: false,
+    staleReason: undefined,
+  };
+  // Key by the requested coordinates: providers snap to their own grid, so
+  // the returned latitude/longitude may differ in the last decimals.
+  const key = weatherCacheKey(requestedLatitude ?? stamped.latitude, requestedLongitude ?? stamped.longitude);
+  weatherMemoryCache.set(key, stamped);
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, JSON.stringify(stamped));
+    }
+  } catch {
+    // Quota/private-mode failures just mean no persistent cache.
+  }
+}
+
+/** Test hook: forget every cached forecast. */
+export function clearCircuitWeatherCache(): void {
+  weatherMemoryCache.clear();
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(WEATHER_CACHE_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Nothing to clear if storage is unavailable.
+  }
+}
+
+/** Human age for a stale forecast, e.g. "12 min ago" / "3 h ago". */
+export function formatWeatherAge(fetchedAt: string | undefined, now = Date.now()): string {
+  if (!fetchedAt) return 'earlier';
+  const ageMs = now - Date.parse(fetchedAt);
+  if (!Number.isFinite(ageMs) || ageMs < 60_000) return 'just now';
+  const minutes = Math.round(ageMs / 60_000);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  return `${hours} h ago`;
 }
 
 export function describeWeatherCode(code: number): {
@@ -528,8 +643,9 @@ export async function fetchCircuitLiveWeather(
     const isProxy = url.startsWith('/api/');
     try {
       const raw = await fetchJsonWithTimeout<OpenMeteoResponse>(url, signal);
-      const parsed = parseOpenMeteoResponse(raw);
+      const parsed = { ...parseOpenMeteoResponse(raw), fetchedAt: new Date().toISOString(), isStale: false };
       if (isProxy) weatherProxyState = 'ok';
+      writeCachedCircuitWeather(parsed, latitude, longitude);
       return parsed;
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError' && signal?.aborted) {
@@ -556,7 +672,13 @@ export async function fetchCircuitLiveWeather(
     const isProxy = url.startsWith('/api/');
     try {
       const raw = await fetchJsonWithTimeout<MetNoResponse>(url, signal);
-      return parseMetNoResponse(raw, latitude, longitude);
+      const parsed = {
+        ...parseMetNoResponse(raw, latitude, longitude),
+        fetchedAt: new Date().toISOString(),
+        isStale: false,
+      };
+      writeCachedCircuitWeather(parsed, latitude, longitude);
+      return parsed;
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError' && signal?.aborted) {
         throw err;
@@ -565,5 +687,13 @@ export async function fetchCircuitLiveWeather(
     }
   }
 
+  const cached = readCachedCircuitWeather(latitude, longitude);
+  if (cached) {
+    return {
+      ...cached,
+      isStale: true,
+      staleReason: failures.join(' · ') || 'Unable to fetch weather forecast',
+    };
+  }
   throw new Error(failures.join(' · ') || 'Unable to fetch weather forecast');
 }

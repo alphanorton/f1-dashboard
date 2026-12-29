@@ -60,7 +60,7 @@ import {
 import { renderPitStopCard } from '@/lib/pitStopCard';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import {
   PitWallTyreBadge,
   resolveTyreStyle,
@@ -550,7 +550,7 @@ export function PitStops() {
           avg: Number((t.avgSec ?? 0).toFixed(3)),
           median: Number((t.medianSec ?? 0).toFixed(3)),
           stops: t.validStopsCount,
-          color: getTeamColor2026(t.team),
+          color: getTeamColor(t.team),
         })),
     [activeTeamStats],
   );
@@ -924,7 +924,7 @@ export function PitStops() {
                 className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
                 style={
                   {
-                    '--team-color': bestTeam ? getTeamColor2026(bestTeam.team) : '#6B7280',
+                    '--team-color': bestTeam ? getTeamColor(bestTeam.team) : '#6B7280',
                   } as CSSProperties
                 }
               >
@@ -954,7 +954,7 @@ export function PitStops() {
                 className="team-row-bar rounded-xl border border-white/10 bg-[#0b0d14]/90 p-4"
                 style={
                   {
-                    '--team-color': mostTimeLost ? getTeamColor2026(mostTimeLost.team) : '#6B7280',
+                    '--team-color': mostTimeLost ? getTeamColor(mostTimeLost.team) : '#6B7280',
                   } as CSSProperties
                 }
               >
@@ -1194,7 +1194,7 @@ export function PitStops() {
                           stop.durationSec != null && barRankingMaxSec > 0
                             ? Math.max(10, Math.min(100, (stop.durationSec / barRankingMaxSec) * 100))
                             : 10;
-                        const barColor = isFastest ? PURPLE_FASTEST_HEX : getTeamColor2026(stop.team);
+                        const barColor = isFastest ? PURPLE_FASTEST_HEX : getTeamColor(stop.team);
                         const gap = formatStopGap(stop.durationSec, fastestRefSec, isFastest);
 
                         return (
@@ -1285,7 +1285,7 @@ export function PitStops() {
                         ) : (
                           activeFastestStops.map((stop, idx) => {
                             const isFastest = idx === 0 && !stop.isOutlier;
-                            const teamColor = getTeamColor2026(stop.team);
+                            const teamColor = getTeamColor(stop.team);
                             const gap = formatStopGap(stop.durationSec, fastestRefSec, isFastest);
 
                             return (
@@ -1435,7 +1435,7 @@ export function PitStops() {
 
                     <div className="space-y-1.5">
                       {stintTimelineData.drivers.map((driver) => {
-                        const teamColor = getTeamColor2026(driver.team);
+                        const teamColor = getTeamColor(driver.team);
                         return (
                           <div
                             key={`stint-${driver.driverId}`}
@@ -1576,7 +1576,7 @@ export function PitStops() {
                       </thead>
                       <tbody className="divide-y divide-white/[0.06]">
                         {activeTeamStats.map((t) => {
-                          const teamColor = getTeamColor2026(t.team);
+                          const teamColor = getTeamColor(t.team);
                           return (
                             <tr
                               key={t.team}
@@ -1712,7 +1712,7 @@ export function PitStops() {
                           <tr
                             key={row.key}
                             className="team-row-bar transition-colors hover:bg-white/[0.04]"
-                            style={{ '--team-color': getTeamColor2026(row.team) } as CSSProperties}
+                            style={{ '--team-color': getTeamColor(row.team) } as CSSProperties}
                           >
                             <td className="px-4 py-2.5">
                               <div className="flex items-center gap-2">
@@ -1765,7 +1765,7 @@ export function PitStops() {
                       </thead>
                       <tbody className="divide-y divide-white/[0.06]">
                         {activeTeamTimeLost.map((row) => {
-                          const teamColor = getTeamColor2026(row.team);
+                          const teamColor = getTeamColor(row.team);
                           return (
                             <tr
                               key={row.key}
@@ -1856,7 +1856,7 @@ export function PitStops() {
                             <tr
                               key={`${row.stop.driverId}-${row.stop.stop}-${row.stop.lap}`}
                               className="team-row-bar transition-colors hover:bg-white/[0.04]"
-                              style={{ '--team-color': getTeamColor2026(row.stop.team) } as CSSProperties}
+                              style={{ '--team-color': getTeamColor(row.stop.team) } as CSSProperties}
                             >
                               <td className="px-4 py-2.5">
                                 <div className="flex items-center gap-2">

@@ -49,7 +49,7 @@ import { getSeasonBundle, parseSeasonParam } from '@/lib/seasonData';
 import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 import { getFlagUrl } from '@/lib/flags';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import { heldRaceNumber, scheduledRoundLabel } from '@/lib/points';
 import { buildPitStopsPath } from '@/lib/pitStops';
@@ -937,7 +937,7 @@ export function RaceWeekendHub() {
             <ol className="divide-y divide-gray-800/80 overflow-hidden rounded-xl border border-gray-800 bg-gray-950/50">
               {raceEntries.map((entry, idx) => {
                 const display = formatClassificationEntry(entry, winnerLaps);
-                const color = getTeamColor2026(entry.team);
+                const color = getTeamColor(entry.team);
                 return (
                   <li
                     key={`${entry.code}-${idx}`}

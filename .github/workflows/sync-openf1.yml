@@ -1,0 +1,77 @@
+name: Sync OpenF1 snapshots (tyres + telemetry)
+
+# Keeps public/data/openf1/<current-season>/ fresh after a race is held, so
+# /tyres and /telemetry serve bundled snapshots instead of depending on the
+# live OpenF1 API. Pit stops have their own workflow (sync-pitstops.yml);
+# results/standings/fastest laps are automated by sync-results.yml.
+#
+# Guards (all in tools/build-openf1-snapshots.mjs):
+#   - Historical sessions only: sessions whose scheduled end has not passed
+#     are never fetched (OpenF1 free access is restricted while a session is
+#     running, and this site does not use OpenF1 for live timing).
+#   - Incremental reuse: meeting files for weekends that ended over a week
+#     ago are reused, so a post-race run fetches only the new weekend
+#     (~13 requests) plus the two season-index requests.
+#   - Sequential requests with a 2.2s gap (~27/min, under OpenF1's free
+#     ~30/min limit), bounded retry/backoff honouring Retry-After on
+#     429/5xx/401/403.
+#   - Validation before writing; any fetch/validation failure exits
+#     non-zero, so the commit step never runs and the site keeps the
+#     previous snapshot.
+#   - Unchanged-no-write: identical rebuilt data leaves files untouched, so
+#     commits happen only when snapshot data actually changed.
+# No secrets are needed: the OpenF1 API is free and keyless, and the commit
+# uses the default GITHUB_TOKEN (contents: write below).
+on:
+  schedule:
+    - cron: '47 */6 * * 0,1,2' # every 6h Sun-Tue (race day + corrections window)
+    - cron: '23 9 * * 3'       # Wed safety check for late-published data
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Fetch and validate only, do not commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Same group as add-race.yml / sync-results.yml / sync-pitstops.yml so
+# data-writing workflows never write the bundled JSON files at the same time.
+concurrency:
+  group: add-race
+  cancel-in-progress: false
+
+jobs:
+  sync-openf1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Fetch new OpenF1 data into the bundled snapshots
+        run: node tools/build-openf1-snapshots.mjs --current
+
+      - name: Validate snapshot behaviour
+        run: |
+          npm ci
+          npx vitest run src/lib/openf1Snapshots.test.ts src/lib/tyreStrategyApi.test.ts src/pages/LapTelemetry.test.tsx
+
+      - name: Commit only if the snapshots changed
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/openf1
+          if git diff --cached --quiet; then
+            echo "OpenF1 snapshots unchanged; nothing to commit."
+          else
+            git commit -m "Auto-sync OpenF1 snapshots (tyres + telemetry)"
+            git pull --rebase
+            git push
+          fi

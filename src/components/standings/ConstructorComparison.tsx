@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
 import { Link } from 'react-router-dom';
@@ -366,8 +366,8 @@ export function ConstructorComparison({
   }
   if (!comparison) return null;
 
-  const leftColor = getTeamColor2026(left.shortName);
-  const rightColor = getTeamColor2026(right.shortName);
+  const leftColor = getTeamColor(left.shortName);
+  const rightColor = getTeamColor(right.shortName);
   const pointsGap = Math.abs(left.points - right.points);
 
   const metrics: Array<{
@@ -507,7 +507,7 @@ export function ConstructorComparison({
                     <Link
                       to={buildTeamProfilePath(team.shortName, season)}
                       className="block truncate text-base font-black hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded sm:text-lg"
-                      style={{ color: getTeamTextColor2026(team.shortName) }}
+                      style={{ color: getTeamTextColor(team.shortName) }}
                       title={team.name}
                     >
                       {team.name}
@@ -660,7 +660,7 @@ export function ConstructorComparison({
               <div className="flex items-center justify-between">
                 <span
                   className="text-sm font-bold"
-                  style={{ color: getTeamTextColor2026(team.shortName) }}
+                  style={{ color: getTeamTextColor(team.shortName) }}
                 >
                   {team.name}
                 </span>
