@@ -44,6 +44,8 @@ const FastestLaps = lazyWithRetry(() => import('@/pages/FastestLaps').then((m) =
 const LapTelemetry = lazyWithRetry(() => import('@/pages/LapTelemetry').then((m) => ({ default: m.LapTelemetry })));
 const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ default: m.Settings })));
 const LiveTiming = lazyWithRetry(() => import('@/pages/LiveTiming').then((m) => ({ default: m.LiveTiming })));
+const DriversIndex = lazyWithRetry(() => import('@/pages/DriversTeamsIndex').then((m) => ({ default: m.DriversIndex })));
+const TeamsIndex = lazyWithRetry(() => import('@/pages/DriversTeamsIndex').then((m) => ({ default: m.TeamsIndex })));
 const DriverProfile = lazyWithRetry(() => import('@/pages/DriverProfile').then((m) => ({ default: m.DriverProfile })));
 const TeamProfile = lazyWithRetry(() => import('@/pages/TeamProfile').then((m) => ({ default: m.TeamProfile })));
 const PitStops = lazyWithRetry(() => import('@/pages/PitStops').then((m) => ({ default: m.PitStops })));
@@ -144,7 +146,9 @@ function App() {
                         <Route path="/grand-prix" element={<GrandPrix />} />
                         <Route path="/grand-prix/:round" element={<RaceWeekendHub />} />
                         <Route path="/standings" element={<Standings />} />
+                        <Route path="/drivers" element={<DriversIndex />} />
                         <Route path="/drivers/:driverId" element={<DriverProfile />} />
+                        <Route path="/teams" element={<TeamsIndex />} />
                         <Route path="/teams/:teamId" element={<TeamProfile />} />
                         <Route path="/track-map" element={<TrackMapPage />} />
                         <Route path="/tyres" element={<TireStrategy />} />

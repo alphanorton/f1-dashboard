@@ -23,6 +23,8 @@ describe('Sidebar component', () => {
     expect(screen.getByRole('link', { name: /standings/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /tyre strategy/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /track map/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Drivers' })).toHaveAttribute('href', '/drivers');
+    expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('href', '/teams');
     expect(screen.getByRole('link', { name: /settings/i })).toBeInTheDocument();
     expect(screen.getByText(/race intelligence platform/i)).toBeInTheDocument();
   });

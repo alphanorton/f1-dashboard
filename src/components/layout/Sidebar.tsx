@@ -14,6 +14,8 @@ import {
   ChevronRight,
   Timer,
   PlayCircle,
+  Users,
+  Car,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
@@ -41,7 +43,11 @@ const sections = [
   },
   {
     label: 'Reference',
-    items: [{ name: 'Track Map', href: '/track-map', icon: Map }],
+    items: [
+      { name: 'Drivers', href: '/drivers', icon: Users },
+      { name: 'Teams', href: '/teams', icon: Car },
+      { name: 'Track Map', href: '/track-map', icon: Map },
+    ],
   },
 ];
 

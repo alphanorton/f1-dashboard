@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLocation, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Calendar, Trophy, CircleDot, Gauge, Activity,
-  Map, Settings, MoreHorizontal, Radio, Timer, PlayCircle,
+  Map, Settings, MoreHorizontal, Radio, Timer, PlayCircle, Users, Car,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -28,6 +28,8 @@ const moreItems: MobileItem[] = [
   { name: 'Telemetry', href: '/telemetry', icon: Activity },
   { name: 'Pit Stops', href: '/pit-stops', icon: Timer },
   { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
+  { name: 'Drivers', href: '/drivers', icon: Users },
+  { name: 'Teams', href: '/teams', icon: Car },
   { name: 'Track Map', href: '/track-map', icon: Map },
   { name: 'Settings', href: '/settings', icon: Settings },
 ];
@@ -35,7 +37,9 @@ const moreItems: MobileItem[] = [
 export function MobileTabBar() {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const inMore = moreItems.some((i) => i.href === location.pathname);
+  const inMore = moreItems.some(
+    (i) => i.href === location.pathname || location.pathname.startsWith(`${i.href}/`),
+  );
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(

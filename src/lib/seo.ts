@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isSupportedSeason } from '@/lib/seasonData';
-import { formatTeamDisplayName } from '@/lib/profiles';
+import { formatTeamDisplayName, normalizeTeamId } from '@/lib/profiles';
 
 interface RouteSeoMeta {
   title: string;
@@ -13,6 +13,8 @@ const KNOWN_PATHS = new Set([
   '/',
   '/grand-prix',
   '/standings',
+  '/drivers',
+  '/teams',
   '/track-map',
   '/tyres',
   '/pit-stops',
@@ -88,10 +90,114 @@ export const CURRENT_SEASON_CANCELLED_ROUNDS: readonly number[] = [4, 5];
 export const CURRENT_SEASON_HELD_RACE_TOTAL = 23;
 const CURRENT_SEASON = 2026;
 
+/**
+ * Every driver/team/round identifier that resolves to real bundled data in
+ * the supported 2021-2026 seasons, including historical-only entries
+ * (RIC, VET, AlphaTauri, Alfa Romeo, Sauber, ...). Dynamic routes whose id
+ * is not in these registries are soft-404s: the page itself renders a
+ * "not found" state, and SeoManager must mark them noindex with no
+ * canonical instead of presenting them as indexable profiles/hubs.
+ *
+ * Remaining limitation (documented, not hidden): Vercel serves the SPA
+ * shell with HTTP 200 for unknown dynamic ids because vercel.json keeps
+ * generic /drivers/:id, /teams/:id and /grand-prix/:round rewrites as the
+ * fallback for valid historical ids and alias forms (surname slugs, team
+ * name aliases, uppercase codes). A true HTTP 404 for unknown ids would
+ * require enumerating every valid alias form in vercel.json or adding an
+ * edge/server function; enumeration risks silently 404-ing a valid
+ * historical alias, so the safe improvement here is client-side
+ * noindex/no-canonical plus the existing not-found page content.
+ * seo.test.tsx cross-checks these registries against the bundled
+ * public/data season snapshots so they cannot drift silently.
+ */
+export const KNOWN_DRIVER_NAMES: Record<string, string> = {
+  ...CURRENT_SEASON_DRIVER_NAMES,
+  RIC: 'Daniel Ricciardo',
+  VET: 'Sebastian Vettel',
+  TSU: 'Yuki Tsunoda',
+  RAI: 'Kimi Räikkönen',
+  LAT: 'Nicholas Latifi',
+  GIO: 'Antonio Giovinazzi',
+  MSC: 'Mick Schumacher',
+  KUB: 'Robert Kubica',
+  MAZ: 'Nikita Mazepin',
+  MAG: 'Kevin Magnussen',
+  ZHO: 'Guanyu Zhou',
+  DEV: 'Nyck de Vries',
+  SAR: 'Logan Sargeant',
+  DOO: 'Jack Doohan',
+};
+
+/** Canonical team profile ids present in the 2021-2026 bundled data. */
+export const KNOWN_TEAM_IDS: readonly string[] = [
+  'red_bull',
+  'mercedes',
+  'ferrari',
+  'mclaren',
+  'racing_bulls',
+  'alphatauri',
+  'alpine',
+  'haas',
+  'audi',
+  'sauber',
+  'alfa_romeo',
+  'williams',
+  'aston_martin',
+  'cadillac',
+];
+
+/** Scheduled rounds per supported season (2026 includes cancelled rounds). */
+export const SEASON_ROUND_COUNTS: Record<number, number> = {
+  2021: 22,
+  2022: 22,
+  2023: 22,
+  2024: 24,
+  2025: 24,
+  2026: 25,
+};
+
+function slugifyName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+/**
+ * Resolves a /drivers/:id segment the same way profile resolution does:
+ * 3-letter code (any case), full-name slug, or surname slug. Returns the
+ * canonical code, or null for an unknown (soft-404) id.
+ */
+export function resolveKnownDriverCode(rawId: string): string | null {
+  const cleaned = rawId.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '');
+  if (!cleaned) return null;
+  const upper = cleaned.toUpperCase();
+  if (KNOWN_DRIVER_NAMES[upper]) return upper;
+  for (const [code, name] of Object.entries(KNOWN_DRIVER_NAMES)) {
+    const slug = slugifyName(name);
+    if (slug === cleaned) return code;
+    const parts = slug.split('_');
+    if (parts[parts.length - 1] === cleaned) return code;
+  }
+  return null;
+}
+
+const NOT_FOUND_META = {
+  title: 'Page Not Found | F1 Dashboard',
+  description: 'The requested Formula 1 Dashboard page could not be found.',
+  isNotFound: true,
+} as const;
+
 function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): string {
   const clean = new URLSearchParams();
   const seasonParam = searchParams.get('season');
-  if (seasonParam && isSupportedSeason(Number.parseInt(seasonParam, 10)) && seasonParam !== '2026') {
+  // /drivers and /teams are current-season index pages; a stray ?season=
+  // must not mint duplicate canonicals for the same 2026 listing.
+  const isCurrentSeasonIndex = pathname === '/drivers' || pathname === '/teams';
+  if (!isCurrentSeasonIndex && seasonParam && isSupportedSeason(Number.parseInt(seasonParam, 10)) && seasonParam !== '2026') {
     clean.set('season', seasonParam);
   }
   if (pathname === '/standings') {
@@ -114,6 +220,10 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
   const weekendMatch = pathname.match(/^\/grand-prix\/(\d+)$/);
   if (weekendMatch) {
     const round = Number.parseInt(weekendMatch[1], 10);
+    const maxRound = SEASON_ROUND_COUNTS[season];
+    if (maxRound == null || round < 1 || round > maxRound) {
+      return { ...NOT_FOUND_META };
+    }
     const raceName = season === CURRENT_SEASON ? CURRENT_SEASON_RACE_NAMES[round] : undefined;
     if (raceName) {
       // Primary label is the scheduled round; held-race number is explained
@@ -138,17 +248,21 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
 
   const driverMatch = pathname.match(/^\/drivers\/([^/]+)$/);
   if (driverMatch) {
-    const rawId = decodeURIComponent(driverMatch[1]).toUpperCase();
-    const driverName = CURRENT_SEASON_DRIVER_NAMES[rawId];
+    const code = resolveKnownDriverCode(decodeURIComponent(driverMatch[1]));
+    if (!code) return { ...NOT_FOUND_META };
+    const driverName = KNOWN_DRIVER_NAMES[code];
     return {
-      title: `${driverName ?? rawId} (${season}) Driver Profile | F1 Dashboard`,
-      description: `Season stats, 2021\u20132026 dashboard career totals, points progression, and recent race results for ${driverName ? `${driverName} (${rawId})` : rawId} in Formula 1.`,
+      title: `${driverName} (${season}) Driver Profile | F1 Dashboard`,
+      description: `Season stats, 2021\u20132026 dashboard career totals, points progression, and recent race results for ${driverName} (${code}) in Formula 1.`,
     };
   }
 
   const teamMatch = pathname.match(/^\/teams\/([^/]+)$/);
   if (teamMatch) {
     const rawId = decodeURIComponent(teamMatch[1]);
+    if (!KNOWN_TEAM_IDS.includes(normalizeTeamId(rawId))) {
+      return { ...NOT_FOUND_META };
+    }
     const teamName = formatTeamDisplayName(rawId);
     return {
       title: `${teamName} (${season}) Team Profile | F1 Dashboard`,
@@ -157,11 +271,7 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
   }
 
   if (!KNOWN_PATHS.has(pathname)) {
-    return {
-      title: 'Page Not Found | F1 Dashboard',
-      description: 'The requested Formula 1 Dashboard page could not be found.',
-      isNotFound: true,
-    };
+    return { ...NOT_FOUND_META };
   }
 
   const tab = searchParams.get('tab');
@@ -194,6 +304,16 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
   }
 
   switch (pathname) {
+    case '/drivers':
+      return {
+        title: `${CURRENT_SEASON} Formula 1 Drivers | F1 Dashboard`,
+        description: `Browse every driver in the ${CURRENT_SEASON} Formula 1 season with teams, championship points, wins, podiums, and links to every driver profile.`,
+      };
+    case '/teams':
+      return {
+        title: `${CURRENT_SEASON} Formula 1 Teams | F1 Dashboard`,
+        description: `Browse every constructor in the ${CURRENT_SEASON} Formula 1 season with line-ups, championship points, wins, podiums, and links to every team profile.`,
+      };
     case '/grand-prix':
       return {
         title: `${season} Formula 1 Calendar & Race Results | F1 Dashboard`,
