@@ -18,7 +18,7 @@ test.describe('Standings', () => {
     await page.goto('/standings');
     await expect(page.getByRole('tab', { name: 'Drivers' })).toBeVisible();
 
-    const search = page.getByLabel(/search drivers/i);
+    const search = page.getByLabel('Search drivers', { exact: true });
     await search.fill('verstappen');
     await expect(page.locator('span:visible', { hasText: 'Max Verstappen' }).first()).toBeVisible();
 
