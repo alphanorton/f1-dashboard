@@ -853,7 +853,7 @@ export function ConstructorComparison({
         </CardHeader>
         <CardContent className="min-w-0">
           {comparison.progression.length === 0 ? (
-            <p className="py-8 text-center text-sm text-gray-400">
+            <p className="py-5 text-center text-sm text-gray-400">
               Race-by-race points data is unavailable.
             </p>
           ) : (

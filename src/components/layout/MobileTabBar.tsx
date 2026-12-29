@@ -11,26 +11,26 @@ const MorePagesDialog = lazy(() =>
   import('./MorePagesDialog').then((m) => ({ default: m.MorePagesDialog }))
 );
 
-interface MobileItem {
-  name: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-}
-
-const primaryItems: MobileItem[] = [
+const primaryItems = [
   { name: 'Home', href: '/', icon: LayoutDashboard },
   { name: 'Races', href: '/grand-prix', icon: Calendar },
   { name: 'Standings', href: '/standings', icon: Trophy },
   { name: 'Tyres', href: '/tyres', icon: CircleDot },
 ];
 
-const moreHrefs = ['/live', '/replay', '/telemetry', '/pit-stops', '/fastest-laps', '/track-map', '/settings'];
+const moreHrefs = [
+  '/live', '/replay', '/pit-stops', '/fastest-laps', '/telemetry',
+  '/drivers', '/teams', '/track-map', '/settings',
+];
 
 export function MobileTabBar() {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreMounted, setMoreMounted] = useState(false);
-  const inMore = moreHrefs.includes(location.pathname);
+  const inMore =
+    moreHrefs.includes(location.pathname) ||
+    location.pathname.startsWith('/drivers/') ||
+    location.pathname.startsWith('/teams/');
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(

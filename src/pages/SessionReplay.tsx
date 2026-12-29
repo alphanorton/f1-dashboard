@@ -817,10 +817,10 @@ export function SessionReplay() {
               <div
                 tabIndex={0}
                 role="region"
-                aria-label="Scrollable timing tower table"
+                aria-label="Timing tower"
                 className="w-full max-w-full overflow-x-auto touch-pan-x focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
-                <table className="w-full min-w-[600px] text-left text-xs sm:text-sm">
+                <table className="responsive-card-table w-full min-w-[600px] text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-[11px] uppercase tracking-wider text-gray-400">
                       <th className="px-1.5 py-2 font-semibold sm:px-2">Pos</th>
@@ -858,7 +858,7 @@ export function SessionReplay() {
                           )}
                           style={{ '--team-color': row.teamColor } as CSSProperties}
                         >
-                          <td className="px-1.5 py-1.5 font-mono font-black tabular-nums text-white sm:px-2">
+                          <td data-label="Pos" className="px-1.5 py-1.5 font-mono font-black tabular-nums text-white sm:px-2">
                             <span
                               className={cn(
                                 'inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs',
@@ -872,28 +872,29 @@ export function SessionReplay() {
                               {row.position ?? '–'}
                             </span>
                           </td>
-                          <td className="px-1.5 py-1.5 sm:px-2">
-                            <span className="inline-flex items-center gap-1.5">
+                          <td data-label="Driver" className="px-1.5 py-1.5 sm:px-2">
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
                               <Link
                                 to={buildDriverProfilePath(row.code, season)}
                                 className="font-mono font-bold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
                               >
                                 {row.code}
                               </Link>
-                              <span className="hidden truncate text-xs text-gray-400 2xl:inline">{row.name}</span>
+                              <span className="text-xs text-gray-300 sm:hidden 2xl:inline">{row.name}</span>
                               {row.team && (
                                 <Link
                                   to={buildTeamProfilePath(row.team, season)}
-                                  className="hidden text-[11px] text-gray-500 hover:text-gray-300 hover:underline xl:inline"
+                                  className="text-[11px] text-gray-400 hover:text-gray-200 hover:underline sm:hidden xl:inline"
                                 >
                                   {row.team}
                                 </Link>
                               )}
                             </span>
                           </td>
-                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2">{row.gap || '—'}</td>
-                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">{row.interval || '—'}</td>
+                          <td data-label="Gap" className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2">{row.gap || '—'}</td>
+                          <td data-label="Interval" className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">{row.interval || '—'}</td>
                           <td
+                            data-label="Last lap"
                             className={cn(
                               'whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2',
                               tones ? PIT_WALL_SECTOR_TEXT[tones.lastLap] : 'text-gray-200',
@@ -902,6 +903,7 @@ export function SessionReplay() {
                             {row.lastLap || '—'}
                           </td>
                           <td
+                            data-label="Best lap"
                             className={cn(
                               'whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums sm:px-2',
                               tones && tones.bestLap === 'purple' ? PIT_WALL_SECTOR_TEXT.purple : 'text-gray-300',
@@ -911,18 +913,18 @@ export function SessionReplay() {
                           </td>
                           {dataset.capabilities.hasSectors && (
                             <>
-                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s1] : 'text-gray-300')}>
+                              <td data-label="Sector 1" className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s1] : 'text-gray-300')}>
                                 {row.s1 || '—'}
                               </td>
-                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s2] : 'text-gray-300')}>
+                              <td data-label="Sector 2" className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s2] : 'text-gray-300')}>
                                 {row.s2 || '—'}
                               </td>
-                              <td className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s3] : 'text-gray-300')}>
+                              <td data-label="Sector 3" className={cn('whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums', tones ? PIT_WALL_SECTOR_TEXT[tones.s3] : 'text-gray-300')}>
                                 {row.s3 || '—'}
                               </td>
-                              <td className="px-1.5 py-1.5">
+                              <td data-label="Sectors" className="px-1.5 py-1.5">
                                 <div
-                                  className="mx-auto flex w-11 items-center gap-0.5"
+                                  className="flex w-11 sm:mx-auto items-center gap-0.5"
                                   aria-label={`Sector colour summary for ${row.code}`}
                                 >
                                   {(['s1', 's2', 's3'] as const).map((sk) => (
@@ -940,14 +942,14 @@ export function SessionReplay() {
                             </>
                           )}
                           {dataset.capabilities.hasTyres && (
-                            <td className="whitespace-nowrap px-1.5 py-1.5 sm:px-2">
+                            <td data-label="Tyre" className="whitespace-nowrap px-1.5 py-1.5 sm:px-2">
                               <PitWallTyreBadge compound={row.compound} age={row.stintAge} />
                             </td>
                           )}
                           {dataset.capabilities.hasPitStops && (
-                            <td className="px-1.5 py-1.5 text-center font-mono tabular-nums">{row.pitStops ?? '—'}</td>
+                            <td data-label="Pit stops" className="px-1.5 py-1.5 text-center font-mono tabular-nums">{row.pitStops ?? '—'}</td>
                           )}
-                          <td className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">
+                          <td data-label="Lap" className="whitespace-nowrap px-1.5 py-1.5 text-right font-mono tabular-nums text-gray-300 sm:px-2">
                             {row.lap ?? '—'}
                             {row.inPit && (
                               <span className="ml-1 rounded bg-sky-500/20 px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-200">

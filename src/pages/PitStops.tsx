@@ -1278,7 +1278,7 @@ export function PitStops() {
                       <tbody className="divide-y divide-white/[0.06]">
                         {activeFastestStops.length === 0 ? (
                           <tr>
-                            <td colSpan={scope === 'season' ? 8 : 7} className="px-4 py-8 text-center text-gray-400">
+                            <td colSpan={scope === 'season' ? 8 : 7} className="px-4 py-6 text-center text-gray-400">
                               No valid pit-stop durations matched the current filter.
                             </td>
                           </tr>
@@ -1563,7 +1563,7 @@ export function PitStops() {
 
                 <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[600px] text-left text-sm">
+                    <table className="responsive-card-table w-full min-w-[600px] text-left text-sm">
                       <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-3">Team</th>
@@ -1583,7 +1583,7 @@ export function PitStops() {
                               className="team-row-bar transition-colors hover:bg-white/[0.04]"
                               style={{ '--team-color': teamColor } as CSSProperties}
                             >
-                              <td className="px-4 py-2.5">
+                              <td data-label="Team" className="px-4 py-2.5">
                                 <Link
                                   to={buildTeamProfilePath(t.team, season)}
                                   className="inline-flex items-center gap-2 font-semibold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -1596,11 +1596,11 @@ export function PitStops() {
                                   <span>{t.team}</span>
                                 </Link>
                               </td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{t.validStopsCount}</td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-300/90">{t.excludedOutliers}</td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-200">{formatPitDuration(t.minSec)}</td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-sky-300">{formatPitDuration(t.medianSec)}</td>
-                              <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">{formatPitDuration(t.avgSec)}</td>
+                              <td data-label="Stops used" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{t.validStopsCount}</td>
+                              <td data-label="Excluded outliers" className="px-4 py-2.5 text-right font-mono tabular-nums text-amber-300/90">{t.excludedOutliers}</td>
+                              <td data-label="Fastest" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-200">{formatPitDuration(t.minSec)}</td>
+                              <td data-label="Median" className="px-4 py-2.5 text-right font-mono tabular-nums text-sky-300">{formatPitDuration(t.medianSec)}</td>
+                              <td data-label="Average" className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">{formatPitDuration(t.avgSec)}</td>
                             </tr>
                           );
                         })}
@@ -1619,7 +1619,7 @@ export function PitStops() {
                     Stop Count per Driver
                   </h2>
                   {activeStopDist.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-gray-400">No stop-count data available.</p>
+                    <p className="py-6 text-center text-sm text-gray-400">No stop-count data available.</p>
                   ) : (
                     <div className="h-72 w-full min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
@@ -1655,7 +1655,7 @@ export function PitStops() {
                     Stop Duration Distribution (excluding &gt;{MAX_NORMAL_PIT_DURATION_SEC}s)
                   </h2>
                   {activeHistogram.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-gray-400">No valid duration histogram data.</p>
+                    <p className="py-6 text-center text-sm text-gray-400">No valid duration histogram data.</p>
                   ) : (
                     <div className="h-72 w-full min-w-0">
                       <ResponsiveContainer width="100%" height="100%">
@@ -1698,7 +1698,7 @@ export function PitStops() {
                     </h2>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[440px] text-left text-sm">
+                    <table className="responsive-card-table w-full min-w-[440px] text-left text-sm">
                       <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-2.5">Driver</th>
@@ -1714,8 +1714,8 @@ export function PitStops() {
                             className="team-row-bar transition-colors hover:bg-white/[0.04]"
                             style={{ '--team-color': getTeamColor2026(row.team) } as CSSProperties}
                           >
-                            <td className="px-4 py-2.5">
-                              <div className="flex items-center gap-2">
+                            <td data-label="Driver" className="px-4 py-2.5">
+                              <div className="flex flex-wrap items-center gap-2">
                                 {row.code && (
                                   <span className="rounded bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] font-bold text-gray-200">
                                     {row.code}
@@ -1730,14 +1730,14 @@ export function PitStops() {
                               </div>
                               <span className="text-xs text-gray-500">{row.team}</span>
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">
+                            <td data-label="Stops" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">
                               {row.validStopsCount}
                               {row.outliersExcluded > 0 && (
                                 <span className="ml-1 text-[10px] text-amber-300">+{row.outliersExcluded} out</span>
                               )}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{formatPitDuration(row.avgSec)}</td>
-                            <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">
+                            <td data-label="Average" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{formatPitDuration(row.avgSec)}</td>
+                            <td data-label="Total" className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">
                               {row.totalSec > 0 ? formatPitDuration(row.totalSec) : '—'}
                             </td>
                           </tr>
@@ -1754,7 +1754,7 @@ export function PitStops() {
                     </h2>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[440px] text-left text-sm">
+                    <table className="responsive-card-table w-full min-w-[440px] text-left text-sm">
                       <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                         <tr>
                           <th className="px-4 py-2.5">Team</th>
@@ -1772,7 +1772,7 @@ export function PitStops() {
                               className="team-row-bar transition-colors hover:bg-white/[0.04]"
                               style={{ '--team-color': teamColor } as CSSProperties}
                             >
-                              <td className="px-4 py-2.5">
+                              <td data-label="Team" className="px-4 py-2.5">
                                 <Link
                                   to={buildTeamProfilePath(row.team, season)}
                                   className="inline-flex items-center gap-2 font-semibold text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -1785,14 +1785,14 @@ export function PitStops() {
                                   <span>{row.label}</span>
                                 </Link>
                               </td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">
+                              <td data-label="Stops" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">
                                 {row.validStopsCount}
                                 {row.outliersExcluded > 0 && (
                                   <span className="ml-1 text-[10px] text-amber-300">+{row.outliersExcluded} out</span>
                                 )}
                               </td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{formatPitDuration(row.avgSec)}</td>
-                              <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">
+                              <td data-label="Average" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-300">{formatPitDuration(row.avgSec)}</td>
+                              <td data-label="Total" className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-white">
                                 {row.totalSec > 0 ? formatPitDuration(row.totalSec) : '—'}
                               </td>
                             </tr>
@@ -1840,7 +1840,7 @@ export function PitStops() {
                 ) : (
                   <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0b0d14]/90">
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[640px] text-left text-sm">
+                      <table className="responsive-card-table w-full min-w-[640px] text-left text-sm">
                         <thead className="sticky top-0 z-[1] border-b border-white/10 bg-gray-950 text-xs font-bold uppercase tracking-wider text-gray-400">
                           <tr>
                             <th className="px-4 py-3">Driver</th>
@@ -1858,8 +1858,8 @@ export function PitStops() {
                               className="team-row-bar transition-colors hover:bg-white/[0.04]"
                               style={{ '--team-color': getTeamColor2026(row.stop.team) } as CSSProperties}
                             >
-                              <td className="px-4 py-2.5">
-                                <div className="flex items-center gap-2">
+                              <td data-label="Driver" className="px-4 py-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <span className="rounded bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] font-bold text-gray-200">
                                     {row.stop.code}
                                   </span>
@@ -1871,19 +1871,19 @@ export function PitStops() {
                                   </Link>
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-gray-300">{row.stop.team}</td>
-                              <td className="px-4 py-2.5 font-mono tabular-nums text-gray-300">
+                              <td data-label="Team" className="px-4 py-2.5 text-gray-300">{row.stop.team}</td>
+                              <td data-label="Stop lap" className="px-4 py-2.5 font-mono tabular-nums text-gray-300">
                                 Lap {row.stop.lap} (#{row.stop.stop})
                               </td>
-                              <td className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-200">
+                              <td data-label="Duration" className="px-4 py-2.5 text-right font-mono tabular-nums text-gray-200">
                                 {formatPitDuration(row.stop.durationSec)}
                               </td>
-                              <td className="px-4 py-2.5 text-center font-mono tabular-nums text-gray-300">
+                              <td data-label="Before to after (est.)" className="px-4 py-2.5 text-center font-mono tabular-nums text-gray-300">
                                 {row.posBefore != null ? `P${row.posBefore}` : '—'}
                                 <span className="mx-1.5 text-gray-600">→</span>
                                 {row.posAfter != null ? `P${row.posAfter}` : '—'}
                               </td>
-                              <td className="px-4 py-2.5 text-right">
+                              <td data-label="Delta (est.)" className="px-4 py-2.5 text-right">
                                 {formatDeltaBadge(row.delta)}
                               </td>
                             </tr>

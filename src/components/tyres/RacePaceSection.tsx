@@ -197,7 +197,7 @@ export function RacePaceSection({
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-xs">
+            <table className="responsive-card-table w-full min-w-[640px] text-left text-xs">
               <caption className="sr-only">Race pace by driver, ordered by normalised median pace</caption>
               <thead>
                 <tr className="border-b border-gray-700/60 text-[11px] uppercase tracking-wider text-gray-400">
@@ -216,8 +216,8 @@ export function RacePaceSection({
                   const row = driverByNumber.get(driver.driverNumber);
                   return (
                     <tr key={driver.driverNumber} className="border-b border-gray-800/70 text-gray-200">
-                      <td className="py-2 pr-3 font-mono tabular-nums">{index + 1}</td>
-                      <td className="py-2 pr-3">
+                      <td data-label="Pace rank" className="py-2 pr-3 font-mono tabular-nums">{index + 1}</td>
+                      <td data-label="Driver" className="py-2 pr-3">
                         <span className="inline-flex min-w-0 items-center gap-2">
                           <span
                             className="h-6 w-1 shrink-0 rounded-full"
@@ -233,12 +233,12 @@ export function RacePaceSection({
                           </span>
                         </span>
                       </td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.medianSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{index === 0 ? '—' : signed(driver.gapToQuickestMedianSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{signed(driver.medianDeltaToFieldSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.meanSec)}</td>
-                      <td className="py-2 pr-3 font-mono tabular-nums">{driver.spreadIqrSec.toFixed(3)}s</td>
-                      <td className="py-2 font-mono tabular-nums">{driver.countedLaps}</td>
+                      <td data-label="Median lap" className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.medianSec)}</td>
+                      <td data-label="Vs quickest median" className="py-2 pr-3 font-mono tabular-nums">{index === 0 ? '—' : signed(driver.gapToQuickestMedianSec)}</td>
+                      <td data-label="Vs field / lap" className="py-2 pr-3 font-mono tabular-nums">{signed(driver.medianDeltaToFieldSec)}</td>
+                      <td data-label="Mean" className="py-2 pr-3 font-mono tabular-nums">{formatPaceLapTime(driver.meanSec)}</td>
+                      <td data-label="Spread (IQR)" className="py-2 pr-3 font-mono tabular-nums">{driver.spreadIqrSec.toFixed(3)}s</td>
+                      <td data-label="Laps counted" className="py-2 font-mono tabular-nums">{driver.countedLaps}</td>
                     </tr>
                   );
                 })}
@@ -260,7 +260,7 @@ export function RacePaceSection({
                 <DegradationChart compounds={analysis.compounds} />
               </div>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-xs">
+                <table className="responsive-card-table w-full min-w-[560px] text-left text-xs">
                   <caption className="sr-only">Tyre degradation summary by compound</caption>
                   <thead>
                     <tr className="border-b border-gray-700/60 text-[11px] uppercase tracking-wider text-gray-400">
@@ -274,15 +274,15 @@ export function RacePaceSection({
                   <tbody>
                     {analysis.compounds.map((compound) => (
                       <tr key={compound.compoundKey} className="border-b border-gray-800/70 text-gray-200">
-                        <td className="py-2 pr-3 font-semibold text-white">{COMPOUND_META[compound.compoundKey].label}</td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">{compound.countedLaps}</td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">
+                        <td data-label="Compound" className="py-2 pr-3 font-semibold text-white">{COMPOUND_META[compound.compoundKey].label}</td>
+                        <td data-label="Counted laps" className="py-2 pr-3 font-mono tabular-nums">{compound.countedLaps}</td>
+                        <td data-label="Drop-off per lap of tyre age" className="py-2 pr-3 font-mono tabular-nums">
                           {compound.slopeSecPerLapOfAge != null
                             ? `${signed(compound.slopeSecPerLapOfAge)} / lap of age`
                             : 'Not enough laps to estimate'}
                         </td>
-                        <td className="py-2 pr-3 font-mono tabular-nums">{signed(compound.earlyMedianDeltaSec)}</td>
-                        <td className="py-2 font-mono tabular-nums">{signed(compound.lateMedianDeltaSec)}</td>
+                        <td data-label="Fresh vs field" className="py-2 pr-3 font-mono tabular-nums">{signed(compound.earlyMedianDeltaSec)}</td>
+                        <td data-label="Worn vs field" className="py-2 font-mono tabular-nums">{signed(compound.lateMedianDeltaSec)}</td>
                       </tr>
                     ))}
                   </tbody>

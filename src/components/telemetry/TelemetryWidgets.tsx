@@ -99,7 +99,7 @@ export function ChartCard({
 
 export function DriverLegend({ colorA, colorB, labelA, labelB }: { colorA: string; colorB: string; labelA: string; labelB: string }) {
   return (
-    <div className="flex items-center gap-4 text-xs">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
       <span className="flex items-center gap-1.5 text-gray-200">
         <span className="inline-block h-0.5 w-4" style={{ backgroundColor: colorA }} />
         {labelA}

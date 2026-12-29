@@ -55,7 +55,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
             </p>
           </div>
         </div>
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-400" aria-label="Legend">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-300" aria-label="Legend">
           <li className="flex items-center gap-1.5"><span className="st-key st-key-win" aria-hidden="true" />Winner's team colour</li>
           <li className="flex items-center gap-1.5"><Zap className="h-3 w-3 text-yellow-300" aria-hidden="true" />Sprint weekend</li>
           <li className="flex items-center gap-1.5"><Crown className="h-3 w-3 text-yellow-300" aria-hidden="true" />Title decided</li>

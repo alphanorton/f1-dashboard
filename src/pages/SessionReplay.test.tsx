@@ -218,7 +218,7 @@ describe('SessionReplay page', () => {
 
     expect(screen.getByText('SAFETY CAR DEPLOYED')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /circular gap wheel/i })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: /scrollable timing tower table/i })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('region', { name: /^timing tower$/i })).toHaveAttribute('tabindex', '0');
     expect(screen.getByLabelText(/session purple benchmarks so far/i)).toHaveTextContent('19.100');
   });
 

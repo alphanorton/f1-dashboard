@@ -406,7 +406,7 @@ export function RaceWeekendHub() {
     return (
       <div className="space-y-6">
         <PageHeader title="Race Weekend Hub" context="Race weekend" icon={Flag} />
-        <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-5 py-7 text-center sm:py-8">
           <Flag className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
           <p className="mt-3 text-base font-semibold text-white">Grand Prix not found</p>
           <p className="mt-1 text-sm text-gray-400">
@@ -988,7 +988,7 @@ export function RaceWeekendHub() {
               })}
             </ol>
           ) : (
-            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-8 text-center">
+            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-6 text-center">
               <Award className="mx-auto h-7 w-7 text-gray-500" aria-hidden="true" />
               <p className="mt-2 text-sm font-semibold text-white">Race classification pending</p>
               <p className="mt-1 text-xs text-gray-400">
@@ -1001,7 +1001,7 @@ export function RaceWeekendHub() {
         {activeTab === 'qualifying' && (
           qualifyingRows && qualifyingRows.length > 0 ? (
             <div className="overflow-x-auto rounded-xl border border-gray-800 bg-gray-950/50">
-              <table className="w-full min-w-[480px] text-left text-xs">
+              <table className="responsive-card-table w-full min-w-[480px] text-left text-xs">
                 <thead className="border-b border-gray-800 text-[11px] uppercase tracking-wider text-gray-400">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Pos</th>
@@ -1018,8 +1018,8 @@ export function RaceWeekendHub() {
                       key={`${row.position}-${row.code}`}
                       className={`text-gray-200 transition-colors hover:bg-white/[0.03] ${Number(row.position) === 1 ? 'bg-amber-400/10' : ''}`}
                     >
-                      <td className="px-3 py-2 font-f1 font-black tabular-nums text-white">{row.position}</td>
-                      <td className="px-3 py-2 font-semibold text-white">
+                      <td data-label="Pos" className="px-3 py-2 font-f1 font-black tabular-nums text-white">{row.position}</td>
+                      <td data-label="Driver" className="px-3 py-2 font-semibold text-white">
                         <Link
                           to={buildDriverProfilePath(row.code, season)}
                           className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -1027,7 +1027,7 @@ export function RaceWeekendHub() {
                           {row.name ?? row.code}
                         </Link>
                       </td>
-                      <td className="px-3 py-2 text-gray-400">
+                      <td data-label="Team" className="px-3 py-2 text-gray-400">
                         <Link
                           to={buildTeamProfilePath(row.team, season)}
                           className="hover:text-gray-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -1035,16 +1035,16 @@ export function RaceWeekendHub() {
                           {row.team}
                         </Link>
                       </td>
-                      <td className="px-3 py-2 font-mono tabular-nums">{row.q1 || '—'}</td>
-                      <td className="px-3 py-2 font-mono tabular-nums">{row.q2 || '—'}</td>
-                      <td className="px-3 py-2 font-mono font-bold tabular-nums text-amber-200">{row.q3 || '—'}</td>
+                      <td data-label="Q1" className="px-3 py-2 font-mono tabular-nums">{row.q1 || '—'}</td>
+                      <td data-label="Q2" className="px-3 py-2 font-mono tabular-nums">{row.q2 || '—'}</td>
+                      <td data-label="Q3" className="px-3 py-2 font-mono font-bold tabular-nums text-amber-200">{row.q3 || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-8 text-center">
+            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-6 text-center">
               <Timer className="mx-auto h-7 w-7 text-gray-500" aria-hidden="true" />
               <p className="mt-2 text-sm font-semibold text-white">Qualifying results not available yet</p>
               <p className="mt-1 text-xs text-gray-400">
@@ -1058,7 +1058,7 @@ export function RaceWeekendHub() {
           sprintEntries.length > 0 ? (
             <SprintClassification raceName={race.name} sprint={sprintEntries} season={season} />
           ) : (
-            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-8 text-center">
+            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-6 text-center">
               <Zap className="mx-auto h-7 w-7 text-gray-500" aria-hidden="true" />
               <p className="mt-2 text-sm font-semibold text-white">Sprint results pending</p>
               <p className="mt-1 text-xs text-gray-400">
@@ -1106,7 +1106,7 @@ export function RaceWeekendHub() {
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-8 text-center">
+            <div className="rounded-xl border border-dashed border-gray-700 bg-gray-950/40 px-5 py-6 text-center">
               <Gauge className="mx-auto h-7 w-7 text-gray-500" aria-hidden="true" />
               <p className="mt-2 text-sm font-semibold text-white">Fastest lap not recorded yet</p>
               <p className="mt-1 text-xs text-gray-400">

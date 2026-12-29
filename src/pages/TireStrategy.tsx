@@ -892,7 +892,7 @@ export function TireStrategy() {
                       ? 'Tyre strategy and pit-stop records become available once the race weekend is complete.'
                       : 'No stint or pit-stop data available for this session yet.'
                 }
-                className="mx-auto max-w-xl py-12"
+                className="mx-auto max-w-xl"
                 action={
                   <div className="flex flex-wrap items-center justify-center gap-2">
                     {canJumpToLatest && latestDataMeeting && (

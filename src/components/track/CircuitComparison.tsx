@@ -125,7 +125,7 @@ export function CircuitComparison({
       </div>
 
       <div className="overflow-x-auto border-t border-rose-300/15">
-        <table className="w-full min-w-[540px] border-collapse text-left">
+        <table className="responsive-card-table w-full min-w-[540px] border-collapse text-left">
           <thead>
             <tr className="bg-[#140f15]">
               <th scope="col" className="w-[34%] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-gray-400 sm:px-5">Metric</th>
@@ -147,8 +147,8 @@ export function CircuitComparison({
                       </span>
                     )}
                   </th>
-                  <td className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.left, row.precision)}{row.left !== undefined && row.unit === 'km' ? ' km' : ''}</td>
-                  <td className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.right, row.precision)}{row.right !== undefined && row.unit === 'km' ? ' km' : ''}</td>
+                  <td data-label={left.name} className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.left, row.precision)}{row.left !== undefined && row.unit === 'km' ? ' km' : ''}</td>
+                  <td data-label={right.name} className="px-3 py-3 font-mono text-sm font-bold tabular-nums text-white">{display(row.right, row.precision)}{row.right !== undefined && row.unit === 'km' ? ' km' : ''}</td>
                 </tr>
               );
             })}
