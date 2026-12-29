@@ -1,6 +1,10 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown, Radio, PlayCircle, Timer, User, Car } from 'lucide-react';
+import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown, Radio, PlayCircle, Timer, User, Car, Search } from 'lucide-react';
+
+const GlobalSearchDialog = lazy(() =>
+  import('./GlobalSearchDialog').then((m) => ({ default: m.GlobalSearchDialog }))
+);
 import type { GrandPrixCalendar } from '@/models/grandPrix';
 import { useAppStore } from '@/hooks/useAppStore';
 import { AppStatusBar } from '@/components/layout/AppStatusBar';
@@ -46,6 +50,26 @@ export function Header() {
   const setSelectedSeason = useAppStore((s) => s.setSelectedSeason);
   const meta = resolvePageMeta(location.pathname);
   const Icon = meta.icon;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMounted, setSearchMounted] = useState(false);
+
+  const openSearch = () => {
+    setSearchMounted(true);
+    setSearchOpen(true);
+  };
+
+  // Ctrl/Cmd+K opens global search from anywhere.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchMounted(true);
+        setSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Sync ?season=YYYY from deep links into global store
   useEffect(() => {
@@ -93,6 +117,18 @@ export function Header() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label="Search drivers, teams, races and sections"
+          className="flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] px-3 text-xs font-semibold text-gray-300 transition-colors hover:border-rose-300/45 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+        >
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden md:inline">Search</span>
+          <kbd className="hidden rounded border border-white/15 bg-black/30 px-1.5 py-0.5 text-[11px] font-bold text-gray-400 lg:inline">
+            Ctrl K
+          </kbd>
+        </button>
         <AppStatusBar />
         {isWeekend && (
           <span className="f1-weekend-pill hidden md:inline-flex items-center gap-2 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-300">
@@ -125,6 +161,11 @@ export function Header() {
           </div>
         </div>
       </div>
+      {searchMounted && (
+        <Suspense fallback={null}>
+          <GlobalSearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+        </Suspense>
+      )}
     </header>
   );
 }
