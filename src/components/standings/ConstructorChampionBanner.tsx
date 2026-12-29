@@ -9,7 +9,7 @@ import { renderConstructorCard, type ConstructorCardData } from '@/lib/championC
 import { teamSeason, type TeamBlock } from '@/lib/constructorSeason';
 import { assetUrl, teamSlug } from '@/lib/teamAssets';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor, teamTint } from '@/lib/teamColors';
 import { computeConstructorTitle, type ConstructorRow, type CalendarRaceRow } from '@/lib/constructorTitle';
 import { championImageFor } from '@/hooks/useChampion';
 
@@ -42,7 +42,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
     return {
       season,
       team: leader.name,
-      teamColor: getTeamColor2026(leader.shortName),
+      teamColor: getTeamColor(leader.shortName),
       points: leader.points,
       wins: teamStats.wins,
       podiums: teamStats.podiums,
@@ -64,7 +64,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
   if (onlyWhenDecided && !info.clinched) return null;
   const { leader, second, gap, maxLeft, remainingCount, clinched } = info;
   const full = constructors.find((c) => c.shortName === leader.shortName);
-  const color = getTeamColor2026(leader.shortName);
+  const color = getTeamColor(leader.shortName);
   const championPhoto = showChampionPhoto ? championImageFor(season, 'constructor') : null;
 
   if (!clinched) {
@@ -127,7 +127,7 @@ export function ConstructorChampionBanner({ constructors, races, results = null,
           <div className="min-w-0 flex-1">
             <span className="dx-pos dx-pos-pill max-w-full whitespace-normal rounded-xl px-2.5 py-1 text-left leading-snug sm:whitespace-nowrap sm:rounded-full sm:px-[10px]" data-p="1"><Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Constructors' Champion {season}</span>
             <h2 className="mt-2 break-words text-balance font-f1 text-xl font-black uppercase leading-tight text-white sm:mt-3 sm:text-3xl">{leader.name}</h2>
-            <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor2026(leader.shortName) }}>
+            <p className="mt-1 break-words text-sm font-semibold leading-snug" style={{ color: getTeamTextColor(leader.shortName) }}>
               {full?.drivers.join(' | ')} | {leader.points} points
             </p>
           </div>

@@ -2,7 +2,7 @@ import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
 import { useMemo } from 'react';
 import { Trophy, Crown, ShieldCheck } from 'lucide-react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { championImageFor } from '@/hooks/useChampion';
 
 interface DriverRow { code: string; name: string; team: string; points: number }
@@ -44,8 +44,8 @@ export function TitleFightCard({ drivers, races, season = 2026 }: TitleFightCard
   const info = useMemo(() => computeTitleFight(drivers, races), [drivers, races]);
   if (!info) return null;
   const { leader, second, gapToSecond, maxLeft, remainingCount, alive, clinched, slack } = info;
-  const lc = getTeamColor2026(leader.team);
-  const sc = getTeamColor2026(second.team);
+  const lc = getTeamColor(leader.team);
+  const sc = getTeamColor(second.team);
 
   // ---- The title is decided: World Champion Banner ----
   if (clinched) {

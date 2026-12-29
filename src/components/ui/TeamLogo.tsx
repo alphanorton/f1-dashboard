@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getTeamColor2026, contrastText } from '@/lib/teamColors';
+import { getTeamColor, contrastText } from '@/lib/teamColors';
 import { assetUrl, teamSlug, TEAM_BADGE_TEXT } from '@/lib/teamAssets';
 
 interface TeamLogoProps {
@@ -17,7 +17,7 @@ export function TeamLogo({ team, size = 32, className }: TeamLogoProps) {
 
   useEffect(() => setExtIndex(0), [slug]);
 
-  const color = getTeamColor2026(team);
+  const color = getTeamColor(team);
   const failed = !slug || extIndex >= EXTENSIONS.length;
 
   if (failed) {

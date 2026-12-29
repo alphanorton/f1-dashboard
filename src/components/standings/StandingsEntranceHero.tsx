@@ -4,7 +4,7 @@ import { OrbitalHeroBackdrop } from '@/components/motion/OrbitalHeroBackdrop';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 
 export interface StandingsLeadDriver {
   code: string;
@@ -279,7 +279,7 @@ export function StandingsEntranceHero({
                             className="h-full rounded-full"
                             style={{
                               width: `${maxPodiumPoints > 0 ? (driver.points / maxPodiumPoints) * 100 : 0}%`,
-                              backgroundColor: getTeamColor2026(driver.team),
+                              backgroundColor: getTeamColor(driver.team),
                             }}
                           />
                         </div>

@@ -26,6 +26,7 @@ vi.mock('@/lib/tyrePresets', async () => {
 });
 
 import { OpenF1Error } from '@/lib/openf1Client';
+import { clearOpenF1SnapshotCaches } from './openf1Snapshots.ts';
 import { configureJolpicaClient } from '@/lib/jolpicaClient';
 import {
   analyseRacePace,
@@ -55,6 +56,7 @@ import {
 describe('tyreStrategyApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearOpenF1SnapshotCaches();
     window.localStorage.clear();
     // Fast, deterministic shared-client behaviour (no pacing delays in tests).
     configureJolpicaClient({ minGapMs: 0, maxRetries: 2, timeoutMs: 1000, tryProxy: false });
@@ -153,6 +155,90 @@ describe('tyreStrategyApi', () => {
     expect(stints[0].tyre_age_at_start).toBe(2);
 
     expect(await fetchCalendarRaces(2025)).toEqual([]);
+  });
+
+
+  it('serves meetings/sessions/stints/race pace from the bundled snapshot without OpenF1 calls', async () => {
+    const lapStartMs = Date.parse('2025-12-07T13:00:00.000Z');
+    mockFetchStaticJson.mockImplementation(async (path: string) => {
+      if (path === '/data/openf1/2025/index.json') {
+        return {
+          snapshotVersion: 1,
+          season: 2025,
+          generatedAt: '2025-12-08T00:00:00.000Z',
+          meetings: [
+            {
+              meeting_key: 1276,
+              meeting_name: 'Abu Dhabi Grand Prix',
+              meeting_official_name: 'Abu Dhabi Grand Prix',
+              location: 'Yas Island',
+              country_name: 'United Arab Emirates',
+              country_code: 'UAE',
+              circuit_short_name: 'Yas Marina Circuit',
+              date_start: '2025-12-05T09:30:00+00:00',
+              date_end: '2025-12-07T15:00:00+00:00',
+              is_cancelled: false,
+              sessions: [
+                {
+                  session_key: 9839,
+                  meeting_key: 1276,
+                  session_name: 'Race',
+                  session_type: 'Race',
+                  date_start: '2025-12-07T13:00:00+00:00',
+                  date_end: '2025-12-07T15:00:00+00:00',
+                  is_cancelled: false,
+                  bundled: { drivers: true, stints: true, classification: true, laps: true, raceControl: true, telemetryPresets: [1, 81] },
+                },
+              ],
+            },
+          ],
+        };
+      }
+      if (path === '/data/openf1/2025/1276.json') {
+        return {
+          snapshotVersion: 1,
+          season: 2025,
+          meeting_key: 1276,
+          sessions: {
+            '9839': {
+              drivers: [[1, 'VER', 'M VERSTAPPEN', 'Max VERSTAPPEN', 'Max', 'Verstappen', 'Red Bull Racing', '4781D7', 'NED']],
+              stints: [[1, 1, 1, 18, 'MEDIUM', 0], [1, 2, 19, 58, 'HARD', 2]],
+              classification: [[1, 1]],
+              lapsBaseMs: lapStartMs,
+              laps: [[1, 1, 91994, 21142, 38489, 32363, 0, 207584], [1, 2, 89450, 20500, 37500, 31450, 0, 299578]],
+              raceControl: [],
+              raceControlAvailable: true,
+              telemetryPresets: {},
+            },
+          },
+        };
+      }
+      if (path === '/data/seasons/2025.json') {
+        return {
+          season: 2025,
+          calendar: {
+            season: 2025,
+            races: [
+              { round: 24, name: 'Abu Dhabi Grand Prix', date: '2025-12-07', country: 'United Arab Emirates', locality: 'Yas Island', status: 'completed' },
+            ],
+          },
+        };
+      }
+      return { season: 2026, races: [] };
+    });
+    mockFetchOpenF1.mockRejectedValue(new Error('API must not be called for bundled data'));
+
+    const meetings = await fetchMeetings(2025);
+    expect(meetings.meetings.map((m) => m.meeting_key)).toContain(1276);
+    expect(meetings.openF1LiveLocked).toBe(false);
+    expect(await fetchSessions(1276)).toHaveLength(1);
+    expect((await fetchDrivers(9839))[0].name_acronym).toBe('VER');
+    expect(await fetchStints(9839)).toHaveLength(2);
+    expect(await fetchClassification(9839)).toEqual([{ driverNumber: 1, position: 1 }]);
+    const pace = await fetchRacePaceData(9839);
+    expect(pace.fromBundle).toBe(true);
+    expect(pace.laps).toHaveLength(2);
+    expect(mockFetchOpenF1).not.toHaveBeenCalled();
   });
 
   it('builds driver stint rows, formats dates, and validates team hex colors', () => {

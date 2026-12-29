@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { getTeamColor2026, contrastText } from '@/lib/teamColors';
+import { getTeamColor, contrastText } from '@/lib/teamColors';
 import { assetUrl } from '@/lib/teamAssets';
 import { headshotForSeason } from '@/lib/driverHeadshots';
 
@@ -63,7 +63,7 @@ export function DriverAvatar({ code, name, team, size = 36, className, season }:
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [candidates]);
 
-  const color = getTeamColor2026(team);
+  const color = getTeamColor(team);
   const candidate = candidates[index];
   const photoLabel =
     candidate?.photoSeason != null

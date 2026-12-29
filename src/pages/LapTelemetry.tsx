@@ -41,7 +41,9 @@ import {
 } from '@/lib/telemetry';
 import {
   errorCopy,
-  fetchOpenF1WithTimeout,
+  fetchTelemetryDrivers,
+  fetchTelemetryMeetings,
+  fetchTelemetrySessions,
   FIRST_YEAR,
   formatShortDriver,
   ICON_BUTTON_CLASS,
@@ -61,8 +63,6 @@ import {
   X_TICKS,
   YEARS,
   type OpenF1Driver,
-  type OpenF1Meeting,
-  type OpenF1Session,
   type TooltipMode,
 } from '@/components/telemetry/telemetryHelpers';
 import {
@@ -111,7 +111,7 @@ export function LapTelemetry() {
     staleTime: STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1WithTimeout<OpenF1Meeting>(`/meetings?year=${year}`, { signal });
+      const list = await fetchTelemetryMeetings(year, { signal });
       const now = Date.now();
       return list.filter((m) => {
         if (m.is_cancelled) return false;
@@ -149,7 +149,7 @@ export function LapTelemetry() {
     staleTime: STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1WithTimeout<OpenF1Session>(`/sessions?meeting_key=${effectiveMeetingKey}`, { signal });
+      const list = await fetchTelemetrySessions(effectiveMeetingKey as number, { signal });
       const now = Date.now();
       const finished = list.filter((s) => {
         const end = s.date_end ? Date.parse(s.date_end) : s.date_start ? Date.parse(s.date_start) + 3 * 3600_000 : 0;
@@ -174,7 +174,7 @@ export function LapTelemetry() {
     gcTime: IMMUTABLE_STALE_MS,
     retry: retryPolicy,
     queryFn: async ({ signal }) => {
-      const list = await fetchOpenF1WithTimeout<OpenF1Driver>(`/drivers?session_key=${effectiveSessionKey}`, { signal });
+      const list = await fetchTelemetryDrivers(effectiveSessionKey as number, { signal });
       const seen = new Set<number>();
       const unique: OpenF1Driver[] = [];
       for (const d of list) {
@@ -540,10 +540,12 @@ export function LapTelemetry() {
       </div>
 
       <p className="rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-xs leading-relaxed text-gray-400">
-        <strong className="text-gray-200">Why 2023 onwards here, when the rest of the dashboard covers 2021–2026?</strong>{' '}
+        <strong className="text-gray-200">Why 2023 onwards here, when the rest of the dashboard covers 2021–{YEARS[0]}?</strong>{' '}
         Lap and car telemetry come from OpenF1&apos;s historical archive, which starts in 2023. Earlier
-        seasons have results and standings, but no free telemetry source. OpenF1 free access is also
-        restricted while a session is running, so this page is post-session analysis — not live timing.
+        seasons have results and standings, but no free telemetry source. Finished sessions are served
+        from bundled snapshots in this site first (including the default pair&apos;s best-lap traces);
+        the OpenF1 API is only used for practice sessions or other drivers/laps. OpenF1 free access is
+        also restricted while a session is running, so this page is post-session analysis — not live timing.
         {selectedSeason < FIRST_YEAR ? ` You selected ${selectedSeason} elsewhere, so this page starts at ${FIRST_YEAR}.` : ''}
       </p>
 

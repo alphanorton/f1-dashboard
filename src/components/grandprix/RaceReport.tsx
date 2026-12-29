@@ -4,7 +4,7 @@ import { ArrowLeft, Ban, Check, Clock, Copy, Flag, Lightbulb, MapPin, Timer, Tro
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import {
   buildRaceReportPath,
@@ -155,7 +155,7 @@ export function RaceReport({
                 <li
                   key={e.code}
                   className="min-w-0 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4"
-                  style={{ borderBottom: `3px solid ${getTeamColor2026(e.team)}` }}
+                  style={{ borderBottom: `3px solid ${getTeamColor(e.team)}` }}
                 >
                   <p className="font-f1 text-2xl font-black text-white">P{e.pos}</p>
                   <p className="mt-1 break-words font-bold text-white">
@@ -276,7 +276,7 @@ export function RaceReport({
                   <span
                     aria-hidden="true"
                     className="h-8 w-1 shrink-0 rounded-full"
-                    style={{ backgroundColor: getTeamColor2026(e.team) }}
+                    style={{ backgroundColor: getTeamColor(e.team) }}
                   />
                   <span className="min-w-0 flex-1">
                     <Link

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import { Link } from 'react-router-dom';
 import { computeTeammatePairs, type ResultsFile, type TeammatePair } from '@/lib/teammates';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
@@ -15,7 +15,7 @@ interface TeammateBattleProps {
 }
 
 function PairCard({ pair, season }: { pair: TeammatePair; season?: number }) {
-  const color = getTeamColor2026(pair.team);
+  const color = getTeamColor(pair.team);
   const aLead = pair.aAhead > pair.bAhead;
   const bLead = pair.bAhead > pair.aAhead;
   const aShare = pair.compared ? (pair.aAhead / pair.compared) * 100 : 50;

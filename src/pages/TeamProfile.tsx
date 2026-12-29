@@ -25,7 +25,7 @@ import { TeamLogo } from '@/components/ui/TeamLogo';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
 import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import { PointsProgressionChart } from '@/components/standings/PointsProgressionChart';
-import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { isSupportedSeason, DEFAULT_SEASON } from '@/lib/jolpicaNormalize';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import {
@@ -145,8 +145,8 @@ export function TeamProfile() {
     );
   }
 
-  const teamColor = getTeamColor2026(activeSummary.shortName);
-  const teamTextColor = getTeamTextColor2026(activeSummary.shortName);
+  const teamColor = getTeamColor(activeSummary.shortName);
+  const teamTextColor = getTeamTextColor(activeSummary.shortName);
   const cancelledRounds = activeBundle.calendar.races
     .filter((r) => r.status === 'cancelled')
     .map((r) => r.round);

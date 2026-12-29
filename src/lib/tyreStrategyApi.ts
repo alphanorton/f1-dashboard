@@ -17,8 +17,23 @@ import {
   presetSession,
   presetStints,
 } from '@/lib/tyrePresets';
+import {
+  loadOpenF1SnapshotIndex,
+  loadSnapshotMeetingByKey,
+  loadSnapshotSessionData,
+  snapshotClassification,
+  snapshotDrivers,
+  snapshotLaps,
+  snapshotRaceControl,
+  snapshotStints,
+} from '@/lib/openf1Snapshots';
 
-export const YEARS = [2026, 2025, 2024, 2023] as const;
+/** OpenF1 history starts in 2023; the newest selectable season follows the calendar year. */
+export const FIRST_TYRE_YEAR = 2023;
+export const YEARS: number[] = Array.from(
+  { length: Math.max(1, new Date().getFullYear() - FIRST_TYRE_YEAR + 1) },
+  (_, i) => new Date().getFullYear() - i,
+);
 
 export type TyreQueryError = Error & { status?: number; statusText?: string };
 
@@ -325,13 +340,18 @@ async function fetchOpenF1Json<T>(
 }
 
 export async function fetchCalendarRaces(year: number): Promise<LocalCalendarRace[]> {
-  try {
-    const calendar = await fetchStaticJson<LocalCalendar>('/data/calendar.json');
-    if (calendar.season !== year || !Array.isArray(calendar.races)) return [];
-    return calendar.races;
-  } catch {
-    return [];
+  // Current season lives in calendar.json; completed seasons are archived
+  // under seasons/<year>.json. Either file only counts for its own season.
+  for (const path of ['/data/calendar.json', `/data/seasons/${year}.json`]) {
+    try {
+      const raw = await fetchStaticJson<LocalCalendar & { calendar?: LocalCalendar }>(path);
+      const calendar = raw?.calendar ?? raw;
+      if (calendar?.season === year && Array.isArray(calendar.races)) return calendar.races;
+    } catch {
+      // Try the next location; no bundled calendar is not an error.
+    }
   }
+  return [];
 }
 
 async function fetchLocalCalendar(year: number): Promise<OpenF1Meeting[]> {
@@ -352,13 +372,41 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
   const presets = (await loadTyrePresets()).filter((p) => p.season === year);
   const presetMeetings = presets.map(presetMeeting);
 
-  const [{ data: remoteData, liveLocked, timedOut }, calendarRaces, calendarMeetings] = await Promise.all([
-    fetchOpenF1Json<OpenF1Meeting[]>(`/meetings?year=${year}`),
+  const [snapshotIndex, calendarRaces, calendarMeetings] = await Promise.all([
+    loadOpenF1SnapshotIndex(year).catch(() => null),
     fetchCalendarRaces(year),
     fetchLocalCalendar(year),
   ]);
 
-  const remoteMeetings = Array.isArray(remoteData) ? remoteData : [];
+  const snapshotMeetings: OpenF1Meeting[] = (snapshotIndex?.meetings ?? []).map((m) => ({
+    meeting_key: m.meeting_key,
+    meeting_name: m.meeting_name,
+    meeting_official_name: m.meeting_official_name,
+    location: m.location,
+    country_name: m.country_name,
+    country_code: m.country_code,
+    circuit_short_name: m.circuit_short_name,
+    date_start: m.date_start,
+  }));
+
+  // Bundled-first: the OpenF1 API is only consulted when there is no bundled
+  // snapshot for the season, or the bundled calendar shows more completed
+  // races than the snapshot covers (a race held after the last sync).
+  const completedCalendarRaces = calendarRaces.filter((r) => r.status === 'completed').length;
+  const bundledRaceMeetings = (snapshotIndex?.meetings ?? []).filter(
+    (m) =>
+      !m.is_cancelled &&
+      !/pre-season|testing/i.test(`${m.meeting_name ?? ''} ${m.meeting_official_name ?? ''}`) &&
+      m.sessions.some((session) => session.bundled.stints),
+  ).length;
+  const needsApiRefresh =
+    snapshotMeetings.length === 0 ||
+    (completedCalendarRaces > 0 && bundledRaceMeetings < completedCalendarRaces);
+
+  const { data: remoteData, liveLocked, timedOut } = needsApiRefresh
+    ? await fetchOpenF1Json<OpenF1Meeting[]>(`/meetings?year=${year}`)
+    : { data: null, liveLocked: false, timedOut: false };
+
   const enrichedPresetMeetings = presetMeetings.map((pm) => {
     const calRace = calendarRaces.find((r) => calendarMatchesMeeting(r, pm));
     if (!calRace) return pm;
@@ -372,24 +420,31 @@ export async function fetchMeetings(year: number): Promise<MeetingsResult> {
 
   const presetKeys = new Set(enrichedPresetMeetings.map((m) => m.meeting_key));
   const presetNames = new Set(enrichedPresetMeetings.map((m) => normalizedRaceName(m.meeting_name)));
+  const snapshotKeys = new Set(snapshotMeetings.map((m) => m.meeting_key));
 
-  const filteredRemote = remoteMeetings.filter(
+  // Presets (hand-verified) win over snapshot/API rows for the same race;
+  // snapshot rows win over API rows. The API only adds meetings the bundle
+  // does not have yet.
+  const bundledMeetings = snapshotMeetings.filter(
+    (m) => !presetKeys.has(m.meeting_key) && !presetNames.has(normalizedRaceName(m.meeting_name ?? m.meeting_official_name)),
+  );
+  const remoteMeetings = (Array.isArray(remoteData) ? remoteData : []).filter(
     (m) =>
       !presetKeys.has(m.meeting_key) &&
+      !snapshotKeys.has(m.meeting_key) &&
       !presetNames.has(normalizedRaceName(m.meeting_name ?? m.meeting_official_name)),
   );
 
+  const knownMeetings = [...enrichedPresetMeetings, ...bundledMeetings, ...remoteMeetings];
   const calendarOnly = calendarMeetings.filter((calMeeting) => {
     const round = Math.abs(calMeeting.meeting_key);
     const calRace = calendarRaces.find((r) => r.round === round);
     if (!calRace) return true;
-    const matchesPreset = enrichedPresetMeetings.some((p) => calendarMatchesMeeting(calRace, p));
-    const matchesRemote = filteredRemote.some((r) => calendarMatchesMeeting(calRace, r));
-    return !matchesPreset && !matchesRemote;
+    return !knownMeetings.some((m) => calendarMatchesMeeting(calRace, m));
   });
 
   return {
-    meetings: [...enrichedPresetMeetings, ...filteredRemote, ...calendarOnly],
+    meetings: [...knownMeetings, ...calendarOnly],
     openF1LiveLocked: liveLocked,
     openF1TimedOut: timedOut,
   };
@@ -402,6 +457,25 @@ export async function fetchSessions(meetingKey: number): Promise<OpenF1Session[]
   const preset = presets.find((p) => p.meeting_key === meetingKey);
   if (preset) return [presetSession(preset)];
 
+  const snapshotMeeting = await loadSnapshotMeetingByKey(meetingKey).catch(() => null);
+  if (snapshotMeeting) {
+    // Session metadata for this meeting is in the season index; the meeting
+    // file proves the bundle exists. Re-read the index via the meeting's
+    // season so session names/dates come from the same bundled source.
+    const index = await loadOpenF1SnapshotIndex(snapshotMeeting.season).catch(() => null);
+    const meta = index?.meetings.find((m) => m.meeting_key === meetingKey);
+    if (meta && meta.sessions.length > 0) {
+      return meta.sessions.map((session) => ({
+        session_key: session.session_key,
+        meeting_key: session.meeting_key,
+        session_name: session.session_name,
+        session_type: session.session_type,
+        date_start: session.date_start,
+        date_end: session.date_end,
+      }));
+    }
+  }
+
   const { data } = await fetchOpenF1Json<OpenF1Session[]>(`/sessions?meeting_key=${meetingKey}`);
   return Array.isArray(data) ? data : [];
 }
@@ -411,6 +485,9 @@ export async function fetchDrivers(sessionKey: number): Promise<OpenF1Driver[]> 
   const preset = presets.find((p) => p.session_key === sessionKey);
   if (preset) return presetDrivers(preset);
 
+  const bundled = snapshotDrivers(await loadSnapshotSessionData(sessionKey).catch(() => null));
+  if (bundled) return bundled;
+
   const { data } = await fetchOpenF1Json<OpenF1Driver[]>(`/drivers?session_key=${sessionKey}`);
   return Array.isArray(data) ? data : [];
 }
@@ -419,6 +496,9 @@ export async function fetchStints(sessionKey: number): Promise<OpenF1Stint[]> {
   const presets = await loadTyrePresets();
   const preset = presets.find((p) => p.session_key === sessionKey);
   if (preset) return presetStints(preset);
+
+  const bundled = snapshotStints(await loadSnapshotSessionData(sessionKey).catch(() => null));
+  if (bundled) return bundled;
 
   const { data } = await fetchOpenF1Json<OpenF1Stint[]>(`/stints?session_key=${sessionKey}`);
   return Array.isArray(data) ? data : [];
@@ -547,17 +627,23 @@ export async function fetchJolpicaPitStops(
     }
   };
 
+  // drivers.json / results.json describe the bundled current season, whatever
+  // year that is; they are only used when their own season matches `year`
+  // (results.json carries its season; drivers.json is checked against the
+  // calendar season via the results file, so both are gated together).
   const [driversRes, resultsRes, circuitsRes, jolpicaResultsRes] = await Promise.allSettled([
-    year === 2026 ? fetchStaticJson<LocalDriversJson>('/data/drivers.json') : Promise.resolve(null),
-    year === 2026 ? fetchStaticJson<LocalResultsJson>('/data/results.json') : Promise.resolve(null),
+    fetchStaticJson<LocalDriversJson>('/data/drivers.json'),
+    fetchStaticJson<LocalResultsJson & { season?: number }>('/data/results.json'),
     fetchStaticJson<{ circuits?: Array<{ name?: string; laps?: number }> }>('/data/circuits.json'),
     fetchResultsJson(),
   ]);
 
-  if (driversRes.status === 'fulfilled' && driversRes.value?.MRData?.DriverTable?.Drivers) {
+  const localSeasonMatches =
+    resultsRes.status === 'fulfilled' && resultsRes.value?.season === year;
+  if (localSeasonMatches && driversRes.status === 'fulfilled' && driversRes.value?.MRData?.DriverTable?.Drivers) {
     localDrivers = driversRes.value.MRData.DriverTable.Drivers;
   }
-  if (resultsRes.status === 'fulfilled' && projectRound != null && resultsRes.value?.races) {
+  if (localSeasonMatches && projectRound != null && resultsRes.value?.races) {
     roundResults = resultsRes.value.races[String(projectRound)]?.results ?? [];
   }
   if (circuitsRes.status === 'fulfilled' && circuitHint && circuitsRes.value?.circuits) {
@@ -819,6 +905,10 @@ export async function fetchClassification(sessionKey: number): Promise<Classific
   try {
     const presets = await loadTyrePresets().catch(() => []);
     if (presets.some((p) => p.session_key === sessionKey)) return [];
+    const bundled = snapshotClassification(
+      await loadSnapshotSessionData(sessionKey).catch(() => null),
+    );
+    if (bundled) return bundled;
     const { data } = await fetchOpenF1Json<SessionResultRow[]>(`/session_result?session_key=${sessionKey}`);
     const fromResult = Array.isArray(data) ? classificationFromSessionResult(data) : [];
     if (fromResult.length > 0) return fromResult;
@@ -1190,6 +1280,8 @@ export interface RacePaceData {
   raceControl: RaceControlMessage[];
   raceControlAvailable: boolean;
   fromCache: boolean;
+  /** True when served from the bundled OpenF1 snapshot instead of the API. */
+  fromBundle?: boolean;
 }
 
 const RACE_PACE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -1248,6 +1340,23 @@ export async function fetchRacePaceData(sessionKey: number): Promise<RacePaceDat
   const presets = await loadTyrePresets().catch(() => []);
   if (presets.some((p) => p.session_key === sessionKey)) {
     throw new Error('Race pace is not available for this bundled preset race: it has stint data but no lap-by-lap timing.');
+  }
+  const snapshotData = await loadSnapshotSessionData(sessionKey).catch(() => null);
+  const bundledLaps = snapshotLaps(snapshotData);
+  if (bundledLaps) {
+    const bundledRaceControl = snapshotRaceControl(snapshotData);
+    return {
+      laps: bundledLaps.map((l) => ({
+        driver_number: l.driver_number,
+        lap_number: l.lap_number,
+        lap_duration: l.lap_duration,
+        is_pit_out_lap: l.is_pit_out_lap ?? null,
+      })),
+      raceControl: bundledRaceControl ?? [],
+      raceControlAvailable: bundledRaceControl != null,
+      fromCache: false,
+      fromBundle: true,
+    };
   }
   const [lapsResult, raceControlResult] = await Promise.allSettled([
     withTimeout(fetchOpenF1<RacePaceLap>(`/laps?session_key=${sessionKey}`), 30_000, 'OpenF1 laps request'),

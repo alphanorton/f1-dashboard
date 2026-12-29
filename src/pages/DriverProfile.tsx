@@ -25,7 +25,7 @@ import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvBu
 import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import { PointsProgressionChart } from '@/components/standings/PointsProgressionChart';
 import { getFlagUrl } from '@/lib/flags';
-import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { isSupportedSeason, DEFAULT_SEASON } from '@/lib/jolpicaNormalize';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import {
@@ -153,8 +153,8 @@ export function DriverProfile() {
     );
   }
 
-  const teamColor = getTeamColor2026(activeSummary.team);
-  const teamTextColor = getTeamTextColor2026(activeSummary.team);
+  const teamColor = getTeamColor(activeSummary.team);
+  const teamTextColor = getTeamTextColor(activeSummary.team);
   const cancelledRounds = activeBundle.calendar.races
     .filter((r) => r.status === 'cancelled')
     .map((r) => r.round);
@@ -534,7 +534,7 @@ export function DriverProfile() {
                         <Link
                           to={buildTeamProfilePath(row.team, row.season)}
                           className="inline-flex items-center gap-2 text-xs font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                          style={{ color: getTeamTextColor2026(row.team) }}
+                          style={{ color: getTeamTextColor(row.team) }}
                         >
                           <TeamLogo team={row.team} size={18} />
                           <span>{row.team}</span>

@@ -10,7 +10,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAppStore } from '@/hooks/useAppStore';
 import { useSeasonBundle } from '@/lib/seasonData';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
-import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
 import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import { Podium, type PodiumEntry } from '@/components/standings/Podium';
@@ -207,8 +207,8 @@ export function Standings() {
     name: d.name,
     sub: d.team,
     points: d.points,
-    color: getTeamColor2026(d.team),
-    textColor: getTeamTextColor2026(d.team),
+    color: getTeamColor(d.team),
+    textColor: getTeamTextColor(d.team),
     ghost: d.code,
   }));
   const constructorPodium: PodiumEntry[] = data.constructors.slice(0, 3).map((c) => ({
@@ -217,8 +217,8 @@ export function Standings() {
     name: c.shortName,
     sub: c.drivers.join(' · '),
     points: c.points,
-    color: getTeamColor2026(c.shortName),
-    textColor: getTeamTextColor2026(c.shortName),
+    color: getTeamColor(c.shortName),
+    textColor: getTeamTextColor(c.shortName),
     ghost: c.shortName.slice(0, 3).toUpperCase(),
   }));
 
@@ -420,7 +420,7 @@ export function Standings() {
                                   ? 'bg-amber-700/[0.04]'
                                   : ''
                           }`}
-                          style={{ '--team-color': getTeamColor2026(driver.team) } as React.CSSProperties}
+                          style={{ '--team-color': getTeamColor(driver.team) } as React.CSSProperties}
                         >
                           <td className="py-3 px-4 text-center">
                             <div className="flex items-center justify-center">
@@ -464,7 +464,7 @@ export function Standings() {
                             <Link
                               to={buildTeamProfilePath(driver.team, data.season)}
                               className="text-xs hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                              style={{ color: getTeamTextColor2026(driver.team) }}
+                              style={{ color: getTeamTextColor(driver.team) }}
                             >
                               {driver.team}
                             </Link>
@@ -490,7 +490,7 @@ export function Standings() {
                                 className="h-full rounded-full transition-[width] duration-500"
                                 style={{
                                   width: `${maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0}%`,
-                                  backgroundColor: getTeamColor2026(driver.team),
+                                  backgroundColor: getTeamColor(driver.team),
                                 }}
                               />
                             </div>
@@ -533,7 +533,7 @@ export function Standings() {
                   const isTop3 = driver.position <= 3;
                   const driverNumber = seasonDriverNumber(data.season, driver.code, driver.driverNumber);
                   return (
-                    <article key={`${data.season}-${driver.code}`} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20 " : "")} style={{ "--team-color": getTeamColor2026(driver.team) } as React.CSSProperties}>
+                    <article key={`${data.season}-${driver.code}`} className={"standings-mobile-card team-row-bar px-3.5 py-3 " + (isLeader ? "bg-amber-950/20 " : "")} style={{ "--team-color": getTeamColor(driver.team) } as React.CSSProperties}>
                       <div className="flex min-w-0 items-center gap-3">
                         <span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-black tabular-nums " + (isTop3 ? "bg-white/10 text-white" : "text-gray-400")}>
                           {isLeader && champion ? <Crown className="h-3.5 w-3.5" aria-label="Champion" /> : driver.position}
@@ -564,7 +564,7 @@ export function Standings() {
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + driver.name} aria-valuemin={0} aria-valuemax={maxDriverPoints} aria-valuenow={driver.points}>
-                        <div className="h-full rounded-full" style={{ width: (maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(driver.team) }} />
+                        <div className="h-full rounded-full" style={{ width: (maxDriverPoints > 0 ? (driver.points / maxDriverPoints) * 100 : 0) + "%", backgroundColor: getTeamColor(driver.team) }} />
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-gray-400">
                         {driversHaveWins && <span>{driver.wins ?? "—"} wins</span>}
@@ -603,7 +603,7 @@ export function Standings() {
                           <Link
                             to={buildTeamProfilePath(driver.team, data.season)}
                             className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                            style={{ color: getTeamTextColor2026(driver.team) }}
+                            style={{ color: getTeamTextColor(driver.team) }}
                           >
                             {driver.team}
                           </Link>
@@ -783,7 +783,7 @@ export function Standings() {
                             <div className="flex items-center gap-3">
                               <TeamLogo team={team.shortName} size={32} />
                               <div>
-                                <p className="flex items-center gap-1.5 font-bold text-sm" style={{ color: getTeamTextColor2026(team.shortName) }}>
+                                <p className="flex items-center gap-1.5 font-bold text-sm" style={{ color: getTeamTextColor(team.shortName) }}>
                                   <Link
                                     to={buildTeamProfilePath(team.shortName, data.season)}
                                     className="hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
@@ -819,7 +819,7 @@ export function Standings() {
                                 className="h-full rounded-full transition-[width] duration-500"
                                 style={{
                                   width: `${maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0}%`,
-                                  backgroundColor: getTeamColor2026(team.shortName),
+                                  backgroundColor: getTeamColor(team.shortName),
                                 }}
                               />
                             </div>
@@ -862,7 +862,7 @@ export function Standings() {
                           <Link
                             to={buildTeamProfilePath(team.shortName, data.season)}
                             className="block truncate text-sm font-bold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
-                            style={{ color: getTeamTextColor2026(team.shortName) }}
+                            style={{ color: getTeamTextColor(team.shortName) }}
                           >
                             {team.name}
                           </Link>
@@ -874,7 +874,7 @@ export function Standings() {
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label={"Points relative to championship leader: " + team.name} aria-valuemin={0} aria-valuemax={maxConstructorPoints} aria-valuenow={team.points}>
-                        <div className="h-full rounded-full" style={{ width: (maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0) + "%", backgroundColor: getTeamColor2026(team.shortName) }} />
+                        <div className="h-full rounded-full" style={{ width: (maxConstructorPoints > 0 ? (team.points / maxConstructorPoints) * 100 : 0) + "%", backgroundColor: getTeamColor(team.shortName) }} />
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-3">
                         <span className="text-[11px] text-gray-400 tabular-nums">{team.gap === null ? "Gap unavailable" : team.gap === 0 ? "Leader" : "−" + team.gap + " pts"}</span>

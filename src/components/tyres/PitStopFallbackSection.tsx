@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, Search, Timer, Wrench } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { getTeamColor2026 } from '@/lib/teamColors';
+import { getTeamColor } from '@/lib/teamColors';
 import type { TyreAllocation2026 } from '@/lib/tyreAllocations2026';
 import type { PitStopDriverSummary } from '@/lib/tyreStrategyApi';
 import { PirelliTyreGraphic } from './PirelliTyreGraphic';
@@ -93,7 +93,7 @@ export function PitStopFallbackSection({
 
       <div className="space-y-2.5">
         {pitStops.map((driver) => {
-          const teamColor = getTeamColor2026(driver.team);
+          const teamColor = getTeamColor(driver.team);
           const maxDriverLap =
             driver.totalLaps ??
             driver.stints.reduce((acc, s) => Math.max(acc, s.lapEnd ?? s.lapStart), 1);

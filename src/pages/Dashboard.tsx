@@ -11,7 +11,7 @@ import { seasonDataAvailability, seasonPhaseLabel, useSeasonBundle } from '@/lib
 import { FlagImage } from '@/components/ui/FlagImage';
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor, teamTint } from '@/lib/teamColors';
 import { formatShortDate } from '@/lib/utils';
 import { getCircuitPhotoForRace } from '@/lib/circuitPhotos';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
@@ -31,6 +31,7 @@ import { NextRaceGlobe } from '@/components/grandprix/worldTour/NextRaceGlobe';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { heldRaceNumber, scheduledRoundLabel, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
+import { getRaceStartTime } from '@/lib/raceStartTimes';
 
 const DashboardToolRail = React.memo(function DashboardToolRail() {
   const tools = [
@@ -97,39 +98,6 @@ interface Race {
   officialRound?: number;
   podium?: string[];
   notes?: string;
-}
-
-/** Official 2026 lights-out times in each host circuit's local time. */
-const RACE_START_TIMES: Array<{ match: RegExp; time: string; timezone: string; zone: string }> = [
-  { match: /australian|albert park/, time: '15:00', timezone: 'AEDT', zone: 'Australia/Melbourne' },
-  { match: /chinese|shanghai/, time: '15:00', timezone: 'CST', zone: 'Asia/Shanghai' },
-  { match: /japanese|suzuka/, time: '14:00', timezone: 'JST', zone: 'Asia/Tokyo' },
-  { match: /bahrain|sakhir/, time: '18:00', timezone: 'AST', zone: 'Asia/Bahrain' },
-  { match: /saudi|jeddah/, time: '20:00', timezone: 'AST', zone: 'Asia/Riyadh' },
-  { match: /miami/, time: '16:00', timezone: 'EDT', zone: 'America/New_York' },
-  { match: /canadian|montreal/, time: '16:00', timezone: 'EDT', zone: 'America/Toronto' },
-  { match: /monaco/, time: '15:00', timezone: 'CEST', zone: 'Europe/Monaco' },
-  { match: /spanish|barcelona|catalunya/, time: '15:00', timezone: 'CEST', zone: 'Europe/Madrid' },
-  { match: /austrian|spielberg|red bull ring/, time: '15:00', timezone: 'CEST', zone: 'Europe/Vienna' },
-  { match: /british|silverstone/, time: '15:00', timezone: 'BST', zone: 'Europe/London' },
-  { match: /belgian|spa-francorchamps/, time: '15:00', timezone: 'CEST', zone: 'Europe/Brussels' },
-  { match: /hungarian|hungaroring|budapest/, time: '15:00', timezone: 'CEST', zone: 'Europe/Budapest' },
-  { match: /dutch|zandvoort|netherlands/, time: '15:00', timezone: 'CEST', zone: 'Europe/Amsterdam' },
-  { match: /italian|monza/, time: '15:00', timezone: 'CEST', zone: 'Europe/Rome' },
-  { match: /madrid|madring/, time: '15:00', timezone: 'CEST', zone: 'Europe/Madrid' },
-  { match: /azerbaijan|baku/, time: '15:00', timezone: 'AZT', zone: 'Asia/Baku' },
-  { match: /singapore|marina bay/, time: '20:00', timezone: 'SGT', zone: 'Asia/Singapore' },
-  { match: /united states|austin|cota|circuit of the americas/, time: '15:00', timezone: 'CDT', zone: 'America/Chicago' },
-  { match: /mexico|hermanos rodr[ií]guez/, time: '14:00', timezone: 'CST', zone: 'America/Mexico_City' },
-  { match: /brazil|s[aã]o paulo|interlagos/, time: '14:00', timezone: 'BRT', zone: 'America/Sao_Paulo' },
-  { match: /las vegas/, time: '20:00', timezone: 'PST', zone: 'America/Los_Angeles' },
-  { match: /qatar|lusail/, time: '19:00', timezone: 'AST', zone: 'Asia/Qatar' },
-  { match: /abu dhabi|yas marina|uae/, time: '17:00', timezone: 'GST', zone: 'Asia/Dubai' },
-];
-
-function getRaceStartTime(race: Race) {
-  const description = `${race.name} ${race.circuit} ${race.locality ?? ''}`.toLowerCase();
-  return RACE_START_TIMES.find((entry) => entry.match.test(description));
 }
 
 /** "Max Verstappen (Red Bull Racing)" -> { name, team }. Falls back to the whole string as the name. */
@@ -269,7 +237,7 @@ const DeferredMiniWorldTourCard = React.memo(function DeferredMiniWorldTourCard(
 });
 
 const NextRaceCard = React.memo(function NextRaceCard({ race, season, heldRound }: { race: Race; season: number; heldRound?: number | null }) {
-  const start = getRaceStartTime(race);
+  const start = getRaceStartTime(race, season);
   const raceDate = new Date(`${race.date}T12:00:00`);
   const dateLabel = Number.isNaN(raceDate.getTime()) ? (race.weekendDates || 'TBA') : LONG_DATE_FMT.format(raceDate);
   const days = weekendDays(race);
@@ -316,7 +284,7 @@ const NextRaceCard = React.memo(function NextRaceCard({ race, season, heldRound 
                 {start?.time ?? 'TBA'}
                 {start && <span className="ml-2 text-xs font-bold text-gray-400 sm:text-sm">{start.timezone}</span>}
               </p>
-              <p className="mt-1 text-xs text-gray-400">{dateLabel} · local circuit time</p>
+              <p className="mt-1 text-xs text-gray-400">{dateLabel} · local circuit time{start?.provisional ? ` · provisional, based on ${start.tableSeason}` : ''}</p>
             </div>
             <StartLights />
           </div>
@@ -361,7 +329,7 @@ const ResultCard = React.memo(function ResultCard({ race, season, heldRound }: {
     .filter((e): e is { name: string; team: string } => e !== null);
   const winner = entries[0];
   const winnerTeam = winner?.team || race.winnerTeam || '';
-  const color = getTeamColor2026(winnerTeam);
+  const color = getTeamColor(winnerTeam);
   const photo = getCircuitPhotoForRace(race, season);
   const gpPath = season === 2026 ? '/grand-prix' : `/grand-prix?season=${season}`;
 
@@ -421,7 +389,7 @@ const ResultCard = React.memo(function ResultCard({ race, season, heldRound }: {
               <div className="min-w-0">
                 <p className="truncate font-f1 text-base font-black uppercase text-white">{winner.name}</p>
                 {winnerTeam && (
-                  <p className="truncate text-xs font-semibold" style={{ color: getTeamTextColor2026(winnerTeam) }}>
+                  <p className="truncate text-xs font-semibold" style={{ color: getTeamTextColor(winnerTeam) }}>
                     {winnerTeam}
                   </p>
                 )}
@@ -438,7 +406,7 @@ const ResultCard = React.memo(function ResultCard({ race, season, heldRound }: {
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{e.name}</span>
                   {e.team && (
                     <span className="flex shrink-0 items-center gap-1.5 text-xs text-gray-400">
-                      <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: getTeamColor2026(e.team) }} />
+                      <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: getTeamColor(e.team) }} />
                       <span className="hidden max-w-[110px] truncate sm:inline">{e.team}</span>
                     </span>
                   )}
@@ -633,8 +601,8 @@ export function Dashboard() {
           sub: d.team,
           points: d.points,
           gap: d.gap,
-          color: getTeamColor2026(d.team),
-          textColor: getTeamTextColor2026(d.team),
+          color: getTeamColor(d.team),
+          textColor: getTeamTextColor(d.team),
           ghost: d.code,
         })),
     [standingsData]
@@ -653,8 +621,8 @@ export function Dashboard() {
             sub: t.drivers?.length ? t.drivers.join(' · ') : undefined,
             points: t.points,
             gap: t.gap,
-            color: getTeamColor2026(displayName),
-            textColor: getTeamTextColor2026(displayName),
+            color: getTeamColor(displayName),
+            textColor: getTeamTextColor(displayName),
             ghost: displayName.slice(0, 3).toUpperCase(),
           };
         }),
@@ -681,9 +649,9 @@ export function Dashboard() {
 
   const nextRaceStartAt = useMemo(() => {
     if (!nextRace) return null;
-    const start = getRaceStartTime(nextRace);
+    const start = getRaceStartTime(nextRace, selectedSeason);
     return start ? zonedTimeToUtc(nextRace.date, start.time, start.zone) : null;
-  }, [nextRace]);
+  }, [nextRace, selectedSeason]);
   const lastCompletedRace = completedRaces[completedRaces.length - 1] ?? null;
   const lastWinner = useMemo(
     () => parseEntry(lastCompletedRace?.podium?.[0] ?? lastCompletedRace?.winner),
@@ -956,7 +924,7 @@ export function Dashboard() {
                     <p className="flex items-center gap-1.5 truncate text-sm font-bold text-white">
                       {leadDriver.name}
                     </p>
-                    <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor2026(leadDriver.team) }}>
+                    <p className="truncate text-xs font-medium" style={{ color: getTeamTextColor(leadDriver.team) }}>
                       {leadDriver.team}
                     </p>
                   </div>

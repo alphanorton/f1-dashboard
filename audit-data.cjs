@@ -7,9 +7,27 @@ const results = read('results.json');
 const standings = read('standings.json');
 const drivers = read('drivers.json');
 const constructors = read('constructors.json');
-const fastest = read('fastest_laps_2026.json');
-const detailed = read('results_2026_r16.json');
-const stints = read('tyre_stints_2026_r16.json');
+const fastest = read(`fastest_laps_${calendar.season}.json`);
+// Detailed per-race datasets are named results_<season>_r<officialRound>.json
+// with a matching tyre_stints_<season>_r<officialRound>.json (e.g. the 2026
+// Sepang pair, official round 16 = project round 18). Discover every pair
+// instead of hardcoding one season/round, so a new detailed dataset for a
+// future season is audited automatically. Historical files keep their names.
+const detailedPairs = fs.readdirSync(root)
+  .map(name => /^results_(\d{4})_r(\d+)\.json$/.exec(name))
+  .filter(Boolean)
+  .map(match => {
+    const [, season, officialRound] = match;
+    const stintFile = `tyre_stints_${season}_r${officialRound}.json`;
+    return {
+      season: Number(season),
+      officialRound: Number(officialRound),
+      detailed: read(match[0]),
+      stints: fs.existsSync(path.join(root, stintFile)) ? read(stintFile) : null,
+      stintFile,
+    };
+  })
+  .sort((a, b) => a.season - b.season || a.officialRound - b.officialRound);
 let errors = 0;
 let warnings = 0;
 const fail = (m) => { errors++; console.error(`FAIL  ${m}`); };
@@ -88,22 +106,42 @@ assert(standings.constructors.every(c => c.gap === standings.constructors[0].poi
 const latestRaceRound = Math.max(...resultKeys.map(Number));
 assert(standings.asOfRound === latestRaceRound, 'standings snapshot is aligned with the latest race results');
 
-// The detailed Sepang dataset intentionally maps official round 16 to project calendar round 18.
-assert(detailed.officialRound === 16 && detailed.projectRound === 18, 'Sepang detailed dataset records official/project round mapping');
-assert(results.races[String(detailed.projectRound)]?.officialRound === detailed.officialRound, 'Sepang round mapping agrees with results.json');
-assert(Array.isArray(detailed.results) && detailed.results.length === 22, 'detailed Sepang classification contains 22 drivers');
-assert(Array.isArray(stints.stints) && stints.stints.length > 0, 'detailed tyre stint dataset is present');
-assert(stints.stints.every(s => ['confirmed', 'partial', 'unknown'].includes(s.confidence)), 'tyre stint confidence values are valid');
-assert(stints.stints.every(s => s.confidence === 'unknown' || Boolean(s.compound)), 'known/partial tyre stints have a compound');
-assert(stints.stints.every(s => Number.isInteger(s.start_lap) && Number.isInteger(s.end_lap) && s.start_lap >= 1 && s.end_lap >= s.start_lap && s.end_lap <= detailed.raceLaps), 'tyre stints have valid lap ranges');
+// Detailed per-race datasets (results_<season>_r<officialRound>.json +
+// tyre_stints_<season>_r<officialRound>.json). The official round in the
+// filename may differ from the project calendar round when rounds were
+// cancelled (2026 Sepang: official 16, project 18); both mappings must agree.
+assert(detailedPairs.length > 0, 'at least one detailed per-race dataset pair is present');
+for (const pair of detailedPairs) {
+  const label = `${pair.season} official round ${pair.officialRound}`;
+  const { detailed, stints } = pair;
+  assert(detailed.season === pair.season && detailed.officialRound === pair.officialRound,
+    `${label}: detailed dataset season/official round match its filename`);
+  assert(Number.isInteger(detailed.projectRound) && detailed.projectRound >= 1,
+    `${label}: detailed dataset records its project round`);
+  if (pair.season === calendar.season) {
+    assert(results.races[String(detailed.projectRound)]?.officialRound === detailed.officialRound,
+      `${label}: round mapping agrees with results.json`);
+  }
+  assert(Array.isArray(detailed.results) && detailed.results.length === standings.drivers.length,
+    `${label}: detailed classification contains the full grid (${standings.drivers.length} drivers)`);
+  assert(stints && stints.season === pair.season && stints.officialRound === pair.officialRound,
+    `${label}: matching tyre stint dataset ${pair.stintFile} is present`);
+  if (!stints) continue;
+  assert(Array.isArray(stints.stints) && stints.stints.length > 0, `${label}: detailed tyre stint dataset is present`);
+  assert(stints.stints.every(s => ['confirmed', 'partial', 'unknown'].includes(s.confidence)), `${label}: tyre stint confidence values are valid`);
+  assert(stints.stints.every(s => s.confidence === 'unknown' || Boolean(s.compound)), `${label}: known/partial tyre stints have a compound`);
+  assert(stints.stints.every(s => Number.isInteger(s.start_lap) && Number.isInteger(s.end_lap) && s.start_lap >= 1 && s.end_lap >= s.start_lap && s.end_lap <= detailed.raceLaps), `${label}: tyre stints have valid lap ranges`);
+}
 
 // Driver and constructor reference data sanity.
 {
   const refNum = new Map(drivers.MRData.DriverTable.Drivers.map(x => [x.code, Number(x.permanentNumber)]));
-  const tyreNum = new Map(stints.stints.map(x => [x.driver_code, x.driver_number]));
+  const currentStints = detailedPairs.filter(pair => pair.season === calendar.season && pair.stints)
+    .flatMap(pair => pair.stints.stints);
+  const tyreNum = new Map(currentStints.map(x => [x.driver_code, x.driver_number]));
   assert(standings.drivers.every(x => refNum.get(x.code) === x.driverNumber), 'driver numbers agree between standings.json and drivers.json');
   assert([...tyreNum].every(([c, n]) => refNum.get(c) === n), 'driver numbers agree between tyre stints and drivers.json');
-  assert(new Set(standings.drivers.map(x => x.driverNumber)).size === standings.drivers.length, 'driver numbers are unique on the 2026 grid');
+  assert(new Set(standings.drivers.map(x => x.driverNumber)).size === standings.drivers.length, 'driver numbers are unique on the current grid');
 }
 assert(Array.isArray(drivers.MRData?.DriverTable?.Drivers) && drivers.MRData.DriverTable.Drivers.length >= 22, 'driver reference data is populated');
 assert(Array.isArray(constructors.MRData?.ConstructorTable?.Constructors) && constructors.MRData.ConstructorTable.Constructors.length >= 11, 'constructor reference data is populated');

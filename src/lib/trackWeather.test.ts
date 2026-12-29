@@ -2,12 +2,16 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   assessTyreWeatherImpact,
+  clearCircuitWeatherCache,
   configureWeatherClient,
   describeWeatherCode,
   estimateTrackTemperatureC,
   fetchCircuitLiveWeather,
+  formatWeatherAge,
   parseMetNoResponse,
   parseOpenMeteoResponse,
+  readCachedCircuitWeather,
+  writeCachedCircuitWeather,
 } from './trackWeather.ts';
 
 test('estimateTrackTemperatureC reflects solar heating and wet surface cooling realistically', () => {
@@ -242,4 +246,84 @@ test('fetchCircuitLiveWeather falls back to MET Norway when Open-Meteo fails', a
     globalThis.fetch = origFetch;
     configureWeatherClient('unknown');
   }
+});
+
+
+test('fetchCircuitLiveWeather caches the last good forecast and serves it stale when providers fail', async () => {
+  configureWeatherClient('unavailable');
+  clearCircuitWeatherCache();
+  const origFetch = globalThis.fetch;
+  const openMeteoBody = {
+    latitude: -37.85,
+    longitude: 144.97,
+    timezone: 'Australia/Melbourne',
+    current: {
+      time: '2026-12-08T10:00',
+      temperature_2m: 24,
+      relative_humidity_2m: 45,
+      precipitation: 0,
+      weather_code: 1,
+      cloud_cover: 20,
+      wind_speed_10m: 10,
+      shortwave_radiation: 600,
+      is_day: 1,
+    },
+    hourly: {
+      time: ['2026-12-08T10:00', '2026-12-08T11:00'],
+      temperature_2m: [24, 25],
+      relative_humidity_2m: [45, 44],
+      precipitation_probability: [5, 5],
+      shortwave_radiation: [600, 650],
+      wind_speed_10m: [10, 11],
+      cloud_cover: [20, 18],
+      weather_code: [1, 1],
+    },
+  };
+  try {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(openMeteoBody), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch;
+    const fresh = await fetchCircuitLiveWeather(-37.8497, 144.968);
+    assert.equal(fresh.isStale, false);
+    assert.ok(fresh.fetchedAt);
+
+    globalThis.fetch = (async () =>
+      new Response('Upstream error', { status: 503 })) as typeof fetch;
+    const stale = await fetchCircuitLiveWeather(-37.8497, 144.968);
+    assert.equal(stale.isStale, true);
+    assert.equal(stale.airTempC, 24);
+    assert.equal(stale.fetchedAt, fresh.fetchedAt);
+    assert.match(stale.staleReason ?? '', /Open-Meteo/);
+  } finally {
+    globalThis.fetch = origFetch;
+    configureWeatherClient('unknown');
+    clearCircuitWeatherCache();
+  }
+});
+
+test('cached weather older than 24h is not served, and age labels are honest', () => {
+  clearCircuitWeatherCache();
+  const base = parseOpenMeteoResponse({
+    latitude: 1,
+    longitude: 2,
+    current: {
+      time: '2026-12-08T10:00',
+      temperature_2m: 20,
+      relative_humidity_2m: 50,
+      precipitation: 0,
+      weather_code: 0,
+      cloud_cover: 0,
+      wind_speed_10m: 5,
+      shortwave_radiation: 500,
+      is_day: 1,
+    },
+  });
+  const fetchedAt = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
+  writeCachedCircuitWeather({ ...base, fetchedAt }, 1, 2);
+  assert.equal(readCachedCircuitWeather(1, 2), null);
+  assert.equal(formatWeatherAge(new Date(Date.now() - 12 * 60_000).toISOString()), '12 min ago');
+  assert.equal(formatWeatherAge(new Date(Date.now() - 3 * 3600_000).toISOString()), '3 h ago');
+  clearCircuitWeatherCache();
 });

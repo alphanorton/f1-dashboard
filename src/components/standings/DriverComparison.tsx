@@ -5,7 +5,7 @@ import { ShareCardDialog } from '@/components/standings/ShareCardDialog';
 import { getQualifying, getSprint } from '@/api/dataSync';
 import { renderDriverComparisonCard } from '@/lib/championCard';
 import { headshotUrlsFor } from '@/lib/driverHeadshots';
-import { getTeamColor2026, getTeamTextColor2026 } from '@/lib/teamColors';
+import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { buildRoundAxisTicks } from '@/lib/pointsProgression';
 import type { ResultsFile } from '@/lib/teammates';
 import { cn } from '@/lib/utils';
@@ -220,10 +220,10 @@ export function DriverComparison({
   }, [left, right, races, qualifyingRaces, apiSprintRaces, apiSprintAvailable, hasLocalSprints]);
 
   const sameTeam = left?.team === right?.team;
-  const leftColor = getTeamColor2026(left?.team);
-  const rightColor = sameTeam ? '#F59E0B' : getTeamColor2026(right?.team);
-  const leftTextColor = getTeamTextColor2026(left?.team);
-  const rightTextColor = sameTeam ? '#FBBF24' : getTeamTextColor2026(right?.team);
+  const leftColor = getTeamColor(left?.team);
+  const rightColor = sameTeam ? '#F59E0B' : getTeamColor(right?.team);
+  const leftTextColor = getTeamTextColor(left?.team);
+  const rightTextColor = sameTeam ? '#FBBF24' : getTeamTextColor(right?.team);
   const pointsGap = left && right ? Math.abs(left.points - right.points) : 0;
 
   const drawShareCard = useCallback(
