@@ -61,6 +61,7 @@ test('routes are emitted as flat files for Vercel cleanUrls', () => {
   assert.equal(routeOutputFile({ path: '/fastest-laps' }), 'fastest-laps.html');
   assert.equal(routeOutputFile({ path: '/drivers' }), 'drivers.html');
   assert.equal(routeOutputFile({ path: '/teams' }), 'teams.html');
+  assert.equal(routeOutputFile({ path: '/teams/legends' }), 'teams/legends.html');
   assert.equal(routeOutputFile({ path: '/drivers/ver' }), 'drivers/ver.html');
   assert.equal(routeOutputFile({ path: '/teams/red_bull' }), 'teams/red_bull.html');
   assert.equal(routeOutputFile({ path: '/grand-prix/25' }), 'grand-prix/25.html');
@@ -151,6 +152,7 @@ function loadBundledData() {
     calendarData: read('calendar.json'),
     standingsData: read('standings.json'),
     fastestLapsData: read('fastest_laps_2026.json'),
+    teamLegendsData: read('team-legends.json'),
   };
 }
 
@@ -197,7 +199,7 @@ test('sitemap lists every indexable static + dynamic route and matches public/si
   assert.equal(locs.length, routes.filter((r) => r.indexable !== false).length);
   assert.equal(new Set(locs).size, locs.length, 'duplicate sitemap URLs');
   assert.ok(!xml.includes('/settings'), 'settings must stay out of the sitemap');
-  for (const path of ['/drivers', '/teams', '/drivers/ver', '/drivers/law', '/teams/red_bull', '/teams/racing_bulls', '/grand-prix/1', '/grand-prix/25']) {
+  for (const path of ['/drivers', '/teams', '/teams/legends', '/drivers/ver', '/drivers/law', '/teams/red_bull', '/teams/racing_bulls', '/grand-prix/1', '/grand-prix/25']) {
     assert.ok(locs.includes(`https://f1-dashboard-taupe.vercel.app${path}`), `missing ${path}`);
   }
   // The committed sitemap is generated from the same route list.
@@ -205,10 +207,11 @@ test('sitemap lists every indexable static + dynamic route and matches public/si
   assert.equal(committed, xml);
 });
 
-test('drivers/teams index routes have unique metadata matching the client SEO titles', () => {
+test('drivers/teams index and legends routes have unique metadata matching the client SEO titles', () => {
   for (const [path, title] of [
     ['/drivers', '2026 Formula 1 Drivers | F1 Dashboard'],
     ['/teams', '2026 Formula 1 Teams | F1 Dashboard'],
+    ['/teams/legends', 'Formula 1 Team Legends Archive | F1 Dashboard'],
   ]) {
     const route = SEO_ROUTES.find((r) => r.path === path);
     assert.ok(route, `missing ${path}`);
@@ -257,8 +260,19 @@ test('index, profile and hub summaries carry bundled facts and internal links', 
   for (const c of constructors) {
     assert.ok(teamsHtml.includes(escapeHtml(c.shortName)), `team name ${c.shortName}`);
   }
+  assert.ok(teamsHtml.includes('href="/teams/legends"'));
   assert.ok(teamsHtml.includes('href="/teams/red_bull"'));
   assert.ok(teamsHtml.includes('href="/teams/aston_martin"'));
+
+  const legendsHtml = renderRouteHtml(template, byPath['/teams/legends']);
+  assert.ok(legendsHtml.includes('Formula 1 Team Legends Archive'));
+  assert.ok(legendsHtml.includes('Ayrton Senna'));
+  assert.ok(legendsHtml.includes('Cadillac'));
+  assert.ok(legendsHtml.includes('Sergio Pérez'));
+  assert.ok(legendsHtml.includes('Valtteri Bottas'));
+  for (const entry of data.teamLegendsData) {
+    assert.ok(legendsHtml.includes(`href="/teams/${entry.teamId}"`), `legend link ${entry.teamId}`);
+  }
 
   const verHtml = renderRouteHtml(template, byPath['/drivers/ver']);
   const ver = drivers.find((d) => d.code === 'VER');

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Car, Trophy, User, Users } from 'lucide-react';
+import { ArrowRight, Car, Trophy, User, Users } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -158,6 +158,32 @@ export function TeamsIndex() {
         context="Team index"
         icon={Car}
       />
+
+      <Link
+        to="/teams/legends"
+        className="group flex min-h-[56px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-[#120e14]/90 px-4 py-3.5 shadow-lg transition-colors hover:border-amber-300/55 hover:bg-[#17111a] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:px-5"
+        style={{
+          backgroundImage: 'radial-gradient(420px 140px at 0% 50%, rgba(245, 158, 11, 0.12), transparent 72%)',
+        }}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
+            <Trophy className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-f1 text-sm font-black uppercase tracking-wide text-white sm:text-base">
+              Team Legends Archive
+            </span>
+            <span className="block text-xs text-gray-300 sm:text-sm">
+              Explore the defining driver, era lineage, and verified team records for all 11 constructors
+            </span>
+          </span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300 transition-transform group-hover:translate-x-0.5">
+          View all 11
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </Link>
 
       {seasonQuery.isError && !seasonQuery.data ? (
         <ErrorState

@@ -255,3 +255,31 @@ unmodified from that repository. They cover every circuit/GP country and
 every driver/constructor nationality in the bundled data (mapping and
 coverage test: `src/lib/flags.ts`, `src/lib/flags.test.ts`). No flag image
 is loaded from an external host any more.
+
+## Team Legends archive photographs (`public/legends/`)
+
+All 11 car-on-track photographs for `/teams/legends` and the Team Legend cards
+on `/teams/:id` (manifest: `public/data/team-legends.json`, loader:
+`src/lib/teamLegends.ts`) are from Wikimedia Commons. Licence, author and
+dimensions for each file were verified directly against the Commons API
+(`imageinfo`/`extmetadata`) before download — every image is CC BY or CC BY-SA
+(never NC, ND, official/team/F1 photography, or reused driver headshots), and
+every image was visually inspected after conversion. Modifications applied to
+every file: auto-oriented, metadata stripped, resized to 1200 px wide (aspect
+ratio preserved, no crop), and re-encoded as WebP (quality 78; 51–141 KB each,
+~1.0 MB total).
+
+| File | Title (Commons) | Author | Licence | Source |
+| --- | --- | --- | --- | --- |
+| `public/legends/mclaren.webp` (1200×807, 73 KB) | Ayrton Senna McLaren MP4-6 1991 United States.jpg — Senna's McLaren MP4/6 at Phoenix, Mar 1991 | wileynorwichphoto | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:Ayrton_Senna_McLaren_MP4-6_1991_United_States.jpg |
+| `public/legends/mercedes.webp` (1200×699, 51 KB) | 2024 British Grand Prix, Hamilton (1).jpg — Hamilton's Mercedes-AMG F1 W15 at Silverstone, 5 Jul 2024 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_Hamilton_(1).jpg |
+| `public/legends/ferrari.webp` (1200×721, 68 KB) | Michael Schumacher - Ferrari F2004 at Luffield during practice for the 2004 British Grand Prix (50830716273).jpg — Schumacher's Ferrari F2004 at Silverstone, 9 Jul 2004 | Martin Lee | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | https://commons.wikimedia.org/wiki/File:Michael_Schumacher_-_Ferrari_F2004_at_Luffield_during_practice_for_the_2004_British_Grand_Prix_(50830716273).jpg |
+| `public/legends/red_bull.webp` (1200×675, 88 KB) | FIA F1 Austria 2023 Nr. 1 (1).jpg — Verstappen's Red Bull RB19 at Spielberg, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._1_(1).jpg |
+| `public/legends/williams.webp` (1200×800, 80 KB) | F1 Hockenheimring 1992 Nigel Mansell 001.jpg — Mansell's Williams FW14B at Hockenheimring, 1992 | Auge=mit | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:F1_Hockenheimring_1992_Nigel_Mansell_001.jpg |
+| `public/legends/aston_martin.webp` (1200×675, 76 KB) | FIA F1 Austria 2023 Nr. 14 (1).jpg — Alonso's Aston Martin AMR23 at Spielberg, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._14_(1).jpg |
+| `public/legends/alpine.webp` (1200×779, 131 KB) | Fernando Alonso 2005 Canada.jpg — Alonso's Renault R25 at Montreal, 10 Jun 2005 | TMWolf | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | https://commons.wikimedia.org/wiki/File:Fernando_Alonso_2005_Canada.jpg |
+| `public/legends/haas.webp` (1200×743, 90 KB) | Romain Grosjean - Haas (32724327660).jpg — Grosjean's Haas VF-16 at Silverstone, 8 Jul 2016 | Jake Archibald | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:Romain_Grosjean_-_Haas_(32724327660).jpg |
+| `public/legends/racing_bulls.webp` (1200×817, 141 KB) | Pierre Gasly-Alpha Tauri AT01 (1).jpg — Gasly's AlphaTauri AT01 at 2020 Barcelona pre-season testing, 20 Feb 2020 | Alberto-g-rovi | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | https://commons.wikimedia.org/wiki/File:Pierre_Gasly-Alpha_Tauri_AT01_(1).jpg |
+| `public/legends/audi.webp` (1200×800, 127 KB) | Robert Kubica 2008 Canada 2.jpg — Kubica's BMW Sauber F1.08 on race day at Montreal, 8 Jun 2008 | Mark McArdle | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | https://commons.wikimedia.org/wiki/File:Robert_Kubica_2008_Canada_2.jpg |
+| `public/legends/cadillac.webp` (1200×800, 76 KB) | Cadillac MAC-26 of Sergio Pérez (028A8062).jpg — Cadillac MAC-26 in free practice at the 2026 Australian Grand Prix, 6 Mar 2026 | Yu Chu Chin | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Cadillac_MAC-26_of_Sergio_P%C3%A9rez_(028A8062).jpg |
+

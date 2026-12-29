@@ -15,6 +15,7 @@ const KNOWN_PATHS = new Set([
   '/standings',
   '/drivers',
   '/teams',
+  '/teams/legends',
   '/track-map',
   '/tyres',
   '/pit-stops',
@@ -194,9 +195,9 @@ const NOT_FOUND_META = {
 function buildCanonicalUrl(pathname: string, searchParams: URLSearchParams): string {
   const clean = new URLSearchParams();
   const seasonParam = searchParams.get('season');
-  // /drivers and /teams are current-season index pages; a stray ?season=
-  // must not mint duplicate canonicals for the same 2026 listing.
-  const isCurrentSeasonIndex = pathname === '/drivers' || pathname === '/teams';
+  // /drivers, /teams and /teams/legends do not vary by ?season=; a stray
+  // ?season= must not mint duplicate canonicals for the same listing.
+  const isCurrentSeasonIndex = pathname === '/drivers' || pathname === '/teams' || pathname === '/teams/legends';
   if (!isCurrentSeasonIndex && seasonParam && isSupportedSeason(Number.parseInt(seasonParam, 10)) && seasonParam !== '2026') {
     clean.set('season', seasonParam);
   }
@@ -254,6 +255,13 @@ function getRouteSeo(pathname: string, season: number, searchParams: URLSearchPa
     return {
       title: `${driverName} (${season}) Driver Profile | F1 Dashboard`,
       description: `Season stats, 2021\u20132026 dashboard career totals, points progression, and recent race results for ${driverName} (${code}) in Formula 1.`,
+    };
+  }
+
+  if (pathname === '/teams/legends') {
+    return {
+      title: `Formula 1 Team Legends Archive | F1 Dashboard`,
+      description: `Defining drivers, verified team-era records, and explicit predecessor lineages across all 11 Formula 1 constructors — from Ayrton Senna and Lewis Hamilton to Cadillac's debut season.`,
     };
   }
 

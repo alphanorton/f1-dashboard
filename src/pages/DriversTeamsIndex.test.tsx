@@ -69,6 +69,7 @@ describe('DriversIndex / TeamsIndex', () => {
     expect(screen.getByText('736')).toBeInTheDocument();
     expect(screen.getByText(/Kimi Antonelli · George Russell/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /2026 drivers/i })).toHaveAttribute('href', '/drivers');
+    expect(screen.getByRole('link', { name: /Team Legends Archive/i })).toHaveAttribute('href', '/teams/legends');
   });
 
   it('shows loading, error and empty states', () => {

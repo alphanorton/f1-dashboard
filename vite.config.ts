@@ -69,6 +69,7 @@ const VALID_STATIC_ROUTES = new Set([
   '/standings',
   '/drivers',
   '/teams',
+  '/teams/legends',
   '/track-map',
   '/tyres',
   '/pit-stops',

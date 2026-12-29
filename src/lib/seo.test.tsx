@@ -208,6 +208,20 @@ describe('SeoManager', () => {
     expect(canonical).not.toContain('season=');
   });
 
+  it('sets indexable SEO metadata and clean canonical for /teams/legends', () => {
+    document.head.innerHTML = '<title>Default</title><meta name="robots" content="noindex, nofollow" />';
+    render(
+      <MemoryRouter initialEntries={['/teams/legends?season=2024']}>
+        <SeoManager />
+      </MemoryRouter>,
+    );
+    expect(document.title).toBe('Formula 1 Team Legends Archive | F1 Dashboard');
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('index, follow');
+    const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '';
+    expect(canonical).toContain('/teams/legends');
+    expect(canonical).not.toContain('season=');
+  });
+
   it('marks unknown dynamic ids as noindex soft-404s with no canonical', () => {
     for (const path of ['/drivers/xxx', '/drivers/not_a_driver', '/teams/not_a_team', '/teams/renault', '/grand-prix/999', '/grand-prix/0', '/grand-prix/26']) {
       document.head.innerHTML = `

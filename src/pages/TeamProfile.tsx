@@ -25,6 +25,8 @@ import { TeamLogo } from '@/components/ui/TeamLogo';
 import { ExportCsvButton, CsvAttributionNote } from '@/components/ui/ExportCsvButton';
 import { buildCsvFilename, exportToCsv, JOLPICA_CSV_ATTRIBUTION } from '@/lib/csvExport';
 import { PointsProgressionChart } from '@/components/standings/PointsProgressionChart';
+import { TeamLegendCard } from '@/components/teams/TeamLegendCard';
+import { getTeamLegendByTeamId } from '@/lib/teamLegends';
 import { getTeamColor, getTeamTextColor } from '@/lib/teamColors';
 import { isSupportedSeason, DEFAULT_SEASON } from '@/lib/jolpicaNormalize';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
@@ -147,6 +149,7 @@ export function TeamProfile() {
 
   const teamColor = getTeamColor(activeSummary.shortName);
   const teamTextColor = getTeamTextColor(activeSummary.shortName);
+  const teamLegend = getTeamLegendByTeamId(activeSummary.teamId);
   const cancelledRounds = activeBundle.calendar.races
     .filter((r) => r.status === 'cancelled')
     .map((r) => r.round);
@@ -374,6 +377,25 @@ export function TeamProfile() {
           ))}
         </div>
       </section>
+
+      {/* Team Legend */}
+      {teamLegend && (
+        <section aria-label={`${activeSummary.shortName} team legend`} className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-f1 text-sm font-bold uppercase tracking-wider text-gray-200">
+              <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              Team Legend
+            </h2>
+            <Link
+              to="/teams/legends"
+              className="text-xs font-semibold text-gray-300 underline decoration-rose-300/40 underline-offset-4 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red rounded"
+            >
+              View all 11 team legends
+            </Link>
+          </div>
+          <TeamLegendCard entry={teamLegend} variant="profile" />
+        </section>
+      )}
 
       {/* Dashboard Career Totals */}
       <Card>

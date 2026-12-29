@@ -46,6 +46,7 @@ const Settings = lazyWithRetry(() => import('@/pages/Settings').then((m) => ({ d
 const LiveTiming = lazyWithRetry(() => import('@/pages/LiveTiming').then((m) => ({ default: m.LiveTiming })));
 const DriversIndex = lazyWithRetry(() => import('@/pages/DriversTeamsIndex').then((m) => ({ default: m.DriversIndex })));
 const TeamsIndex = lazyWithRetry(() => import('@/pages/DriversTeamsIndex').then((m) => ({ default: m.TeamsIndex })));
+const TeamLegends = lazyWithRetry(() => import('@/pages/TeamLegends').then((m) => ({ default: m.TeamLegends })));
 const DriverProfile = lazyWithRetry(() => import('@/pages/DriverProfile').then((m) => ({ default: m.DriverProfile })));
 const TeamProfile = lazyWithRetry(() => import('@/pages/TeamProfile').then((m) => ({ default: m.TeamProfile })));
 const PitStops = lazyWithRetry(() => import('@/pages/PitStops').then((m) => ({ default: m.PitStops })));
@@ -149,6 +150,7 @@ function App() {
                         <Route path="/drivers" element={<DriversIndex />} />
                         <Route path="/drivers/:driverId" element={<DriverProfile />} />
                         <Route path="/teams" element={<TeamsIndex />} />
+                        <Route path="/teams/legends" element={<TeamLegends />} />
                         <Route path="/teams/:teamId" element={<TeamProfile />} />
                         <Route path="/track-map" element={<TrackMapPage />} />
                         <Route path="/tyres" element={<TireStrategy />} />

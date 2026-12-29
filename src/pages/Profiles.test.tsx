@@ -190,6 +190,8 @@ describe('TeamProfile page', () => {
     expect(screen.getByText('Front wing update')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /australian grand prix/i })).toHaveAttribute('href', '/grand-prix/1');
     expect(screen.getAllByRole('link', { name: /max verstappen/i })[0]).toHaveAttribute('href', '/drivers/ver');
+    expect(screen.getByRole('region', { name: /Red Bull Racing team legend/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /View all 11 team legends/i })).toHaveAttribute('href', '/teams/legends');
   });
 
   it('shows empty state when team is not found', () => {

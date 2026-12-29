@@ -10,6 +10,7 @@ export const SEO_ROUTES = [
   { path: '/standings', title: '2026 F1 Championship Standings & Analytics | F1 Dashboard', description: 'Explore 2026 Formula 1 driver and constructor standings, points progression, teammate battles, and head-to-head comparisons.' },
   { path: '/drivers', title: '2026 Formula 1 Drivers | F1 Dashboard', description: 'Browse every driver in the 2026 Formula 1 season with teams, championship points, wins, podiums, and links to every driver profile.' },
   { path: '/teams', title: '2026 Formula 1 Teams | F1 Dashboard', description: 'Browse every constructor in the 2026 Formula 1 season with line-ups, championship points, wins, podiums, and links to every team profile.' },
+  { path: '/teams/legends', title: 'Formula 1 Team Legends Archive | F1 Dashboard', description: "Defining drivers, verified team-era records, and explicit predecessor lineages across all 11 Formula 1 constructors — from Ayrton Senna and Lewis Hamilton to Cadillac's debut season." },
   { path: '/track-map', title: 'Formula 1 Circuit Maps & Track Guide | F1 Dashboard', description: 'Explore interactive Formula 1 circuit layouts, DRS zones, track lengths, lap records, and Grand Prix locations.' },
   { path: '/tyres', title: '2026 F1 Tyre Strategy & Stint Analysis | F1 Dashboard', description: 'Analyze 2026 Formula 1 tyre compounds, pit stop windows, and stint lengths across Grand Prix weekends.' },
   { path: '/fastest-laps', title: '2026 F1 Fastest Laps & Speed Records | F1 Dashboard', description: 'Browse 2026 Formula 1 fastest laps, lap numbers, average speeds, and constructor benchmarks.' },
@@ -144,7 +145,7 @@ const SECTION_LINKS = [
  * Falls back to the plain SEO_ROUTES metadata when data is missing, so
  * renderRouteHtml stays usable (and testable) without the data files.
  */
-export function buildStaticSeoRoutes({ calendarData, standingsData, fastestLapsData } = {}) {
+export function buildStaticSeoRoutes({ calendarData, standingsData, fastestLapsData, teamLegendsData } = {}) {
   if (!calendarData || !standingsData) return SEO_ROUTES.map((route) => ({ ...route }));
   const season = calendarData.season;
   const races = [...calendarData.races].sort((a, b) => a.round - b.round);
@@ -214,7 +215,26 @@ export function buildStaticSeoRoutes({ calendarData, standingsData, fastestLapsD
       paragraphs: [
         `All ${constructors.length} constructors in the ${season} championship, in championship order, with line-ups, points, wins and podiums. Each name links to that team's profile.`,
       ],
-      items: teamItems,
+      items: [
+        { label: 'Team Legends Archive (all 11 constructors)', href: '/teams/legends' },
+        ...teamItems,
+      ],
+    },
+    '/teams/legends': {
+      heading: 'Formula 1 Team Legends Archive',
+      paragraphs: [
+        `The defining driver for each of the ${Array.isArray(teamLegendsData) ? teamLegendsData.length : 11} Formula 1 constructors, with verified team-era statistics, explicit lineage notes for rebranded teams (Renault era for Alpine, AlphaTauri era for Racing Bulls, BMW Sauber era for Audi), and an honest first-season entry for Cadillac.`,
+      ],
+      items: (Array.isArray(teamLegendsData) ? teamLegendsData : []).map((entry) => {
+        const name = entry.legend ?? `No legend yet (founding drivers: ${(entry.foundingDrivers ?? []).join(', ')})`;
+        const era = entry.eraLabel ? ` [${entry.eraLabel}]` : '';
+        const stats = (entry.stats ?? []).map((s) => `${s.label}: ${s.value}`).join(', ');
+        return {
+          label: `${entry.team}${era}: ${name} (${entry.years})`,
+          href: `/teams/${entry.teamId}`,
+          detail: [stats, entry.rationale].filter(Boolean).join(' — '),
+        };
+      }),
     },
     '/track-map': {
       heading: 'Formula 1 circuit maps and track guide',
@@ -425,6 +445,7 @@ const SITEMAP_DEFAULTS = {
   '/live': { changefreq: 'daily', priority: '0.9' },
   '/drivers': { changefreq: 'weekly', priority: '0.9' },
   '/teams': { changefreq: 'weekly', priority: '0.9' },
+  '/teams/legends': { changefreq: 'monthly', priority: '0.8' },
 };
 
 /** Sitemap for every indexable route (static + dynamic); /settings stays out. */
@@ -557,13 +578,13 @@ async function main() {
   const dataDirectory = path.resolve(scriptDirectory, '../public/data');
   const template = await readFile(path.join(distDirectory, 'index.html'), 'utf8');
 
-  const [driversData, constructorsData, calendarData, standingsData, fastestLapsData] =
+  const [driversData, constructorsData, calendarData, standingsData, fastestLapsData, teamLegendsData] =
     await Promise.all(
-      ['drivers.json', 'constructors.json', 'calendar.json', 'standings.json', 'fastest_laps_2026.json'].map(
+      ['drivers.json', 'constructors.json', 'calendar.json', 'standings.json', 'fastest_laps_2026.json', 'team-legends.json'].map(
         async (file) => JSON.parse(await readFile(path.join(dataDirectory, file), 'utf8')),
       ),
     );
-  const data = { driversData, constructorsData, calendarData, standingsData, fastestLapsData };
+  const data = { driversData, constructorsData, calendarData, standingsData, fastestLapsData, teamLegendsData };
   const staticRoutes = buildStaticSeoRoutes(data);
   const dynamicRoutes = buildDynamicSeoRoutes(data);
   const allRoutes = [...staticRoutes, ...dynamicRoutes];
