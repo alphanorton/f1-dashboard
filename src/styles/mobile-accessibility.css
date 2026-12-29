@@ -135,6 +135,20 @@
   [role='menuitem'] {
     min-height: 44px;
   }
+
+  /* Standings section tabs: the tablist is an even grid below lg
+   * (see Standings.tsx). Older rules in race-control.css/index.css
+   * forced horizontal scrolling and a 40–42px tab height at higher
+   * specificity; restore the 44px floor and no scroll trap here.
+   * This file loads last, so equal specificity wins. */
+  .standings-page .standings-tabs [role='tablist'] {
+    overflow: visible;
+  }
+
+  .standings-page .standings-tabs [role='tab'] {
+    min-height: 44px;
+    padding-inline: 6px;
+  }
 }
 
 /* ---- V1: responsive card tables on phones ----

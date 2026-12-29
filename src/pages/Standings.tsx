@@ -289,20 +289,24 @@ export function Standings() {
 
 
       <Tabs value={tab} onValueChange={changeTab} className="standings-tabs w-full">
-        <TabsList aria-label="Standings sections" className="standings-card-rise flex h-auto w-full flex-wrap justify-start gap-1 border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:w-auto lg:inline-flex" style={{ '--st-step': 0.5 } as React.CSSProperties}>
-          <TabsTrigger value="drivers" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+        {/* Mobile: even 6-column grid — three standings tabs on row one
+            (2 cols each), the two comparison tabs on row two (3 cols each),
+            so nothing wraps unevenly or truncates. Desktop keeps the
+            original single inline row. */}
+        <TabsList aria-label="Standings sections" className="standings-card-rise grid h-auto w-full grid-cols-6 items-stretch gap-1 border border-[rgba(214,112,122,0.2)] bg-[#110d14]/90 lg:inline-flex lg:w-auto lg:flex-wrap lg:items-center lg:justify-start" style={{ '--st-step': 0.5 } as React.CSSProperties}>
+          <TabsTrigger value="drivers" className="col-span-2 min-h-[44px] w-full min-w-0 px-1 text-[11px] leading-tight sm:text-sm lg:w-auto lg:shrink-0 lg:px-3 data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Drivers
           </TabsTrigger>
-          <TabsTrigger value="constructors" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+          <TabsTrigger value="constructors" className="col-span-2 min-h-[44px] w-full min-w-0 px-1 text-[11px] leading-tight sm:text-sm lg:w-auto lg:shrink-0 lg:px-3 data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Constructors
           </TabsTrigger>
-          <TabsTrigger value="teammates" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+          <TabsTrigger value="teammates" className="col-span-2 min-h-[44px] w-full min-w-0 px-1 text-[11px] leading-tight sm:text-sm lg:w-auto lg:shrink-0 lg:px-3 data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Teammates
           </TabsTrigger>
-          <TabsTrigger value="comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+          <TabsTrigger value="comparison" className="col-span-3 min-h-[44px] w-full min-w-0 px-1 text-[11px] leading-tight sm:text-sm lg:w-auto lg:shrink-0 lg:px-3 data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Driver Comparison
           </TabsTrigger>
-          <TabsTrigger value="constructor-comparison" className="shrink-0 whitespace-nowrap px-3 text-xs sm:text-sm data-[state=active]:bg-f1-red data-[state=active]:text-white">
+          <TabsTrigger value="constructor-comparison" className="col-span-3 min-h-[44px] w-full min-w-0 px-1 text-[11px] leading-tight sm:text-sm lg:w-auto lg:shrink-0 lg:px-3 data-[state=active]:bg-f1-red data-[state=active]:text-white">
             Team Comparison
           </TabsTrigger>
         </TabsList>
