@@ -263,5 +263,87 @@ describe('SessionReplay page', () => {
     expect(unplottedGroup).toHaveTextContent('NOR');
     expect(unplottedGroup).toHaveTextContent('No gap data');
   });
-});
 
+  it('does not trap page scroll: timing tower pans both axes, inner lists contain overscroll', async () => {
+    const dataset = buildOpenF1ReplayDataset({
+      season: 2026,
+      round: 1,
+      raceName: 'Australian Grand Prix',
+      sessionName: 'Race',
+      drivers: [
+        { driver_number: 1, name_acronym: 'VER', full_name: 'Max Verstappen', team_name: 'Red Bull Racing', team_colour: '3671C6' },
+      ],
+      positions: [{ driver_number: 1, date: '2026-03-08T04:00:00Z', position: 1 }],
+      laps: [{ driver_number: 1, lap_number: 1, date_start: '2026-03-08T04:00:00Z', lap_duration: 85.0 }],
+      raceControl: [
+        { date: '2026-03-08T04:00:10Z', lap_number: 1, flag: 'GREEN', message: 'GREEN LIGHT' },
+      ],
+    });
+    mockLoadReplay.mockResolvedValue(dataset);
+    renderReplay();
+
+    const tower = await screen.findByRole('region', { name: /^timing tower$/i });
+    // touch-pan-x alone would block vertical touch scrolling over the table.
+    expect(tower.className).not.toContain('touch-pan-x');
+    expect(tower.className).toContain('[touch-action:pan-x_pan-y]');
+    expect(tower.className).toContain('overscroll-x-contain');
+
+    fireEvent.change(screen.getByRole('slider', { name: /seek replay position/i }), {
+      target: { value: '1000' },
+    });
+    const rcItem = await screen.findByText('GREEN LIGHT');
+    const rcList = rcItem.closest('ul');
+    expect(rcList?.className).toContain('overflow-y-auto');
+    expect(rcList?.className).toContain('overscroll-contain');
+  });
+
+  it('defaults to the latest completed race with data, stepping back when the newest has none', async () => {
+    const twoRaceBundle = {
+      ...sampleBundle,
+      calendar: {
+        season: 2026,
+        races: [
+          ...sampleBundle.calendar.races,
+          {
+            round: 2,
+            officialRound: 2,
+            name: 'Chinese Grand Prix',
+            circuit: 'Shanghai International Circuit',
+            locality: 'Shanghai',
+            country: 'China',
+            date: '2026-03-15',
+            weekendDates: 'Mar 13–15',
+            isSprint: false,
+            status: 'completed',
+          },
+        ],
+      },
+    };
+    mockUseSeasonBundle.mockReturnValue({
+      data: twoRaceBundle,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const dataset = buildJolpicaLapReplayDataset({
+      season: 2026,
+      round: 1,
+      raceName: 'Australian Grand Prix',
+      laps: [{ number: '1', Timings: [{ driverId: 'verstappen', position: '1', time: '1:28.000' }] }],
+      results: [
+        { pos: 1, driver: 'Max Verstappen', code: 'VER', team: 'Red Bull Racing', points: 25, status: 'Finished' },
+      ],
+    });
+    mockLoadReplay.mockImplementation((params: { race: { round: number } }) =>
+      Promise.resolve(params.race.round === 2 ? null : dataset),
+    );
+
+    renderReplay('/replay'); // no round param: default view
+
+    await waitFor(() => {
+      expect(screen.getByText(/no replay data for chinese grand prix yet/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/lap-by-lap · jolpica/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/grand prix/i)).toHaveValue('1');
+  });
+});

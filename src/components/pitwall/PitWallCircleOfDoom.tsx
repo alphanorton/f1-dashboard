@@ -128,7 +128,7 @@ export function PitWallCircleOfDoom({
           </svg>
 
           {/* Compact numeric gap list beside wheel (all plotted drivers + any unplotted) */}
-          <div className="max-h-56 w-full space-y-2 overflow-y-auto pr-1 text-[11px]">
+          <div className="max-h-56 w-full space-y-2 overflow-y-auto overscroll-contain pr-1 text-[11px]">
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-1">
               {wheel.drivers.map((d) => (
                 <div

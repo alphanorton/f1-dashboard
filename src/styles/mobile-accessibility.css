@@ -212,3 +212,58 @@
     white-space: normal;
   }
 }
+
+/* ---- Standings comparison sections (driver + team) on mobile ----
+ * The comparison workspaces stack their cards full-width below md and
+ * restore the desktop arrangement from sm/md up via Tailwind classes.
+ * These rules only cancel older small-viewport rules that fought that
+ * layout (race-control.css turned the quick-matchup row into a
+ * nowrap horizontal-scroll strip and squeezed the share actions into
+ * two 11px columns) and keep names wrapping at word boundaries
+ * instead of the anywhere-break the generic .truncate rule above
+ * would otherwise apply inside the now full-width cards.
+ * Scoped to .comparison-workspace; desktop is untouched. */
+@media (max-width: 767px) {
+  .comparison-workspace {
+    min-width: 0;
+  }
+
+  .comparison-workspace .comparison-matchups {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    scrollbar-width: auto;
+  }
+
+  .comparison-workspace .comparison-matchups-label {
+    position: static;
+    padding: 0;
+    background: none;
+  }
+
+  .comparison-workspace .comparison-share-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparison-workspace .comparison-share-actions > button {
+    padding-inline: 12px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .comparison-workspace .truncate {
+    overflow-wrap: break-word;
+  }
+
+  .comparison-workspace select {
+    max-width: 100%;
+  }
+}
+
+/* Recent-form grid is 2 columns on phones; an odd last card (the
+ * usual 5th round) spans the full row instead of sitting orphaned
+ * at half width. From sm up it is the original 5-column row. */
+@media (max-width: 639px) {
+  .comparison-recent-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

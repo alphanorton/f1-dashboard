@@ -21,21 +21,32 @@ test.describe('Season timeline', () => {
     await page.goto('/');
     const tl = page.getByRole('region', { name: /Season timeline/i });
     await tl.locator('.st-seg[data-round="14"]').click();
-    await expect(tl.getByRole('status')).toContainText('scheduled round 14');
+    // Scheduled round is primary; the held-race number (cancelled rounds 4-5
+    // excluded) is explained alongside it.
+    await expect(tl.getByRole('status')).toContainText('Round 14 (held race 12)');
+    await expect(tl.getByRole('status')).toContainText('Dutch Grand Prix');
     await expect(tl.getByRole('status')).toContainText('Sprint');
-    await expect(tl.getByRole('status')).toContainText('Won by');
+    await expect(tl.getByRole('status')).toContainText('Won by Lando Norris (McLaren)');
+    // The clicked selection must survive the card's delayed entrance
+    // animation / layout shifts sliding segments under the stationary
+    // pointer (hover preview must not steal it).
+    await page.waitForTimeout(4500);
+    await expect(tl.getByRole('status')).toContainText('Round 14 (held race 12)');
     await tl.getByRole('button', { name: 'Next round' }).click();
-    await expect(tl.getByRole('status')).toContainText('scheduled round 15');
+    await expect(tl.getByRole('status')).toContainText('Round 15 (held race 13)');
+    await expect(tl.getByRole('status')).toContainText('Italian Grand Prix');
+    await expect(tl.getByRole('status')).toContainText('Won by Kimi Antonelli (Mercedes)');
     await tl.getByRole('button', { name: 'Previous round' }).click();
     await tl.getByRole('button', { name: 'Previous round' }).click();
-    await expect(tl.getByRole('status')).toContainText('scheduled round 13');
+    await expect(tl.getByRole('status')).toContainText('Round 13 (held race 11)');
+    await expect(tl.getByRole('status')).toContainText('Hungarian Grand Prix');
   });
 
   test('segments are keyboard reachable and announce themselves', async ({ page }) => {
     await page.goto('/');
     const seg = page.getByRole('region', { name: /Season timeline/i }).locator('.st-seg[data-round="22"]');
     await seg.focus();
-    await expect(seg).toHaveAttribute('aria-label', /Round 22, São Paulo Grand Prix, Completed, won by Lando Norris/i);
+    await expect(seg).toHaveAttribute('aria-label', /Round 22 \(held race 20\), São Paulo Grand Prix, Completed, won by Lando Norris \(McLaren\), constructors' title decided here/i);
   });
 
   test('with reduced motion the strip is fully drawn immediately and nothing celebrates', async ({ browser }) => {

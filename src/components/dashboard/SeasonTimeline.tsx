@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { CalendarRange, ChevronLeft, ChevronRight, Crown, Zap } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
 import { getTeamColor } from '@/lib/teamColors';
@@ -31,7 +31,18 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
     return (done[done.length - 1] ?? segments[0])?.round;
   }, [segments]);
   const [picked, setPicked] = useState<number | null>(null);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
   if (segments.length === 0) return null;
+  // Hover previews a round, but only when the pointer actually moved into the
+  // segment. The card's delayed entrance animation and async layout shifts can
+  // slide a different segment under a stationary pointer, firing mouseenter
+  // with unchanged coordinates; honouring that would steal a clicked selection
+  // (observed in CI: Round 14 -> 13 -> 11 while the pointer never moved).
+  const hoverPick = (round: number) => (e: React.MouseEvent) => {
+    const p = pointerRef.current;
+    if (p && e.clientX === p.x && e.clientY === p.y) return;
+    setPicked(round);
+  };
   const sel = segments.find((s) => s.round === (picked ?? defaultSel)) ?? segments[0];
   // Held-race numbering ignores cancelled rounds (2026: round 25 is held race 23).
   const heldNumberFor = (seg: TimelineSegment): number | null =>
@@ -44,7 +55,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
   const stepBtn = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-gray-300 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-40';
 
   return (
-    <section ref={ref} aria-labelledby="season-timeline-heading" className={cn('st-card glass rounded-2xl border border-white/10 p-4 sm:p-5', inView && 'is-in', className)}>
+    <section ref={ref} aria-labelledby="season-timeline-heading" onMouseMove={(e) => { pointerRef.current = { x: e.clientX, y: e.clientY }; }} className={cn('st-card glass rounded-2xl border border-white/10 p-4 sm:p-5', inView && 'is-in', className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="lgp-icon" aria-hidden="true"><CalendarRange className="h-4 w-4" /></span>
@@ -74,7 +85,7 @@ export function SeasonTimeline({ calendar, results, className }: { calendar: Tim
               data-round={s.round}
               className={cn('st-seg', `st-${s.status}`, sel.round === s.round && 'is-sel')}
               style={{ '--c': color, '--i': i } as React.CSSProperties}
-              onMouseEnter={() => setPicked(s.round)}
+              onMouseEnter={hoverPick(s.round)}
               onFocus={() => setPicked(s.round)}
               onClick={() => setPicked(s.round)}
             >

@@ -265,9 +265,9 @@ export function DriverComparison({
   const xTicks = buildRoundAxisTicks(computed.chartData.map((p) => p.round));
 
   return (
-    <div className="driver-comparison-workspace mt-6 space-y-5">
+    <div className="comparison-workspace driver-comparison-workspace mt-4 min-w-0 space-y-4 sm:mt-6 sm:space-y-5">
       <div className="comparison-toolbar flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="comparison-matchups flex min-w-0 flex-wrap items-center gap-2">
+        <div className="comparison-matchups grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
           {presets.length > 0 && (
             <>
               <span className="comparison-matchups-label inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
@@ -286,7 +286,7 @@ export function DriverComparison({
                       updateDriverParams(preset.a, preset.b);
                     }}
                     className={cn(
-                      'min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap',
+                      'min-h-11 w-full rounded-lg border px-3 py-1.5 text-left text-xs font-medium transition-colors whitespace-normal sm:min-h-9 sm:w-auto sm:text-center sm:whitespace-nowrap',
                       active
                         ? 'border-f1-red/70 bg-f1-red/15 text-white'
                         : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white',
@@ -299,11 +299,11 @@ export function DriverComparison({
             </>
           )}
         </div>
-        <div className="comparison-share-actions flex flex-wrap items-center gap-2">
+        <div className="comparison-share-actions grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={copyShareLink}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-gray-700 bg-surface px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-gray-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-normal sm:min-h-9 sm:w-auto sm:whitespace-nowrap"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
             {copied ? 'Link Copied' : 'Copy Share Link'}
@@ -311,7 +311,7 @@ export function DriverComparison({
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-yellow-300/40 bg-yellow-300/10 px-3 text-xs font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-nowrap"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-yellow-300/40 bg-yellow-300/10 px-3 text-xs font-bold text-yellow-300 transition-colors hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red whitespace-normal sm:min-h-9 sm:w-auto sm:whitespace-nowrap"
           >
             <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
             Export Comparison Card
@@ -360,13 +360,13 @@ export function DriverComparison({
 
       <RecentFormCards leftCode={left.code} rightCode={right.code} items={computed.recent5Comparison} />
 
-      <Card className="border-white/10 bg-white/[0.03]">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle className="text-base text-white">
+      <Card className="min-w-0 border-white/10 bg-white/[0.03]">
+        <CardHeader className="p-4 sm:p-6">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <CardTitle className="min-w-0 break-words text-base leading-snug sm:leading-6 text-white">
               {chartMode === 'cumulative' ? 'Cumulative championship points' : 'Round-by-round points scored'}
             </CardTitle>
-            <div className="inline-flex rounded-lg border border-white/10 bg-gray-950/60 p-1">
+            <div className="grid grid-cols-2 rounded-lg border border-white/10 bg-gray-950/60 p-1 sm:inline-flex">
               {[
                 { id: 'cumulative' as const, label: 'Cumulative' },
                 { id: 'round' as const, label: 'Per Round' },
@@ -376,7 +376,7 @@ export function DriverComparison({
                   type="button"
                   onClick={() => setChartMode(option.id)}
                   className={cn(
-                    'min-h-8 rounded-md px-3 py-1 text-xs font-semibold transition-colors',
+                    'min-h-10 w-full rounded-md px-3 py-1 text-xs font-semibold transition-colors sm:min-h-8 sm:w-auto',
                     chartMode === option.id ? 'bg-f1-red text-white' : 'text-gray-400 hover:text-white',
                   )}
                 >
@@ -386,8 +386,8 @@ export function DriverComparison({
             </div>
           </div>
         </CardHeader>
-        <CardContent className="min-w-0">
-          <div className="h-72 w-full min-w-0" role="img" aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}>
+        <CardContent className="min-w-0 p-4 pt-0 sm:p-6">
+          <div className="h-64 w-full min-w-0 sm:h-72" role="img" aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               {chartMode === 'cumulative' ? (
                 <LineChart data={computed.chartData} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>

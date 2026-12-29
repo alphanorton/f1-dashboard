@@ -394,11 +394,11 @@ export function ConstructorComparison({
     : 50;
 
   return (
-    <div className="mt-6 space-y-5">
+    <div className="comparison-workspace constructor-comparison-workspace mt-4 min-w-0 space-y-4 sm:mt-6 sm:space-y-5">
       {/* Quick Matchup Presets */}
       {presets.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
+        <div className="comparison-matchups grid min-w-0 grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <span className="comparison-matchups-label inline-flex items-center gap-1.5 text-xs font-medium text-gray-400">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             Quick matchups:
           </span>
@@ -413,7 +413,7 @@ export function ConstructorComparison({
                   setRightKey(preset.b);
                 }}
                 className={cn(
-                  'min-h-9 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'min-h-11 w-full rounded-lg border px-3 py-1.5 text-left text-xs font-medium transition-colors whitespace-normal sm:min-h-9 sm:w-auto sm:text-center sm:whitespace-nowrap',
                   active
                     ? 'border-f1-red/70 bg-f1-red/15 text-white'
                     : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:bg-white/[0.07] hover:text-white'
@@ -427,7 +427,7 @@ export function ConstructorComparison({
       )}
 
       {/* Team Face-Off Stage */}
-      <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4">
+      <div className="comparison-faceoff-grid grid grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4">
         {[
           {
             team: left,
@@ -450,18 +450,18 @@ export function ConstructorComparison({
         ].map(({ team, selected, setSelected, other, label, color, align }, idx) => (
           <React.Fragment key={label}>
             {idx === 1 && (
-              <div className="flex items-center justify-center md:flex-col md:gap-2">
+              <div className="flex flex-col items-center justify-center gap-1.5 md:gap-2">
                 <button
                   type="button"
                   onClick={swapTeams}
                   aria-label="Swap constructors"
                   title="Swap constructors"
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-gray-200 transition-colors hover:border-white/30 hover:bg-white/[0.09] hover:text-white"
+                  className="inline-flex min-h-11 w-full min-w-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-gray-200 transition-colors hover:border-white/30 hover:bg-white/[0.09] hover:text-white md:min-h-10 md:w-auto"
                 >
                   <ArrowLeftRight className="h-4 w-4 text-amber-400" />
                   <span className="md:hidden">Swap teams</span>
                 </button>
-                <span className="hidden text-[11px] font-mono text-gray-400 tabular-nums md:inline">
+                <span className="text-[11px] font-mono text-gray-400 tabular-nums">
                   {pointsGap === 0 ? 'TIED' : `${pointsGap} PTS`}
                 </span>
               </div>
@@ -483,7 +483,7 @@ export function ConstructorComparison({
                   aria-label={`Select ${label.toLowerCase()}`}
                   value={selected}
                   onChange={(event) => setSelected(event.target.value)}
-                  className="mt-2 min-h-10 w-full min-w-0 rounded-lg border border-white/15 bg-gray-950/70 px-3 py-2 text-sm font-medium text-white focus:border-white/40 focus:outline-none"
+                  className="comparison-driver-select mt-2 min-h-11 w-full min-w-0 rounded-lg border border-white/15 bg-gray-950/70 px-3 py-2 text-sm font-medium text-white focus:border-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red sm:min-h-10"
                 >
                   {constructors.map((option) => (
                     <option
@@ -498,7 +498,7 @@ export function ConstructorComparison({
 
                 <div
                   className={cn(
-                    'mt-4 flex min-w-0 items-center gap-3.5',
+                    'mt-4 flex min-w-0 items-center gap-3 sm:gap-3.5',
                     align === 'right' && 'md:flex-row-reverse md:text-right'
                   )}
                 >
@@ -531,18 +531,18 @@ export function ConstructorComparison({
       </div>
 
       {/* Head-to-Head Summary Strip */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="comparison-summary-grid grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
         {/* Weekend Score H2H */}
-        <Card className="border-white/10 bg-white/[0.03]">
+        <Card className="min-w-0 border-white/10 bg-white/[0.03]">
           <CardContent className="p-4">
-            <div className="flex items-center justify-between text-xs text-gray-400">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-gray-200">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-400">
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-gray-200">
                 <Flame className="h-3.5 w-3.5 text-f1-red" />
                 Weekend Scoring H2H
               </span>
               <span className="tabular-nums">{comparison.weekendH2H.total} rounds</span>
             </div>
-            <div className="mt-3 flex items-baseline justify-between gap-2 tabular-nums">
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 tabular-nums sm:flex sm:justify-between">
               <span className="font-f1 text-2xl font-black text-white">
                 {comparison.weekendH2H.left}
                 <span className="ml-1.5 text-xs font-medium text-gray-400">{left.shortName}</span>
@@ -550,7 +550,7 @@ export function ConstructorComparison({
               <span className="text-xs text-gray-500">
                 {comparison.weekendH2H.ties > 0 ? `${comparison.weekendH2H.ties} tied` : 'vs'}
               </span>
-              <span className="font-f1 text-2xl font-black text-white">
+              <span className="text-right font-f1 text-2xl font-black text-white">
                 <span className="mr-1.5 text-xs font-medium text-gray-400">{right.shortName}</span>
                 {comparison.weekendH2H.right}
               </span>
@@ -566,17 +566,17 @@ export function ConstructorComparison({
         </Card>
 
         {/* Peak Haul & 1-2s */}
-        <Card className="border-white/10 bg-white/[0.03]">
+        <Card className="min-w-0 border-white/10 bg-white/[0.03]">
           <CardContent className="p-4">
-            <div className="flex items-center justify-between text-xs text-gray-400">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-gray-200">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-400">
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-gray-200">
                 <Award className="h-3.5 w-3.5 text-amber-400" />
                 Peak Weekend & 1–2s
               </span>
               <span className="tabular-nums">Single round max</span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
-              <div>
+              <div className="min-w-0">
                 <p className="truncate text-xs text-gray-400">{left.shortName}</p>
                 <p className="font-f1 text-2xl font-black text-white">
                   {comparison.left.bestWeekendPoints}{' '}
@@ -586,7 +586,7 @@ export function ConstructorComparison({
                   {comparison.left.oneTwoFinishes} GP 1–2 finishes
                 </p>
               </div>
-              <div className="text-right">
+              <div className="min-w-0 text-right">
                 <p className="truncate text-xs text-gray-400">{right.shortName}</p>
                 <p className="font-f1 text-2xl font-black text-white">
                   {comparison.right.bestWeekendPoints}{' '}
@@ -601,17 +601,17 @@ export function ConstructorComparison({
         </Card>
 
         {/* Double Points Reliability */}
-        <Card className="border-white/10 bg-white/[0.03]">
+        <Card className="min-w-0 border-white/10 bg-white/[0.03]">
           <CardContent className="p-4">
-            <div className="flex items-center justify-between text-xs text-gray-400">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-gray-200">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-400">
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-gray-200">
                 <Layers className="h-3.5 w-3.5 text-emerald-400" />
                 Double-Points Finishes
               </span>
               <span className="tabular-nums">Both cars Top 10</span>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
-              <div>
+              <div className="min-w-0">
                 <p className="truncate text-xs text-gray-400">{left.shortName}</p>
                 <p className="font-f1 text-2xl font-black text-white">
                   {comparison.left.doublePoints}
@@ -623,7 +623,7 @@ export function ConstructorComparison({
                   {comparison.left.retirements} GP retirements
                 </p>
               </div>
-              <div className="text-right">
+              <div className="min-w-0 text-right">
                 <p className="truncate text-xs text-gray-400">{right.shortName}</p>
                 <p className="font-f1 text-2xl font-black text-white">
                   {comparison.right.doublePoints}
@@ -641,30 +641,30 @@ export function ConstructorComparison({
       </div>
 
       {/* Driver Points Contribution Split */}
-      <Card className="border-white/10 bg-white/[0.03]">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base text-white">
-            <Users className="h-4 w-4 text-sky-400" />
+      <Card className="min-w-0 border-white/10 bg-white/[0.03]">
+        <CardHeader className="p-4 pb-3 sm:p-6">
+          <CardTitle className="flex min-w-0 items-center gap-2 text-base leading-snug sm:leading-6 text-white">
+            <Users className="h-4 w-4 shrink-0 text-sky-400" />
             Driver Points Contribution
           </CardTitle>
           <p className="text-xs text-gray-400">
             Share of team points scored by each driver across Grand Prix and Sprint weekends.
           </p>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
+        <CardContent className="grid gap-5 p-4 pt-0 sm:gap-4 sm:p-6 md:grid-cols-2">
           {[
             { team: left, color: leftColor, contrib: comparison.left.contributions },
             { team: right, color: rightColor, contrib: comparison.right.contributions },
           ].map(({ team, color, contrib }) => (
-            <div key={team.shortName} className="space-y-2.5">
-              <div className="flex items-center justify-between">
+            <div key={team.shortName} className="min-w-0 space-y-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span
-                  className="text-sm font-bold"
+                  className="min-w-0 break-words text-sm font-bold"
                   style={{ color: getTeamTextColor(team.shortName) }}
                 >
                   {team.name}
                 </span>
-                <span className="font-mono text-xs text-gray-400 tabular-nums">
+                <span className="shrink-0 font-mono text-xs text-gray-400 tabular-nums">
                   {team.points} pts
                 </span>
               </div>
@@ -711,11 +711,11 @@ export function ConstructorComparison({
       </Card>
 
       {/* Metrics Matrix with Visual Tug-of-War Bars */}
-      <Card className="border-white/10 bg-white/[0.03]">
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-base text-white">
-              <Trophy className="h-4 w-4 text-amber-400" />
+      <Card className="min-w-0 border-white/10 bg-white/[0.03]">
+        <CardHeader className="p-4 pb-3 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <CardTitle className="flex min-w-0 items-center gap-2 text-base leading-snug sm:leading-6 text-white">
+              <Trophy className="h-4 w-4 shrink-0 text-amber-400" />
               {season} Constructor Breakdown
             </CardTitle>
             <div className="flex items-center gap-4 text-xs">
@@ -730,7 +730,7 @@ export function ConstructorComparison({
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 p-4 pt-0 sm:p-6">
           {metrics.map(({ label, a, b, higherIsBetter, prefix, unit }) => {
             const aLeads = a != null && b != null && (higherIsBetter ? a > b : a < b);
             const bLeads = a != null && b != null && (higherIsBetter ? b > a : b < a);
@@ -760,11 +760,11 @@ export function ConstructorComparison({
                 key={label}
                 className="space-y-1.5 border-b border-white/[0.06] pb-3 last:border-0 last:pb-0"
               >
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2">
-                  <div className="flex items-baseline gap-1.5">
+                <div className="comparison-metric-row grid grid-cols-2 items-baseline gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-2">
+                  <div className="order-2 flex min-w-0 items-baseline gap-1.5 sm:order-none">
                     <span
                       className={cn(
-                        'font-mono text-base font-bold tabular-nums sm:text-lg',
+                        'font-mono text-lg font-bold tabular-nums',
                         aLeads ? 'text-white' : 'text-gray-400'
                       )}
                     >
@@ -775,18 +775,18 @@ export function ConstructorComparison({
                     )}
                   </div>
 
-                  <div className="text-center">
-                    <p className="text-xs font-medium text-gray-300">{label}</p>
-                    <p className="text-[11px] text-gray-500 tabular-nums">{deltaText}</p>
+                  <div className="order-first col-span-2 flex min-w-0 items-baseline justify-between gap-3 text-left sm:order-none sm:col-span-1 sm:block sm:text-center">
+                    <p className="min-w-0 break-words text-xs font-medium text-gray-300">{label}</p>
+                    <p className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums">{deltaText}</p>
                   </div>
 
-                  <div className="flex items-baseline justify-end gap-1.5">
+                  <div className="order-3 flex min-w-0 items-baseline justify-end gap-1.5 sm:order-none">
                     {bLeads && (
                       <span className="text-[11px] font-semibold text-emerald-400">▲</span>
                     )}
                     <span
                       className={cn(
-                        'font-mono text-base font-bold tabular-nums sm:text-lg',
+                        'font-mono text-lg font-bold tabular-nums',
                         bLeads ? 'text-white' : 'text-gray-400'
                       )}
                     >
@@ -819,17 +819,17 @@ export function ConstructorComparison({
       </Card>
 
       {/* Points Progression Chart */}
-      <Card className="border-white/10 bg-white/[0.03]">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base text-white">
+      <Card className="min-w-0 border-white/10 bg-white/[0.03]">
+        <CardHeader className="p-4 sm:p-6">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <CardTitle className="break-words text-base leading-snug sm:leading-6 text-white">
                 {chartMode === 'cumulative'
                   ? 'Cumulative constructor points progression'
                   : 'Round-by-round constructor points'}
               </CardTitle>
             </div>
-            <div className="inline-flex rounded-lg border border-white/10 bg-gray-950/60 p-1">
+            <div className="grid grid-cols-2 rounded-lg border border-white/10 bg-gray-950/60 p-1 sm:inline-flex">
               {[
                 { id: 'cumulative' as const, label: 'Cumulative' },
                 { id: 'round' as const, label: 'Per Round' },
@@ -839,7 +839,7 @@ export function ConstructorComparison({
                   type="button"
                   onClick={() => setChartMode(option.id)}
                   className={cn(
-                    'min-h-8 rounded-md px-3 py-1 text-xs font-semibold transition-colors',
+                    'min-h-10 w-full rounded-md px-3 py-1 text-xs font-semibold transition-colors sm:min-h-8 sm:w-auto',
                     chartMode === option.id
                       ? 'bg-f1-red text-white'
                       : 'text-gray-400 hover:text-white'
@@ -851,14 +851,14 @@ export function ConstructorComparison({
             </div>
           </div>
         </CardHeader>
-        <CardContent className="min-w-0">
+        <CardContent className="min-w-0 p-4 pt-0 sm:p-6">
           {comparison.progression.length === 0 ? (
             <p className="py-5 text-center text-sm text-gray-400">
               Race-by-race points data is unavailable.
             </p>
           ) : (
             <div
-              className="h-72 w-full min-w-0"
+              className="h-64 w-full min-w-0 sm:h-72"
               role="img"
               aria-label={`Points progression chart comparing ${left.name} and ${right.name}`}
             >
