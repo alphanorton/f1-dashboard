@@ -782,6 +782,7 @@ export function Dashboard() {
               aria-hidden="true"
               referrerPolicy="no-referrer"
               decoding="async"
+              fetchPriority="high"
               className="dx-hero-photo pointer-events-none absolute inset-0 h-full w-full object-cover"
             />
             <div aria-hidden="true" className="dx-hero-scrim pointer-events-none absolute inset-0" />

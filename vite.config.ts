@@ -102,7 +102,24 @@ export default defineConfig({
           if (id.includes('/@tanstack/react-query') || id.includes('/zustand/')) {
             return 'vendor-query';
           }
+          // clsx/tailwind-merge are used by the app shell (cn()) as well as
+          // recharts. Without an explicit chunk Rollup parked clsx inside
+          // vendor-recharts, which dragged recharts + lodash + d3 into the
+          // initial modulepreload set on every page.
+          if (
+            id.includes('/node_modules/clsx/') ||
+            id.includes('/node_modules/tailwind-merge/') ||
+            id.includes('/node_modules/class-variance-authority/')
+          ) {
+            return 'vendor-utils';
+          }
           if (id.includes('/@radix-ui/')) {
+            // The shell needs tooltip/toast (and their shared primitives);
+            // switch/tabs are only used by lazy routes, so they get their
+            // own chunks instead of riding along in the initial preload.
+            if (id.includes('/@radix-ui/react-switch/')) return 'vendor-ui-switch';
+            if (id.includes('/@radix-ui/react-tabs/')) return 'vendor-ui-tabs';
+            if (id.includes('/@radix-ui/react-dialog/')) return 'vendor-ui-dialog';
             return 'vendor-ui';
           }
           if (id.includes('/lucide-react/')) {

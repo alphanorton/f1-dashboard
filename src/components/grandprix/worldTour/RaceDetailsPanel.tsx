@@ -90,7 +90,7 @@ export function RaceDetails({
                 <path d={track.d} fill="none" stroke="rgba(255, 240, 224, 0.96)" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             ) : flagUrl ? (
-              <img src={flagUrl} alt="" className="h-5 w-7 rounded-[2px] object-cover ring-1 ring-white/15" />
+              <img src={flagUrl} alt="" width={28} height={20} loading="lazy" decoding="async" className="h-5 w-7 rounded-[2px] object-cover ring-1 ring-white/15" />
             ) : null}
           </div>
 
@@ -104,7 +104,7 @@ export function RaceDetails({
             </div>
             <div className="mt-0.5 flex items-center gap-1.5">
               {flagUrl && (
-                <img src={flagUrl} alt={`${race.country} flag`} className="h-3.5 w-5 shrink-0 rounded-[1px] object-cover ring-1 ring-white/15" />
+                <img src={flagUrl} alt={`${race.country} flag`} width={20} height={14} loading="lazy" decoding="async" className="h-3.5 w-5 shrink-0 rounded-[1px] object-cover ring-1 ring-white/15" />
               )}
               <h2 className="truncate text-[14px] font-bold leading-tight text-white">{race.name}</h2>
             </div>
@@ -305,6 +305,10 @@ export function RaceDetails({
               <img
                 src={flagUrl}
                 alt={`${race.country} flag`}
+                width={28}
+                height={20}
+                loading="lazy"
+                decoding="async"
                 className="h-5 w-7 shrink-0 rounded-[2px] object-cover ring-1 ring-white/15"
               />
             )}

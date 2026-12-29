@@ -100,6 +100,8 @@ export function DriverAvatar({ code, name, team, size = 36, className, season }:
         <img
           src={candidate.src}
           alt={photoLabel}
+          width={size}
+          height={size}
           loading="lazy"
           decoding="async"
           onError={() => setIndex((i) => i + 1)}

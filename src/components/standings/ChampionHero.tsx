@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { Crown, Flag, Medal, Target, AlertTriangle, Share2 } from 'lucide-react';
 import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
-import { ChampionShareDialog } from '@/components/standings/ChampionShareDialog';
+// Lazy: the share dialog (and Radix dialog) only loads on first click.
+const ChampionShareDialog = lazy(() =>
+  import('@/components/standings/ChampionShareDialog').then((m) => ({ default: m.ChampionShareDialog }))
+);
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
 import { getTeamColor2026, getTeamTextColor2026, teamTint } from '@/lib/teamColors';
@@ -62,6 +65,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
   // the round that really decided the title, worked out from the points
   const clinch = useMemo(() => (results ? findClinchRound(Object.values(results.races), races) : null), [results, races]);
   const [shareOpen, setShareOpen] = useState(false);
+  const [shareMounted, setShareMounted] = useState(false);
   const card = useMemo(() => {
     if (!info) return null;
     const { leader, remainingCount } = info;
@@ -131,6 +135,7 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
             src={championPhoto.src}
             alt={championPhoto.alt}
             loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_35%] opacity-40"
             style={championPhoto.objectPosition ? { objectPosition: championPhoto.objectPosition } : undefined}
           />
@@ -176,13 +181,17 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
 
         <button
           type="button"
-          onClick={() => setShareOpen(true)}
+          onClick={() => { setShareMounted(true); setShareOpen(true); }}
           disabled={!results}
           className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-yellow-300/45 bg-yellow-300/10 px-5 text-sm font-bold text-yellow-200 shadow-sm transition-colors hover:border-yellow-300/70 hover:bg-yellow-300/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red disabled:opacity-50"
         >
           <Share2 className="h-4 w-4" aria-hidden="true" /> Share champion card
         </button>
-        <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={{ ...card, season }} />
+        {shareMounted && (
+          <Suspense fallback={null}>
+            <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={{ ...card, season }} />
+          </Suspense>
+        )}
 
         {line.chips.length > 0 && (
           <div className="mt-5 border-t border-white/[0.07] pt-4">

@@ -20,17 +20,17 @@ original, kept at its native 651 px width rather than upscaled).
 
 | File | Title (Commons) | Author | Licence | Source |
 | --- | --- | --- | --- | --- |
-| `public/champions/2021-driver.webp` (1600×644, 250 KB) | Max Verstappen (Austin 2021) — Verstappen's Red Bull RB16B in free practice at the Circuit of the Americas, Oct 2021 | Grahampurse | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_(Austin_2021).jpg |
-| `public/champions/2021-constructor.webp` (1600×894, 295 KB) | Mercedes F1 Team Garage, British GP, Silverstone 2021 (51348557562) — Mercedes mechanics working on a car in the team garage, 15 Jul 2021 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:Mercedes_F1_Team_Garage,_British_GP,_Silverstone_2021_(51348557562).jpg |
-| `public/champions/2022-driver.webp` (1600×928, 88 KB) | Max Verstappen 2022 — Verstappen's Red Bull RB18 at Imola, 23 Apr 2022 | Wastrick | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_2022.jpg |
-| `public/champions/2023-driver.webp` (1600×900, 85 KB) | FIA F1 Austria 2023 Nr. 1 (3) — Verstappen's Red Bull RB19 sparking, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._1_(3).jpg |
-| `public/champions/2024-constructor.webp` (651×366, 53 KB) | 2024 Singapore Grand Prix - Mclaren Pit Garage — McLaren mechanics in the team garage beneath the Norris/Piastri bay signage, Singapore, 19 Sep 2024 | Asalover2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg |
-| `public/champions/2024-driver.webp` (1600×913, 72 KB) | 2024 British Grand Prix, Verstappen (2) — Verstappen's Red Bull RB20 at Silverstone, 6 Jul 2024 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_Verstappen_(2).jpg |
-| `public/champions/2025-driver.webp` (1600×900, 234 KB) | FIA F1 Austria 2025 Nr. 4 Norris — Norris's McLaren MCL39, 27 Jun 2025 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2025_Nr._4_Norris.jpg |
-| `public/champions/2025-constructor.webp` (1600×900, 143 KB) | 2025 Japan GP - McLaren - MCL39 - Thursday — McLaren mechanics assembling an MCL39 in the team garage at Suzuka, 3 Apr 2025 | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_McLaren_-_MCL39_-_Thursday.jpg |
+| `public/champions/2021-driver.webp` (1400×564, 222 KB) | Max Verstappen (Austin 2021) — Verstappen's Red Bull RB16B in free practice at the Circuit of the Americas, Oct 2021 | Grahampurse | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_(Austin_2021).jpg |
+| `public/champions/2021-constructor.webp` (1400×782, 251 KB) | Mercedes F1 Team Garage, British GP, Silverstone 2021 (51348557562) — Mercedes mechanics working on a car in the team garage, 15 Jul 2021 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:Mercedes_F1_Team_Garage,_British_GP,_Silverstone_2021_(51348557562).jpg |
+| `public/champions/2022-driver.webp` (1400×812, 67 KB) | Max Verstappen 2022 — Verstappen's Red Bull RB18 at Imola, 23 Apr 2022 | Wastrick | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:Max_Verstappen_2022.jpg |
+| `public/champions/2023-driver.webp` (1400×788, 51 KB) | FIA F1 Austria 2023 Nr. 1 (3) — Verstappen's Red Bull RB19 sparking, 30 Jun 2023 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2023_Nr._1_(3).jpg |
+| `public/champions/2024-constructor.webp` (651×366, 50 KB) | 2024 Singapore Grand Prix - Mclaren Pit Garage — McLaren mechanics in the team garage beneath the Norris/Piastri bay signage, Singapore, 19 Sep 2024 | Asalover2004 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | https://commons.wikimedia.org/wiki/File:2024_Singapore_Grand_Prix_-_Mclaren_Pit_Garage.jpg |
+| `public/champions/2024-driver.webp` (1400×799, 55 KB) | 2024 British Grand Prix, Verstappen (2) — Verstappen's Red Bull RB20 at Silverstone, 6 Jul 2024 | Jen Ross | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) | https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_Verstappen_(2).jpg |
+| `public/champions/2025-driver.webp` (1400×788, 172 KB) | FIA F1 Austria 2025 Nr. 4 Norris — Norris's McLaren MCL39, 27 Jun 2025 | Lukas Raich | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2025_Nr._4_Norris.jpg |
+| `public/champions/2025-constructor.webp` (1400×788, 108 KB) | 2025 Japan GP - McLaren - MCL39 - Thursday — McLaren mechanics assembling an MCL39 in the team garage at Suzuka, 3 Apr 2025 | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_McLaren_-_MCL39_-_Thursday.jpg |
 
-| `public/champions/2026-driver.webp` (1600×1067, 117 KB) | 2026-08-22 Motorsport, Formel 1, Großer Preis der Niederlande 2026 STP 2547 — Andrea Kimi Antonelli in his Mercedes race suit and team cap after qualifying third at the Dutch Grand Prix, 22 Aug 2026 | Steffen Prößdorf | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg |
-| `public/champions/2026-constructor.webp` (1600×821, 125 KB) | 2025 Japan GP - Mercedes - W16 - Thursday — Mercedes mechanics working on a car in the team garage at Suzuka, 3 Apr 2025. **Photographed in 2025**, used for the 2026 constructors' entry and labelled as 2025 in the alt text/credit: no freely licensed 2026 Mercedes whole-team photograph exists on Commons (all 741 files across the seventeen 2026 Grand Prix categories were checked in Dec 2026; only single-car/driver shots) | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Mercedes_-_W16_-_Thursday.jpg |
+| `public/champions/2026-driver.webp` (1400×934, 83 KB) | 2026-08-22 Motorsport, Formel 1, Großer Preis der Niederlande 2026 STP 2547 — Andrea Kimi Antonelli in his Mercedes race suit and team cap after qualifying third at the Dutch Grand Prix, 22 Aug 2026 | Steffen Prößdorf | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2026-08-22_Motorsport,_Formel_1,_Gro%C3%9Fer_Preis_der_Niederlande_2026_STP_2547.jpg |
+| `public/champions/2026-constructor.webp` (1400×718, 96 KB) | 2025 Japan GP - Mercedes - W16 - Thursday — Mercedes mechanics working on a car in the team garage at Suzuka, 3 Apr 2025. **Photographed in 2025**, used for the 2026 constructors' entry and labelled as 2025 in the alt text/credit: no freely licensed 2026 Mercedes whole-team photograph exists on Commons (all 741 files across the seventeen 2026 Grand Prix categories were checked in Dec 2026; only single-car/driver shots) | Liauzh | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | https://commons.wikimedia.org/wiki/File:2025_Japan_GP_-_Mercedes_-_W16_-_Thursday.jpg |
 
 Driver photographs show the named driver in that season's kit/car, taken
 during that season. Constructors' photographs show the whole team — the
@@ -59,12 +59,12 @@ photographs credited above.)
 
 | File | Description |
 | --- | --- |
-| `public/champions/2022-constructor.webp` (1600×900, 86 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/gold graphic. Original F1 Dashboard artwork. |
-| `public/champions/2023-constructor.webp` (1600×900, 78 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/red/yellow graphic. Original F1 Dashboard artwork. |
+| `public/champions/2022-constructor.webp` (1400×788, 73 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/gold graphic. Original F1 Dashboard artwork. |
+| `public/champions/2023-constructor.webp` (1400×788, 64 KB) | "Constructors' Champion — Red Bull Racing (Max Verstappen · Sergio Pérez)" on a navy/red/yellow graphic. Original F1 Dashboard artwork. |
 
 ## Social card
 
-`public/og-image.png` (1200×630, 400 KB) is an original composition: dashboard
+`public/og-image.png` (1200×630, 156 KB) is an original composition: dashboard
 title/typography over a cropped, darkened, slightly blurred version of
 "FIA F1 Austria 2025 Nr. 4 Norris" by Lukas Raich,
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0),
@@ -79,7 +79,7 @@ The following bundled assets predate this file and have no recorded source or
 licence anywhere in the repository. They are listed so they can be replaced
 with freely licensed equivalents or removed; this change does not alter them.
 
-- `public/hero-champion.webp` (1920×1080) — composite promo-style artwork of
+- `public/hero-champion.webp` (1600×900) — composite promo-style artwork of
   Andrea Kimi Antonelli with Italian flag and Mercedes car, used as the 2026
   champion hero. No source/licence recorded; looks like official team/F1
   artwork. It was replaced by `public/champions/2026-driver.webp` (freely
@@ -87,7 +87,7 @@ with freely licensed equivalents or removed; this change does not alter them.
   champion banner only at the site owner's request on 2026-12-28; the
   Standings champion hero keeps the freely licensed photograph. Provenance
   remains unclear.
-- `public/hero-parts.webp` (1920×1080) — interior scene with F1 car parts and
+- `public/hero-parts.webp` (1600×900) — interior scene with F1 car parts and
   sponsor logos; not referenced by any source file found in the audit.
   Provenance unclear (possibly AI-generated); candidate for removal.
 - `public/headshots/*.webp` (22 files, 384×384) and `public/drivers/*.webp`
