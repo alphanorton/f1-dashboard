@@ -114,6 +114,11 @@ export function SessionReplay() {
 
   const [selectedRound, setSelectedRound] = useState<number | null>(initialRound);
   const [sessionType, setSessionType] = useState<ReplaySessionType>(paramSession);
+  // True once the user picks a season/race themselves: the automatic
+  // step-back to an earlier race with data must never override their choice.
+  const manualSelectionRef = useRef(false);
+  const stepBackAttemptsRef = useRef(0);
+  const [autoFallbackNotice, setAutoFallbackNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialRound != null) {
@@ -150,12 +155,17 @@ export function SessionReplay() {
 
   const handleSeasonChange = (nextSeason: number) => {
     if (!isSupportedSeason(nextSeason)) return;
+    manualSelectionRef.current = false;
+    stepBackAttemptsRef.current = 0;
+    setAutoFallbackNotice(null);
     setStoreSeason(nextSeason);
     setSelectedRound(null);
     updateUrlParams(nextSeason, null, sessionType);
   };
 
   const handleRoundChange = (nextRound: number) => {
+    manualSelectionRef.current = true;
+    setAutoFallbackNotice(null);
     setSelectedRound(nextRound);
     updateUrlParams(season, nextRound, sessionType);
   };
@@ -178,7 +188,35 @@ export function SessionReplay() {
       }),
     enabled: Boolean(selectedRace),
     staleTime: 1000 * 60 * 30,
+    // The loader already tries bundled snapshot -> OpenF1 -> Jolpica; an
+    // automatic retry would mostly re-hit a rate-limited API. The error
+    // state offers a manual retry instead.
+    retry: false,
   });
+
+  // Default view = latest completed race *with data*: if the newest finished
+  // race has no replay data yet (snapshot/API lag) and the user did not pick
+  // a round explicitly, step back to the previous completed race (max 3).
+  useEffect(() => {
+    if (
+      manualSelectionRef.current ||
+      Number.isFinite(paramRound) ||
+      !selectedRace ||
+      !replayQuery.isSuccess ||
+      replayQuery.data != null ||
+      stepBackAttemptsRef.current >= 3
+    ) {
+      return;
+    }
+    const idx = completedRaces.findIndex((r) => r.round === selectedRace.round);
+    const previous = idx > 0 ? completedRaces[idx - 1] : null;
+    if (!previous) return;
+    stepBackAttemptsRef.current += 1;
+    setAutoFallbackNotice(
+      `No replay data for ${selectedRace.name} yet — showing ${previous.name}, the latest completed race with data.`,
+    );
+    setSelectedRound(previous.round);
+  }, [completedRaces, paramRound, replayQuery.data, replayQuery.isSuccess, selectedRace]);
 
   const dataset = replayQuery.data ?? null;
   const durationMs = dataset?.durationMs ?? 0;
@@ -492,7 +530,7 @@ export function SessionReplay() {
         <div className="space-y-3" role="status" aria-label="Loading replay data">
           <p className="flex items-center gap-2 text-sm text-gray-300">
             <Loader2 className="h-4 w-4 animate-spin text-f1-red" aria-hidden="true" />
-            <span>Loading replay data for {selectedRace.name} ({sessionType})…</span>
+            <span>Loading replay data for {selectedRace.name} ({sessionType}) — bundled snapshot first, then OpenF1/Jolpica…</span>
           </p>
           <Skeleton className="h-32 rounded-2xl bg-gray-800/60" aria-hidden="true" />
           <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4" aria-hidden="true">
@@ -523,10 +561,21 @@ export function SessionReplay() {
             message={
               sessionType !== 'Race'
                 ? `OpenF1 historical replay data was not available for ${selectedRace.name} (${sessionType}). Try selecting the Race session for Jolpica lap-by-lap replay.`
-                : `Neither OpenF1 nor Jolpica returned timing data for ${selectedRace.name} (${season}).`
+                : `Neither the bundled snapshot, OpenF1, nor Jolpica returned timing data for ${selectedRace.name} (${season}). It may not be published yet.`
             }
           />
         )}
+
+      {autoFallbackNotice && dataset && (
+        <div
+          role="note"
+          aria-label="Latest race with replay data"
+          className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-2.5 text-xs text-amber-100/90"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <p className="leading-relaxed">{autoFallbackNotice}</p>
+        </div>
+      )}
 
       {/* Active Replay Workspace */}
       {dataset && frame && (
@@ -818,7 +867,7 @@ export function SessionReplay() {
                 tabIndex={0}
                 role="region"
                 aria-label="Timing tower"
-                className="w-full max-w-full overflow-x-auto touch-pan-x focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+                className="w-full max-w-full overflow-x-auto overscroll-x-contain [touch-action:pan-x_pan-y] focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
               >
                 <table className="responsive-card-table w-full min-w-[600px] text-left text-xs sm:text-sm">
                   <thead>
@@ -1010,7 +1059,7 @@ export function SessionReplay() {
                     No race control messages at {formatReplayClock(frame.elapsedMs)} yet.
                   </p>
                 ) : (
-                  <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1 text-xs">
+                  <ul className="max-h-64 space-y-1.5 overflow-y-auto overscroll-contain pr-1 text-xs">
                     {frame.raceControl.map((msg, idx) => {
                       const severity = classifyRaceControlMessage(msg);
                       const styles = RACE_CONTROL_ROW_STYLE[severity];

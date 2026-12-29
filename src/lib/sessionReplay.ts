@@ -1,6 +1,16 @@
 import { fetchJolpicaJson } from '@/lib/jolpicaClient';
 import { DEFAULT_SEASON } from '@/lib/jolpicaNormalize';
 import { fetchOpenF1 } from '@/lib/openf1Client';
+import {
+  loadOpenF1SnapshotIndex,
+  loadOpenF1SnapshotMeeting,
+  snapshotDrivers,
+  snapshotLaps,
+  snapshotRaceControl,
+  snapshotStints,
+  type SnapshotMeetingMeta,
+  type SnapshotSessionMeta,
+} from '@/lib/openf1Snapshots';
 import { resolveOfficialRound } from '@/lib/pitStops';
 import { getTeamColor } from '@/lib/teamColors';
 import { normalizedRaceName, type OpenF1Meeting, type OpenF1Session, type OpenF1Stint } from '@/lib/tyreStrategyApi';
@@ -433,6 +443,8 @@ export function buildOpenF1ReplayDataset(params: {
   weather?: OpenF1WeatherRaw[];
   sessionKey?: number;
   meetingKey?: number;
+  sourceLabel?: string;
+  note?: string;
 }): ReplayDataset | null {
   const {
     season,
@@ -448,6 +460,8 @@ export function buildOpenF1ReplayDataset(params: {
     weather = [],
     sessionKey,
     meetingKey,
+    sourceLabel,
+    note,
   } = params;
 
   if (positions.length === 0 && laps.length === 0) return null;
@@ -617,7 +631,7 @@ export function buildOpenF1ReplayDataset(params: {
     raceName,
     sessionName,
     granularity: 'timestamped',
-    sourceLabel: 'OpenF1 historical timing',
+    sourceLabel: sourceLabel ?? 'OpenF1 historical timing',
     startTimeMs: minMs,
     endTimeMs: maxMs,
     durationMs: Math.max(1000, maxMs - minMs),
@@ -635,7 +649,7 @@ export function buildOpenF1ReplayDataset(params: {
     },
     ...(sessionKey != null ? { openF1SessionKey: sessionKey } : {}),
     ...(meetingKey != null ? { openF1MeetingKey: meetingKey } : {}),
-    note: 'Derived from OpenF1 timestamped position, lap, stint, interval, race-control, and weather feeds.',
+    note: note ?? 'Derived from OpenF1 timestamped position, lap, stint, interval, race-control, and weather feeds.',
   };
 }
 
@@ -804,13 +818,40 @@ export function buildJolpicaLapReplayDataset(params: {
 }
 
 // ==================== Network Loader (OpenF1 -> Jolpica Fallback) ====================
+//
+// Data tiers, in order (bundled-first, per project direction):
+//   1. Bundled OpenF1 snapshot (public/data/openf1/<season>/<meeting_key>.json):
+//      drivers, laps (with sectors), stints and key race-control messages for
+//      Race/Sprint/Qualifying sessions, served same-origin. The snapshot has no
+//      position/interval/weather feeds, so those are enriched from the OpenF1
+//      API (4 requests, no meetings/sessions lookup needed). If the API is
+//      rate-limited, slow, or unreachable, the replay still loads from the
+//      snapshot alone, with positions/gaps derived from lap-completion order.
+//   2. OpenF1 API (2023+): meetings -> sessions -> core feeds (drivers,
+//      position, laps, stints), then secondary feeds (intervals, race control,
+//      weather). Phased so queued secondary requests cannot time out in the
+//      client scheduler while large core payloads download.
+//   3. Jolpica lap-by-lap (Race only, any season): paginated, because Jolpica
+//      caps `limit` at 100 timings per page regardless of the value requested.
+//
+// Failures are not swallowed: if every tier yields nothing and the OpenF1 API
+// actually errored (rate limit, timeout, locked), the loader throws that error
+// so the page can show an honest error + retry instead of a misleading
+// "no data" empty state.
 
-function matchMeeting(meetings: OpenF1Meeting[], race: GrandPrixRace): OpenF1Meeting | null {
+interface MeetingLike {
+  meeting_name: string | null;
+  meeting_official_name: string | null;
+  location: string | null;
+  date_start: string | null;
+}
+
+function matchMeeting<T extends MeetingLike>(meetings: T[], race: GrandPrixRace): T | null {
   const targetName = normalizedRaceName(race.name);
   const targetLoc = normalizedRaceName(race.locality);
   const raceDate = Date.parse(`${race.date}T00:00:00Z`);
 
-  let best: { meeting: OpenF1Meeting; score: number } | null = null;
+  let best: { meeting: T; score: number } | null = null;
   for (const m of meetings) {
     const mName = normalizedRaceName(m.meeting_name ?? m.meeting_official_name);
     const mLoc = normalizedRaceName(m.location);
@@ -831,7 +872,10 @@ function matchMeeting(meetings: OpenF1Meeting[], race: GrandPrixRace): OpenF1Mee
   return best?.meeting ?? null;
 }
 
-function matchSession(sessions: OpenF1Session[], sessionType: ReplaySessionType): OpenF1Session | null {
+function matchSession<T extends { session_name: string | null }>(
+  sessions: T[],
+  sessionType: ReplaySessionType,
+): T | null {
   const needle = sessionType.toLowerCase();
   return (
     sessions.find((s) => (s.session_name ?? '').toLowerCase() === needle) ??
@@ -840,12 +884,211 @@ function matchSession(sessions: OpenF1Session[], sessionType: ReplaySessionType)
   );
 }
 
+/**
+ * Derives position + gap/interval samples from lap-completion order. Used when
+ * the OpenF1 position/interval feeds are unavailable (bundled-snapshot tier):
+ * at each lap number, drivers are ordered by when they completed that lap.
+ * Lap-resolution only — mid-lap overtakes are not represented.
+ */
+export function deriveLapOrderSamples(laps: OpenF1LapRaw[]): {
+  positions: OpenF1PositionRaw[];
+  intervals: OpenF1IntervalRaw[];
+} {
+  const byLap = new Map<number, Array<{ driverNumber: number; completionMs: number }>>();
+  for (const lap of laps) {
+    if (!lap.date_start || lap.lap_duration == null || !(lap.lap_duration > 0)) continue;
+    const startMs = Date.parse(lap.date_start);
+    if (!Number.isFinite(startMs) || !(lap.lap_number > 0)) continue;
+    const list = byLap.get(lap.lap_number) ?? [];
+    list.push({ driverNumber: lap.driver_number, completionMs: startMs + Math.round(lap.lap_duration * 1000) });
+    byLap.set(lap.lap_number, list);
+  }
+
+  const positions: OpenF1PositionRaw[] = [];
+  const intervals: OpenF1IntervalRaw[] = [];
+  for (const completions of byLap.values()) {
+    completions.sort((a, b) => a.completionMs - b.completionMs);
+    const leaderMs = completions[0]?.completionMs;
+    completions.forEach((c, i) => {
+      const date = new Date(c.completionMs).toISOString();
+      positions.push({ driver_number: c.driverNumber, date, position: i + 1 });
+      intervals.push({
+        driver_number: c.driverNumber,
+        date,
+        gap_to_leader: leaderMs != null ? (c.completionMs - leaderMs) / 1000 : null,
+        interval: i > 0 ? (c.completionMs - completions[i - 1].completionMs) / 1000 : 0,
+      });
+    });
+  }
+  return { positions, intervals };
+}
+
 interface JolpicaLapsResponse {
-  MRData?: { RaceTable?: { Races?: Array<{ Laps?: JolpicaLapRaw[] }> } };
+  MRData?: {
+    total?: string;
+    RaceTable?: { Races?: Array<{ Laps?: JolpicaLapRaw[] }> };
+  };
 }
 
 interface JolpicaPitStopsResponse {
   MRData?: { RaceTable?: { Races?: Array<{ PitStops?: JolpicaPitStopEntryRaw[] }> } };
+}
+
+/**
+ * Merges paginated Jolpica lap pages. A page boundary can split one lap's
+ * Timings across two pages, so timings are concatenated per lap number and
+ * de-duplicated by driver.
+ */
+export function mergeJolpicaLapPages(pages: JolpicaLapRaw[][]): JolpicaLapRaw[] {
+  const byLap = new Map<string, Map<string, NonNullable<JolpicaLapRaw['Timings']>[number]>>();
+  for (const page of pages) {
+    for (const lap of page) {
+      if (!lap.number) continue;
+      const timings = byLap.get(lap.number) ?? new Map();
+      for (const t of lap.Timings ?? []) {
+        if (t.driverId && !timings.has(t.driverId)) timings.set(t.driverId, t);
+      }
+      byLap.set(lap.number, timings);
+    }
+  }
+  return Array.from(byLap.entries())
+    .sort((a, b) => Number.parseInt(a[0], 10) - Number.parseInt(b[0], 10))
+    .map(([number, timings]) => ({ number, Timings: Array.from(timings.values()) }));
+}
+
+const JOLPICA_PAGE_SIZE = 100; // Jolpica caps `limit` at 100 timings per page.
+const JOLPICA_MAX_LAP_PAGES = 30;
+
+async function loadJolpicaLapPages(
+  season: number,
+  officialRound: number,
+  signal?: AbortSignal,
+): Promise<JolpicaLapRaw[]> {
+  const pages: JolpicaLapRaw[][] = [];
+  let collectedTimings = 0;
+  let total = Number.POSITIVE_INFINITY;
+  for (let page = 0; page < JOLPICA_MAX_LAP_PAGES && collectedTimings < total; page += 1) {
+    const offset = page * JOLPICA_PAGE_SIZE;
+    const res = await fetchJolpicaJson<JolpicaLapsResponse>(
+      `/${season}/${officialRound}/laps.json?limit=${JOLPICA_PAGE_SIZE}&offset=${offset}`,
+      signal ? { signal } : {},
+    );
+    const parsedTotal = Number.parseInt(res.MRData?.total ?? '', 10);
+    if (Number.isFinite(parsedTotal)) total = parsedTotal;
+    const laps = res.MRData?.RaceTable?.Races?.[0]?.Laps ?? [];
+    if (laps.length === 0) break;
+    pages.push(laps);
+    collectedTimings += laps.reduce((sum, l) => sum + (l.Timings?.length ?? 0), 0);
+  }
+  return mergeJolpicaLapPages(pages);
+}
+
+function isAbort(err: unknown, signal?: AbortSignal): boolean {
+  return Boolean(signal?.aborted) || (err instanceof Error && err.name === 'AbortError');
+}
+
+/** Tier 1: bundled snapshot + best-effort OpenF1 enrichment. */
+async function loadBundledReplayDataset(params: {
+  season: number;
+  race: GrandPrixRace;
+  sessionType: ReplaySessionType;
+  signal?: AbortSignal;
+}): Promise<ReplayDataset | null> {
+  const { season, race, sessionType, signal } = params;
+  const index = await loadOpenF1SnapshotIndex(season);
+  if (!index) return null;
+  const meeting: SnapshotMeetingMeta | null = matchMeeting(index.meetings, race);
+  if (!meeting) return null;
+  const session: SnapshotSessionMeta | null = matchSession(meeting.sessions, sessionType);
+  if (!session || !session.bundled.laps) return null;
+
+  const meetingFile = await loadOpenF1SnapshotMeeting(season, meeting.meeting_key);
+  const data = meetingFile?.sessions[String(session.session_key)] ?? null;
+  const drivers = snapshotDrivers(data);
+  const laps = snapshotLaps(data);
+  if (!drivers?.length || !laps?.length) return null;
+  const stints = snapshotStints(data) ?? [];
+  const bundledRaceControl = snapshotRaceControl(data) ?? [];
+
+  // Enrichment: the feeds the snapshot does not bundle. Each is optional;
+  // a failure (rate limit, timeout, offline) must not lose the replay.
+  const sk = session.session_key;
+  const [positions, intervals, raceControl, weather] = await Promise.all([
+    fetchOpenF1<OpenF1PositionRaw>(`/position?session_key=${sk}`, { signal }).catch(() => []),
+    fetchOpenF1<OpenF1IntervalRaw>(`/intervals?session_key=${sk}`, { signal }).catch(() => []),
+    fetchOpenF1<OpenF1RaceControlRaw>(`/race_control?session_key=${sk}`, { signal }).catch(() => []),
+    fetchOpenF1<OpenF1WeatherRaw>(`/weather?session_key=${sk}`, { signal }).catch(() => []),
+  ]);
+  if (signal?.aborted) {
+    const err = new Error('Aborted');
+    err.name = 'AbortError';
+    throw err;
+  }
+
+  const derived = positions.length === 0 && (sessionType === 'Race' || sessionType === 'Sprint')
+    ? deriveLapOrderSamples(laps)
+    : { positions: [], intervals: [] };
+  const effectivePositions = positions.length > 0 ? positions : derived.positions;
+  const effectiveIntervals = intervals.length > 0 ? intervals : derived.intervals;
+
+  // Bundled race control has lap numbers but no timestamps; anchor each
+  // message to the start of that lap (earliest driver lap-start) and say so.
+  let effectiveRaceControl = raceControl;
+  let raceControlNote = '';
+  if (effectiveRaceControl.length === 0 && bundledRaceControl.length > 0) {
+    const lapStartMs = new Map<number, number>();
+    let sessionStartMs = Number.POSITIVE_INFINITY;
+    for (const lap of laps) {
+      if (!lap.date_start) continue;
+      const ms = Date.parse(lap.date_start);
+      if (!Number.isFinite(ms)) continue;
+      if (ms < sessionStartMs) sessionStartMs = ms;
+      const prev = lapStartMs.get(lap.lap_number);
+      if (prev == null || ms < prev) lapStartMs.set(lap.lap_number, ms);
+    }
+    effectiveRaceControl = bundledRaceControl
+      .filter((m) => m.message)
+      .map((m) => ({
+        date: new Date(
+          (m.lap_number != null ? lapStartMs.get(m.lap_number) : undefined) ??
+            (Number.isFinite(sessionStartMs) ? sessionStartMs : 0),
+        ).toISOString(),
+        lap_number: m.lap_number,
+        category: m.category,
+        flag: m.flag,
+        message: m.message,
+      }));
+    raceControlNote = ' Race-control messages are the bundled key messages, timed to the start of their lap.';
+  }
+
+  const enriched = positions.length > 0 || intervals.length > 0 || weather.length > 0;
+  const derivedNote = positions.length === 0 && derived.positions.length > 0
+    ? ' Positions and gaps are derived from lap-completion order (lap resolution) because the live position/interval feeds were unavailable.'
+    : positions.length === 0
+      ? ' Live position/interval feeds were unavailable, so running order is not shown.'
+      : '';
+
+  return buildOpenF1ReplayDataset({
+    season,
+    round: race.round,
+    raceName: race.name,
+    sessionName: session.session_name ?? sessionType,
+    drivers,
+    positions: effectivePositions,
+    intervals: effectiveIntervals,
+    laps,
+    stints,
+    raceControl: effectiveRaceControl,
+    weather,
+    sessionKey: session.session_key,
+    meetingKey: meeting.meeting_key,
+    sourceLabel: enriched ? 'Bundled OpenF1 snapshot + live feeds' : 'Bundled OpenF1 snapshot',
+    note:
+      'Lap, sector, stint and driver data come from the snapshot bundled with this site' +
+      (enriched ? ', enriched with live OpenF1 position/interval/weather feeds.' : '.') +
+      derivedNote +
+      raceControlNote,
+  });
 }
 
 export async function loadSessionReplayDataset(params: {
@@ -857,9 +1100,20 @@ export async function loadSessionReplayDataset(params: {
   signal?: AbortSignal;
 }): Promise<ReplayDataset | null> {
   const { season, race, allRaces, sessionType, raceResults = [], signal } = params;
+  let openF1Error: Error | null = null;
 
-  // Tier 1: Try OpenF1 timestamped replay for 2023+ seasons
   if (season >= 2023) {
+    // Tier 1: bundled snapshot (same-origin, no API dependency for core data).
+    try {
+      const bundled = await loadBundledReplayDataset({ season, race, sessionType, signal });
+      if (bundled) return bundled;
+    } catch (err) {
+      if (isAbort(err, signal)) throw err;
+      // Snapshot loaders resolve to null on failure; anything thrown here is
+      // unexpected — fall through to the API tier rather than failing the page.
+    }
+
+    // Tier 2: OpenF1 API, core feeds first, secondary feeds after.
     try {
       const meetings = await fetchOpenF1<OpenF1Meeting>(`/meetings?year=${season}`, { signal });
       const meeting = matchMeeting(meetings, race);
@@ -868,65 +1122,72 @@ export async function loadSessionReplayDataset(params: {
         const session = matchSession(sessions, sessionType);
         if (session) {
           const sk = session.session_key;
-          const [drivers, positions, laps, stints, intervals, raceControl, weather] = await Promise.all([
+          const [drivers, positions, laps, stints] = await Promise.all([
             fetchOpenF1<OpenF1DriverRaw>(`/drivers?session_key=${sk}`, { signal }).catch(() => []),
             fetchOpenF1<OpenF1PositionRaw>(`/position?session_key=${sk}`, { signal }).catch(() => []),
             fetchOpenF1<OpenF1LapRaw>(`/laps?session_key=${sk}`, { signal }).catch(() => []),
             fetchOpenF1<OpenF1Stint>(`/stints?session_key=${sk}`, { signal }).catch(() => []),
-            fetchOpenF1<OpenF1IntervalRaw>(`/intervals?session_key=${sk}`, { signal }).catch(() => []),
-            fetchOpenF1<OpenF1RaceControlRaw>(`/race_control?session_key=${sk}`, { signal }).catch(() => []),
-            fetchOpenF1<OpenF1WeatherRaw>(`/weather?session_key=${sk}`, { signal }).catch(() => []),
           ]);
-
-          const openF1Dataset = buildOpenF1ReplayDataset({
-            season,
-            round: race.round,
-            raceName: race.name,
-            sessionName: session.session_name ?? sessionType,
-            drivers,
-            positions,
-            intervals,
-            laps,
-            stints,
-            raceControl,
-            weather,
-            sessionKey: session.session_key,
-            meetingKey: meeting.meeting_key,
-          });
-          if (openF1Dataset) return openF1Dataset;
+          if (positions.length > 0 || laps.length > 0) {
+            const [intervals, raceControl, weather] = await Promise.all([
+              fetchOpenF1<OpenF1IntervalRaw>(`/intervals?session_key=${sk}`, { signal }).catch(() => []),
+              fetchOpenF1<OpenF1RaceControlRaw>(`/race_control?session_key=${sk}`, { signal }).catch(() => []),
+              fetchOpenF1<OpenF1WeatherRaw>(`/weather?session_key=${sk}`, { signal }).catch(() => []),
+            ]);
+            const openF1Dataset = buildOpenF1ReplayDataset({
+              season,
+              round: race.round,
+              raceName: race.name,
+              sessionName: session.session_name ?? sessionType,
+              drivers,
+              positions,
+              intervals,
+              laps,
+              stints,
+              raceControl,
+              weather,
+              sessionKey: session.session_key,
+              meetingKey: meeting.meeting_key,
+            });
+            if (openF1Dataset) return openF1Dataset;
+          }
         }
       }
-    } catch {
-      // Fall through cleanly to Jolpica lap-by-lap fallback for Race sessions
+    } catch (err) {
+      if (isAbort(err, signal)) throw err;
+      openF1Error = err instanceof Error ? err : new Error(String(err));
     }
   }
 
-  // Tier 2: Jolpica lap-by-lap fallback for Race sessions
-  if (sessionType !== 'Race') {
-    return null;
+  // Tier 3: Jolpica lap-by-lap fallback for Race sessions.
+  if (sessionType === 'Race') {
+    const officialRound = resolveOfficialRound(allRaces, race.round);
+    const [laps, pitRes] = await Promise.all([
+      loadJolpicaLapPages(season, officialRound, signal),
+      fetchJolpicaJson<JolpicaPitStopsResponse>(
+        `/${season}/${officialRound}/pitstops.json?limit=100`,
+        signal ? { signal } : {},
+      ).catch(() => null),
+    ]);
+    const pitStops = pitRes?.MRData?.RaceTable?.Races?.[0]?.PitStops ?? [];
+    const jolpicaDataset = buildJolpicaLapReplayDataset({
+      season,
+      round: race.round,
+      raceName: race.name,
+      laps,
+      pitStops,
+      results: raceResults,
+    });
+    if (jolpicaDataset) {
+      if (openF1Error) {
+        jolpicaDataset.note = `OpenF1 was unavailable (${openF1Error.message}) Showing the Jolpica lap-by-lap replay instead. ${jolpicaDataset.note ?? ''}`.trim();
+      }
+      return jolpicaDataset;
+    }
   }
 
-  const officialRound = resolveOfficialRound(allRaces, race.round);
-  const [lapsRes, pitRes] = await Promise.all([
-    fetchJolpicaJson<JolpicaLapsResponse>(
-      `/${season}/${officialRound}/laps.json?limit=2000`,
-      signal ? { signal } : {},
-    ),
-    fetchJolpicaJson<JolpicaPitStopsResponse>(
-      `/${season}/${officialRound}/pitstops.json?limit=100`,
-      signal ? { signal } : {},
-    ).catch(() => null),
-  ]);
-
-  const laps = lapsRes.MRData?.RaceTable?.Races?.[0]?.Laps ?? [];
-  const pitStops = pitRes?.MRData?.RaceTable?.Races?.[0]?.PitStops ?? [];
-
-  return buildJolpicaLapReplayDataset({
-    season,
-    round: race.round,
-    raceName: race.name,
-    laps,
-    pitStops,
-    results: raceResults,
-  });
+  // Nothing loaded. If the API actually failed, say so (error state + retry)
+  // instead of pretending this session simply has no data.
+  if (openF1Error) throw openF1Error;
+  return null;
 }
