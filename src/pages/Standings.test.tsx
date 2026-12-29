@@ -110,6 +110,35 @@ describe('Standings page', () => {
     expect(search.value).toBe('');
   });
 
+  it('arranges section tabs in logical order on an even mobile grid', () => {
+    mockUseSeasonBundle.mockReturnValue({ data: sampleBundle, isLoading: false, error: null, refetch: vi.fn() });
+
+    render(
+      <MemoryRouter initialEntries={['/standings']}>
+        <Standings />
+      </MemoryRouter>,
+    );
+
+    const tablist = screen.getByRole('tablist', { name: /standings sections/i });
+    // Below lg: 6-column grid (3 standings tabs, then 2 comparison tabs);
+    // lg keeps the original inline row.
+    expect(tablist.className).toContain('grid-cols-6');
+    expect(tablist.className).toContain('lg:inline-flex');
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      'Drivers',
+      'Constructors',
+      'Teammates',
+      'Driver Comparison',
+      'Team Comparison',
+    ]);
+    // Row one: three equal thirds; row two: two equal halves; 44px targets.
+    expect(tabs.slice(0, 3).every((tab) => tab.className.includes('col-span-2'))).toBe(true);
+    expect(tabs.slice(3).every((tab) => tab.className.includes('col-span-3'))).toBe(true);
+    expect(tabs.every((tab) => tab.className.includes('min-h-[44px]'))).toBe(true);
+  });
+
   it('renders error state when standings fail to load', () => {
     const refetch = vi.fn();
     mockUseSeasonBundle.mockReturnValue({ data: undefined, isLoading: false, error: new Error('fail'), refetch });
