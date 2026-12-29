@@ -25,4 +25,13 @@ describe('MobileTabBar More sheet', () => {
     expect(screen.getByRole('link', { name: /teams/i })).toHaveAttribute('href', '/teams');
     expect(screen.getByRole('link', { name: /settings/i })).toHaveAttribute('href', '/settings');
   });
+
+  it('marks More active on driver/team profile pages', () => {
+    render(
+      <MemoryRouter initialEntries={['/drivers/ver']}>
+        <MobileTabBar />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('button', { name: /more pages/i })).toHaveAttribute('aria-expanded', 'true');
+  });
 });
