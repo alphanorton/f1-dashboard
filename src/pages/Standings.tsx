@@ -98,7 +98,7 @@ export function Standings() {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  // UX: "/" jumps to the driver search, like most data tables.
+  // UX: "/" jumps to the table filter, like most data tables.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -320,7 +320,7 @@ export function Standings() {
           <Card className="standings-card-rise" style={{ '--st-step': 1.8 } as React.CSSProperties}>
             <CardContent className="p-0">
               <div className="border-b border-[rgba(214,112,122,0.16)] p-4">
-                <label htmlFor="driver-search" className="sr-only">Search drivers</label>
+                <label htmlFor="driver-search" className="sr-only">Filter this table</label>
                 <div className="relative max-w-md">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <input
@@ -329,7 +329,7 @@ export function Standings() {
                     type="text"
                     inputMode="search"
                     autoComplete="off"
-                    placeholder="Search driver, team or code…  ( / )"
+                    placeholder="Filter this table…  ( / )"
                     onKeyDown={(e) => { if (e.key === 'Escape' && driverSearch) { e.preventDefault(); setDriverSearch(''); } }}
                     value={driverSearch}
                     onChange={(e) => setDriverSearch(e.target.value)}
@@ -339,7 +339,7 @@ export function Standings() {
                     <button
                       type="button"
                       onClick={() => setDriverSearch('')}
-                      aria-label="Clear driver search"
+                      aria-label="Clear table filter"
                       className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
                     >
                       <X className="h-4 w-4" />

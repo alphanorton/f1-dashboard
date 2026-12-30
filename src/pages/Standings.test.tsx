@@ -99,14 +99,15 @@ describe('Standings page', () => {
     expect(screen.getByRole('heading', { name: /2026 championship standings/i })).toBeInTheDocument();
     expect(screen.getByText(/Oliver Bearman/i)).toBeInTheDocument();
 
-    const search = screen.getByLabelText(/search drivers/i) as HTMLInputElement;
+    const search = screen.getByLabelText(/filter this table/i) as HTMLInputElement;
+    expect(search.placeholder).toBe('Filter this table…  ( / )');
     fireEvent.keyDown(document, { key: '/' });
     expect(document.activeElement).toBe(search);
 
     fireEvent.change(search, { target: { value: 'Norris' } });
     expect(screen.getByText('1 of 2 drivers')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /clear driver search/i }));
+    fireEvent.click(screen.getByRole('button', { name: /clear table filter/i }));
     expect(search.value).toBe('');
   });
 
@@ -228,9 +229,9 @@ describe('Standings page', () => {
     expect(screen.queryByText(/points behind second place/)).toBeNull();
 
     // Exactly one clear-search control (no native type=search clear button).
-    const search = screen.getByLabelText(/search drivers/i) as HTMLInputElement;
+    const search = screen.getByLabelText(/filter this table/i) as HTMLInputElement;
     expect(search.type).toBe('text');
     fireEvent.change(search, { target: { value: 'Hadjar' } });
-    expect(screen.getAllByRole('button', { name: /clear driver search/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /clear table filter/i })).toHaveLength(1);
   });
 });

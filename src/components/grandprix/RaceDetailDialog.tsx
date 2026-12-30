@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CalendarDays, CalendarPlus, ChevronRight, Clock, Download, Flag, Lightbulb, MapPin, Route, Share2, Timer, Trophy, X, Zap } from 'lucide-react';
+import { Award, CalendarDays, CalendarPlus, ChevronRight, Clock, Download, Flag, Lightbulb, MapPin, Route, Timer, Trophy, X, Zap } from 'lucide-react';
 import { FlagImage } from '@/components/ui/FlagImage';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import { getFlagUrl } from '@/lib/flags';
@@ -9,7 +9,6 @@ import { buildGoogleCalendarUrl, buildSeasonIcs, downloadIcsFile } from '@/lib/i
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { buildDriverProfilePath, buildTeamProfilePath } from '@/lib/profiles';
 import {
-  buildRaceReportPath,
   formatClassificationEntry,
   winnerLapCount,
   type GrandPrixRace,
@@ -370,13 +369,6 @@ export function RaceDetailDialog({ race, season, result, photoSrc, heroTransitio
               </div>
             )}
 
-            <a
-              href={buildRaceReportPath(season, race.round)}
-              className="mb-2 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-bold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-              Open shareable race report
-            </a>
             <button type="button" onClick={onClose} className="rd-footer-close">
               Close
             </button>

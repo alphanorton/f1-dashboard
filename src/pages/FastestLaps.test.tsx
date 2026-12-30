@@ -183,7 +183,7 @@ describe('FastestLaps ties and sector coverage', () => {
     // 1 of 4 recorded laps has full sectors (placeholder excluded).
     expect(screen.getByText('1/4')).toBeInTheDocument();
     // View controls exist exactly once (toolbar tabs, no hero duplicates).
-    expect(screen.getAllByRole('tab', { name: /race telemetry/i })).toHaveLength(1);
+    expect(screen.getAllByRole('tab', { name: /sector bests/i })).toHaveLength(1);
     expect(screen.getAllByRole('tab', { name: /driver & team/i })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /^race telemetry$/i })).toBeNull();
   });

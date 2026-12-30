@@ -29,6 +29,7 @@ import { computeFormGuide, type FormResultsData } from '@/lib/formGuide';
 import { circuitSlug } from '@/lib/trackPaths';
 import { NextRaceCountdown, zonedTimeToUtc } from '@/components/dashboard/NextRaceCountdown';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
+import { buildReplayPath } from '@/lib/sessionReplay';
 import { heldRaceNumber, scheduledRoundLabel, seasonCountsLabel, seasonRaceCounts } from '@/lib/points';
 import { getRaceStartTime } from '@/lib/raceStartTimes';
 
@@ -47,7 +48,7 @@ const DashboardToolRail = React.memo(function DashboardToolRail() {
 
   return (
     <nav
-      className="dashboard-tool-rail dash-rise dash-calm-surface"
+      className="dashboard-tool-rail dash-rise dash-calm-surface lg:hidden"
       style={{ '--dash-step': 1.35 } as React.CSSProperties}
       aria-label="Explore dashboard analysis"
     >
@@ -1071,11 +1072,23 @@ export function Dashboard() {
           <section className="dashboard-archive-panel dash-calm-surface">
             <div>
               <p className="font-f1 text-xs font-black uppercase tracking-[0.22em] text-rose-300">{season} Season Archive</p>
-              <h2 className="font-f1 text-lg font-black text-white sm:text-xl">All {activeRaces.length} Grands Prix completed</h2>
+              <h2 className="font-f1 text-lg font-black text-white sm:text-xl">
+                {completedRaces.length >= activeRaces.length && activeRaces.length > 0
+                  ? `Season complete — all ${activeRaces.length} Grands Prix completed`
+                  : `All ${activeRaces.length} Grands Prix completed`}
+              </h2>
             </div>
-            <Link to={season === 2026 ? '/standings' : `/standings?season=${season}`} className="dashboard-archive-link">
-              View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to={buildReplayPath(season, lastCompletedRace?.round, 'Race')}
+                className="dashboard-archive-link"
+              >
+                {lastCompletedRace ? 'Replay the final race' : 'Session replay'} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link to={season === 2026 ? '/standings' : `/standings?season=${season}`} className="dashboard-archive-link">
+                View {season} Standings <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </section>
         )}
         {!nextRace && (
@@ -1110,7 +1123,18 @@ export function Dashboard() {
             kicker={standingsData?.asOfRace ? `After the ${standingsData.asOfRace}` : undefined}
             action={{ to: selectedSeason === 2026 ? '/standings' : `/standings?season=${selectedSeason}`, label: 'Full standings' }}
           />
-          <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
+          {/* Anchor card: the title fight carries the leader story at full
+              width with a crimson ring; the leader cards below support it,
+              inset on desktop. Hero strip/artwork above stay untouched. */}
+          <div
+            className={
+              (standingsData?.drivers?.length ?? 0) >= 2
+                ? 'dashboard-title-anchor rounded-[26px] ring-1 ring-rose-300/25 shadow-[0_18px_50px_rgba(200,16,46,0.14)]'
+                : undefined
+            }
+          >
+            <TitleFightCard drivers={standingsData?.drivers ?? []} races={calendar} season={season} />
+          </div>
           <div className="mt-8">
           {standingsData && (
             <ConstructorChampionBanner
@@ -1142,7 +1166,7 @@ export function Dashboard() {
               )}
             </div>
           ) : (
-            <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
+            <div className="mt-4 grid items-stretch gap-4 lg:grid-cols-2 lg:px-6">
               {driverRows.length > 0 ? (
                 <LeaderCard title="Drivers" icon={Crown} rows={driverRows} index={0} leaderLabel={driverLeaderLabel} />
               ) : (

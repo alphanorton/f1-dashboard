@@ -130,7 +130,7 @@ export function GlobalSearchDialog({
             aria-activedescendant={flat.length ? `global-search-option-${activeIndex}` : undefined}
             aria-label="Search drivers, teams, races and sections"
             placeholder="Search drivers, teams, races… (VER, Monaco 2023, ورشتپن)"
-            className="min-h-[56px] w-full bg-transparent text-base text-white placeholder:text-gray-500 focus:outline-none"
+            className="min-h-[56px] w-full bg-transparent text-base text-white placeholder:text-gray-400 focus:outline-none"
           />
         </div>
 

@@ -1,9 +1,9 @@
-import React, { lazy, Suspense, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { Crown, Flag, Medal, Target, AlertTriangle, Share2 } from 'lucide-react';
 import { ConfettiBurst } from '@/components/motion/ConfettiBurst';
 // Lazy: the share dialog (and Radix dialog) only loads on first click.
-const ChampionShareDialog = lazy(() =>
-  import('@/components/standings/ChampionShareDialog').then((m) => ({ default: m.ChampionShareDialog }))
+const ShareCardDialog = lazy(() =>
+  import('@/components/standings/ShareCardDialog').then((m) => ({ default: m.ShareCardDialog }))
 );
 import { DriverAvatar } from '@/components/ui/DriverAvatar';
 import { AnimatedNumber } from '@/components/motion/AnimatedNumber';
@@ -13,6 +13,8 @@ import type { ResultsFile } from '@/lib/teammates';
 import { findClinchRound, clinchHeadline } from '@/lib/titleClinch';
 import { championImageFor } from '@/hooks/useChampion';
 import { seasonDriverNumber } from '@/lib/points';
+import { headshotUrlsFor } from '@/lib/driverHeadshots';
+import { renderChampionCard } from '@/lib/championCard';
 
 interface DriverRow { code: string; name: string; team: string; points: number; driverNumber?: number | null; nationality?: string | null; sprintPoints?: number | null }
 interface RaceRow { round?: number; status?: string; isSprint?: boolean }
@@ -91,6 +93,13 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
       sprintPoints: drivers.find((d) => d.code === leader.code)?.sprintPoints ?? null,
     };
   }, [info, line, drivers, clinch, season]);
+  const drawChampionCard = useCallback(
+    async (canvas: HTMLCanvasElement) => {
+      if (!card) return;
+      await renderChampionCard(canvas, { ...card, season, headshotUrls: headshotUrlsFor(card.code, season) });
+    },
+    [card, season],
+  );
   if (!info || !info.clinched || !card) return null;
 
   const { leader } = info;
@@ -189,7 +198,16 @@ export function ChampionHero({ drivers, races, results, season = 2026 }: Props) 
         </button>
         {shareMounted && (
           <Suspense fallback={null}>
-            <ChampionShareDialog open={shareOpen} onOpenChange={setShareOpen} card={{ ...card, season }} />
+            <ShareCardDialog
+              open={shareOpen}
+              onOpenChange={setShareOpen}
+              title="Champion card"
+              ariaLabel="Share the champion card"
+              shareTitle={`${card.name} · ${season} World Champion`}
+              canvasAriaLabel={`${card.name}, ${season} World Champion card preview`}
+              fileName={`${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${season}-world-champion.png`}
+              draw={drawChampionCard}
+            />
           </Suspense>
         )}
 

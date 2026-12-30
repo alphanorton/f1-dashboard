@@ -410,7 +410,11 @@ export function summarizeCalendarCounts(races: GrandPrixRace[]): CalendarCounts 
   };
 }
 
-/** Deep link to the shareable per-race report on the existing /grand-prix route. */
+/**
+ * Deep link to a race's weekend hub. The old shareable report mode
+ * (?report=1) merged into the hub, which now carries its insights and
+ * share link; old report links redirect here, preserving the season.
+ */
 export function buildRaceReportPath(season: number, round: number): string {
-  return `/grand-prix?season=${season}&race=${round}&report=1`;
+  return `/grand-prix/${round}?season=${season}`;
 }

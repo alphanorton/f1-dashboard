@@ -1,9 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { useLocation, NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard, Calendar, Trophy, CircleDot, MoreHorizontal,
-} from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MOBILE_PRIMARY_ITEMS, MORE_HREFS } from '@/components/layout/navigation';
 
 // Loaded on first "More" tap only; keeps the dialog code out of the
 // initial bundle. Stays mounted afterwards so the close animation works.
@@ -11,17 +10,8 @@ const MorePagesDialog = lazy(() =>
   import('./MorePagesDialog').then((m) => ({ default: m.MorePagesDialog }))
 );
 
-const primaryItems = [
-  { name: 'Home', href: '/', icon: LayoutDashboard },
-  { name: 'Races', href: '/grand-prix', icon: Calendar },
-  { name: 'Standings', href: '/standings', icon: Trophy },
-  { name: 'Tyres', href: '/tyres', icon: CircleDot },
-];
-
-const moreHrefs = [
-  '/live', '/replay', '/pit-stops', '/fastest-laps', '/telemetry',
-  '/drivers', '/teams', '/track-map', '/settings',
-];
+const primaryItems = MOBILE_PRIMARY_ITEMS;
+const moreHrefs = MORE_HREFS;
 
 export function MobileTabBar() {
   const location = useLocation();
@@ -45,10 +35,10 @@ export function MobileTabBar() {
         className="f1-mobile-tabbar fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 lg-bar lg-bar-bottom lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {primaryItems.map(({ name, href, icon: Icon }) => (
+        {primaryItems.map(({ label, shortLabel, href, icon: Icon }) => (
           <NavLink key={href} to={href} end={href === '/'} className={linkClass}>
             <Icon className="h-5 w-5" aria-hidden="true" />
-            <span>{name}</span>
+            <span>{shortLabel ?? label}</span>
           </NavLink>
         ))}
 

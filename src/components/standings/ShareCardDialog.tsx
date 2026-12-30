@@ -12,10 +12,14 @@ interface Props {
   draw: (canvas: HTMLCanvasElement) => Promise<void>;
   /** optional accessible label for the dialog; defaults to champion card label for backwards compatibility */
   ariaLabel?: string;
+  /** title passed to the native share sheet; defaults to `title` */
+  shareTitle?: string;
+  /** accessible label for the canvas preview; defaults to `${title} preview` */
+  canvasAriaLabel?: string;
 }
 
 /** Preview of a share card with Download / Share. The card is drawn on a canvas on demand. */
-export function ShareCardDialog({ open, onOpenChange, title, fileName, draw, ariaLabel }: Props) {
+export function ShareCardDialog({ open, onOpenChange, title, fileName, draw, ariaLabel, shareTitle, canvasAriaLabel }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [state, setState] = useState<'idle' | 'drawing' | 'ready' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -56,7 +60,7 @@ export function ShareCardDialog({ open, onOpenChange, title, fileName, draw, ari
     try {
       const blob = await canvasToBlob(canvasRef.current);
       const file = new File([blob], fileName, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: shareTitle ?? title });
       else await download();
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') setMessage('Sharing is not available here. Use Download instead.');
@@ -73,7 +77,7 @@ export function ShareCardDialog({ open, onOpenChange, title, fileName, draw, ari
           <DialogDescription>A 1080 × 1350 image, sized for social posts.</DialogDescription>
         </DialogHeader>
         <div className="overflow-hidden rounded-xl border border-white/10 bg-black">
-          <canvas ref={canvasRef} className="block h-auto w-full" style={{ aspectRatio: '1080 / 1350' }} aria-label={`${title} preview`} />
+          <canvas ref={canvasRef} className="block h-auto w-full" style={{ aspectRatio: '1080 / 1350' }} aria-label={canvasAriaLabel ?? `${title} preview`} />
         </div>
         {state === 'drawing' && <p className="text-xs text-gray-400" role="status">Drawing the card…</p>}
         {state === 'error' && <p className="text-xs text-red-400" role="status">The card could not be drawn.</p>}

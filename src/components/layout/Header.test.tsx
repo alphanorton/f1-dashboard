@@ -54,12 +54,29 @@ describe('Header component', () => {
     );
 
     expect(container.querySelector('.f1-topbar .font-f1')?.textContent).toContain('F1 / 2026');
-    expect(screen.getByText(/Championship Standings/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Standings$/i)).toBeInTheDocument();
     expect(screen.getByText(/Race Weekend/i)).toBeInTheDocument();
 
     const select = screen.getByLabelText(/select formula 1 season/i);
     fireEvent.change(select, { target: { value: '2024' } });
     expect(useAppStore.getState().selectedSeason).toBe(2024);
+  });
+
+  it.each([
+    ['/drivers', 'Drivers'],
+    ['/teams', 'Teams'],
+    ['/teams/legends', 'Team Legends'],
+    ['/drivers/ver', 'Driver Profile'],
+    ['/teams/red-bull', 'Team Profile'],
+  ])('shows the right header label on %s', (path, label) => {
+    mockUseSeasonBundle.mockReturnValue({ data: null });
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Header />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText(/season overview/i)).toBeNull();
   });
 
   it('syncs ?season= query parameter into store on mount', () => {

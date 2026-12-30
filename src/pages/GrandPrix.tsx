@@ -24,11 +24,8 @@ import { FlagImage } from '@/components/ui/FlagImage';
 import { StartLights } from '@/components/dashboard/StartLights';
 import { TrackLoop } from '@/components/track/TrackLoop';
 import { TrackGhost } from '@/components/track/TrackGhost';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { SeasonOverview } from '@/components/grandprix/SeasonOverview';
-import { RaceReport } from '@/components/grandprix/RaceReport';
-import { findFastestLapForRace, type ReportFastestLap } from '@/components/grandprix/raceReport';
-import { getSeasonBundle } from '@/lib/seasonData';
 import { buildRaceWeekendPath } from '@/lib/raceWeekend';
 import { RaceDetailDialog } from '@/components/grandprix/RaceDetailDialog';
 import { CalendarSubscribeDialog } from '@/components/grandprix/CalendarSubscribeDialog';
@@ -38,6 +35,7 @@ import '@/styles/grand-prix-redesign.css';
 import { logger } from '@/lib/logger';
 import { getGrandPrixCalendar, getRaceResults } from '@/services/f1DataService';
 import {
+  buildRaceReportPath,
   summarizeCalendarCounts,
   type GrandPrixCalendar,
   type GrandPrixRace,
@@ -105,12 +103,11 @@ export function GrandPrix() {
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [transitionOrigin, setTransitionOrigin] = useState<{ round: number; source: 'card' | 'hero' } | null>(null);
   const [activeView, setActiveView] = useState<'calendar' | 'world'>('calendar');
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const reportRoundParam = Number.parseInt(searchParams.get('race') ?? '', 10);
   const reportMode = searchParams.get('report') === '1' && Number.isFinite(reportRoundParam);
-  const [reportFastestLap, setReportFastestLap] = useState<ReportFastestLap | null>(null);
-  const [reportFastestState, setReportFastestState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [reportFastestTick, setReportFastestTick] = useState(0);
+  const reportSeasonParam = Number.parseInt(searchParams.get('season') ?? '', 10);
+  const reportSeason = Number.isFinite(reportSeasonParam) ? reportSeasonParam : selectedSeason;
 
   useEffect(() => {
     setReducedMotion(isReducedMotionActive());
@@ -232,38 +229,6 @@ export function GrandPrix() {
     };
   }, [selectedSeason, reloadTick]);
 
-  const reportRace = reportMode ? (data?.races.find((r) => r.round === reportRoundParam) ?? null) : null;
-
-  useEffect(() => {
-    if (!reportMode || !data || !reportRace) return;
-    let cancelled = false;
-    setReportFastestState('loading');
-    getSeasonBundle(data.season)
-      .then((bundle) => {
-        if (cancelled) return;
-        setReportFastestLap(findFastestLapForRace(bundle.fastestLaps?.races ?? [], reportRace));
-        setReportFastestState('ready');
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        logger.error('Failed to load fastest lap for race report', { error: String(err) });
-        setReportFastestLap(null);
-        setReportFastestState('error');
-      });
-    return () => {
-      cancelled = true;
-    };
-    // reportRace identity changes with data; key the fetch on season+round instead.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportMode, data?.season, reportRace?.round, reportRace?.name, reportFastestTick]);
-
-  const closeReport = useCallback(() => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('race');
-    next.delete('report');
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
-
   // Warm the World Map chunk & data silently during idle time so switching tabs is instant
   useEffect(() => {
     if (loading || !data) return;
@@ -300,6 +265,12 @@ export function GrandPrix() {
       return true;
     });
   }, [races, query, filter]);
+
+  // Old shareable report links (?season=YYYY&race=N&report=1) now land on
+  // the race weekend hub, which carries the report's content.
+  if (reportMode) {
+    return <Navigate to={buildRaceReportPath(reportSeason, reportRoundParam)} replace />;
+  }
 
   if (loading) {
     return <CalendarSkeleton message={`Loading ${selectedSeason} Grand Prix Calendar...`} />;
@@ -363,42 +334,6 @@ export function GrandPrix() {
 
   const selectedRaceResult = selectedRace ? results?.races?.[String(selectedRace.round)] : undefined;
   const selectedRacePhoto = selectedRace ? getCircuitPhotoForRace(selectedRace, data.season) : null;
-
-  if (reportMode) {
-    return (
-      <div className="grand-prix-page gp-crimson-stage relative min-w-0 space-y-6 overflow-x-clip">
-        <div aria-hidden="true" className="rc-crimson-aura" />
-        <PageHeader title={`${data.season} Grand Prix Calendar`} icon={Flag} />
-        {reportRace ? (
-          <RaceReport
-            race={reportRace}
-            season={data.season}
-            result={results?.races?.[String(reportRace.round)]}
-            fastestLap={reportFastestLap}
-            fastestLapState={reportFastestState}
-            onRetryFastestLap={() => setReportFastestTick((t) => t + 1)}
-            onBack={closeReport}
-          />
-        ) : (
-          <div className="rounded-2xl border border-dashed border-gray-700 bg-gray-900/40 px-5 py-7 text-center sm:py-8">
-            <Search className="mx-auto h-8 w-8 text-gray-500" aria-hidden="true" />
-            <p className="mt-3 text-base font-semibold text-white">Race not found</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Round {reportRoundParam} is not on the {data.season} calendar ({counts.scheduled} scheduled
-              {counts.cancelled > 0 ? `, ${counts.cancelled} cancelled` : ''}).
-            </p>
-            <button
-              type="button"
-              onClick={closeReport}
-              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-f1-red px-4 text-sm font-semibold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              View the {data.season} calendar
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
     <div

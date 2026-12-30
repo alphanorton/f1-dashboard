@@ -504,7 +504,7 @@ export function FastestLaps() {
             )}
           >
             <Table2 className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Race Telemetry</span>
+            <span className="truncate">Sector bests</span>
           </button>
           <button
             type="button"

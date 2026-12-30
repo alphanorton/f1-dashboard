@@ -59,7 +59,7 @@ test.describe('Standings URL and keyboard UX', () => {
     await page.goto('/standings');
     await expect(page.getByRole('tab', { name: 'Drivers' })).toBeVisible();
     await page.keyboard.press('/');
-    const search = page.getByLabel('Search drivers', { exact: true });
+    const search = page.getByLabel('Filter this table', { exact: true });
     await expect(search).toBeFocused();
     await search.fill('hamilton');
     await expect(page.getByRole('status').filter({ hasText: 'drivers' })).toContainText('of');
