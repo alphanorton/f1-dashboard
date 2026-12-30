@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Trophy, LayoutDashboard, Calendar, MapPin, CircleDot, Gauge, Activity, Settings, ChevronDown, Radio, PlayCircle, Timer, User, Car, Search } from 'lucide-react';
+import { Trophy, ChevronDown, Search } from 'lucide-react';
 
 const GlobalSearchDialog = lazy(() =>
   import('./GlobalSearchDialog').then((m) => ({ default: m.GlobalSearchDialog }))
@@ -9,28 +9,7 @@ import type { GrandPrixCalendar } from '@/models/grandPrix';
 import { useAppStore } from '@/hooks/useAppStore';
 import { AppStatusBar } from '@/components/layout/AppStatusBar';
 import { DEFAULT_SEASON, SUPPORTED_SEASONS, isSupportedSeason, useSeasonBundle } from '@/lib/seasonData';
-
-const pageMeta: Record<string, { label: string; icon: typeof Trophy }> = {
-  '/': { label: 'Season Overview', icon: LayoutDashboard },
-  '/grand-prix': { label: 'Grand Prix', icon: Calendar },
-  '/standings': { label: 'Championship Standings', icon: Trophy },
-  '/live': { label: 'Live Timing', icon: Radio },
-  '/replay': { label: 'Session Replay', icon: PlayCircle },
-  '/tyres': { label: 'Tyre Strategy', icon: CircleDot },
-  '/pit-stops': { label: 'Pit Stops', icon: Timer },
-  '/fastest-laps': { label: 'Fastest Laps', icon: Gauge },
-  '/telemetry': { label: 'Lap Telemetry', icon: Activity },
-  '/track-map': { label: 'Track Map', icon: MapPin },
-  '/settings': { label: 'Settings', icon: Settings },
-};
-
-function resolvePageMeta(pathname: string): { label: string; icon: typeof Trophy } {
-  if (pageMeta[pathname]) return pageMeta[pathname];
-  if (pathname.startsWith('/grand-prix/')) return { label: 'Race Weekend Hub', icon: Calendar };
-  if (pathname.startsWith('/drivers/')) return { label: 'Driver Profile', icon: User };
-  if (pathname.startsWith('/teams/')) return { label: 'Team Profile', icon: Car };
-  return pageMeta['/'];
-}
+import { resolvePageMeta } from '@/components/layout/navigation';
 
 function isRaceWeekend(calendar: GrandPrixCalendar | null): boolean {
   if (!calendar?.races) return false;

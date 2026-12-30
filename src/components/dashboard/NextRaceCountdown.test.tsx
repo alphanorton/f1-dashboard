@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import {
   NextRaceCountdown,
   buildRaceIcs,
@@ -78,8 +79,13 @@ describe('NextRaceCountdown component', () => {
   });
 
   it('shows a graceful off-season state with no future race', () => {
-    render(<NextRaceCountdown race={null} season={2026} startAt={null} initialNow={new Date('2026-12-28T00:00:00Z')} />);
-    expect(screen.getByText(/season is complete or in its off-season/)).toBeInTheDocument();
+    render(
+      <MemoryRouter>
+        <NextRaceCountdown race={null} season={2026} startAt={null} initialNow={new Date('2026-12-28T00:00:00Z')} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/season complete — no upcoming grand prix/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /replay a finished session/i })).toHaveAttribute('href', '/replay');
     expect(screen.queryByRole('button', { name: /add to calendar/i })).toBeNull();
   });
 });

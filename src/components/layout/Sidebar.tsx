@@ -1,55 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Trophy,
-  Calendar,
-  Map,
-  CircleDot,
-  Gauge,
-  Activity,
-  Settings,
-  Radio,
-  ChevronLeft,
-  ChevronRight,
-  Timer,
-  PlayCircle,
-  Users,
-  Car,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/hooks/useAppStore';
 import { isReducedMotionActive, subscribeReducedMotion } from '@/lib/motionPrefs';
+import { SIDEBAR_SECTIONS, navDestination } from '@/components/layout/navigation';
 
-const sections = [
-  {
-    label: 'Season',
-    items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-      { name: 'Grand Prix', href: '/grand-prix', icon: Calendar },
-      { name: 'Standings', href: '/standings', icon: Trophy },
-      { name: 'Live Timing', href: '/live', icon: Radio },
-      { name: 'Session Replay', href: '/replay', icon: PlayCircle },
-    ],
-  },
-  {
-    label: 'Analysis',
-    items: [
-      { name: 'Telemetry', href: '/telemetry', icon: Activity },
-      { name: 'Tyre Strategy', href: '/tyres', icon: CircleDot },
-      { name: 'Pit Stops', href: '/pit-stops', icon: Timer },
-      { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge },
-    ],
-  },
-  {
-    label: 'Reference',
-    items: [
-      { name: 'Drivers', href: '/drivers', icon: Users },
-      { name: 'Teams', href: '/teams', icon: Car },
-      { name: 'Track Map', href: '/track-map', icon: Map },
-    ],
-  },
-];
+const sections = SIDEBAR_SECTIONS;
+const settingsDestination = navDestination('/settings');
 
 export function Sidebar() {
   const navigationExpanded = useAppStore((state) => state.sidebarOpen);
@@ -116,7 +74,7 @@ export function Sidebar() {
               <span>{section.label}</span>
             </p>
             <div className="f1-nav-items">
-              {section.items.map(({ name, href, icon: Icon }) => {
+              {section.items.map(({ label: name, href, icon: Icon }) => {
                 const idx = navIndex++;
                 return (
                   <NavLink
@@ -146,9 +104,9 @@ export function Sidebar() {
 
       <div className="f1-sidebar-footer">
         <NavLink
-          to="/settings"
-          title="Settings"
-          aria-label="Settings"
+          to={settingsDestination.href}
+          title={settingsDestination.label}
+          aria-label={settingsDestination.label}
           style={{ '--nav-idx': navIndex } as React.CSSProperties}
           className={({ isActive }) =>
             cn(
@@ -158,8 +116,8 @@ export function Sidebar() {
             )
           }
         >
-          <Settings aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
-          <span className={!navigationExpanded ? 'sr-only' : undefined}>Settings</span>
+          <settingsDestination.icon aria-hidden="true" className="h-[18px] w-[18px] shrink-0" />
+          <span className={!navigationExpanded ? 'sr-only' : undefined}>{settingsDestination.label}</span>
         </NavLink>
 
         <div

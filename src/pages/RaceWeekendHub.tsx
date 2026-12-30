@@ -14,6 +14,7 @@ import {
   Flag,
   Gauge,
   Globe,
+  Lightbulb,
   Map as MapIcon,
   MapPin,
   PlayCircle,
@@ -38,6 +39,7 @@ import {
 } from '@/components/track/seasonCircuits';
 import { SprintClassification } from '@/components/grandprix/SprintClassification';
 import {
+  buildRaceInsights,
   findFastestLapForRace,
   formatReportLapTime,
   type ReportFastestLap,
@@ -175,6 +177,8 @@ export function RaceWeekendHub() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [shareCopyFailed, setShareCopyFailed] = useState(false);
 
   const [sessionSource, setSessionSource] = useState<'loading' | 'exact' | 'fallback'>('loading');
   const [enrichedRace, setEnrichedRace] = useState<GrandPrixRace | null>(null);
@@ -447,6 +451,21 @@ export function RaceWeekendHub() {
     { id: 'fastest', label: 'Fastest Lap' },
   ];
 
+  // The merged race report's insights, now part of the hub.
+  const raceInsights = buildRaceInsights(race, resultBlock, fastestLap);
+  const shareUrl = `${origin ?? ''}${buildRaceReportPath(season, race.round)}`;
+  const copyShareLink = async () => {
+    setShareCopyFailed(false);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      setShareCopyFailed(true);
+    }
+  };
+
   const handleDownloadWeekendIcs = () => {
     const ics = buildSeasonIcs({
       season,
@@ -470,8 +489,17 @@ export function RaceWeekendHub() {
           <span>{season} Calendar</span>
         </Link>
 
-        {race.status !== 'cancelled' && (
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={copyShareLink}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-f1-red px-3.5 text-xs font-bold text-white transition-colors hover:bg-red-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{shareCopied ? 'Link copied' : 'Copy share link'}</span>
+          </button>
+          {race.status !== 'cancelled' && (
+          <>
             <a
               href={buildGoogleCalendarUrl(race, season, { origin })}
               target="_blank"
@@ -491,9 +519,15 @@ export function RaceWeekendHub() {
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Download .ics</span>
             </button>
-          </div>
-        )}
+          </>
+          )}
+        </div>
       </div>
+      {shareCopyFailed && (
+        <p role="status" className="break-all rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
+          Copying was blocked by the browser — share this link manually: <span className="font-mono">{shareUrl}</span>
+        </p>
+      )}
 
       {/* Hero banner + Live countdown */}
       <section
@@ -1117,6 +1151,22 @@ export function RaceWeekendHub() {
         )}
       </section>
 
+      {raceInsights.length > 0 && (
+        <section aria-label="Race insights" className="rounded-2xl border border-gray-800 bg-gray-950/60 p-5">
+          <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-gray-200">
+            <Lightbulb className="h-4 w-4 text-amber-300" aria-hidden="true" /> Insights
+          </h2>
+          <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-gray-200">
+            {raceInsights.map((insight) => (
+              <li key={insight} className="flex gap-2">
+                <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-f1-red" />
+                <span className="min-w-0">{insight}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Related Features */}
       <section aria-label="Related race weekend tools" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Link
@@ -1149,17 +1199,6 @@ export function RaceWeekendHub() {
           <div className="min-w-0">
             <p className="truncate font-bold text-white">Lap Telemetry</p>
             <p className="truncate text-xs font-normal text-gray-400">Speed traces &amp; sectors</p>
-          </div>
-        </Link>
-
-        <Link
-          to={buildRaceReportPath(season, race.round)}
-          className="flex min-h-[56px] items-center gap-3 rounded-xl border border-gray-700/60 bg-gray-900/60 rc-crimson-surface px-4 py-3 text-sm font-semibold text-gray-200 transition-all hover:-translate-y-0.5 hover:border-rose-300/40 hover:bg-gray-800/80 hover:text-white hover:shadow-lg hover:shadow-black/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
-        >
-          <Share2 className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="truncate font-bold text-white">Race Report</p>
-            <p className="truncate text-xs font-normal text-gray-400">Shareable summary</p>
           </div>
         </Link>
 

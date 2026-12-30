@@ -223,6 +223,8 @@ describe('Dashboard page', () => {
     // Scheduled round is primary everywhere; held-race number is explained.
     expect(screen.getAllByText(/Latest winner · Round 3 \(held race 2\)/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Latest winner · R2/)).toBeNull();
-    expect(screen.getByText(/season is complete or in its off-season/)).toBeInTheDocument();
+    expect(screen.getByText(/season complete — no upcoming grand prix/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /season complete — all 2 grands prix completed/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /replay the final race/i })).toHaveAttribute('href', '/replay?round=3');
   });
 });

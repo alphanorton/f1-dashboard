@@ -1,8 +1,6 @@
 import { NavLink } from 'react-router-dom';
-import {
-  Map, Settings, Radio, Timer, PlayCircle, Gauge, Activity, Users, Shield,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { MORE_GROUPS } from '@/components/layout/navigation';
 import {
   Dialog, DialogContent, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -14,32 +12,7 @@ import {
  * Split into its own chunk and lazy-loaded on first tap so the Radix
  * dialog code is not part of the initial bundle on every page.
  */
-const moreGroups = [
-  {
-    label: 'Live & replay',
-    items: [
-      { name: 'Live Timing', href: '/live', icon: Radio, hint: 'Timing tower during a session' },
-      { name: 'Session Replay', href: '/replay', icon: PlayCircle, hint: 'Rewatch a finished session' },
-    ],
-  },
-  {
-    label: 'Analysis',
-    items: [
-      { name: 'Pit Stops', href: '/pit-stops', icon: Timer, hint: 'Stop times & team pace' },
-      { name: 'Fastest Laps', href: '/fastest-laps', icon: Gauge, hint: 'Best laps by driver & team' },
-      { name: 'Telemetry', href: '/telemetry', icon: Activity, hint: 'Speed traces & sectors' },
-    ],
-  },
-  {
-    label: 'Explore',
-    items: [
-      { name: 'Drivers', href: '/drivers', icon: Users, hint: 'All drivers & profiles' },
-      { name: 'Teams', href: '/teams', icon: Shield, hint: 'All teams & profiles' },
-      { name: 'Track Map', href: '/track-map', icon: Map, hint: 'Circuits, corners & weather' },
-      { name: 'Settings', href: '/settings', icon: Settings, hint: 'Preferences & about' },
-    ],
-  },
-];
+const moreGroups = MORE_GROUPS;
 
 export function MorePagesDialog({
   open,
@@ -64,7 +37,7 @@ export function MorePagesDialog({
               {group.label}
             </h3>
             <div className={cn('grid gap-2.5', groupIndex === 0 ? 'grid-cols-1' : 'grid-cols-2')}>
-              {group.items.map(({ name, href, icon: Icon, hint }) => (
+              {group.items.map(({ label: name, href, icon: Icon, hint }) => (
                 <NavLink
                   key={href}
                   to={href}

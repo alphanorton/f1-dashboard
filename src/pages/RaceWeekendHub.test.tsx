@@ -144,6 +144,10 @@ describe('RaceWeekendHub page', () => {
     expect(screen.getByRole('link', { name: /lap telemetry/i }).getAttribute('href')).toBe('/telemetry');
     expect(screen.getByRole('link', { name: /add australian grand prix to google calendar/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /download australian grand prix weekend schedule/i })).toBeTruthy();
+    // The merged race report's share link lives on the hub now; the old
+    // self-linking Race Report card is gone.
+    expect(screen.getByRole('button', { name: /copy share link/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /race report/i })).toBeNull();
   });
 
   it('shows a not-found state for an invalid round number', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarPlus, Clock3, Flag } from 'lucide-react';
+import { CalendarPlus, Clock3, Flag, PlayCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export interface CountdownRace {
   round: number;
@@ -171,9 +172,16 @@ export function NextRaceCountdown({
           <Flag className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" /> Next race
         </p>
         <p className="mt-2 text-sm text-gray-300">
-          No upcoming Grand Prix in the {season} calendar — the season is complete or in its off-season break.
-          The countdown will return when a future race is scheduled.
+          Season complete — no upcoming Grand Prix in the {season} calendar, or the season is in its
+          off-season break. The countdown will return when a future race is scheduled.
         </p>
+        <Link
+          to={season === 2026 ? '/replay' : `/replay?season=${season}`}
+          className="mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-rose-300/35 bg-rose-950/35 px-3.5 py-1.5 text-xs font-bold text-rose-100 transition-colors hover:border-rose-300/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-f1-red"
+        >
+          <PlayCircle className="h-4 w-4 text-[#FF5A5A]" aria-hidden="true" />
+          Replay a finished session
+        </Link>
       </section>
     );
   }

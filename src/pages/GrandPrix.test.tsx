@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { GrandPrix } from './GrandPrix';
 import {
   buildRaceReportPath,
@@ -260,29 +260,36 @@ describe('classification formatting', () => {
       finalCalendar: 2,
       sprintWeekends: 0,
     });
-    expect(buildRaceReportPath(2025, 16)).toBe('/grand-prix?season=2025&race=16&report=1');
+    expect(buildRaceReportPath(2025, 16)).toBe('/grand-prix/16?season=2025');
   });
 });
 
 describe('GrandPrix race report deep link', () => {
-  it('renders podium, fastest lap, insights, lapped/DNF labels and a share button', async () => {
-    await renderPage('/grand-prix?season=2026&race=1&report=1');
+  function LocationProbe() {
+    const location = useLocation();
+    return <p data-testid="location">{`${location.pathname}${location.search}`}</p>;
+  }
 
-    expect(await screen.findByRole('heading', { name: /australian grand prix/i })).toBeTruthy();
-    expect(screen.getByText(/race report · round 1/i)).toBeTruthy();
-    expect(screen.getByText('+1 LAP')).toBeTruthy();
-    expect(screen.getByText('DNF')).toBeTruthy();
-    expect(screen.getByText(/collision · 31 laps completed/i)).toBeTruthy();
-    expect(screen.getByText(/did not start/i)).toBeTruthy();
-    expect(await screen.findByText('1:20.123')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /copy share link/i })).toBeTruthy();
-    expect(screen.getByText(/insights/i)).toBeTruthy();
+  async function renderReportLink(initialEntry: string) {
+    render(
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <Routes>
+          <Route path="/grand-prix" element={<GrandPrix />} />
+          <Route path="/grand-prix/:round" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    return screen.findByTestId('location');
+  }
+
+  it('redirects old ?report=1 links to the weekend hub, preserving the season', async () => {
+    const location = await renderReportLink('/grand-prix?season=2025&race=16&report=1');
+    expect(location.textContent).toBe('/grand-prix/16?season=2025');
   });
 
-  it('shows a not-found empty state for an unknown round', async () => {
-    await renderPage('/grand-prix?season=2026&race=99&report=1');
-    expect(await screen.findByText(/race not found/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /view the 2026 calendar/i })).toBeTruthy();
+  it('redirects unknown rounds too, so the hub shows its not-found state', async () => {
+    const location = await renderReportLink('/grand-prix?season=2026&race=99&report=1');
+    expect(location.textContent).toBe('/grand-prix/99?season=2026');
   });
 
   it('labels event counts as held / remaining / cancelled in the subtitle', async () => {

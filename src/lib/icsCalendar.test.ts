@@ -164,7 +164,7 @@ describe('buildSeasonIcs', () => {
     expect(unfoldedA).toContain('DTEND:20260308T060000Z\r\n');
     expect(unfoldedA).toContain('SUMMARY:Australian Grand Prix — Race\r\n');
     expect(unfoldedA).toContain('LOCATION:Albert Park Circuit\\, Melbourne\\, Australia\r\n');
-    expect(unfoldedA).toContain('URL:https://example.com/grand-prix?season=2026&race=1&report=1\r\n');
+    expect(unfoldedA).toContain('URL:https://example.com/grand-prix/1?season=2026\r\n');
     expect(unfoldedA).toContain('END:VCALENDAR\r\n');
 
     // UIDs remain identical even when DTSTAMP changes
@@ -224,7 +224,7 @@ describe('buildGoogleCalendarUrl & formatSessionLocalTime', () => {
     expect(timedUrl.searchParams.get('action')).toBe('TEMPLATE');
     expect(timedUrl.searchParams.get('dates')).toBe('20260308T040000Z/20260308T060000Z');
     expect(timedUrl.searchParams.get('location')).toBe('Albert Park Circuit, Melbourne, Australia');
-    expect(timedUrl.searchParams.get('details')).toContain('https://example.com/grand-prix?season=2026&race=1&report=1');
+    expect(timedUrl.searchParams.get('details')).toContain('https://example.com/grand-prix/1?season=2026');
 
     const allDayUrl = new URL(buildGoogleCalendarUrl(sprintRaceDateOnly, 2026));
     expect(allDayUrl.searchParams.get('dates')).toBe('20260315/20260316');
